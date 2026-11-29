@@ -47,6 +47,7 @@ export/
 .eslintcache
 .cache/
 packages/cli/package/
+packages/editor/package/
 
 # Agent planning artifacts (local, not the curated docs/ contract)
 docs/superpowers/

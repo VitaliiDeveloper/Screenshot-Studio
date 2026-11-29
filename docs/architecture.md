@@ -179,6 +179,12 @@ and CLI export all traverse the same core mapping and browser Konva stage. `scre
 project assets, and the built-in fonts; `dev` and `launch` still start the web host. No path
 substitutes a Node canvas, Cairo, or a second text layout path.
 
+The web host ships apart from the CLI. `@screenshot-studio/cli` carries the render page and fonts, so
+export and check need nothing else; `@screenshot-studio/editor` carries only the prebuilt standalone
+web host (`runtime/web.zip`). `packaged-render-host.ts` finds that package through Node resolution
+from the CLI, refuses one whose version differs from the CLI's, and names the install command when it
+is missing; a source checkout runs `next dev` instead.
+
 ```mermaid
 flowchart LR
     P["Project snapshot"] --> ENG["core engine<br/>renderScreen · elementToNodeConfig"]

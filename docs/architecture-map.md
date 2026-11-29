@@ -99,7 +99,9 @@ flowchart TB
 The map shows placement only. How the packages depend on each other is in
 [System shape](architecture.md#1-system-shape): `apps/web` imports `cli` and `core`, `cli` imports
 `core`, and at run time the CLI serves `/render` from its own render host for export and check, and
-starts the web host for `dev` and `launch`.
+starts the web host for `dev` and `launch`. `packages/editor` has no source: it is the separately
+published package that carries the built web host, which `pnpm build:cli-package` stages beside the
+CLI package.
 
 ## Areas
 

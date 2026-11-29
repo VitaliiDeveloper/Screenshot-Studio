@@ -95,10 +95,15 @@ Export the checked destinations, sizes, and locales as one store bundle, with a 
 Requirements: Node.js 22.13+.
 
 ```bash
-npm install --global @screenshot-studio/cli
+npm install --global @screenshot-studio/cli @screenshot-studio/editor
 screenshots setup
 ss-studio
 ```
+
+The editor is its own package, `@screenshot-studio/editor`, kept at the CLI's version. A machine that
+only exports or checks projects (CI, an agent) can install `@screenshot-studio/cli` alone: every
+command renders without the editor, and only `ss-studio`, `screenshots launch`, and `screenshots dev`
+print the command that installs it.
 
 On macOS with Homebrew, which installs Node.js 24 for the CLI, replace the first line with:
 
@@ -120,12 +125,12 @@ where data is kept.
 To try it without a global install, run the same commands through `npx`:
 
 ```bash
-npx @screenshot-studio/cli
+npx -p @screenshot-studio/cli -p @screenshot-studio/editor screenshots
 ```
 
 That starts the editor; `npx @screenshot-studio/cli export --browser chrome` exports the project
-in the current folder with an installed Chrome instead of the download, and
-`npx @screenshot-studio/cli setup` downloads the pinned Chromium. Commands below that start with
+in the current folder with an installed Chrome instead of the download, without fetching the editor,
+and `npx @screenshot-studio/cli setup` downloads the pinned Chromium. Commands below that start with
 `screenshots` work the same way with `npx @screenshot-studio/cli` in their place.
 
 ### From source
@@ -527,13 +532,13 @@ RTL multi-locale delivery, are validated and exported as part of the repository'
 ## Installed CLI
 
 ```bash
-npm install --global @screenshot-studio/cli
+npm install --global @screenshot-studio/cli @screenshot-studio/editor
 screenshots setup
 ss-studio
 ```
 
-`ss-studio`, another name for `screenshots`, with no command starts the packaged production editor
-at `http://localhost:4747` and opens the project library in your browser; running it again reopens
+`ss-studio`, another name for `screenshots`, with no command starts the production editor from
+`@screenshot-studio/editor` at `http://localhost:4747` and opens the project library in your browser; running it again reopens
 the editor that is already running. `ss-studio .` opens the project in the current folder in that
 editor, starting it first when needed, and offers to create one (in `./screenshot-studio` inside a
 non-empty folder) when there is none. `--port <port>` and `--no-open` change that, `--app` opens a
@@ -541,7 +546,10 @@ Chrome, Edge, Chromium, or Brave window without tabs or an address bar instead o
 browser keeps its own editor settings), and Ctrl+C in its terminal stops it (closing the tab does not). The installed CLI
 keeps managed projects, recent projects, and store keys in the per-user data folder
 (`~/Library/Application Support/screenshot-studio` on macOS) unless `SCREENSHOT_STUDIO_DATA_ROOT` is
-set. `screenshots dev --project` still starts an editor pinned to one project.
+set. `screenshots dev --project` still starts an editor pinned to one project. Without the editor
+package, or with one at another version than the CLI, these commands print the matching
+`npm install --global @screenshot-studio/editor@<version>` command; export, check, and the other
+commands do not need it.
 
 `screenshots setup` downloads the Chromium headless shell (about 300 MB, in Playwright's shared per-user
 cache) using the Playwright version the CLI depends on; it is safe to re-run. Without it,
@@ -569,17 +577,21 @@ version exists. Nothing is sent but the request itself, and failures are ignored
 output is not a terminal. Homebrew installs never check: `brew outdated` lists a new version once
 the tap has it.
 
-Upgrade with `npm install --global @screenshot-studio/cli@latest` and remove the CLI with
-`npm uninstall --global @screenshot-studio/cli`, or use `brew upgrade screenshot-studio` and
-`brew uninstall screenshot-studio`; projects, exports, and the Chromium cache stay.
+Upgrade both packages together with
+`npm install --global @screenshot-studio/cli@latest @screenshot-studio/editor@latest` and remove
+them with `npm uninstall --global @screenshot-studio/cli @screenshot-studio/editor`, or use
+`brew upgrade screenshot-studio` and `brew uninstall screenshot-studio`; projects, exports, and the
+Chromium cache stay.
 
-The package contains the built `screenshots` binary, shared store specifications, and prebuilt Next
-render host. To build and install a local package from a checkout instead:
+The CLI package contains the built `screenshots` binary, shared store specifications, the render
+page, and the built-in fonts; the editor package contains the prebuilt Next web host. To build and
+install local packages from a checkout instead:
 
 ```bash
 pnpm build:cli-package
 pnpm --dir packages/cli/package pack
-pnpm add --global ./packages/cli/package/screenshot-studio-cli-0.1.1.tgz
+pnpm --dir packages/editor/package pack
+pnpm add --global ./packages/cli/package/screenshot-studio-cli-0.1.1.tgz ./packages/editor/package/screenshot-studio-editor-0.1.1.tgz
 ```
 
 Building or verifying a local package does not create an npm publication, Git tag, GitHub release,
@@ -590,7 +602,8 @@ or announcement. Publication requires explicit owner authorization under
 
 - `packages/core` — strict model, project operations, renderer mapping, export, resources, and store
   specifications.
-- `packages/cli` — the `screenshots` command and packaged standalone render host.
+- `packages/cli` — the `screenshots` command and its loopback render host.
+- `packages/editor` — the published package that carries the built editor web host.
 - `apps/web` — Projects, Project details, Workspace, API routes, and the shared `/render` target.
 - `fixtures` — sample and behavior-specific regression projects.
 - `examples` — portable connected and RTL living projects.
