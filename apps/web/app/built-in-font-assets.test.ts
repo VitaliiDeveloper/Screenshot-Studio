@@ -9,6 +9,7 @@ import { readFontkitMetadata } from "@screenshot-studio/cli/system-fonts";
 
 const appRoot = dirname(fileURLToPath(import.meta.url));
 const fontRoot = resolve(appRoot, "../public/fonts");
+const builtInFontsCss = resolve(appRoot, "../../../packages/core/src/fonts/built-in-fonts.css");
 
 const FONT_FILES = [
   {
@@ -56,7 +57,7 @@ describe("built-in renderer font assets", () => {
 
   it("keeps the core catalog aligned with the browser font faces", async () => {
     const [css, globals] = await Promise.all([
-      readFile(resolve(appRoot, "built-in-fonts.css"), "utf8"),
+      readFile(builtInFontsCss, "utf8"),
       readFile(resolve(appRoot, "globals.css"), "utf8"),
     ]);
     const faces = fontFaces(css);
@@ -71,7 +72,7 @@ describe("built-in renderer font assets", () => {
   font-weight: ${font.weight};`));
     }
     expect(css).not.toContain("node_modules");
-    expect(globals).toContain('@import "./built-in-fonts.css";');
+    expect(globals).toContain('@import "../../../packages/core/src/fonts/built-in-fonts.css";');
   });
 
   it("ships the license of each built-in family", async () => {

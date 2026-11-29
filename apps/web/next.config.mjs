@@ -3,6 +3,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const monorepoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const renderPageLoader = resolve(monorepoRoot, "packages/cli/src/render-page-loader.mjs");
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -33,6 +34,13 @@ const nextConfig = {
       ...config.resolve.extensionAlias,
       ".js": [".ts", ".tsx", ".js"],
     };
+    // `/render-page.js` serves the shared render page that every /render host uses; the loader
+    // swaps the placeholder module for the esbuild bundle so the editor never compiles its own copy.
+    config.module.rules.push({
+      test: /[\\/]packages[\\/]cli[\\/]src[\\/]render-page-bundle\.ts$/,
+      enforce: "post",
+      use: [{ loader: renderPageLoader }],
+    });
     return config;
   },
 };

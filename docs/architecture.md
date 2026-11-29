@@ -182,7 +182,7 @@ flowchart LR
     P["Project snapshot"] --> ENG["core engine<br/>renderScreen · elementToNodeConfig"]
     S[("store-specs.json<br/>exact target size")] --> ENG
     ENG --> ED["Editor preview<br/>EditorStage"]
-    ENG --> RR["/render route<br/>RenderStage"]
+    ENG --> RR["/render host<br/>shared render page"]
     UIX["Editor export<br/>POST /api/export"] -->|"pinned Chromium"| RR
     CX["screenshots export / check --render"] -->|"Playwright"| RR
     RR -->|"Stage.toDataURL(pixelRatio)"| PNG["Opaque PNG per target"]
@@ -191,6 +191,13 @@ flowchart LR
     BUNDLE --> FL["fastlane profile (CLI only)"]
     BUNDLE --> UP["screenshots upload<br/>Google Play · App Store Connect"]
 ```
+
+The `/render` document and the browser page it loads are one framework-free module,
+`packages/cli/src/render-host.ts` and `render-page.ts`. `render-page-build.mjs` bundles the page with
+esbuild into one script; the editor serves that bundle at `/render-page.js` through
+`render-page-loader.mjs`, so no host compiles its own copy of the render page. The built-in
+`@font-face` rules live in `packages/core/src/fonts/built-in-fonts.css`, imported by the editor and
+bundled into the render page.
 
 Every Konva stage in this picture runs in a browser and gets its node configs from the same core
 mapping. Profiles and upload package or send finished PNGs; none of them renders pixels.

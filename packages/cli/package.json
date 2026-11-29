@@ -44,6 +44,8 @@
     "./capture-import-recovery": "./src/capture-import-recovery.ts",
     "./capture-import-transaction": "./src/capture-import-transaction.ts",
     "./render-driver": "./src/render-driver.ts",
+    "./render-host": "./src/render-host.ts",
+    "./render-page-bundle": "./src/render-page-bundle.ts",
     "./safe-file-publisher": "./src/safe-file-publisher.ts",
     "./server": "./src/server.ts",
     "./store-upload-plan": "./src/store-upload-plan.ts",
