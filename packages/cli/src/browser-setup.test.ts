@@ -70,7 +70,10 @@ describe("install location detection", () => {
         ...process.env,
         PLAYWRIGHT_BROWSERS_PATH: cache,
       });
-      expect(locations).toHaveLength(2);
+      // Playwright adds platform helpers (winldd on Windows), so pin the browser, not the count.
+      const leaves = locations.map((location) => basename(location));
+      expect(leaves.some((leaf) => leaf.startsWith("chromium_headless_shell-"))).toBe(true);
+      expect(leaves.some((leaf) => /^chromium-\d/.test(leaf))).toBe(false);
       // Compare the leaf only: Windows runners may expand 8.3 short names in the parent path.
       for (const location of locations) expect(basename(dirname(location))).toBe(basename(cache));
     } finally {
