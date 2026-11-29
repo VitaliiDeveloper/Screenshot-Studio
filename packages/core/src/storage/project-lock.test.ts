@@ -119,9 +119,10 @@ describe("project mutation lock", () => {
     const path = await createProjectPath("project-lock-path-");
     const canonicalPath = await realpath(path);
 
-    expect(projectMutationLockPath(path)).toBe(
-      join(dirname(canonicalPath), `.${basename(canonicalPath)}.screenshot-studio.lock`),
-    );
+    const lockPath = projectMutationLockPath(path);
+    // Windows may report the temporary folder by its 8.3 short name, so compare the real folder.
+    expect(await realpath(dirname(lockPath))).toBe(dirname(canonicalPath));
+    expect(basename(lockPath)).toBe(`.${basename(canonicalPath)}.screenshot-studio.lock`);
   });
 
   it("removes bounded lock metadata after release", async () => {
