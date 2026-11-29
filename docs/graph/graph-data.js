@@ -86,9 +86,10 @@ window.ARCH_GRAPH = {
       "label": "/render target",
       "kind": "area",
       "parent": "web-pages",
-      "description": "The shared browser render stage. Editor export and the CLI drive this page to produce every PNG.",
+      "description": "The editor's routes for the shared render page. Editor export and the CLI drive this page to produce every PNG.",
       "paths": [
-        "apps/web/app/render/"
+        "apps/web/app/render/",
+        "apps/web/app/render-page.js/"
       ],
       "doc": "https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/architecture.md#3-rendering-and-export-parity"
     },
@@ -422,6 +423,24 @@ window.ARCH_GRAPH = {
         "packages/cli/src/managed-definition-store.ts"
       ],
       "doc": "https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/project-mutation-locking.md"
+    },
+    {
+      "id": "cli-render-page",
+      "label": "Shared render page",
+      "kind": "area",
+      "parent": "cli",
+      "description": "Framework-free /render document and the one browser render page bundle every host serves.",
+      "paths": [
+        "packages/cli/src/render-host.ts",
+        "packages/cli/src/loopback-host.ts",
+        "packages/cli/src/render-page.ts",
+        "packages/cli/src/render-page-build.mjs",
+        "packages/cli/src/render-page-bundle.ts",
+        "packages/cli/src/render-page-assets.d.ts",
+        "packages/cli/src/render-page-build.d.mts",
+        "packages/cli/src/render-page-loader.mjs"
+      ],
+      "doc": "https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/architecture.md#3-rendering-and-export-parity"
     },
     {
       "id": "cli-host",
@@ -980,6 +999,48 @@ window.ARCH_GRAPH = {
       "weight": 7
     },
     {
+      "id": "import:cli-render-page->core-assets",
+      "source": "cli-render-page",
+      "target": "core-assets",
+      "kind": "import",
+      "weight": 1
+    },
+    {
+      "id": "import:cli-render-page->core-engine",
+      "source": "cli-render-page",
+      "target": "core-engine",
+      "kind": "import",
+      "weight": 1
+    },
+    {
+      "id": "import:cli-render-page->core-fonts",
+      "source": "cli-render-page",
+      "target": "core-fonts",
+      "kind": "import",
+      "weight": 1
+    },
+    {
+      "id": "import:cli-render-page->core-model",
+      "source": "cli-render-page",
+      "target": "core-model",
+      "kind": "import",
+      "weight": 1
+    },
+    {
+      "id": "import:cli-render-page->core-storage",
+      "source": "cli-render-page",
+      "target": "core-storage",
+      "kind": "import",
+      "weight": 1
+    },
+    {
+      "id": "import:cli-render-page->core-validation",
+      "source": "cli-render-page",
+      "target": "core-validation",
+      "kind": "import",
+      "weight": 1
+    },
+    {
       "id": "import:cli-services->cli-commands",
       "source": "cli-services",
       "target": "cli-commands",
@@ -1251,6 +1312,13 @@ window.ARCH_GRAPH = {
       "target": "cli-publish",
       "kind": "import",
       "weight": 2
+    },
+    {
+      "id": "import:web-agents->cli-render-page",
+      "source": "web-agents",
+      "target": "cli-render-page",
+      "kind": "import",
+      "weight": 1
     },
     {
       "id": "import:web-agents->core-agent-render",
@@ -1953,53 +2021,11 @@ window.ARCH_GRAPH = {
       "weight": 3
     },
     {
-      "id": "import:web-render->core-assets",
+      "id": "import:web-render->cli-render-page",
       "source": "web-render",
-      "target": "core-assets",
-      "kind": "import",
-      "weight": 1
-    },
-    {
-      "id": "import:web-render->core-engine",
-      "source": "web-render",
-      "target": "core-engine",
-      "kind": "import",
-      "weight": 1
-    },
-    {
-      "id": "import:web-render->core-fonts",
-      "source": "web-render",
-      "target": "core-fonts",
-      "kind": "import",
-      "weight": 1
-    },
-    {
-      "id": "import:web-render->core-model",
-      "source": "web-render",
-      "target": "core-model",
+      "target": "cli-render-page",
       "kind": "import",
       "weight": 2
-    },
-    {
-      "id": "import:web-render->core-storage",
-      "source": "web-render",
-      "target": "core-storage",
-      "kind": "import",
-      "weight": 1
-    },
-    {
-      "id": "import:web-render->core-validation",
-      "source": "web-render",
-      "target": "core-validation",
-      "kind": "import",
-      "weight": 1
-    },
-    {
-      "id": "import:web-render->web-agents",
-      "source": "web-render",
-      "target": "web-agents",
-      "kind": "import",
-      "weight": 1
     },
     {
       "id": "import:web-server-resources->cli-services",

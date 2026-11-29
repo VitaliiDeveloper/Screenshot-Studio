@@ -13,7 +13,7 @@ import type { ProjectIssue } from "@screenshot-studio/core/validation";
 import { runWithCleanup } from "./cli-runtime.js";
 
 /**
- * The render host's browser-side contract (mirrors apps/web `RenderStage`). These globals are
+ * The render host's browser-side contract (mirrors `render-page.ts`). These globals are
  * set inside the page; declaring them here types the `page.evaluate` callbacks, which TypeScript
  * checks in the Node context even though they execute in the browser.
  */

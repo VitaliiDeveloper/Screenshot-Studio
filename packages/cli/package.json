@@ -44,6 +44,9 @@
     "./capture-import-recovery": "./src/capture-import-recovery.ts",
     "./capture-import-transaction": "./src/capture-import-transaction.ts",
     "./render-driver": "./src/render-driver.ts",
+    "./loopback-host": "./src/loopback-host.ts",
+    "./render-host": "./src/render-host.ts",
+    "./render-page-bundle": "./src/render-page-bundle.ts",
     "./safe-file-publisher": "./src/safe-file-publisher.ts",
     "./server": "./src/server.ts",
     "./store-upload-plan": "./src/store-upload-plan.ts",
@@ -60,6 +63,7 @@
     "sharp": "0.35.5"
   },
   "devDependencies": {
+    "esbuild": "0.28.1",
     "tsx": "^4.23.1"
   }
 }
