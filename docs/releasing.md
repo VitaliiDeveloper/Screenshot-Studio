@@ -44,7 +44,7 @@ that project in the running editor, and with no editor running it must start one
 project. In a non-empty folder without a project, `ss-studio .` must offer to create one in
 `./screenshot-studio`, and a second `ss-studio .` there must open it without asking.
 
-`screenshots setup` installs Chromium and the headless shell with the exact Playwright version in the
+`screenshots setup` installs the Chromium headless shell with the exact Playwright version in the
 package manifest; it is idempotent. The package has no `postinstall` script. In a clean consumer also
 confirm the first-run behaviour with an empty browser cache (`PLAYWRIGHT_BROWSERS_PATH=$(mktemp -d)`):
 `screenshots export` without a TTY must exit non-zero printing the install command and download
