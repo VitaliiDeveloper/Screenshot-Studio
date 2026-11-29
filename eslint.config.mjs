@@ -39,6 +39,8 @@ export default tseslint.config(
       "**/node_modules/**",
       "**/coverage/**",
       "**/.worktrees/**",
+      // Staged publishable packages written by scripts/build-cli-package.mjs.
+      "packages/*/package/**",
       "export/**",
       // Local design prototypes are reference material, not product source.
       "design/**",
