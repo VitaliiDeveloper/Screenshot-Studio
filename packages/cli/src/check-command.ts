@@ -28,7 +28,7 @@ import { failWhenServerExits, runWithCleanup } from "./cli-runtime.js";
 import { resolveProjectPath } from "./project-io.js";
 import { nativeImageSizes } from "./native-pixel-check.js";
 import { collectRenderedLayoutIssues } from "./render-driver.js";
-import { startWebServer } from "./server.js";
+import { startRenderHost, type StartRenderHost } from "./render-host-server.js";
 
 export type CheckIssueKind =
   | ProjectIssue["kind"]
@@ -65,7 +65,8 @@ export interface CheckReport {
 }
 
 export interface CheckCommandDependencies {
-  startWebServer?: typeof startWebServer;
+  /** Hosts /render for `--render`; defaults to the CLI's own render host. */
+  startWebServer?: StartRenderHost;
   collectRenderedLayoutIssues?: typeof collectRenderedLayoutIssues;
   /** Replaces the parser's text for an invalid project, which can quote the file it read. */
   invalidProjectMessage?: string;
@@ -278,7 +279,7 @@ export async function collectCheckReport(
   let engine: ProjectIssue[];
   let textMeasured = false;
   if (flags.render === "true" && fonts.length === 0) {
-    const startServer = dependencies.startWebServer ?? startWebServer;
+    const startServer = dependencies.startWebServer ?? startRenderHost;
     const collectRendered = dependencies.collectRenderedLayoutIssues ?? collectRenderedLayoutIssues;
     const server = await startServer(undefined, { storeSpecsPath });
     engine = await runWithCleanup(() => failWhenServerExits(server, collectRendered({

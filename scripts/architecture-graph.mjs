@@ -345,9 +345,11 @@ export const AREAS = [
     id: "cli-render-page",
     group: "cli",
     label: "Shared render page",
-    description: "Framework-free /render document and the one browser render page bundle every host serves.",
+    description: "Framework-free /render document, the one browser render page bundle every host serves, and the CLI's loopback host for it.",
     paths: [
       "packages/cli/src/render-host.ts",
+      "packages/cli/src/render-host-server.ts",
+      "packages/cli/src/project-asset.ts",
       "packages/cli/src/loopback-host.ts",
       "packages/cli/src/render-page.ts",
       "packages/cli/src/render-page-build.mjs",
