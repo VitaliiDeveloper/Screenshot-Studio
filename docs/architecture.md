@@ -25,7 +25,7 @@ flowchart TB
     WEB -->|"@screenshot-studio/core/&lt;domain&gt;"| CORE
     CLI -->|"@screenshot-studio/core/&lt;domain&gt;"| CORE
     WEB -->|"export, upload, capture import, fonts"| CLI
-    CLI -.->|"runtime: starts the web host, drives /render with Playwright"| WEB
+    CLI -.->|"runtime: dev/launch start the web host; export drives its own /render host"| WEB
     SPECS --> CORE
 ```
 
@@ -173,9 +173,11 @@ not validate store-listing copy, count, or portal metadata.
 ## 3. Rendering and export parity
 
 Render/export parity is the primary invariant. The editor preview, static render route, UI export,
-and CLI export all traverse the same core mapping and browser Konva stage. The CLI launches the
-packaged web render host with Playwright; it never substitutes a Node canvas, Cairo, or a second text
-layout path.
+and CLI export all traverse the same core mapping and browser Konva stage. `screenshots export` and
+`check --render` drive Playwright against the CLI's own loopback render host
+(`render-host-server.ts`), which serves only the shared `/render` document, the render page bundle,
+project assets, and the built-in fonts; `dev` and `launch` still start the web host. No path
+substitutes a Node canvas, Cairo, or a second text layout path.
 
 ```mermaid
 flowchart LR
@@ -197,7 +199,9 @@ The `/render` document and the browser page it loads are one framework-free modu
 esbuild into one script; the editor serves that bundle at `/render-page.js` through
 `render-page-loader.mjs`, so no host compiles its own copy of the render page. The built-in
 `@font-face` rules live in `packages/core/src/fonts/built-in-fonts.css`, imported by the editor and
-bundled into the render page.
+bundled into the render page. The packaged CLI ships that bundle as `runtime/render-page.js` and the
+built-in fonts as `runtime/fonts/`; a source checkout builds the bundle with the same function.
+`e2e/cli-render-host-parity.test.ts` holds the CLI host to the editor host pixel for pixel.
 
 Every Konva stage in this picture runs in a browser and gets its node configs from the same core
 mapping. Profiles and upload package or send finished PNGs; none of them renders pixels.

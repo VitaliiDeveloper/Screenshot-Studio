@@ -429,9 +429,11 @@ window.ARCH_GRAPH = {
       "label": "Shared render page",
       "kind": "area",
       "parent": "cli",
-      "description": "Framework-free /render document and the one browser render page bundle every host serves.",
+      "description": "Framework-free /render document, the one browser render page bundle every host serves, and the CLI's loopback host for it.",
       "paths": [
         "packages/cli/src/render-host.ts",
+        "packages/cli/src/render-host-server.ts",
+        "packages/cli/src/project-asset.ts",
         "packages/cli/src/loopback-host.ts",
         "packages/cli/src/render-page.ts",
         "packages/cli/src/render-page-build.mjs",
@@ -824,6 +826,13 @@ window.ARCH_GRAPH = {
       "weight": 4
     },
     {
+      "id": "import:cli-export->cli-render-page",
+      "source": "cli-export",
+      "target": "cli-render-page",
+      "kind": "import",
+      "weight": 2
+    },
+    {
       "id": "import:cli-export->cli-services",
       "source": "cli-export",
       "target": "cli-services",
@@ -999,6 +1008,13 @@ window.ARCH_GRAPH = {
       "weight": 7
     },
     {
+      "id": "import:cli-render-page->cli-host",
+      "source": "cli-render-page",
+      "target": "cli-host",
+      "kind": "import",
+      "weight": 1
+    },
+    {
       "id": "import:cli-render-page->core-assets",
       "source": "cli-render-page",
       "target": "core-assets",
@@ -1024,7 +1040,7 @@ window.ARCH_GRAPH = {
       "source": "cli-render-page",
       "target": "core-model",
       "kind": "import",
-      "weight": 1
+      "weight": 2
     },
     {
       "id": "import:cli-render-page->core-storage",
@@ -2028,16 +2044,16 @@ window.ARCH_GRAPH = {
       "weight": 2
     },
     {
-      "id": "import:web-server-resources->cli-services",
+      "id": "import:web-server-resources->cli-render-page",
       "source": "web-server-resources",
-      "target": "cli-services",
+      "target": "cli-render-page",
       "kind": "import",
       "weight": 1
     },
     {
-      "id": "import:web-server-resources->core-model",
+      "id": "import:web-server-resources->cli-services",
       "source": "web-server-resources",
-      "target": "core-model",
+      "target": "cli-services",
       "kind": "import",
       "weight": 1
     },
@@ -2053,7 +2069,7 @@ window.ARCH_GRAPH = {
       "source": "web-server-resources",
       "target": "web-http",
       "kind": "import",
-      "weight": 2
+      "weight": 1
     },
     {
       "id": "import:web-server-resources->web-state",

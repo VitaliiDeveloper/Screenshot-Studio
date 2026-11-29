@@ -36,14 +36,15 @@ import { pruneStaleFastlaneFiles } from "./fastlane-prune.js";
 import { loadProjectFile, resolveProjectPath } from "./project-io.js";
 import { createRenderBrowserSession } from "./render-driver.js";
 import { publishFileSafely } from "./safe-file-publisher.js";
-import { startWebServer } from "./server.js";
+import { startRenderHost, type StartRenderHost } from "./render-host-server.js";
 
 export type ExportMode =
   | { kind: "single"; screenId: string; sizeId?: string }
   | { kind: "bundle"; filters: BundleFilters };
 
 export interface ExportCommandDependencies {
-  startWebServer?: typeof startWebServer;
+  /** Hosts /render for this export; defaults to the CLI's own render host. */
+  startWebServer?: StartRenderHost;
   exportScreenToPng?: typeof exportScreenToPng;
   exportBundle?: typeof exportBundle;
   createRenderBrowserSession?: typeof createRenderBrowserSession;
@@ -123,7 +124,7 @@ export async function runExportCommand(
   defaultStoreSpecsPath: string,
   dependencies: ExportCommandDependencies = {},
 ): Promise<void> {
-  const startServer = dependencies.startWebServer ?? startWebServer;
+  const startServer = dependencies.startWebServer ?? startRenderHost;
   const exportScreen = dependencies.exportScreenToPng ?? exportScreenToPng;
   const exportBundleOutputs = dependencies.exportBundle ?? exportBundle;
   const createRenderSession = dependencies.createRenderBrowserSession ?? createRenderBrowserSession;
