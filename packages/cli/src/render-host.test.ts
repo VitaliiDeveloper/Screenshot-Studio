@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { projectRevision } from "@screenshot-studio/core/storage";
-import { isLoopbackHost, RENDER_PAGE_SCRIPT_PATH, renderDocument, type RenderInput } from "./render-host.js";
+import { RENDER_PAGE_SCRIPT_PATH, renderDocument, type RenderInput } from "./render-host.js";
 
 const temporaryRoots: string[] = [];
 
@@ -95,6 +95,16 @@ describe("renderDocument", () => {
     expect(await renderError(response)).toBe("non-loopback");
   });
 
+  it("fails closed when the request carries no Host header", async () => {
+    const project = await projectFile();
+    const request = new Request(`http://127.0.0.1:3000/render?${new URLSearchParams({ project: project.path })}`);
+
+    const response = await renderDocument(request);
+
+    expect(response.status).toBe(403);
+    expect(await renderError(response)).toBe("non-loopback");
+  });
+
   it("reports a missing project path, unreadable project, and unknown layout", async () => {
     const project = await projectFile();
 
@@ -121,17 +131,4 @@ describe("renderDocument", () => {
     expect(html).not.toContain("<img");
     expect(html).toContain("&lt;img");
   });
-});
-
-describe("isLoopbackHost", () => {
-  it.each(["localhost:3000", "127.0.0.1:41000", "[::1]:3000", "localhost"])("accepts %s", (host) => {
-    expect(isLoopbackHost(host)).toBe(true);
-  });
-
-  it.each([null, "", "evil.example", "127.0.0.1.evil.example:3000", "localhost.evil.example"])(
-    "rejects %s",
-    (host) => {
-      expect(isLoopbackHost(host)).toBe(false);
-    },
-  );
 });

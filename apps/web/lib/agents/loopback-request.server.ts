@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { isLoopbackHost } from "@screenshot-studio/cli/render-host";
+import { isLoopbackHost } from "@screenshot-studio/cli/loopback-host";
 import { jsonError } from "@web/lib/api-error-response.server.js";
 
 // One loopback rule for every local-only route, including the shared /render host.

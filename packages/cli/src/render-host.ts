@@ -6,6 +6,7 @@ import {
   readIdentifiedProjectSnapshot,
   resolveExistingProjectPath,
 } from "@screenshot-studio/core/storage";
+import { isLoopbackHost } from "./loopback-host.js";
 
 /**
  * Framework-free `/render` host (docs/architecture.md §3). The editor's Next route and any other
@@ -44,17 +45,6 @@ const ERROR_STATUS: Record<RenderHostErrorKind, number> = {
   "revision-mismatch": 409,
   "invalid-layout": 422,
 };
-
-const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
-
-/** DNS rebinding reaches the loopback server under a foreign Host; local-only routes reject it. */
-export function isLoopbackHost(host: string | null): boolean {
-  try {
-    return host !== null && LOOPBACK_HOSTS.has(new URL(`http://${host}`).hostname);
-  } catch {
-    return false;
-  }
-}
 
 const HTML_ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 
@@ -104,7 +94,9 @@ function hostError(kind: RenderHostErrorKind, message: string): Response {
 /** Answer one `GET /render?project=&layout=&screen=&revision=` request. */
 export async function renderDocument(request: Request): Promise<Response> {
   const url = new URL(request.url);
-  if (!isLoopbackHost(request.headers.get("host") ?? url.host)) {
+  // Only the client's own Host header counts: the URL's host is the server's bind address, so a
+  // request without Host must fail closed rather than pass as loopback.
+  if (!isLoopbackHost(request.headers.get("host"))) {
     return hostError("non-loopback", "Render is only available from localhost");
   }
   const projectPath = url.searchParams.get("project");

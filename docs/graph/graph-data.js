@@ -432,6 +432,7 @@ window.ARCH_GRAPH = {
       "description": "Framework-free /render document and the one browser render page bundle every host serves.",
       "paths": [
         "packages/cli/src/render-host.ts",
+        "packages/cli/src/loopback-host.ts",
         "packages/cli/src/render-page.ts",
         "packages/cli/src/render-page-build.mjs",
         "packages/cli/src/render-page-bundle.ts",
