@@ -49,7 +49,7 @@ instead. A folder must be written as a path (`.`, `./name`, `../name`, or an abs
 never reads as a command. `screenshots dev` still starts an editor pinned to one project on a random
 port.
 
-`screenshots setup` downloads the Chromium builds (about 550 MB, in Playwright's shared per-user
+`screenshots setup` downloads the Chromium headless shell (about 300 MB, in Playwright's shared per-user
 cache) with the Playwright version this CLI depends on, and is safe to re-run. `export` offers the
 same download on first use when run in a terminal and, when Chrome or Edge is installed, the choice
 to export now with that browser instead, naming it in the summary; in CI or piped runs it exits

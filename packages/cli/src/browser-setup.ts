@@ -13,8 +13,10 @@ import { chromium } from "playwright";
  * The installer is the Playwright copy the CLI already depends on: no `@latest`, no version drift.
  */
 
-const BROWSERS = ["chromium", "chromium-headless-shell"] as const;
-const APPROX_DISK_USAGE = "about 550 MB";
+// Every product render (CLI export and check, editor export, agent renders) launches headless, which
+// Playwright runs on the headless shell. Full Chromium only serves headed parity tests, which install it.
+const BROWSERS = ["chromium-headless-shell"] as const;
+const APPROX_DISK_USAGE = "about 300 MB";
 const SYSTEM_PACKAGES_URL = "https://playwright.dev/docs/browsers#install-system-dependencies";
 
 export const BROWSER_CHOICES = ["chromium", "chrome", "msedge", "auto"] as const;
@@ -128,7 +130,7 @@ export function installHelp(version: string): string {
   return [
     "Install them with either of:",
     "  screenshots setup",
-    `  pnpm dlx playwright@${version} install chromium chromium-headless-shell`,
+    `  pnpm dlx playwright@${version} install chromium-headless-shell`,
     `On Linux, Chromium may also need system packages: ${SYSTEM_PACKAGES_URL}`,
   ].join("\n");
 }
@@ -141,9 +143,9 @@ function defaultDependencies(): BrowserSetupDependencies {
     detect() {
       const locations = listInstallLocations(playwright);
       return {
-        // `executablePath()` is Playwright's own answer for the full browser; the dry-run
-        // locations also cover the headless shell, which has no public path accessor.
-        missing: !existsSync(chromium.executablePath()) || locations.some((location) => !existsSync(location)),
+        // The headless shell has no public path accessor, so the dry-run install locations are the
+        // signal; an unreadable dry run leaves the launch's own missing-executable error to report it.
+        missing: locations.some((location) => !existsSync(location)),
         ...(locations[0] ? { cacheDir: dirname(locations[0]) } : {}),
       };
     },
@@ -199,7 +201,7 @@ async function chooseDownloadOrSystem(deps: BrowserSetupDependencies, channel: S
 }
 
 function describeDownload(version: string, cacheDir: string | undefined): string {
-  return `Chromium and the Chromium headless shell (Playwright ${version}), ${APPROX_DISK_USAGE} on disk,`
+  return `The Chromium headless shell (Playwright ${version}), ${APPROX_DISK_USAGE} on disk,`
     + ` stored in ${cacheDir ?? "Playwright's shared browser cache"}.`;
 }
 
@@ -229,7 +231,7 @@ export async function ensureRenderBrowsers(
   if (!status.missing) return browser;
   if (browser === "auto" && await deps.findSystemBrowser()) return browser;
 
-  const missingMessage = `Playwright's Chromium browsers are not installed. They download once per machine: ${describeDownload(deps.playwrightVersion, status.cacheDir)}`;
+  const missingMessage = `Playwright's Chromium headless shell is not installed. It downloads once per machine: ${describeDownload(deps.playwrightVersion, status.cacheDir)}`;
   let help = installHelp(deps.playwrightVersion);
   if (deps.interactive) {
     deps.log(missingMessage);
