@@ -1,10 +1,22 @@
 # Changelog
 
-All notable changes to `@screenshot-studio/cli` are recorded here. The format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
-[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+All notable changes to `@screenshot-studio/cli` and, from 0.1.2, `@screenshot-studio/editor` are
+recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
+project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [0.1.2] - 2026-11-30
+
+### Added
+
+- A `1:1` content mode for Screenshot layers (`fit: "native"`, with optional `nativeInsets`)
+  places the screenshot at its source size with no resampling and crops only its edges. Export
+  fails a file unless the shot's pixels arrive unchanged, and `screenshots check` reports what
+  would break that before export. Projects that use it need 0.1.2 or later.
+- On the first `screenshots export` in a terminal without the pinned Chromium, an installed Chrome
+  or Edge is offered as an alternative to the download. The editor's missing-Chromium message
+  shows both options.
 
 ### Changed
 
@@ -16,6 +28,11 @@ All notable changes to `@screenshot-studio/cli` are recorded here. The format fo
 - `screenshots export` and `check --render` render through a small loopback host inside the CLI
   instead of starting the editor's web server, and `screenshots setup` downloads only the Chromium
   headless shell (about 300 MB instead of about 550 MB).
+
+### Fixed
+
+- On Windows, `screenshots import` and `screenshots asset import` no longer fail with `EPERM`
+  after copying the files.
 
 ## [0.1.1] - 2026-11-16
 
@@ -67,6 +84,7 @@ First public release: the Screenshot Studio editor and CLI in one npm package.
   automatic network calls are the Chromium download you approve and an optional daily update
   check that `SCREENSHOTS_NO_UPDATE_CHECK=1` turns off.
 
-[Unreleased]: https://github.com/VitaliiDeveloper/Screenshot-Studio/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/VitaliiDeveloper/Screenshot-Studio/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/VitaliiDeveloper/Screenshot-Studio/releases/tag/v0.1.2
 [0.1.1]: https://github.com/VitaliiDeveloper/Screenshot-Studio/releases/tag/v0.1.1
 [0.1.0]: https://github.com/VitaliiDeveloper/Screenshot-Studio/releases/tag/v0.1.0

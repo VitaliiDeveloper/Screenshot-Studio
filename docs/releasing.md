@@ -1,8 +1,8 @@
 # Release and publication
 
-Version `0.1.1` is published on npm as `@screenshot-studio/cli`. From the next version the release
-is two packages at one version: `@screenshot-studio/cli` (commands, render host, render page, fonts)
-and `@screenshot-studio/editor` (the prebuilt editor web host the CLI starts for `launch` and `dev`).
+Version `0.1.2` is published on npm as two packages at one version: `@screenshot-studio/cli`
+(commands, render host, render page, fonts) and `@screenshot-studio/editor` (the prebuilt editor web
+host the CLI starts for `launch` and `dev`). Versions up to `0.1.1` were the CLI package alone.
 No npm publication, Git tag, GitHub release, or announcement is implied by a successful local build
 or CI run.
 
@@ -16,15 +16,15 @@ pnpm check:release-candidate
 mkdir -p artifacts
 pnpm --dir packages/cli/package pack --pack-destination ../../../artifacts
 pnpm --dir packages/editor/package pack --pack-destination ../../../artifacts
-npm publish ./artifacts/screenshot-studio-cli-0.1.1.tgz --access public --dry-run --json
-npm publish ./artifacts/screenshot-studio-editor-0.1.1.tgz --access public --dry-run --json
+npm publish ./artifacts/screenshot-studio-cli-0.1.2.tgz --access public --dry-run --json
+npm publish ./artifacts/screenshot-studio-editor-0.1.2.tgz --access public --dry-run --json
 ```
 
 `check:release-candidate` builds the shared standalone host, generates each package's third-party
 notices, packs temporary tarballs of both packages, and audits their files, runtime dependencies,
 licenses, sizes (the CLI under 4 MiB packed, the editor under 64 MiB with its host under 96 MiB),
 portability, shared version, and public documentation. The retained artifacts are
-`artifacts/screenshot-studio-cli-0.1.1.tgz` and `artifacts/screenshot-studio-editor-0.1.1.tgz`. The
+`artifacts/screenshot-studio-cli-0.1.2.tgz` and `artifacts/screenshot-studio-editor-0.1.2.tgz`. The
 final commands are inspection-only: their JSON reports each retained tarball’s npm SHA-512 SRI and
 packed size without publishing it.
 
@@ -36,7 +36,7 @@ Treat a failure as a release blocker; resolving it (upgrade or override) is an o
 ## Verify a clean local installation
 
 ```bash
-pnpm add --global ./artifacts/screenshot-studio-cli-0.1.1.tgz ./artifacts/screenshot-studio-editor-0.1.1.tgz
+pnpm add --global ./artifacts/screenshot-studio-cli-0.1.2.tgz ./artifacts/screenshot-studio-editor-0.1.2.tgz
 screenshots setup
 screenshots init --dir ./my-app-screenshots
 screenshots dev --project ./my-app-screenshots/app-store-screenshots.json
