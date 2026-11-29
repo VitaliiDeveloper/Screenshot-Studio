@@ -6,6 +6,12 @@ import { join } from "node:path";
 import { createAgentConsentStore } from "./agent-consent.server.js";
 import { AGENT_DEFINITIONS } from "./agents.server.js";
 
+// Windows has no POSIX permission bits (Node reports 0o666), so modes are checked on POSIX only.
+const posixModes = process.platform !== "win32";
+async function expectMode(path: string, mode: number): Promise<void> {
+  if (posixModes) expect((await stat(path)).mode & 0o777).toBe(mode);
+}
+
 const agy = AGENT_DEFINITIONS.find(({ id }) => id === "agy")!;
 let root: string;
 
@@ -35,7 +41,7 @@ describe("agent consent store", () => {
     await Promise.all([store.grant(agy), store.grant({ ...agy, id: "other" })]);
 
     expect((await readdir(join(root, "data")))).toEqual(["agent-consents.json"]);
-    expect((await stat(join(root, "data", "agent-consents.json"))).mode & 0o777).toBe(0o600);
+    await expectMode(join(root, "data", "agent-consents.json"), 0o600);
     expect(JSON.parse(await readFile(join(root, "data", "agent-consents.json"), "utf8")).consents)
       .toEqual({
         agy: { policyCheckedAt: agy.policy.checkedAt, grantedAt: expect.any(String) },

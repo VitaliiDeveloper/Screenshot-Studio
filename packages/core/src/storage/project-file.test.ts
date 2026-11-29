@@ -2,7 +2,7 @@
 import { constants } from "node:fs";
 import { link, lstat, mkdtemp, open, readFile, readdir, rename, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, sep } from "node:path";
 import { tmpdir } from "node:os";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Project } from "@screenshot-studio/core/model";
@@ -584,7 +584,7 @@ describe("project-file", () => {
     }
 
     expect(new Set(opened).size).toBe(2);
-    expect(opened.every((path) => path.startsWith(`${directory}/.`))).toBe(true);
+    expect(opened.every((path) => path.startsWith(`${directory}${sep}.`))).toBe(true);
     expect(await readdir(directory)).toEqual(["app-store-screenshots.json"]);
     await expect(readProjectSnapshot(projectPath)).resolves.toMatchObject({ project: { meta: { name: "Second" } } });
   });
@@ -637,6 +637,8 @@ describe("project-file", () => {
     });
 
     expect(flags[0]! & constants.O_EXCL).not.toBe(0);
-    expect(flags[0]! & constants.O_NOFOLLOW).not.toBe(0);
+    if (typeof constants.O_NOFOLLOW === "number") {
+      expect(flags[0]! & constants.O_NOFOLLOW).not.toBe(0);
+    }
   });
 });

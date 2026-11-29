@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from "vitest";
 import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import type { AgentEvent, AgentRunRequest } from "./agent-session.server.js";
 import { claudeCodeAdapter } from "./claude-code-adapter.server.js";
 
@@ -132,11 +133,11 @@ describe("Claude Code adapter", () => {
     };
 
     const edit = prompt(REQUEST);
-    expect(edit).toContain("/app/skills/screenshot-studio/references/art-direction.md");
+    expect(edit).toContain(join("/app/skills/screenshot-studio/references/art-direction.md"));
     expect(edit).not.toContain("critic.md");
 
     const critic = prompt({ ...REQUEST, mode: "critic" });
-    expect(critic).toContain("/app/skills/screenshot-studio/references/critic.md");
+    expect(critic).toContain(join("/app/skills/screenshot-studio/references/critic.md"));
     expect(critic).toContain("This run is read-only");
     expect(critic).not.toContain("art-direction.md");
   });

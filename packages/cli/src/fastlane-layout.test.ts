@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { readdir } from "node:fs/promises";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   DEFAULT_STORE_SPECS,
@@ -166,7 +166,7 @@ describe("fastlaneBundleEntries", () => {
 
     const files = (await readdir(join(root, "fastlane"), { recursive: true, withFileTypes: true }))
       .filter((dirent) => dirent.isFile())
-      .map((dirent) => relative(root, join(dirent.parentPath, dirent.name)))
+      .map((dirent) => relative(root, join(dirent.parentPath, dirent.name)).split(sep).join("/"))
       .sort();
     expect(files).toEqual([
       "fastlane/metadata/android/en-US/images/featureGraphic.png",

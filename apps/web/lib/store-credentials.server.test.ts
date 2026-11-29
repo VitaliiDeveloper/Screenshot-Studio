@@ -10,6 +10,12 @@ import {
 } from "./store-credentials.server.js";
 import { testAppleCredentials, testGoogleServiceAccount } from "./store-credentials-test-support.js";
 
+// Windows has no POSIX permission bits (Node reports 0o666), so modes are checked on POSIX only.
+const posixModes = process.platform !== "win32";
+async function expectMode(path: string, mode: number): Promise<void> {
+  if (posixModes) expect((await stat(path)).mode & 0o777).toBe(mode);
+}
+
 let root: string;
 
 beforeEach(async () => {
@@ -41,14 +47,14 @@ describe("store credential store", () => {
     const path = await store.googleServiceAccountPath();
     expect(path).toBe(join(root, "store-credentials", "google-play-service-account.json"));
     expect(await readFile(path!, "utf8")).toBe(google);
-    expect((await stat(path!)).mode & 0o777).toBe(0o600);
-    expect((await stat(join(root, "store-credentials", "app-store-connect.json"))).mode & 0o777).toBe(0o600);
+    await expectMode(path!, 0o600);
+    await expectMode(join(root, "store-credentials", "app-store-connect.json"), 0o600);
     const keyPath = join(root, "store-credentials", "app-store-connect.p8");
-    expect((await stat(keyPath)).mode & 0o777).toBe(0o600);
+    await expectMode(keyPath, 0o600);
     expect(await readFile(keyPath, "utf8")).toBe(apple.privateKey);
     expect(JSON.parse(await readFile(join(root, "store-credentials", "app-store-connect.json"), "utf8")))
       .toEqual({ keyId: apple.keyId, issuerId: apple.issuerId });
-    expect((await stat(join(root, "store-credentials"))).mode & 0o777).toBe(0o700);
+    await expectMode(join(root, "store-credentials"), 0o700);
     expect(await readFile(join(root, "store-credentials", ".gitignore"), "utf8")).toBe("*\n");
     expect(await store.appleCredentials()).toEqual({ keyId: apple.keyId, issuerId: apple.issuerId, keyPath });
 
@@ -80,8 +86,9 @@ describe("store credential store", () => {
     await chmod(join(root, "store-credentials", "app-store-connect.json"), 0o000);
     const status = await store.status();
     expect(status.google.configured).toBe(false);
-    // Root can read a 0000 file, so this half only holds for a normal user.
-    if (process.getuid?.() !== 0) expect(status.apple.configured).toBe(false);
+    // Root can read a 0000 file and Windows ignores the mode, so this half only holds for a
+    // normal POSIX user.
+    if (posixModes && process.getuid?.() !== 0) expect(status.apple.configured).toBe(false);
   });
 
   it("rejects invalid keys with messages that never quote the input", async () => {

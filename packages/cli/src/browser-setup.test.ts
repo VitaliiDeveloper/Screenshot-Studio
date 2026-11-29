@@ -70,7 +70,12 @@ describe("install location detection", () => {
         ...process.env,
         PLAYWRIGHT_BROWSERS_PATH: cache,
       });
-      expect(locations).toHaveLength(2);
+      // On Windows the Chromium install also brings Playwright's `winldd` dependency checker.
+      expect(locations.map((location) => basename(location).replace(/-\d+$/, ""))).toEqual(
+        process.platform === "win32"
+          ? ["chromium", "chromium_headless_shell", "winldd"]
+          : ["chromium", "chromium_headless_shell"],
+      );
       // Compare the leaf only: Windows runners may expand 8.3 short names in the parent path.
       for (const location of locations) expect(basename(dirname(location))).toBe(basename(cache));
     } finally {
