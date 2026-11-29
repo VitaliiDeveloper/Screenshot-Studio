@@ -3,6 +3,7 @@
   "compilerOptions": {
     "noEmit": true,
     "paths": {
+      "@screenshot-studio/core/fonts/built-in-fonts.css": ["../core/src/fonts/built-in-fonts.css"],
       "@screenshot-studio/core/*": ["../core/src/*/index.ts"]
     }
   },

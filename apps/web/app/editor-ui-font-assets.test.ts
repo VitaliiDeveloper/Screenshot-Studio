@@ -27,7 +27,7 @@ describe("editor UI font", () => {
     const [face, globals, rendererFaces] = await Promise.all([
       readFile(resolve(appRoot, "editor-ui-font.css"), "utf8"),
       readFile(resolve(appRoot, "globals.css"), "utf8"),
-      readFile(resolve(appRoot, "built-in-fonts.css"), "utf8"),
+      readFile(resolve(appRoot, "../../../packages/core/src/fonts/built-in-fonts.css"), "utf8"),
     ]);
 
     expect(face).toContain(`font-family: "${UI_FAMILY}";

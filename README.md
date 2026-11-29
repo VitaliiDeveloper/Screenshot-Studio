@@ -106,7 +106,7 @@ On macOS with Homebrew, which installs Node.js 24 for the CLI, replace the first
 brew install vitaliideveloper/tap/screenshot-studio
 ```
 
-`screenshots setup` downloads the Chromium build that exact exports use (about 550 MB, once). To
+`screenshots setup` downloads the Chromium headless shell that exact exports use (about 300 MB, once). To
 skip the download, export with a Chrome or Edge you already have: the first interactive
 `screenshots export` offers that choice, and `--browser chrome` or `--browser msedge` selects it
 directly. The download stays the default because only it makes exports reproducible
@@ -543,7 +543,7 @@ keeps managed projects, recent projects, and store keys in the per-user data fol
 (`~/Library/Application Support/screenshot-studio` on macOS) unless `SCREENSHOT_STUDIO_DATA_ROOT` is
 set. `screenshots dev --project` still starts an editor pinned to one project.
 
-`screenshots setup` downloads the Chromium builds (about 550 MB, in Playwright's shared per-user
+`screenshots setup` downloads the Chromium headless shell (about 300 MB, in Playwright's shared per-user
 cache) using the Playwright version the CLI depends on; it is safe to re-run. Without it,
 `screenshots export` asks before downloading on first use; when Chrome or Edge is installed, it
 offers a choice between the download (recommended) and exporting now with that browser, and the

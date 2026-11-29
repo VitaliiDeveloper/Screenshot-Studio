@@ -1,16 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
+import { isLoopbackHost } from "@screenshot-studio/cli/loopback-host";
 import { jsonError } from "@web/lib/api-error-response.server.js";
 
-const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
-
-/** DNS rebinding reaches the loopback server under a foreign Host; local-only routes reject it. */
-export function isLoopbackHost(host: string | null): boolean {
-  try {
-    return host !== null && LOOPBACK_HOSTS.has(new URL(`http://${host}`).hostname);
-  } catch {
-    return false;
-  }
-}
+// One loopback rule for every local-only route, including the shared /render host.
+export { isLoopbackHost };
 
 export function requestHost(req: Request): string {
   return req.headers.get("host") ?? new URL(req.url).host;

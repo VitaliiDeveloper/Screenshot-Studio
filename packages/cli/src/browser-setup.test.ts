@@ -70,12 +70,10 @@ describe("install location detection", () => {
         ...process.env,
         PLAYWRIGHT_BROWSERS_PATH: cache,
       });
-      // On Windows the Chromium install also brings Playwright's `winldd` dependency checker.
-      expect(locations.map((location) => basename(location).replace(/-\d+$/, ""))).toEqual(
-        process.platform === "win32"
-          ? ["chromium", "chromium_headless_shell", "winldd"]
-          : ["chromium", "chromium_headless_shell"],
-      );
+      // Playwright adds platform helpers (winldd on Windows), so pin the browser, not the count.
+      const leaves = locations.map((location) => basename(location));
+      expect(leaves.some((leaf) => leaf.startsWith("chromium_headless_shell-"))).toBe(true);
+      expect(leaves.some((leaf) => /^chromium-\d/.test(leaf))).toBe(false);
       // Compare the leaf only: Windows runners may expand 8.3 short names in the parent path.
       for (const location of locations) expect(basename(dirname(location))).toBe(basename(cache));
     } finally {
@@ -102,7 +100,7 @@ describe("ensureRenderBrowsers", () => {
     await ensureRenderBrowsers("required", d);
     const shown = vi.mocked(d.log).mock.calls.map(([message]) => message).join("\n");
     expect(shown).toContain("Chromium");
-    expect(shown).toContain("550 MB");
+    expect(shown).toContain("300 MB");
     expect(shown).toContain("/cache/ms-playwright");
     expect(shown).toContain("9.9.9");
     expect(d.confirm).toHaveBeenCalledOnce();
@@ -119,7 +117,7 @@ describe("ensureRenderBrowsers", () => {
     const d = deps({ interactive: false });
     const failure = ensureRenderBrowsers("required", d);
     await expect(failure).rejects.toThrow("screenshots setup");
-    await expect(failure).rejects.toThrow("pnpm dlx playwright@9.9.9 install chromium chromium-headless-shell");
+    await expect(failure).rejects.toThrow("pnpm dlx playwright@9.9.9 install chromium-headless-shell");
     await expect(failure).rejects.toThrow(/On Linux, Chromium may also need system packages/);
     expect(d.confirm).not.toHaveBeenCalled();
     expect(d.install).not.toHaveBeenCalled();
@@ -154,7 +152,7 @@ describe("first export with a system browser installed", () => {
     expect(d.ask).toHaveBeenCalledOnce();
     expect(d.confirm).not.toHaveBeenCalled();
     expect(d.install).toHaveBeenCalledOnce();
-    expect(shown(d)).toContain("550 MB");
+    expect(shown(d)).toContain("300 MB");
     expect(shown(d)).toMatch(/1\. Download Chromium now \(recommended\)/);
     expect(shown(d)).toMatch(/2\. Export now with Google Chrome: no download/);
   });

@@ -44,6 +44,7 @@ flowchart TB
         ENTRY["index · command-dispatch<br/>command-flags · cli-runtime"]
         CMDS["*-commands · init<br/>project edits"]
         SVCS["*-service · project-io<br/>resources, locked writes"]
+        RPAGE["render-host · render-page<br/>shared /render page bundle"]
         HOST["server · packaged-render-host<br/>render-driver · browser-setup"]
         EXP["export · check · web-share<br/>fastlane-*"]
         UPL["upload · store-upload-plan<br/>Play + ASC clients"]
@@ -97,7 +98,8 @@ flowchart TB
 
 The map shows placement only. How the packages depend on each other is in
 [System shape](architecture.md#1-system-shape): `apps/web` imports `cli` and `core`, `cli` imports
-`core`, and at run time the CLI starts the web host and drives `/render`.
+`core`, and at run time the CLI serves `/render` from its own render host for export and check, and
+starts the web host for `dev` and `launch`.
 
 ## Areas
 
@@ -122,6 +124,7 @@ The map shows placement only. How the packages depend on each other is in
 | Entry | `index.ts`, `command-dispatch.ts`, `command-flags.ts`, `cli-runtime.ts`, `update-check.ts` | Parsing and routing `screenshots` commands |
 | Project commands | `init.ts`, `*-commands.ts`, `schema-command.ts`, `csv.ts`, `direction.ts` | Structural edits: layouts, screens, elements, locales, copy, assets, fonts, templates, themes, publishing ids; printing the project JSON Schema |
 | Resource services | `*-service.ts`, `project-io.ts`, `font-validation.ts`, `system-fonts.ts`, `managed-definition-store.ts` | Resource files and locked project writes |
+| Shared render page | `render-host.ts`, `render-host-server.ts`, `project-asset.ts`, `loopback-host.ts`, `render-page.ts`, `render-page-build.mjs`, `render-page-bundle.ts`, `render-page-loader.mjs` | The framework-free `/render` document, the one browser render page bundle every host serves, and the CLI's loopback host for it |
 | Render host | `server.ts`, `packaged-render-host.ts`, `render-driver.ts`, `render-host-readiness.ts`, `browser-setup.ts`, `render-through-editor.ts`, `launch-command.ts`, `dev-command.ts` | Starting the web host and driving `/render` with Playwright |
 | Export | `export-command.ts`, `export.ts`, `check-command.ts`, `web-share.ts`, `fastlane-*.ts`, `store-ready-png.ts`, `native-pixel-check.ts` | Bundles, profiles, `check --render`, 1:1 pixel verification |
 | Store upload | `upload-command.ts`, `app-store-upload-command.ts`, `store-upload-plan.ts`, `google-play-client.ts`, `app-store-connect-client.ts`, `store-credential-env.ts` | Human-only upload to Google Play and App Store Connect |
@@ -132,7 +135,7 @@ The map shows placement only. How the packages depend on each other is in
 
 | Area | Paths | Owns |
 |---|---|---|
-| Pages | `app/home/`, `app/editor/`, `app/render/` | Launcher, Workspace route, shared render target |
+| Pages | `app/home/`, `app/editor/`, `app/render/`, `app/render-page.js/` | Launcher, Workspace route, routes serving the shared render page |
 | UI | `components/` | Editor shell, canvas, inspector, dialogs, agent panel, project launcher, primitives ([editor.md](editor.md)) |
 | Client state | `lib/editor/`, `lib/clients/` | Zustand store and history, typed API callers |
 | API | `app/api/`, `proxy.ts` | Loopback-only routes for projects, resources, export, upload, agents |

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { execFileSync } from "node:child_process";
-import { chmod, cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { chmod, cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
@@ -11,6 +11,7 @@ import {
   isPortableRenderHostPath,
   PACKAGE_LINKS_MANIFEST,
 } from "./package-archive.mjs";
+import { buildRenderPage } from "../packages/cli/src/render-page-build.mjs";
 import { pnpmCommand } from "./pnpm-command.mjs";
 import { generateThirdPartyNotices } from "./release-audit.mjs";
 
@@ -20,6 +21,8 @@ const packageRoot = join(cliRoot, "package");
 const webRoot = join(repoRoot, "apps", "web");
 const standaloneRoot = join(webRoot, ".next", "standalone");
 const expectedServer = join(standaloneRoot, "apps", "web", "server.js");
+// Top-level renderer fonts and their licenses; the editor-only UI font lives in fonts/ui/.
+const BUILT_IN_FONT_FILE = /^(?:[a-z0-9-]+\.(?:ttf|woff2)|OFL(?:-[A-Za-z]+)?\.txt)$/;
 
 const [pnpm, webBuildArgs] = pnpmCommand(["--filter", "@screenshot-studio/web", "build"]);
 execFileSync(pnpm, webBuildArgs, {
@@ -51,6 +54,15 @@ await cp(join(repoRoot, "store-specs.json"), join(packageRoot, "runtime", "store
 // Editor agent runs find the skill beside the store specs; only its instructions ship, not the bootstrap.
 for (const file of ["SKILL.md", "references/art-direction.md", "references/critic.md"]) {
   await cp(join(repoRoot, "skills", "screenshot-studio", file), join(packageRoot, "runtime", "skills", "screenshot-studio", file));
+}
+
+// The CLI's own render host serves the same page bundle the editor's /render-page.js route builds,
+// and the built-in fonts that bundle's @font-face rules load, with their licenses.
+await writeFile(join(packageRoot, "runtime", "render-page.js"), (await buildRenderPage()).code);
+for (const file of (await readdir(join(webRoot, "public", "fonts"), { withFileTypes: true })).filter((entry) => entry.isFile())) {
+  if (BUILT_IN_FONT_FILE.test(file.name)) {
+    await cp(join(webRoot, "public", "fonts", file.name), join(packageRoot, "runtime", "fonts", file.name));
+  }
 }
 
 await readFile(expectedServer);
