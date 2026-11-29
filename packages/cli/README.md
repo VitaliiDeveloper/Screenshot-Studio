@@ -2,17 +2,23 @@
 
 Built command-line distribution for Screenshot Studio. It manages strict Apple App Store, Google
 Play, Microsoft Store, and Web screenshot projects, opens the local editor, and exports exact output
-PNGs through the packaged shared web renderer.
+PNGs through the shared web renderer.
 
-Install it with Node.js 22.13+, download its matching Chromium builds once, and open the editor:
+Install it and the editor with Node.js 22.13+, download the Chromium headless shell once, and open
+the editor:
 
 ```bash
-npm install --global @screenshot-studio/cli
+npm install --global @screenshot-studio/cli @screenshot-studio/editor
 screenshots setup
 ss-studio
 ```
 
-To try it without a global install, run `npx @screenshot-studio/cli` (the editor), then
+The editor is the separate `@screenshot-studio/editor` package at the same version. Export, check,
+and the project commands work with this package alone, which suits CI and agents; without the
+editor, `ss-studio`, `screenshots launch`, and `screenshots dev` print the command that installs it.
+
+To try it without a global install, run
+`npx -p @screenshot-studio/cli -p @screenshot-studio/editor screenshots` (the editor), then
 `npx @screenshot-studio/cli export --browser chrome` to export with an installed Chrome instead of
 the download; any `screenshots` command works with `npx @screenshot-studio/cli` in its place.
 
@@ -279,6 +285,6 @@ Project before an atomic write:
 
 Node.js 22.13 or newer is required. The package is local-first and does not include an AI provider.
 The package carries its Apache-2.0 `LICENSE`, `NOTICE`, and generated third-party notices. Upgrade
-with `npm install --global @screenshot-studio/cli@latest` and remove it with
-`npm uninstall --global @screenshot-studio/cli`; projects, exports, and the shared Chromium cache
-stay. See the repository's `docs/releasing.md` for limitations and the release process.
+with `npm install --global @screenshot-studio/cli@latest @screenshot-studio/editor@latest` and remove
+them with `npm uninstall --global @screenshot-studio/cli @screenshot-studio/editor`; projects,
+exports, and the shared Chromium cache stay. See the repository's `docs/releasing.md` for limitations and the release process.

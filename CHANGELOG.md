@@ -6,6 +6,17 @@ All notable changes to `@screenshot-studio/cli` are recorded here. The format fo
 
 ## [Unreleased]
 
+### Changed
+
+- The editor is a separate package, `@screenshot-studio/editor`, installed beside the CLI at the same
+  version: `npm install --global @screenshot-studio/cli @screenshot-studio/editor`. The CLI alone
+  (about 2 MB packed instead of about 16 MB) runs export, check, and every project command;
+  `ss-studio`, `screenshots launch`, and `screenshots dev` print the editor's install command when it
+  is missing or at another version.
+- `screenshots export` and `check --render` render through a small loopback host inside the CLI
+  instead of starting the editor's web server, and `screenshots setup` downloads only the Chromium
+  headless shell (about 300 MB instead of about 550 MB).
+
 ## [0.1.1] - 2026-11-16
 
 ### Added

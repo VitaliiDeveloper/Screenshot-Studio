@@ -1,7 +1,10 @@
 # Release and publication
 
-Version `0.1.1` is published on npm as `@screenshot-studio/cli`. No npm publication, Git tag,
-GitHub release, or announcement is implied by a successful local build or CI run.
+Version `0.1.1` is published on npm as `@screenshot-studio/cli`. From the next version the release
+is two packages at one version: `@screenshot-studio/cli` (commands, render host, render page, fonts)
+and `@screenshot-studio/editor` (the prebuilt editor web host the CLI starts for `launch` and `dev`).
+No npm publication, Git tag, GitHub release, or announcement is implied by a successful local build
+or CI run.
 
 ## Build and inspect the candidate
 
@@ -12,14 +15,18 @@ pnpm install --frozen-lockfile
 pnpm check:release-candidate
 mkdir -p artifacts
 pnpm --dir packages/cli/package pack --pack-destination ../../../artifacts
+pnpm --dir packages/editor/package pack --pack-destination ../../../artifacts
 npm publish ./artifacts/screenshot-studio-cli-0.1.1.tgz --access public --dry-run --json
+npm publish ./artifacts/screenshot-studio-editor-0.1.1.tgz --access public --dry-run --json
 ```
 
-`check:release-candidate` builds the shared standalone host, generates third-party notices, packs a
-temporary tarball, and audits its files, runtime dependencies, licenses, size, portability, version,
-and public documentation. The retained artifact is
-`artifacts/screenshot-studio-cli-0.1.1.tgz`. The final command is inspection-only: its JSON reports
-the exact retained tarball’s npm SHA-512 SRI and packed size without publishing it.
+`check:release-candidate` builds the shared standalone host, generates each package's third-party
+notices, packs temporary tarballs of both packages, and audits their files, runtime dependencies,
+licenses, sizes (the CLI under 4 MiB packed, the editor under 64 MiB with its host under 96 MiB),
+portability, shared version, and public documentation. The retained artifacts are
+`artifacts/screenshot-studio-cli-0.1.1.tgz` and `artifacts/screenshot-studio-editor-0.1.1.tgz`. The
+final commands are inspection-only: their JSON reports each retained tarball’s npm SHA-512 SRI and
+packed size without publishing it.
 
 `pnpm check:vulnerabilities` runs `pnpm audit --prod --audit-level high` against the lockfile and
 fails on any high or critical advisory in production dependencies. It queries the npm registry, so it
@@ -29,7 +36,7 @@ Treat a failure as a release blocker; resolving it (upgrade or override) is an o
 ## Verify a clean local installation
 
 ```bash
-pnpm add --global ./artifacts/screenshot-studio-cli-0.1.1.tgz
+pnpm add --global ./artifacts/screenshot-studio-cli-0.1.1.tgz ./artifacts/screenshot-studio-editor-0.1.1.tgz
 screenshots setup
 screenshots init --dir ./my-app-screenshots
 screenshots dev --project ./my-app-screenshots/app-store-screenshots.json
@@ -43,6 +50,10 @@ a new launch. `ss-studio` must run the same CLI: in `./my-app-screenshots`, `ss-
 that project in the running editor, and with no editor running it must start one and open the
 project. In a non-empty folder without a project, `ss-studio .` must offer to create one in
 `./screenshot-studio`, and a second `ss-studio .` there must open it without asking.
+
+With only the CLI tarball installed, `screenshots export` must still work, and `screenshots`,
+`screenshots launch`, and `screenshots dev` must exit printing
+`npm install --global @screenshot-studio/editor@<version>` instead of starting an editor.
 
 `screenshots setup` installs the Chromium headless shell with the exact Playwright version in the
 package manifest; it is idempotent. The package has no `postinstall` script. In a clean consumer also
@@ -73,9 +84,9 @@ For the exact commit and artifact proposed for publication:
    `pnpm check:vulnerabilities`, and `pnpm check:release-candidate`.
 4. Run `pnpm test:e2e:package`. Let the `dev` to `main` integration CI own the complete browser gate,
    and require the package matrix on the exact candidate SHA to pass the supported OS/Node matrix.
-5. Record the tarball’s SHA-512 SRI (`sha512-…`) and size from the pack result, then install that
-   exact file into a clean temporary consumer and repeat the init, project-management, and
-   exact-export smoke. After publication, compare it with `npm view … dist.integrity`; do not treat
+5. Record each tarball’s SHA-512 SRI (`sha512-…`) and size from the pack result, then install those
+   exact files into a clean temporary consumer and repeat the init, project-management, editor
+   launch, and exact-export smoke. After publication, compare it with `npm view … dist.integrity`; do not treat
    a separate SHA-256 checksum as equivalent.
 6. Review `THIRD_PARTY_NOTICES.md`, runtime dependency licenses, current Apple, Google, and
    Microsoft Store rules, `SECURITY.md`, and the limitations below.
@@ -92,12 +103,16 @@ announcing a release each requires explicit owner authorization. The local `npm 
 --json` inspection command above is the only publish-command exception and cannot publish a package.
 A green build or CI result grants no publication authority.
 
-After authorization, publish the already-hashed tarball rather than rebuilding it:
+After authorization, publish the already-hashed tarballs rather than rebuilding them. Publish the
+editor first, so a CLI that names `@screenshot-studio/editor@<version>` never points at a missing
+version:
 
 ```bash
+npm publish ./artifacts/screenshot-studio-editor-<version>.tgz --access public
 npm publish ./artifacts/screenshot-studio-cli-<version>.tgz --access public
+npm view @screenshot-studio/editor@<version> dist.integrity dist.tarball
 npm view @screenshot-studio/cli@<version> dist.integrity dist.tarball
-npm install --global @screenshot-studio/cli@<version>
+npm install --global @screenshot-studio/cli@<version> @screenshot-studio/editor@<version>
 screenshots init --dir ./registry-install-smoke
 ```
 
@@ -108,8 +123,10 @@ new reviewed patch version when remediation is required.
 
 ## Homebrew tap
 
-`brew install vitaliideveloper/tap/screenshot-studio` installs the npm tarball through
+`brew install vitaliideveloper/tap/screenshot-studio` installs the npm tarballs through
 `Formula/screenshot-studio.rb` in [`VitaliiDeveloper/homebrew-tap`](https://github.com/VitaliiDeveloper/homebrew-tap).
+From the first two-package version the formula must install both: the CLI tarball as its `url` and
+the editor tarball as a `resource` installed into the same `node_modules`, so the CLI resolves it.
 The tap only follows a version that is already on npm. Pushing to it is publication, so each update
 needs the same explicit owner authorization. Point `url` at the registry tarball and set `sha256`
 from that downloaded file, after checking the file against the registry integrity:
@@ -128,10 +145,11 @@ next Node.js LTS before Homebrew deprecates `node@24`.
 
 ## Upgrade or uninstall
 
-Upgrade with `npm install --global @screenshot-studio/cli@latest` and remove the CLI with
-`npm uninstall --global @screenshot-studio/cli`, or use `brew upgrade screenshot-studio` and
-`brew uninstall screenshot-studio`. A candidate tarball installed for verification is removed with
-`pnpm remove --global @screenshot-studio/cli`.
+Upgrade with `npm install --global @screenshot-studio/cli@latest @screenshot-studio/editor@latest`
+and remove both with `npm uninstall --global @screenshot-studio/cli @screenshot-studio/editor`, or
+use `brew upgrade screenshot-studio` and `brew uninstall screenshot-studio`. Candidate tarballs
+installed for verification are removed with
+`pnpm remove --global @screenshot-studio/cli @screenshot-studio/editor`.
 
 The CLI accepts only the complete strict schema v1 document; historical internal development formats
 are unsupported. Back up project JSON in Git and test future schema-changing versions against a copy
