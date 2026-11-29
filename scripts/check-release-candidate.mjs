@@ -9,6 +9,7 @@ const manifestPaths = [
   "package.json",
   "packages/core/package.json",
   "packages/cli/package.json",
+  "packages/editor/package.json",
   "apps/web/package.json",
 ];
 
@@ -23,6 +24,7 @@ async function readJson(path) {
 const manifests = await Promise.all(manifestPaths.map(readJson));
 const rootManifest = manifests[0];
 const cliManifest = manifests[2];
+const editorManifest = manifests[3];
 const version = rootManifest.version;
 assert(/^\d+\.\d+\.\d+$/.test(version) && version !== "0.0.0", `Invalid candidate version ${version}`);
 for (const [index, manifest] of manifests.entries()) {
@@ -39,6 +41,12 @@ assert(cliManifest.publishConfig?.access === "public", "CLI public-scope metadat
 assert(Array.isArray(cliManifest.keywords) && cliManifest.keywords.length >= 5, "CLI keywords are incomplete");
 assert(cliManifest.description.includes("Microsoft Store"), "CLI description omits Microsoft Store");
 assert(cliManifest.keywords.includes("microsoft-store"), "CLI keywords omit Microsoft Store");
+assert(editorManifest.name === "@screenshot-studio/editor", "Editor package name drifted");
+assert(editorManifest.repository?.url === expectedRepository, "Editor repository metadata drifted");
+assert(editorManifest.repository?.directory === "packages/editor", "Editor repository directory drifted");
+for (const field of ["homepage", "bugs", "publishConfig", "license"]) {
+  assert(JSON.stringify(editorManifest[field]) === JSON.stringify(cliManifest[field]), `Editor ${field} differs from the CLI`);
+}
 for (const [name, dependency] of Object.entries({
   playwright: cliManifest.dependencies?.playwright,
   sharp: cliManifest.dependencies?.sharp,
@@ -54,7 +62,19 @@ for (const field of ["description", "repository", "homepage", "bugs", "keywords"
   assert(JSON.stringify(packedManifest[field]) === JSON.stringify(cliManifest[field]), `Packed ${field} drifted`);
 }
 
+const packedEditorManifest = await readJson("packages/editor/package/package.json");
+assert(packedEditorManifest.name === "@screenshot-studio/editor", "Packed editor name drifted");
+assert(packedEditorManifest.version === version, "Packed editor version differs from workspace candidate");
+assert(packedEditorManifest.private === undefined, "Packed editor must not inherit workspace private metadata");
+for (const field of ["description", "repository", "homepage", "bugs", "keywords", "publishConfig"]) {
+  assert(
+    JSON.stringify(packedEditorManifest[field]) === JSON.stringify(editorManifest[field]),
+    `Packed editor ${field} drifted`,
+  );
+}
+
 const archiveName = `screenshot-studio-cli-${version}.tgz`;
+const editorArchiveName = `screenshot-studio-editor-${version}.tgz`;
 const documents = {
   "README.md": await readFile(join(repoRoot, "README.md"), "utf8"),
   "SECURITY.md": await readFile(join(repoRoot, "SECURITY.md"), "utf8"),
@@ -63,6 +83,13 @@ const documents = {
 assert(documents["README.md"].includes(archiveName), "README candidate filename drifted");
 assert(documents["SECURITY.md"].includes("| Current `main` branch | Yes |"), "Security support table drifted");
 assert(documents["docs/releasing.md"].includes(archiveName), "Release guide candidate filename drifted");
+assert(documents["docs/releasing.md"].includes(editorArchiveName), "Release guide editor filename drifted");
+assert(
+  documents["docs/releasing.md"].includes(
+    `npm publish ./artifacts/${editorArchiveName} --access public --dry-run --json`,
+  ),
+  "Release guide must inspect the exact editor tarball with npm publish --dry-run --json",
+);
 assert(documents["docs/releasing.md"].includes("requires explicit owner authorization"), "Release authorization boundary is missing");
 assert(
   documents["docs/releasing.md"].includes("--pack-destination ../../../artifacts"),
@@ -76,4 +103,4 @@ assert(
   "Release guide must inspect the exact tarball with npm publish --dry-run --json",
 );
 
-process.stdout.write(`Verified release candidate ${version}, package metadata, pinned runtime dependencies, and public docs.\n`);
+process.stdout.write(`Verified release candidate ${version}, CLI and editor package metadata, pinned runtime dependencies, and public docs.\n`);

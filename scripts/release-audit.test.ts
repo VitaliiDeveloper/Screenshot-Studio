@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   ALLOWED_LICENSES,
+  EXPECTED_EDITOR_PACK_FILES,
   EXPECTED_PACK_FILES,
   isForbiddenRuntimeEntry,
   licenseTexts,
@@ -20,6 +21,14 @@ describe("release package audit", () => {
   it("pins the packed file allowlist", () => {
     expect(() => validatePackFiles(EXPECTED_PACK_FILES)).not.toThrow();
     expect(() => validatePackFiles([...EXPECTED_PACK_FILES, "src/index.ts"])).toThrow(/Unexpected package files/);
+  });
+
+  it("keeps the editor's web host out of the CLI package and in the editor package", () => {
+    expect(EXPECTED_PACK_FILES).not.toContain("runtime/web.zip");
+    expect(EXPECTED_EDITOR_PACK_FILES).toContain("runtime/web.zip");
+    expect(() => validatePackFiles(EXPECTED_EDITOR_PACK_FILES, EXPECTED_EDITOR_PACK_FILES)).not.toThrow();
+    expect(() => validatePackFiles([...EXPECTED_EDITOR_PACK_FILES, "dist/index.js"], EXPECTED_EDITOR_PACK_FILES))
+      .toThrow(/Unexpected package files/);
   });
 
   it("rejects native or platform-labelled embedded runtime files", () => {

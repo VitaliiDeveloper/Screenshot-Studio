@@ -9,6 +9,7 @@ on:
       - ".github/workflows/package-matrix.yml"
       - "apps/web/**"
       - "packages/cli/**"
+      - "packages/editor/**"
       - "packages/core/**"
       - "scripts/build-cli-package.mjs"
       - "scripts/package-archive.*"

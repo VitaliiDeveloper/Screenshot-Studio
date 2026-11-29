@@ -21,8 +21,80 @@ type MaterializeSharpRuntime = (destination: string) => Promise<string[]>;
 // Not `new URL("..", import.meta.url)`: webpack resolves that as a module when the editor bundles the CLI.
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const sourceWebDir = resolve(packageRoot, "../../apps/web");
-const packagedWebArchive = join(packageRoot, "runtime", "web.zip");
 const packagedServerEntry = join("apps", "web", "server.js");
+
+/** The separately installed package that carries the editor's standalone host (`runtime/web.zip`). */
+export const EDITOR_PACKAGE = "@screenshot-studio/editor";
+
+/** `launch`/`dev` need the editor package, which a slim install of the CLI leaves out. */
+export class EditorNotInstalledError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "EditorNotInstalledError";
+  }
+}
+
+export interface EditorHostLookup {
+  /** The CLI package root: its manifest gives the version the editor must match. */
+  cliPackageRoot?: string;
+  /** The editor's package.json path as Node would resolve it from the CLI, or undefined when absent. */
+  resolveEditorManifest?: (from: string) => string | undefined;
+  /** A source checkout runs the editor's Next dev server instead of a packaged archive. */
+  isSourceCheckout?: () => boolean;
+}
+
+export type EditorHost = { kind: "archive"; archivePath: string } | { kind: "source" };
+
+function resolveInstalledEditorManifest(from: string): string | undefined {
+  try {
+    // Computed specifier: webpack must not try to resolve the optional package when the editor bundles the CLI.
+    return createRequire(from).resolve([EDITOR_PACKAGE, "package.json"].join("/"));
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === "MODULE_NOT_FOUND" || code === "ERR_PACKAGE_PATH_NOT_EXPORTED") return undefined;
+    throw error;
+  }
+}
+
+function readManifestVersion(manifestPath: string): string {
+  return (JSON.parse(readFileSync(manifestPath, "utf8")) as { version?: string }).version ?? "unknown";
+}
+
+/**
+ * Find the editor host. The editor package must be the CLI's exact version: its archive is built from
+ * the same commit, and the CLI starts it with an environment contract that is not versioned on its own.
+ */
+export function resolveEditorHost({
+  cliPackageRoot = packageRoot,
+  resolveEditorManifest = resolveInstalledEditorManifest,
+  isSourceCheckout = () => existsSync(join(sourceWebDir, "package.json")),
+}: EditorHostLookup = {}): EditorHost {
+  // Checked first: pnpm's bin shims put the workspace's hoisted packages, the archive-less editor
+  // workspace package among them, on NODE_PATH.
+  if (isSourceCheckout()) return { kind: "source" };
+  const cliManifest = join(cliPackageRoot, "package.json");
+  const cliVersion = readManifestVersion(cliManifest);
+  const install = `npm install --global ${EDITOR_PACKAGE}@${cliVersion}`;
+  const editorManifest = resolveEditorManifest(cliManifest);
+  if (editorManifest) {
+    const editorVersion = readManifestVersion(editorManifest);
+    if (editorVersion !== cliVersion) {
+      throw new EditorNotInstalledError(
+        `${EDITOR_PACKAGE} ${editorVersion} does not match @screenshot-studio/cli ${cliVersion}. `
+          + `Install the matching editor: ${install}`,
+      );
+    }
+    const archivePath = join(dirname(editorManifest), "runtime", "web.zip");
+    if (!existsSync(archivePath)) {
+      throw new EditorNotInstalledError(`${EDITOR_PACKAGE} is missing runtime/web.zip. Reinstall it: ${install}`);
+    }
+    return { kind: "archive", archivePath };
+  }
+  throw new EditorNotInstalledError(
+    "The editor is a separate package; export, check, and the other commands work without it. "
+      + `Install it with: ${install}`,
+  );
+}
 const packageLinksManifest = ".screenshot-studio-links.json";
 
 interface PackageLink {
@@ -177,7 +249,7 @@ export function packagedDataRoot(env: NodeJS.ProcessEnv, platform: NodeJS.Platfo
 
 export async function preparePackagedRenderHost(
   port: number,
-  archivePath = packagedWebArchive,
+  archivePath: string,
   materialize: MaterializeSharpRuntime = materializeSharpRuntime,
 ): Promise<PreparedRenderHost> {
   const directory = await mkdtemp(join(tmpdir(), "screenshot-studio-web-"));
@@ -204,9 +276,10 @@ export async function preparePackagedRenderHost(
   }
 }
 
-export async function prepareRenderHost(port: number): Promise<PreparedRenderHost> {
-  if (existsSync(packagedWebArchive)) {
-    return preparePackagedRenderHost(port);
+export async function prepareRenderHost(port: number, lookup?: EditorHostLookup): Promise<PreparedRenderHost> {
+  const editor = resolveEditorHost(lookup);
+  if (editor.kind === "archive") {
+    return preparePackagedRenderHost(port, editor.archivePath);
   }
   // Run Next directly: a pnpm wrapper can exit on SIGTERM without forwarding it, orphaning the dev
   // server (which holds Next's per-app dev lock) and the stderr pipe that stop() waits to drain.

@@ -53,7 +53,7 @@ maintaining a second file list.
 | `test:e2e:editor:authoring` | fonts, themes, templates, assets, selection, groups, icons, badges, styling/frame controls | authoring entry points |
 | `test:e2e:accessibility` | serious/critical Axe findings at desktop and compact widths | semantics, dialogs, menus, responsive UI |
 | `test:e2e:browsers` | Chromium, Firefox, and WebKit author/persist/reload smoke | browser-sensitive code or release readiness |
-| `test:e2e:package` | packed install, CLI management/export, recovery | packaging/runtime host or release readiness |
+| `test:e2e:package` | packed CLI-only install, CLI management/export, recovery, editor package start | packaging/runtime host or release readiness |
 | `test:e2e:skill` | optional skill install and bootstrap failures | skill/package integration |
 | `test:e2e:examples` | current-schema example validation and exact export | examples, schema, renderer, release readiness |
 
