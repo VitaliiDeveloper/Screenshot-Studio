@@ -13,7 +13,12 @@ import type {
   SafeFilePublication,
   TrackedFileEvidence,
 } from "./types.js";
-import { hasCode, lstatBigIntIfExists, publicationDestinationError } from "./fs-basics.js";
+import {
+  directorySyncUnsupported,
+  hasCode,
+  lstatBigIntIfExists,
+  publicationDestinationError,
+} from "./fs-basics.js";
 import {
   assertCanonicalContainment,
   assertPortableRelativePath,
@@ -35,9 +40,6 @@ import {
 import { removeExactQuarantine } from "./quarantine.js";
 import { createOwnedStage } from "./stage.js";
 
-function directorySyncUnsupported(error: unknown): boolean {
-  return ["EBADF", "EINVAL", "ENOTSUP", "EOPNOTSUPP"].some((code) => hasCode(error, code));
-}
 async function defaultSyncDirectory(
   directory: string,
   openDirectory: NonNullable<PreparedPublicationDependencies["openDirectory"]> = (

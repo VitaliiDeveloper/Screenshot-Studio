@@ -18,6 +18,17 @@ export function errorWithCleanup(
 export function hasCode(error: unknown, code: string): boolean {
   return (error as NodeJS.ErrnoException | undefined)?.code === code;
 }
+/**
+ * Whether a directory fsync error means the platform cannot sync directories, rather than that a
+ * sync failed. Windows refuses to flush a directory handle with EPERM; on POSIX EPERM stays fatal.
+ */
+export function directorySyncUnsupported(
+  error: unknown,
+  platform: NodeJS.Platform = process.platform,
+): boolean {
+  if (["EBADF", "EINVAL", "ENOTSUP", "EOPNOTSUPP"].some((code) => hasCode(error, code))) return true;
+  return platform === "win32" && hasCode(error, "EPERM");
+}
 export async function lstatIfExists(path: string): Promise<Stats | null> {
   try {
     return await lstat(path);

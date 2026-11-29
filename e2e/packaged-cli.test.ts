@@ -270,4 +270,25 @@ describe("Packaged CLI", () => {
     expect(await readFile(outputPath)).toEqual(priorOutput);
     expect(await renderHostDirectories()).toEqual(hostsBeforeFailure);
   });
+
+  // Both commands publish files with a durable directory sync, which every supported OS must allow.
+  it("imports captures and assets through the packaged CLI", async () => {
+    const importDirectory = join(consumer, "import-smoke");
+    await run(bin, ["init", "--dir", importDirectory], consumer);
+    const projectPath = join(importDirectory, "app-store-screenshots.json");
+    const captureDirectory = join(consumer, "import-captures");
+    const capturePath = join(captureDirectory, "apple", "iphone", "en", "01.png");
+    await mkdir(join(captureDirectory, "apple", "iphone", "en"), { recursive: true });
+    const capture = new PNG({ width: 1206, height: 2622 });
+    capture.data.fill(0xff);
+    await writeFile(capturePath, PNG.sync.write(capture));
+
+    const imported = await run(bin, ["import", captureDirectory, "--project", projectPath], consumer);
+    expect(imported.stdout).toContain("Imported 1 screenshots");
+    expect(await readdir(join(importDirectory, "assets", "imports"))).toHaveLength(1);
+
+    const asset = await run(bin, ["asset", "import", capturePath, "--project", projectPath], consumer);
+    expect(asset.stdout).toContain("Imported assets/imported/01.png");
+    await expect(stat(join(importDirectory, "assets", "imported", "01.png"))).resolves.toBeTruthy();
+  });
 });
