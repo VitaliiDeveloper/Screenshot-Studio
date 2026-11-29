@@ -40,6 +40,8 @@ export const ALLOWED_LICENSES = new Set([
   "(MIT AND Zlib)",
   "(MIT OR GPL-3.0-or-later)",
   "Apache-2.0",
+  // Sharp's Windows binaries bundle libvips; other platforms ship it as a separate LGPL package.
+  "Apache-2.0 AND LGPL-3.0-or-later",
   "BSD-3-Clause",
   "CC-BY-4.0",
   "ISC",
