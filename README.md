@@ -591,7 +591,7 @@ install local packages from a checkout instead:
 pnpm build:cli-package
 pnpm --dir packages/cli/package pack
 pnpm --dir packages/editor/package pack
-pnpm add --global ./packages/cli/package/screenshot-studio-cli-0.1.1.tgz ./packages/editor/package/screenshot-studio-editor-0.1.1.tgz
+pnpm add --global ./packages/cli/package/screenshot-studio-cli-0.1.2.tgz ./packages/editor/package/screenshot-studio-editor-0.1.2.tgz
 ```
 
 Building or verifying a local package does not create an npm publication, Git tag, GitHub release,
