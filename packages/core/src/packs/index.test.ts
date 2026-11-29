@@ -127,6 +127,8 @@ describe("project pack discovery", () => {
     await writeFile(join(root, "big.png"), Buffer.alloc(2048));
     await expect(readContainedFile(root, "big.png", "big.png", { maxBytes: 1024 }))
       .rejects.toThrow("big.png: big.png is larger than 0.0009765625 MB");
+    // Windows ignores a 0000 mode, so the unreadable-file half holds on POSIX only.
+    if (process.platform === "win32") return;
     await writePack(root, "locked", "screen-pack.json", screenPack("locked"), ["assets/hero.png", "assets/logo.png"]);
     await chmod(join(root, "packs/locked/screen-pack.json"), 0o000);
     try {

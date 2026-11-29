@@ -2,6 +2,7 @@
 import { constants } from "node:fs";
 import { link, lstat, open, readFile, readdir, rename, unlink, utimes, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { afterEach, describe, expect, it } from "vitest";
 import { publishFileSafely, SafeFileConflictError } from "../safe-file-publisher.js";
 import {
@@ -685,6 +686,8 @@ describe("publishFileSafely", () => {
       // The cleanup rename changes the shared inode's ctime while its link count stays at 2.
       quarantineFile: async (source, target) => {
         await loserReading;
+        // Let the filesystem clock (about 15 ms on Windows) pass the link's ctime first.
+        await delay(50);
         await rename(source, target);
         markStageQuarantined();
       },

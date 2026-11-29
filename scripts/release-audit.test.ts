@@ -18,6 +18,10 @@ describe("release package audit", () => {
     expect(ALLOWED_LICENSES.has("0BSD")).toBe(true);
   });
 
+  it("allows Sharp's Windows binary, which bundles LGPL libvips into one package", () => {
+    expect(ALLOWED_LICENSES.has("Apache-2.0 AND LGPL-3.0-or-later")).toBe(true);
+  });
+
   it("pins the packed file allowlist", () => {
     expect(() => validatePackFiles(EXPECTED_PACK_FILES)).not.toThrow();
     expect(() => validatePackFiles([...EXPECTED_PACK_FILES, "src/index.ts"])).toThrow(/Unexpected package files/);

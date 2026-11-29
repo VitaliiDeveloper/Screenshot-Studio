@@ -2,7 +2,7 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { link, lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { acquireProjectMutationLock, readProjectSnapshot } from "@screenshot-studio/core/storage";
@@ -217,8 +217,8 @@ describe("ManagedProjectLifecycleService", () => {
     const input = await fixture();
     const failing = new ManagedProjectLifecycleService(input.config, input.registry, {
       rename: async (from, to) => {
-        if (from.includes(`/projects/${input.project.id}`)
-          && to.includes(`/tombstones/${input.project.id}.`)) {
+        if (from.includes(`${sep}projects${sep}${input.project.id}`)
+          && to.includes(`${sep}tombstones${sep}${input.project.id}.`)) {
           throw Object.assign(new Error("cross-device move rejected"), { code: "EXDEV" });
         }
         await rename(from, to);

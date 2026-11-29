@@ -21,7 +21,9 @@ afterEach(async () => {
   await removeRunFolder(join(root, String(deadPid)));
 });
 
-describe("agent attachment run folders", () => {
+// Run folders exist only for agent runs, which the editor does not start on Windows, and their
+// privacy check relies on POSIX owner and mode bits.
+describe.skipIf(process.platform === "win32")("agent attachment run folders", () => {
   it("names files from the detected type under a private folder of this server", async () => {
     const { dir, files } = await createRunFolder([PNG, { type: "webp", bytes: PNG.bytes }]);
     created.push(dir);

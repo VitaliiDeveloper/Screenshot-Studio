@@ -2,7 +2,7 @@
 import { EventEmitter } from "node:events";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import { PassThrough } from "node:stream";
 import { describe, expect, it, vi } from "vitest";
 import JSZip from "jszip";
@@ -155,7 +155,7 @@ describe("preparePackagedRenderHost", () => {
     const host = await preparePackagedRenderHost(4789, archivePath, materialize);
 
     expect(host.command).toBe(process.execPath);
-    expect(host.args[0]).toMatch(/apps\/web\/server\.js$/);
+    expect(host.args[0]!.split(sep).join("/")).toMatch(/apps\/web\/server\.js$/);
     expect(host.env).toMatchObject({ NODE_ENV: "production", PORT: "4789", HOSTNAME: "127.0.0.1" });
     const extracted = join(host.cwd, "..", "..");
     expect(host.env.SCREENSHOT_STUDIO_DATA_ROOT).toBeDefined();

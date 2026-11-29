@@ -83,6 +83,10 @@ describe("prepared safe publication", () => {
     const root = await workspace("safe-file-prepare-rewrite-");
     const destination = join(root, "receiver.bin");
     await writeFile(destination, "same bytes");
+    // A rewrite is detected by its new mtime. Date the original back, as an earlier publication
+    // would be, so a coarse filesystem clock (about 15 ms on Windows) cannot hide the rewrite.
+    const earlier = new Date(Date.now() - 60_000);
+    await utimes(destination, earlier, earlier);
 
     await expect(prepareFilePublication({
       root,

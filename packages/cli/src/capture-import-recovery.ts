@@ -16,6 +16,7 @@ import {
   removeFileWithDeterministicQuarantine,
   type SafeFileOwnership,
 } from "./safe-file-publisher.js";
+import { directorySyncUnsupported } from "./safe-file/fs-basics.js";
 
 export const CAPTURE_IMPORT_INTENT_VERSION = 1 as const;
 export const CAPTURE_IMPORT_INTENT_OPERATION = "capture-import" as const;
@@ -64,9 +65,6 @@ async function pathExists(path: string): Promise<boolean> {
   }
 }
 
-function directorySyncUnsupported(error: unknown): boolean {
-  return ["EBADF", "EINVAL", "ENOTSUP", "EOPNOTSUPP"].includes(errorCode(error) ?? "");
-}
 
 async function syncDirectoryDurably(
   path: string,
