@@ -633,9 +633,20 @@ have no path to the plan, upload, or key store, `/api/upload/plan` and `/api/upl
 (`423`) while an editor-started agent runs, and the CLI's agent marker still refuses the command
 inside an agent session. Antigravity `agy` is listed with its
 `at-own-risk` policy but has no adapter (it has no auth-status command, and its stream was never run
-because that is the account-ban case), so it reports `no-adapter` and never runs. On Windows every agent with an adapter reports
-`unsupported-platform` without a probe, because agent CLIs start without a shell and npm's `.cmd`
-shims do not resolve that way. A run in the project folder, at most one per project, receives the user
+because that is the account-ban case), so it reports `no-adapter` and never runs. Agent CLIs always
+start without a shell. On Windows the server resolves the binary itself from the agent environment's
+absolute `PATH` entries and `PATHEXT` (never the working directory, which is the project folder) to an
+`.exe`/`.com`, or reads an npm, pnpm, or Yarn `.cmd` shim and starts its target directly (the
+executable, or `node.exe <script>`); other launchers, `.ps1` included, are refused, and process trees
+are killed with `%SystemRoot%\System32\taskkill.exe /T /F` before the verdict runs. A definition can
+list operating systems it cannot run on with its security settings intact: Claude Code reports
+`unsupported-platform` on Windows without a probe, because its Bash sandbox does not run on native
+Windows and the run requires it (`failIfUnavailable`). Codex runs on Windows with its native sandbox
+pinned to MXC (`-c windows.sandbox="mxc"`), since the `unelevated` fallback does not enforce denied
+read paths; once it is otherwise ready, detection runs the run's permission-profile shape through
+`codex sandbox` twice (a fixed `echo`, and reading a canary in a folder set to `none`) and reports
+`sandbox-unavailable` unless the echo works and the canary stays unread. See
+[agents-windows.md](agents-windows.md). A run in the project folder, at most one per project, receives the user
 message on stdin, and streams normalized events. Completion, cancel, timeout, a SIGTERM or SIGINT to
 the server, or server exit kills its whole process tree. Permanently deleting a managed project stops
 its run and waits for the verdict before the folder moves, and a run whose folder is gone never writes
@@ -691,7 +702,8 @@ for size, `400` for type and count; text-only requests stay JSON). Nothing is wr
 passes the policy, consent, and readiness gate and has its project slot: then the images are saved as
 `1.png`, `2.jpg`, ... (names chosen by the server) in a private folder under
 `<os tmpdir>/screenshot-studio-agent-attachments-<uid>/<server pid>/run-*`, outside every project (the
-root and pid folders must be real directories owned by the user and closed to others, or the run
+root and pid folders must be real directories owned by the user and closed to others, which on
+Windows, where Node cannot read ACLs, means resolving inside the user's profile folder, or the run
 fails instead of writing into a folder another user could have prepared), and that
 folder is deleted when the run ends with any outcome (accepted, rejected, failed, timeout, or Stop),
 after its process tree is dead. Another run never learns that folder's path. A server exit removes its
