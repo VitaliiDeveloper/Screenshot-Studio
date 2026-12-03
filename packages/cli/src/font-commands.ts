@@ -6,7 +6,7 @@ import {
   FONT_WEIGHT_MIN,
   type Project as ProjectModel,
 } from "@screenshot-studio/core/model";
-import { rejectFlagsOutsideSubcommand } from "./command-flags.js";
+import { rejectExtraArguments, rejectFlagsOutsideSubcommand } from "./command-flags.js";
 import { loadProjectFile } from "./project-io.js";
 import {
   addGoogleFont,
@@ -34,6 +34,7 @@ function flagWeight(flags: Record<string, string>): number {
 
 export function resolveFontAction(args: string[], flags: Record<string, string>): FontAction {
   const [subcommand, value] = args;
+  rejectExtraArguments(args, subcommand === "list" ? 1 : 2);
   rejectFlagsOutsideSubcommand("font", subcommand, flags, {
     google: ["add"],
     family: ["add"],

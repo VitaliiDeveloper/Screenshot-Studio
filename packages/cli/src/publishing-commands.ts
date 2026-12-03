@@ -6,6 +6,8 @@ import { loadProjectFile, updateProjectFile } from "./project-io.js";
 
 const USAGE = "Usage: screenshots publishing <show|set|clear> [--google-package <name>] [--apple-app-id <id>] [--json]";
 
+export { USAGE as PUBLISHING_USAGE };
+
 function formatPublishing(project: Project, json: boolean): string {
   const publishing = project.publishing ?? {};
   if (json) return JSON.stringify(publishing);
