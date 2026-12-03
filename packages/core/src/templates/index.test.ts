@@ -678,21 +678,27 @@ describe("panorama template packs", () => {
       .toThrow(/spans screen edges; switch layout "default" to Panorama first/);
   });
 
-  it("draws each art shape once across the connected strip, behind every screen's copy and device", () => {
+  it.each(["ltr", "rtl"] as const)("draws each art shape once across the %s strip, behind every screen's copy and device", (direction) => {
     for (const pack of panoramas()) {
       const source = project();
-      if (pack.platform !== "apple") source.layouts[0]!.screens[0] = { ...source.layouts[0]!.screens[0]!, platform: "android", device: "phone" };
+      const seed = source.layouts[0]!.screens[0]!;
+      source.layouts[0]!.screens[0] = pack.platform === "apple"
+        ? { ...seed, direction }
+        : { ...seed, platform: "android", device: "phone", direction } as Screen;
       const { project: next, screens } = createScreensFromTemplatePack(source, "default", pack, "en", storeSpecs);
+      expect(screens.every((screen) => screen.direction === direction), pack.id).toBe(true);
       const strip = projectScreenGroup(next, "default", screens[0]!.id);
       const owned = strip.filter((entry) => screens.some((screen) => screen.id === entry.screen.id));
       expect(owned.map((entry) => entry.screen.id), pack.id).toEqual(screens.map((screen) => screen.id));
-      const start = owned[0]!.x;
       const { width } = screens[0]!.artboard;
+      // An RTL strip runs right to left, so the pack's first screen holds its right end.
+      const start = Math.min(...owned.map((entry) => entry.x));
       const end = start + width * screens.length;
 
-      const art: Box[] = [];
+      const art: (Box & { owner: number })[] = [];
       const copy: Box[] = [];
-      for (const { screen, x } of owned) {
+      const content: (Box & { owner: number })[] = [];
+      owned.forEach(({ screen, x }, owner) => {
         // Ids are fresh after materialization; the two copy-backing shapes keep their names.
         const isArt = (element: (typeof screen.elements)[number]) => element.type === "shape"
           && element.name !== "Quote card" && element.name !== "Action button";
@@ -701,16 +707,21 @@ describe("panorama template packs", () => {
         expect(kinds.indexOf("content"), `${screen.id} order`).toBe(kinds.lastIndexOf("art") + 1);
         for (const element of screen.elements) {
           const box = { x: element.x + x, y: element.y, width: element.width, height: element.height };
-          if (isArt(element)) art.push(box);
-          else if (element.type === "text") copy.push(box);
+          if (isArt(element)) art.push({ ...box, owner });
+          else {
+            content.push({ ...box, owner });
+            if (element.type === "text") copy.push(box);
+          }
         }
-      }
+      });
       const keys = art.map((box) => `${box.x},${box.y},${box.width},${box.height}`);
       expect(new Set(keys).size, `${pack.id} drawn once`).toBe(keys.length);
       for (const box of art) {
-        expect(box.x, pack.id).toBeGreaterThanOrEqual(start);
-        expect(box.x + box.width, pack.id).toBeLessThanOrEqual(end);
+        expect(box.x, pack.id).toBeGreaterThanOrEqual(start - 1e-6);
+        expect(box.x + box.width, pack.id).toBeLessThanOrEqual(end + 1e-6);
         expect(copy.filter((text) => intersects(text, box)), `${pack.id} art over copy`).toEqual([]);
+        // Screens render in project order, so art may only reach screens drawn after its owner.
+        expect(content.filter((item) => item.owner < box.owner && intersects(item, box)), `${pack.id} art over an earlier screen`).toEqual([]);
       }
       for (let seam = 1; seam < screens.length; seam += 1) {
         const at = start + seam * width;
