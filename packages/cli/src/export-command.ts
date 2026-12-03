@@ -120,13 +120,14 @@ export function resolveExportMode(flags: Record<string, string>): ExportMode {
   return { kind: "bundle", filters: { platform, device, locale: flags.locale } };
 }
 
-const MAX_SCREEN_ID_PATH_TOKEN_LENGTH = 80;
+/** With the longest size and locale segments the name still fits a 255-byte file name. */
+const MAX_SCREEN_ID_PATH_TOKEN_LENGTH = 48;
 
 function screenIdPathToken(id: string): string {
   const token = encodePortableIdentity(id);
   return token.length <= MAX_SCREEN_ID_PATH_TOKEN_LENGTH
     ? token
-    : `${token.slice(0, 47)}-${createHash("sha256").update(id).digest("hex").slice(0, 32)}`;
+    : `${token.slice(0, 15)}-${createHash("sha256").update(id).digest("hex").slice(0, 32)}`;
 }
 
 /** The screen token holds no dot, so the last dot before `.png` always starts it and no two ids share a name. */
