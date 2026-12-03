@@ -383,7 +383,7 @@ export function setOutputFamilyScreenSetMode(
         variantOf: undefined,
         storeTargetId: undefined,
         artboard: { ...roots[0]!.artboard },
-        elements: fitElementsToArtboard(counterpart.elements, counterpart.artboard, roots[0]!.artboard),
+        elements: fitElementsToArtboard(copy.elements, counterpart.artboard, roots[0]!.artboard),
       }));
     }
     if (newRoots.length > 0) {
@@ -413,7 +413,7 @@ export function setOutputFamilyScreenSetMode(
           variantOf: root.id,
           storeTargetId: targetId,
           artboard: { ...targetArtboard },
-          elements: fitElementsToArtboard(root.elements, root.artboard, targetArtboard),
+          elements: fitElementsToArtboard(copy.elements, root.artboard, targetArtboard),
         }));
       });
     }
