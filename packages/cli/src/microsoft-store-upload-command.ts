@@ -304,6 +304,11 @@ export async function runMicrosoftStoreUploadCommand(
     try {
       if (!created.fileUploadUrl) throw new Error("Microsoft Store create submission returned no file upload URL");
       plan = microsoftStoreUploadPlan(rendered, specs, { listings: listingKeys(created), images: remoteImages(created) });
+      // The archive was named from the published submission's listings; the copy must name the same files.
+      const archived = local.entries.map(({ relativePath }) => relativePath).join("\n");
+      if (plan.entries.map(({ relativePath }) => relativePath).join("\n") !== archived) {
+        throw new Error("The new submission's listings differ from the published submission's; review the listings in Partner Center");
+      }
       targetPublishMode = created.targetPublishMode ?? null;
       await client.updateSubmission(created.id, replaceSubmissionScreenshots(created, plan));
       await client.uploadArchive(created.fileUploadUrl, zipBytes);

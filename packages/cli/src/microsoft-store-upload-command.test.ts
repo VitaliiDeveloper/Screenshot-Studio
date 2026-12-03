@@ -37,6 +37,8 @@ interface MockStore {
   fail: Array<{ method: string; path: string; status?: number; body?: unknown }>;
   /** A request whose path ends with this never gets a response. */
   stall: string | undefined;
+  /** Listings of the created submission when they differ from the published one. */
+  createdListings: string[] | null;
   updates: MicrosoftStoreSubmission[];
   blocks: Map<string, Buffer>;
   blob: Buffer | null;
@@ -94,6 +96,7 @@ beforeEach(async () => {
     statuses: [{ status: "CommitStarted" }, { status: "PreProcessing" }],
     fail: [],
     stall: undefined,
+    createdListings: null,
     updates: [],
     blocks: new Map(),
     blob: null,
@@ -149,7 +152,11 @@ beforeEach(async () => {
       });
     }
     if (request.method === "GET" && path === `${APP}/submissions/pub-1`) return reply(200, submission("pub-1"));
-    if (request.method === "POST" && path === `${APP}/submissions`) return reply(200, submission("sub-2"));
+    if (request.method === "POST" && path === `${APP}/submissions`) {
+      const created = submission("sub-2");
+      if (store.createdListings) created.listings = Object.fromEntries(store.createdListings.map((key) => [key, { baseListing: { images: [] } }]));
+      return reply(200, created);
+    }
     if (request.method === "PUT" && path === `${APP}/submissions/sub-2`) {
       const update = JSON.parse(body.toString()) as MicrosoftStoreSubmission;
       store.updates.push(update);
@@ -386,6 +393,20 @@ describe("runMicrosoftStoreUploadCommand", () => {
     expect(store.calls).not.toContain("POST /submissions/sub-2/commit");
     expect(store.calls.at(-1)).toBe("DELETE /submissions/sub-2");
     expectNoSecrets((upload as Error).message);
+  });
+
+  it("deletes the submission when its listings differ from the published ones", async () => {
+    const { projectPath, credentialsPath } = await fixture();
+    store.createdListings = ["en-gb", "de-de"];
+    await expect(run({ project: projectPath, credentials: credentialsPath }, dependencies())).rejects.toThrow(
+      "The new submission's listings differ from the published submission's; review the listings in Partner Center\nThe submission was deleted; nothing changed on the Microsoft Store.",
+    );
+    store.calls = [];
+    store.createdListings = ["de-de"];
+    await expect(run({ project: projectPath, credentials: credentialsPath }, dependencies()))
+      .rejects.toThrow(/^Microsoft Store has no listing for locale "en".*\nThe submission was deleted/);
+    expect(store.calls).not.toContain("PUT /submissions/sub-2");
+    expect(store.calls.at(-1)).toBe("DELETE /submissions/sub-2");
   });
 
   it("says when the failed submission cannot be deleted", async () => {
