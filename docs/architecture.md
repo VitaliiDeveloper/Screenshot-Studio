@@ -476,6 +476,16 @@ referenced in the layout. Replaced files stay on disk,
 unreferenced. Captures imported before the key naming (resources named after a suffixed screen id)
 are not matched.
 
+Device capture (`screenshots capture ios|android`, see [capture.md](capture.md)) reads one screen
+from a booted iOS Simulator (`xcrun simctl io <udid> screenshot`, macOS only) or an adb device or
+emulator (`adb -s <serial> exec-out screencap -p`, any OS) and hands the PNG bytes in memory to the
+same discovery, plan, and transaction as `import`, as the input path
+`<platform>/<device>/<locale>/<name>.png`. A capture therefore has exactly the capture key and refresh
+identity of an imported file at that path; there is no capture-specific project state. Tools run from
+argument arrays without a shell, under a timeout and an output cap; `simctl` writes into a fresh
+private temporary folder that is removed afterwards. The project, layout, and store specs load before
+any device is touched, and nothing reaches the project except through the import transaction.
+
 Custom fonts are registered project assets under `assets/fonts/`. The shared renderer also ships a
 small versioned built-in font catalog so text authoring works before a project adds font resources.
 Built-in identities resolve to local renderer-owned bytes in both editor and CLI export. Operating

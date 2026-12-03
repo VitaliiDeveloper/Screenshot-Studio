@@ -182,8 +182,8 @@ Selecting a cross-screen element resolves to its owner screen, and transforms st
 
 The recipes below omit `--layout` only for a one-layout project. In a multi-layout project, first
 run `screenshots layout list`, choose the intended id or full name, and add
-`--layout <id-or-full-name>` to every screen, template, element, locale, theme, import, check, and
-export command.
+`--layout <id-or-full-name>` to every screen, template, element, locale, theme, import, capture,
+check, and export command.
 
 ## Command map
 
@@ -225,6 +225,7 @@ screenshots element get <screen-id> <element-id> --project ./app-store-screensho
 | Register a font | `font add <file> --family <family> [--weight <100..900>]` |
 | Import raw captures | `import <dir>` |
 | Refresh re-captured screens | `import <dir> --refresh` |
+| Capture a booted iOS Simulator (macOS) or an adb device or emulator | `capture devices`, then `capture <ios\|android> --locale <l> --name <name> [--udid <udid>\|--serial <serial>] [--device <d>] [--refresh]` |
 | Find problems before export | `check --render [--json] [--strict]` |
 | JSON Schema of the project file | `schema` (no `--project`; `check` stays the authoritative validation) |
 | Export a bundle | `export [--locale <l>] [--platform <p> --device <d>]` (writes every good slide, prints a `Failed:` line for each other one, and exits 1 if any failed) |

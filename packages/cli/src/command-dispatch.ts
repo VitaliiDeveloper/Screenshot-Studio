@@ -12,8 +12,10 @@ import {
   rejectUnexpectedPositionals,
   type CliCommand,
 } from "./command-flags.js";
+import { CAPTURE_USAGE, runCaptureCommand } from "./capture-command.js";
 import { COPY_USAGE, runCopyCommand } from "./copy-commands.js";
 import { resolveImportOptions, runDevCommand, runImportCommand } from "./dev-command.js";
+import { defaultCaptureContext } from "./device-capture.js";
 import { resolveElementAction, runElementCommand } from "./element-commands.js";
 import { runExportCommand } from "./export-command.js";
 import { resolveFontAction, runFontCommand } from "./font-commands.js";
@@ -86,7 +88,7 @@ async function runEditorRender(command: EditorRenderCommand, flags: Record<strin
 
 const USAGE = [
   "Usage: screenshots [./project-folder] [--port <port>] [--no-open] [--app]",
-  "       screenshots <init|export|check|screen|dev|import|font|theme|locale|asset|layout|setup|template|element|copy|publishing|schema|upload|store-key> [flags]",
+  "       screenshots <init|export|check|screen|dev|import|capture|font|theme|locale|asset|layout|setup|template|element|copy|publishing|schema|upload|store-key> [flags]",
   "       screenshots -h, --help | -v, --version",
   "ss-studio is another name for screenshots.",
 ].join("\n");
@@ -139,6 +141,7 @@ function thrownUsage(resolve: () => unknown): string {
 const COMMAND_USAGE: Partial<Record<CliCommand, () => string>> = {
   screen: () => thrownUsage(() => resolveScreenAction([], {})),
   import: () => thrownUsage(() => resolveImportOptions([], {})),
+  capture: () => CAPTURE_USAGE,
   font: () => thrownUsage(() => resolveFontAction([], {})),
   theme: () => thrownUsage(() => resolveThemeAction([])),
   locale: () => thrownUsage(() => resolveLocaleAction([], {})),
@@ -237,6 +240,12 @@ async function runCommand(
     case "import":
       await runImportCommand(args, flags, defaults.storeSpecsPath);
       break;
+    case "capture": {
+      const { output, warnings } = await runCaptureCommand(args, flags, defaults.storeSpecsPath, defaultCaptureContext());
+      for (const warning of warnings) console.warn(warning);
+      console.log(output);
+      break;
+    }
     case "font":
       await runFontManagementCommand(args, flags);
       break;

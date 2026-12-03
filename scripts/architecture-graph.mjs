@@ -419,8 +419,13 @@ export const AREAS = [
     id: "cli-import",
     group: "cli",
     label: "Capture import",
-    description: "Import transaction and crash recovery.",
-    paths: ["packages/cli/src/import-command.ts", "packages/cli/src/capture-import-*.ts"],
+    description: "Import transaction, crash recovery, and Simulator and adb capture.",
+    paths: [
+      "packages/cli/src/import-command.ts",
+      "packages/cli/src/capture-import-*.ts",
+      "packages/cli/src/capture-command.ts",
+      "packages/cli/src/device-capture.ts",
+    ],
     doc: `${DOC}#5-resources-and-trust-boundaries`,
   },
   {

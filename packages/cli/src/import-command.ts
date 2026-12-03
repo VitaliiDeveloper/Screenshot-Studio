@@ -8,6 +8,7 @@ import {
   resolveCaptureImportLimits,
   type CaptureImportDiscovery,
   type CaptureImportInputFile,
+  type CaptureImportIssue,
   type CaptureImportLimits,
   type CaptureImportPlan,
 } from "@screenshot-studio/core/capture-import";
@@ -216,6 +217,20 @@ async function captureDiscovery(inputDir: string, specs: StoreSpecs): Promise<Ca
   return discoverCaptureImport({ files: await collectCaptureImportDirectory(inputDir), specs });
 }
 
+/** A capture import the plan refuses, with each refused entry's own reason. */
+export class CaptureImportInvalidEntriesError extends Error {
+  override name = "CaptureImportInvalidEntriesError";
+  readonly entries: readonly CaptureImportIssue[];
+
+  constructor(entries: readonly CaptureImportIssue[]) {
+    super([
+      "Capture import preview contains invalid entries:",
+      ...entries.map(({ message }) => `- ${message}`),
+    ].join("\n"));
+    this.entries = entries;
+  }
+}
+
 function refreshSummary(plan: CaptureImportPlan): CaptureRefreshSummary {
   return {
     captures: plan.refreshes.length,
@@ -249,17 +264,43 @@ export async function previewCaptures({
   }));
 }
 
-export async function importCaptures({
-  projectPath,
-  inputDir,
+export async function importCaptures(
+  { inputDir, ...options }: ImportCapturesOptions,
+  dependencies: ImportCapturesDependencies = {},
+): Promise<ImportCapturesResult> {
+  const canonicalProjectPath = await resolveExistingProjectPath(options.projectPath);
+  const discovery = await captureDiscovery(inputDir, dependencies.storeSpecs ?? DEFAULT_STORE_SPECS);
+  return importDiscoveredCaptures({ ...options, projectPath: canonicalProjectPath }, discovery, dependencies);
+}
+
+export interface ImportCaptureFilesOptions {
+  projectPath: string;
+  files: readonly CaptureImportInputFile[];
+  layout?: string;
+  refresh?: boolean;
+}
+
+/**
+ * Imports in-memory captures through the same discovery, plan, and transaction as `import <dir>`.
+ * Each `relativePath` follows the import layout `<platform>/<device>/<locale>/<name>.png`.
+ */
+export async function importCaptureFiles(
+  { files, ...options }: ImportCaptureFilesOptions,
+  dependencies: ImportCapturesDependencies = {},
+): Promise<ImportCapturesResult> {
+  const canonicalProjectPath = await resolveExistingProjectPath(options.projectPath);
+  const discovery = discoverCaptureImport({ files, specs: dependencies.storeSpecs ?? DEFAULT_STORE_SPECS });
+  return importDiscoveredCaptures({ ...options, projectPath: canonicalProjectPath }, discovery, dependencies);
+}
+
+async function importDiscoveredCaptures({
+  projectPath: canonicalProjectPath,
   layout: layoutReference,
   refresh,
-}: ImportCapturesOptions, {
+}: Omit<ImportCapturesOptions, "inputDir">, discovery: CaptureImportDiscovery, {
   projectFileDependencies = {},
   storeSpecs = DEFAULT_STORE_SPECS,
-}: ImportCapturesDependencies = {}): Promise<ImportCapturesResult> {
-  const canonicalProjectPath = await resolveExistingProjectPath(projectPath);
-  const discovery = await captureDiscovery(inputDir, storeSpecs);
+}: ImportCapturesDependencies): Promise<ImportCapturesResult> {
   const warnings = discovery.warnings.map(({ message }) => message);
   if (discovery.captures.length === 0 && discovery.invalidEntries.length === 0) {
     return refresh
@@ -268,18 +309,19 @@ export async function importCaptures({
   }
   const { project } = await loadProjectSnapshot(canonicalProjectPath);
   const layoutId = resolveMutationLayout(project, layoutReference).id;
-  if (refresh) {
-    const preview = planCaptureImport({
-      project,
-      layoutId,
-      destinationKind: "current-project",
-      discovery,
-      mode: "refresh",
-      specs: storeSpecs,
-    });
-    if (preview.refreshes.length === 0 && preview.invalidEntries.length === 0) {
-      return { imported: 0, warnings: preview.warnings.map(({ message }) => message), refresh: refreshSummary(preview) };
-    }
+  const preview = planCaptureImport({
+    project,
+    layoutId,
+    destinationKind: "current-project",
+    discovery,
+    mode: refresh ? "refresh" : "add",
+    specs: storeSpecs,
+  });
+  // The transaction re-plans under the project lease and refuses the same entries, but only this
+  // preview can say which entries and why.
+  if (preview.invalidEntries.length > 0) throw new CaptureImportInvalidEntriesError(preview.invalidEntries);
+  if (refresh && preview.refreshes.length === 0) {
+    return { imported: 0, warnings: preview.warnings.map(({ message }) => message), refresh: refreshSummary(preview) };
   }
   const applied = await applyCaptureImportToProject({
     projectPath: canonicalProjectPath,

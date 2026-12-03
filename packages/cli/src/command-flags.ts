@@ -26,6 +26,10 @@ export const COMMAND_FLAG_SPECS = {
   },
   dev: { value: ["project", "store-specs", "port"], boolean: [] },
   import: { value: ["project", "store-specs", "layout"], boolean: ["refresh"] },
+  capture: {
+    value: ["project", "store-specs", "layout", "locale", "name", "device", "udid", "serial"],
+    boolean: ["refresh", "json"],
+  },
   font: { value: ["project", "weight", "google", "family"], boolean: [] },
   theme: { value: ["project", "layout"], boolean: ["built-in", "pack"] },
   locale: { value: ["project", "from", "direction", "to", "layout"], boolean: [] },
