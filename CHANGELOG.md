@@ -15,6 +15,8 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   editor's Stores. It shows the plan and uploads only after you type `yes` in an interactive terminal.
 - `--project` accepts the project folder as well as its JSON file.
 - `screenshots <command> --help` prints that command's usage.
+- `screenshots screen fill-sizes <id>` fills the blank exact sizes of a screen from its primary screen, and
+  `check` and Issues warn about a size left without visible layers.
 - The Agent panel says **Could not be checked** when an agent CLI hangs or cannot start, and **Sign-in is
   not saved** for Codex with an `ephemeral` credential store.
 

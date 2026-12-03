@@ -312,7 +312,8 @@ screenshots directly from a service-account key named by `GOOGLE_PLAY_SERVICE_AC
 from an API key named by `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID`, and
 `APP_STORE_CONNECT_KEY_PATH`; both are human-only commands, and
 [Upload to a store](#upload-to-a-store) shows both ways to run them. `screen rm <id> --cascade` explicitly removes a primary screen together with
-paired variants. After a device lead change, `screen migrate-lead --platform
+paired variants, and `screen fill-sizes <id>` fills its blank exact sizes from the primary screen.
+After a device lead change, `screen migrate-lead --platform
 <platform> --device <device> --from <previous-size>` moves primary screens onto the current lead and
 keeps each original as a `<previous-size>` variant.
 

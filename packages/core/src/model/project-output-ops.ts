@@ -87,6 +87,14 @@ export interface StoreTargetVariantResult {
   created: boolean;
 }
 
+export interface FillStoreTargetVariantsResult {
+  project: ProjectModel;
+  /** Ids of the exact-size screens that took the primary screen's content. */
+  filled: string[];
+  /** Ids of the exact-size screens left as they were because they already have layers. */
+  kept: string[];
+}
+
 export interface StoreOutputFamilyResult {
   project: ProjectModel;
   firstScreen: Screen;
@@ -226,6 +234,44 @@ export function ensureStoreTargetVariant(
     screen.variantOf === root.id && screen.storeTargetId === target.id
   )!;
   return { project: next, variant, created: existing === undefined };
+}
+
+/**
+ * Give every exact size of one slot that has no layers the primary screen's background and fitted
+ * layers, as `ensureStoreTargetVariant` does for a new size. A size with any layer, even a hidden
+ * one, is never overwritten.
+ */
+export function fillEmptyStoreTargetVariants(
+  project: ProjectModel,
+  layoutId: string,
+  screenId: string,
+): FillStoreTargetVariantsResult {
+  const layout = getLayout(project, layoutId);
+  const source = layout.screens.find((screen) => screen.id === screenId);
+  if (!source) throw new Error(`Unknown screen "${screenId}"`);
+  const root = layout.screens.find((screen) => screen.id === (source.variantOf ?? source.id))!;
+  if (!isPrimaryScreen(root)) throw new Error(`Screen "${screenId}" is not paired with a primary screen`);
+  if (root.elements.length === 0) throw new Error(`Primary screen "${root.id}" has no layers to copy`);
+
+  const variants = layout.screens.filter((screen) => screen.variantOf === root.id);
+  const empty = variants.filter((screen) => screen.elements.length === 0);
+  const kept = variants.filter((screen) => screen.elements.length > 0).map(({ id }) => id);
+  if (empty.length === 0) return { project, filled: [], kept };
+
+  const screens = layout.screens.map((screen) => {
+    if (!empty.includes(screen)) return screen;
+    const copy = cloneScreenWithFreshIds(root);
+    return ScreenSchema.parse({
+      ...screen,
+      background: copy.background,
+      elements: fitElementsToArtboard(copy.elements, root.artboard, screen.artboard),
+    });
+  });
+  return {
+    project: replaceLayout(project, { ...layout, screens }),
+    filled: empty.map(({ id }) => id),
+    kept,
+  };
 }
 
 export function removeStoreTargetVariant(

@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from "vitest";
 import {
+  addScreenToProject,
   createDeviceFrameElement,
   createImageElement,
   createScreenshotElement,
   createTextElement,
+  ensureStoreTargetVariant,
   parseProject,
+  setOutputFamilyScreenSetMode,
   type Element,
+  type Project,
 } from "@screenshot-studio/core/model";
 import { collectLayoutIssues } from "./issues.js";
 
@@ -176,6 +180,62 @@ describe("missing-image issues", () => {
       expect(unequal("connected", { width: 1320, height: 2868 })).toEqual([]);
       expect(unequal("isolated", { width: 1320, height: 2778 })).toEqual([]);
     });
+  });
+});
+
+describe("empty-variant issues", () => {
+  const withElements = (current: Project, matches: (id: string, variantOf?: string) => boolean, elements: Element[]) =>
+    parseProject({
+      ...current,
+      layouts: current.layouts.map((layout) => ({
+        ...layout,
+        screens: layout.screens.map((item) => matches(item.id, item.variantOf) ? { ...item, elements } : item),
+      })),
+    });
+  /** A screen added to a Sync sizes family that already has a 6.5 size, before any layer is added. */
+  const added = () => {
+    const base = parseProject({
+      ...project,
+      layouts: [{ ...project.layouts[0]!, screens: [screen("hero", "Hero", "en", [text("title", "short")])] }],
+    });
+    const sized = ensureStoreTargetVariant(base, "default", "hero", { id: "6.5", width: 1284, height: 2778 }).project;
+    return addScreenToProject(
+      setOutputFamilyScreenSetMode(sized, "default", "hero", "synchronized"),
+      "default",
+      { id: "pricing", name: "Pricing", platform: "apple", device: "iphone", locale: "en", artboard: { width: 1320, height: 2868 } },
+    );
+  };
+  const isRoot = (id: string) => id === "pricing";
+  const isVariant = (_id: string, variantOf?: string) => variantOf === "pricing";
+
+  it("warns when layers were added to the primary screen only", () => {
+    const filled = withElements(added(), isRoot, [text("pricing-title", "short")]);
+    const variant = filled.layouts[0]!.screens.find((item) => item.variantOf === "pricing")!;
+
+    expect(variant.elements).toEqual([]);
+    expect(collectLayoutIssues(filled, "default")).toEqual([{
+      kind: "empty-variant",
+      id: `empty-variant:${variant.id}`,
+      level: "warning",
+      layoutId: "default",
+      screenId: variant.id,
+      elementId: null,
+      rootScreenId: "pricing",
+    }]);
+  });
+
+  it("warns when every layer of the variant is hidden", () => {
+    const filled = withElements(added(), isRoot, [text("pricing-title", "short")]);
+    const hidden = withElements(filled, isVariant, [text("variant-title", "short", false)]);
+
+    expect(collectLayoutIssues(hidden, "default").map(({ kind }) => kind)).toEqual(["empty-variant"]);
+  });
+
+  it("stays quiet while the whole slot is blank and once the variant has a visible layer", () => {
+    const filled = withElements(added(), isRoot, [text("pricing-title", "short")]);
+
+    expect(collectLayoutIssues(added(), "default")).toEqual([]);
+    expect(collectLayoutIssues(withElements(filled, isVariant, [text("variant-title", "short")]), "default")).toEqual([]);
   });
 });
 

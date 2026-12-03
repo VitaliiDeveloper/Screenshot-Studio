@@ -2,6 +2,7 @@
 import { readFile } from "node:fs/promises";
 import {
   addScreenToProject as addScreenToProjectCore,
+  fillEmptyStoreTargetVariants,
   parseScreenPlacement,
   removeScreenFromProject,
   reorderScreenInProject,
@@ -43,6 +44,7 @@ export type ScreenAction =
   | { kind: "add"; options: AddScreenOptions }
   | { kind: "rm"; id: string; cascadeVariants?: boolean }
   | { kind: "reorder"; id: string; to: number }
+  | { kind: "fill-sizes"; id: string }
   | { kind: "migrate-lead"; platform: string; device: string; from: string };
 
 function requireFlag(flags: Record<string, string>, key: string, subcommand = "add"): string {
@@ -112,6 +114,9 @@ export function resolveScreenAction(args: string[], flags: Record<string, string
       if (!Number.isInteger(to)) throw new Error("screen reorder requires --to <position>");
       return { kind: "reorder", id, to };
     }
+    case "fill-sizes":
+      if (!id) throw new Error("Usage: screenshots screen fill-sizes <id>");
+      return { kind: "fill-sizes", id };
     case "migrate-lead": {
       const platform = requireFlag(flags, "platform", subcommand);
       const device = requireFlag(flags, "device", subcommand);
@@ -121,7 +126,7 @@ export function resolveScreenAction(args: string[], flags: Record<string, string
       return { kind: "migrate-lead", platform, device, from: requireFlag(flags, "from", subcommand) };
     }
     default:
-      throw new Error("Usage: screenshots screen <list|show|set|add|rm|reorder|migrate-lead>");
+      throw new Error("Usage: screenshots screen <list|show|set|add|rm|reorder|fill-sizes|migrate-lead>");
   }
 }
 
@@ -211,6 +216,22 @@ export async function runScreenCommand(
       return { project: parseProject({ ...project, layouts }), value: undefined };
     }, lockOptions);
     return `Updated background of ${action.id}`;
+  }
+  if (action.kind === "fill-sizes") {
+    const { value } = await updateProjectFile(projectPath, (project) => {
+      const layout = resolveMutationLayout(project, flags.layout);
+      const { project: nextProject, filled, kept } = fillEmptyStoreTargetVariants(project, layout.id, action.id);
+      const screens = new Map(layout.screens.map((screen) => [screen.id, screen]));
+      const label = (id: string) => `${id} (${screens.get(id)!.storeTargetId})`;
+      return {
+        project: nextProject,
+        value: [
+          ...filled.map((id) => `Filled ${label(id)} from ${screens.get(id)!.variantOf}`),
+          ...kept.map((id) => `Skipped ${label(id)}: it already has layers`),
+        ],
+      };
+    }, lockOptions);
+    return value.length > 0 ? value.join("\n") : `${action.id} has no other exact sizes`;
   }
   if (action.kind === "migrate-lead") {
     const specs = parseStoreSpecs(JSON.parse(await readFile(storeSpecsPath, "utf8")));
