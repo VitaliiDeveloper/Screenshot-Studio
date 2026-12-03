@@ -47,7 +47,7 @@ flowchart TB
         RPAGE["render-host · render-page<br/>shared /render page bundle"]
         HOST["server · packaged-render-host<br/>render-driver · browser-setup"]
         EXP["export · check · web-share<br/>fastlane-*"]
-        UPL["upload · store-upload-plan<br/>Play + ASC clients"]
+        UPL["upload · store-upload-plan<br/>Play + ASC + Microsoft Store clients"]
         CIMP["import-command<br/>capture-import-*"]
         PUB["safe-file/ · *-publisher<br/>managed-resource-file"]
     end
@@ -129,7 +129,7 @@ CLI package.
 | Shared render page | `render-host.ts`, `render-host-server.ts`, `project-asset.ts`, `loopback-host.ts`, `render-page.ts`, `render-page-build.mjs`, `render-page-bundle.ts`, `render-page-loader.mjs` | The framework-free `/render` document, the one browser render page bundle every host serves, and the CLI's loopback host for it |
 | Render host | `server.ts`, `packaged-render-host.ts`, `render-driver.ts`, `render-host-readiness.ts`, `browser-setup.ts`, `render-through-editor.ts`, `launch-command.ts`, `dev-command.ts` | Starting the web host and driving `/render` with Playwright |
 | Export | `export-command.ts`, `export.ts`, `check-command.ts`, `web-share.ts`, `fastlane-*.ts`, `stale-bundle-files.ts`, `store-ready-png.ts`, `native-pixel-check.ts` | Bundles, profiles, `check --render`, 1:1 pixel verification |
-| Store upload | `upload-command.ts`, `app-store-upload-command.ts`, `store-upload-plan.ts`, `google-play-client.ts`, `app-store-connect-client.ts`, `store-credential-env.ts`, `store-key-command.ts`, `store-credentials.ts`, `store-key-files.ts`, `saved-store-keys.ts` | Human-only upload to Google Play and App Store Connect |
+| Store upload | `upload-command.ts`, `app-store-upload-command.ts`, `microsoft-store-upload-command.ts`, `store-upload-plan.ts`, `google-play-client.ts`, `app-store-connect-client.ts`, `microsoft-store-client.ts`, `store-credential-env.ts`, `store-key-command.ts`, `store-credentials.ts`, `store-key-files.ts`, `saved-store-keys.ts` | Human-only upload to Google Play, App Store Connect, and the Microsoft Store |
 | Capture import | `import-command.ts`, `capture-import-transaction.ts`, `capture-import-recovery.ts` | Import transaction and crash recovery |
 | File publication | `safe-file/`, `safe-file-publisher.ts`, `bundle-publisher.ts`, `managed-resource-file.ts`, `read-capped-body.ts` | [Safe file publication](safe-file-publication.md) |
 

@@ -83,18 +83,20 @@ Only strict v1 element types and literals are valid. Workspace selections, viewp
 history, source locators, recents, credentials, and server lifecycle metadata never enter Project JSON.
 
 The optional `publishing` block holds store app identifiers and nothing else:
-`publishing: { apple?: { appId }, google?: { packageName } }`. `appId` is the numeric App Store
-Connect Apple ID; `packageName` is a dotted Android application id, validated by the schema because it
-becomes a store API path segment. The renderer and export never read it, so it cannot change pixels.
+`publishing: { apple?: { appId }, google?: { packageName }, microsoft?: { storeId } }`. `appId` is the
+numeric App Store Connect Apple ID; `packageName` is a dotted Android application id; `storeId` is the
+12-character uppercase Microsoft Store ID. The schema validates `packageName` and `storeId` because
+they become store API path segments. The renderer and export never read it, so it cannot change pixels.
 `screenshots publishing set|clear` edits it through the ordinary validated project write, and an empty
 block is dropped so a project without identifiers keeps its bytes.
 
 Store credentials never enter the project document, git, logs, CI artifacts, or the environment of
 agents. The CLI reads them from environment variables
 (`GOOGLE_PLAY_SERVICE_ACCOUNT_PATH`; `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID`, and
-`APP_STORE_CONNECT_KEY_PATH`) or the matching flags (`--service-account <path>`; `--key-id`,
-`--issuer-id`, and `--key-path <path>`), which carry key file paths and key identifiers; key material
-itself is never a command-line argument. When none of a store's are given, `screenshots upload` reads
+`APP_STORE_CONNECT_KEY_PATH`; `MICROSOFT_STORE_CREDENTIALS_PATH`) or the matching flags
+(`--service-account <path>`; `--key-id`, `--issuer-id`, and `--key-path <path>`; `--credentials
+<path>`), which carry key file paths and key identifiers; key material, including the Microsoft Store
+client secret, is never a command-line argument or an environment value. When none of a store's are given, `screenshots upload` reads
 the per-user key store that the editor's Stores dialog and the human-only `screenshots store-key` write
 through one implementation (`packages/cli/src/store-credentials.ts`). `store-key` needs an interactive
 terminal, refuses the agent marker, and refuses a key folder inside a project. Only the CLI
@@ -207,7 +209,7 @@ flowchart LR
     PNG --> BUNDLE["Store bundle"]
     BUNDLE --> WS["web-share profile"]
     BUNDLE --> FL["fastlane profile (CLI only)"]
-    BUNDLE --> UP["screenshots upload<br/>Google Play · App Store Connect"]
+    BUNDLE --> UP["screenshots upload<br/>Google Play · App Store Connect · Microsoft Store"]
 ```
 
 The `/render` document and the browser page it loads are one framework-free module,
@@ -310,6 +312,25 @@ with the MD5 checksum, and poll `assetDeliveryState` with a bounded wait. The fi
 the run and the report records each set as replaced, partial, failed, or untouched; the exit code is
 non-zero unless all are replaced. The API root is a constant overridable only through the command's
 dependencies.
+
+`screenshots upload --store microsoft` uses the same plan module and render path through the
+Microsoft Store submission API (`packages/cli/src/microsoft-store-client.ts` and
+`microsoft-store-upload-command.ts`, `fetch` and `jszip` only). The plan maps the Windows `desktop`,
+`xbox`, and `holographic` families to the listing image types `Screenshot`, `XboxScreenshot`, and
+`HoloLensScreenshot`, keeps one size per screen (the family lead, then the root screen), enforces 10
+desktop and 8 other screenshots per listing, and matches project locales to the app's existing
+listing keys. Azure AD client credentials (`tenantId`, `clientId`, `clientSecret` in one JSON file)
+are exchanged for a token before rendering; an app with an in-progress submission or without a
+published one is refused, and the last published submission is read so a missing listing stops the
+upload before rendering. After rendering, one submission is created (a copy of the last published
+one), the touched slots' images are marked `PendingDelete` and the new ones appended as
+`PendingUpload` in the otherwise unchanged submission resource, the ZIP archive goes to the SAS URI
+as `Put Block`/`Put Block List` (never with the Azure AD token), and the submission is committed once
+and polled out of `CommitStarted` with a bounded wait. Any failure before the commit, a rejected
+commit, and `CommitFailed` delete the submission; a commit without a response or a timed-out poll is
+reported as unknown. Endpoints are constants overridable only through the command's dependencies.
+The editor does not offer this store yet. [Microsoft Store upload](microsoft-store-upload.md) is the
+user-facing contract and lists the documented API limits.
 
 The editor uploads through the same command, not a second implementation. `POST /api/upload/plan`
 reads one project snapshot and builds the plan with the CLI plan module (the whole layout's Android
@@ -591,8 +612,8 @@ an allowlisted environment, so API keys and provider switches in the server envi
 CLI off the subscription. The same allowlist keeps store credential variables away from agents, and
 `agentEnv()` adds `SCREENSHOT_STUDIO_AGENT=1`; `screenshots upload` and `store-key` refuse to run when that variable
 is set, even with `--dry-run`. The marker is an accident guard, not a security boundary: an agent can
-unset it, and `--service-account <path>` or `--key-path <path>` accepts any key file the agent process
-can read. An external
+unset it, and `--service-account <path>`, `--key-path <path>`, or `--credentials <path>` accepts any key
+file the agent process can read. An external
 agent the user starts in a terminal inherits the user's environment and carries no marker, so for
 external agents the protection is instruction: the project guide and skill describe `upload` as
 human-only. A saved key adds the typed confirmation, which stops an agent without a terminal and an
@@ -618,7 +639,9 @@ default data root `.screenshot-studio` sits under the launch directory; the inst
 passes its packaged host a per-user data folder, because that host runs from a temporary copy it
 deletes on stop): `google-play-service-account.json`
 is the service-account key as downloaded, and `app-store-connect.json` holds `{ keyId, issuerId }`
-next to `app-store-connect.p8`, the key the Apple upload CLI reads by path. Saving is refused when that
+next to `app-store-connect.p8`, the key the Apple upload CLI reads by path. `microsoft-store.json` holds
+the Microsoft Store `{ tenantId, clientId, clientSecret }`; only `screenshots store-key` writes it, and
+`/api/store-credentials` neither reports nor changes it. Saving is refused when that
 folder, with symlinks resolved, is inside the active project folder, or when the folder itself is a
 symlink; the project archive never includes it. `/api/store-credentials` (loopback Host,
 `X-Project-Id`, bodies over 64 KiB refused before reading) sets, clears, and reports
