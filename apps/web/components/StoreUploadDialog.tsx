@@ -62,14 +62,19 @@ const NON_ATOMIC = "App Store Connect has no atomic commit: sets are replaced on
 const UPLOADABLE = UPLOAD_STORES.filter((entry): entry is Extract<(typeof UPLOAD_STORES)[number], { id: UploadStoreId }> => entry.uploads);
 
 /** What the confirmed upload will do, from the store's plan. */
-export function UploadPlanReview({ plan, onVersion }: { plan: UploadPlanResponse; onVersion: (version: string) => void }) {
-  return plan.store === "google" ? <GooglePlayPlanReview plan={plan} /> : <AppStorePlanReview plan={plan} onVersion={onVersion} />;
+export function UploadPlanReview({ plan, onVersion, disabled = false }: {
+  plan: UploadPlanResponse;
+  onVersion: (version: string) => void;
+  disabled?: boolean;
+}) {
+  return plan.store === "google" ? <GooglePlayPlanReview plan={plan} /> : <AppStorePlanReview plan={plan} onVersion={onVersion} disabled={disabled} />;
 }
 
 /** Per App Store version, localization and display type; the versions are read from App Store Connect. */
-function AppStorePlanReview({ plan, onVersion }: {
+function AppStorePlanReview({ plan, onVersion, disabled }: {
   plan: Extract<UploadPlanResponse, { store: "apple" }>;
   onVersion: (version: string) => void;
+  disabled: boolean;
 }) {
   const { locales, skipped } = plan.plan;
   const options = plan.versions ? appStoreVersionOptions(plan.versions) : [];
@@ -100,6 +105,7 @@ function AppStorePlanReview({ plan, onVersion }: {
           value={plan.version ?? ""}
           options={[...plan.version === null ? [{ value: "", label: "Choose the version to upload to" }] : [], ...options.map((value) => ({ value, label: value }))]}
           onChange={(value) => { if (value) onVersion(value); }}
+          disabled={disabled}
           className="max-w-56"
         />
       ) : null}
@@ -350,7 +356,7 @@ export function StoreUploadDialog({ layoutId, onClose, onOpenStores }: {
           />
         </div>
         {loading ? <p role="status" className={editorUi.statusProgress}>Building the upload plan…</p> : null}
-        {plan && !result ? <UploadPlanReview plan={plan} onVersion={(next) => review(store, next)} /> : null}
+        {plan && !result ? <UploadPlanReview plan={plan} onVersion={(next) => review(store, next)} disabled={uploading} /> : null}
         {missing ? (
           <div className="flex items-center gap-3">
             <StatusMessage tone="warning" className="flex-1">{missing}</StatusMessage>
