@@ -30,7 +30,7 @@ import { nodeSelectionKey, useTransformerSelection } from "./editor-stage/use-tr
 import { deriveTextOverflowMarks } from "./editor-stage/text-overflow-model";
 import { deriveSelectionOverlay } from "./editor-stage/selection-overlay-model";
 import { SelectionToolbar } from "./editor-stage/SelectionToolbar";
-import { renderNodeConfigChild, StageNode } from "./editor-stage/render-node-config-child";
+import { renderNodeConfigChild, StageNode } from "./editor-stage/stage-node";
 import { TextOverflowFitHints, TextOverflowLayer } from "./editor-stage/TextOverflowMarks";
 
 const NO_ISSUES: readonly ProjectIssue[] = [];

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 
-import { useLayoutEffect, useRef, type Key, type ReactElement } from "react";
+import { useCallback, useLayoutEffect, useRef, type Key, type ReactElement } from "react";
 import type Konva from "konva";
-import { Text, Rect, Ellipse, Image as KonvaImage, Group, Path } from "react-konva";
+import { Text, Rect, Ellipse, Image as KonvaImage, Group, Path, type KonvaNodeEvents } from "react-konva";
 import {
   applyNodeFilter,
   realizeNodeConfig,
@@ -12,7 +12,7 @@ import {
 } from "@screenshot-studio/core/engine";
 
 /** Editor-only props (interaction handlers, refs, hit-testing) layered over a node's config. */
-export type StageNodeProps = Record<string, unknown> & { ref?: (node: Konva.Node | null) => void };
+export type StageNodeProps = Partial<Konva.NodeConfig> & KonvaNodeEvents & { ref?: (node: Konva.Node | null) => void };
 
 type ImageNode = Extract<NodeConfig, { konva: "Image" }>;
 
@@ -23,7 +23,7 @@ type ImageNode = Extract<NodeConfig, { konva: "Image" }>;
  */
 export function renderKonvaNode(
   nodeConfig: NodeConfig,
-  key: Key,
+  key: Key | undefined,
   rootProps: StageNodeProps,
   childProps: StageNodeProps,
 ): ReactElement {
@@ -56,7 +56,8 @@ export function StageNode({
   rootProps: StageNodeProps;
   childProps: StageNodeProps;
 }) {
-  return renderKonvaNode(nodeConfig, "root", rootProps, childProps);
+  // The caller keys <StageNode>; the root element is its only child, so it needs no key of its own.
+  return renderKonvaNode(nodeConfig, undefined, rootProps, childProps);
 }
 
 export function renderNodeConfigChild(child: NodeConfig, key: Key, listening: boolean, name?: string) {
@@ -80,10 +81,10 @@ function FilteredKonvaImage({
     };
   }, [filter]);
 
-  const setRef = (node: Konva.Image | null) => {
+  const setRef = useCallback((node: Konva.Image | null) => {
     imageRef.current = node;
     ref?.(node);
-  };
+  }, [ref]);
 
   return <KonvaImage ref={setRef} {...props} />;
 }

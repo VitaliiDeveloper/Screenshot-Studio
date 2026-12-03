@@ -15,7 +15,7 @@ vi.mock("react-konva", () => {
   };
 });
 
-const { renderKonvaNode } = await import("./render-node-config-child.js");
+const { renderKonvaNode } = await import("./stage-node.js");
 
 type Props = Record<string, unknown> & { children?: ReactElement[] };
 const propsOf = (node: unknown) => (node as ReactElement<Props>).props;
