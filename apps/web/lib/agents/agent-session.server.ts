@@ -357,8 +357,6 @@ export async function startAgentRun(options: AgentRunOptions): Promise<AgentRun>
       await broker?.stop();
       return finishedRun({ type: "done", status: "cancelled", summary: null, durationMs: null });
     }
-    // A new edit run supersedes the previous Undo: its snapshot is the state the user chose to go on from.
-    if (mode === "edit") pendingOutcomes().delete(projectDir);
     const run = launchRun(definition, adapter, request, {
       projectDir,
       env: broker ? { ...agentEnv(options.env), [RENDER_INBOX_ENV]: broker.inboxDir } : agentEnv(options.env),
@@ -374,6 +372,9 @@ export async function startAgentRun(options: AgentRunOptions): Promise<AgentRun>
       },
     });
     runs.set(projectDir, run.cancel);
+    // A new edit run supersedes the previous Undo: its snapshot is the state the user chose to go on from.
+    // Dropped only once the run exists, and in the same step, so its verdict cannot have landed yet.
+    if (mode === "edit") pendingOutcomes().delete(projectDir);
     return run;
   } catch (error) {
     runs.delete(projectDir);

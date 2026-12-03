@@ -12,6 +12,7 @@ import type { RenderHost, RenderJobContext } from "./agent-render-job.server.js"
 import { stopAgentRun } from "./agent-run-guard.server.js";
 import {
   cancelAgentRun,
+  pendingAgentOutcome,
   startAgentRun,
   undoAgentOutcome,
   type AgentEvent,
@@ -268,6 +269,23 @@ describe.skipIf(process.platform === "win32")("a run's render broker", () => {
       await expect(start()).rejects.toThrow("spawn failed");
       expect(await liveInboxes()).toEqual([]);
     });
+  });
+
+  it.each([
+    ["the launch throws", "spawn failed", async () => { launch.fail = true; }],
+    ["the CLI can no longer be started", "Claude Code could not be started", () => chmod(join(binDir, "claude"), 0o644)],
+  ])("keeps the previous run's Undo when %s", async (_case, message, breakLaunch) => {
+    await fakeClaude(`/bin/cp '${root}/changed.json' app-store-screenshots.json; /bin/cat '${SUCCESS_FIXTURE}'`);
+    await collect(await start());
+    const outcome = await pendingAgentOutcome(projectDir);
+    expect(outcome).not.toBeNull();
+
+    runContext.onResolve = breakLaunch;
+    await expect(start()).rejects.toThrow(message);
+
+    expect(await pendingAgentOutcome(projectDir)).toEqual(outcome);
+    await undoAgentOutcome(projectDir);
+    expect(JSON.parse(await readFile(join(projectDir, "app-store-screenshots.json"), "utf8")).meta.name).toBe("Agents");
   });
 
   describe("broker output in the run's verdict", () => {
