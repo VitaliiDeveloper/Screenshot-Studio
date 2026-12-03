@@ -371,6 +371,8 @@ when the active selection already exposes an exact managed entry identity.
 Every `/api/*` request first passes `apps/web/proxy.ts`: it answers `403` to a non-loopback `Host`
 (DNS rebinding) and to any non-GET/HEAD request whose `Origin` host differs from `Host` or whose
 `Sec-Fetch-Site` is `cross-site` or `same-site`. Requests without `Origin` (CLI, Playwright) pass.
+`GET /api/asset` also refuses a foreign `Sec-Fetch-Site` and sends `Cross-Origin-Resource-Policy:
+same-origin`, so a page the user visits cannot probe for local images.
 Route-level loopback checks stay as defense in depth.
 
 The installed CLI opens a project folder (`ss-studio .`) through `POST /api/instance/open`, the one
