@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { existsSync } from "node:fs";
-import { readFile, realpath } from "node:fs/promises";
+import { mkdir, readFile, realpath } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { packagedDataRoot } from "@screenshot-studio/cli/data-root";
@@ -253,11 +253,15 @@ async function runContext(codexAuthStore: CodexAuthStore | null): Promise<AgentR
     resolveManagedProjectStorageConfig().root,
     packagedDataRoot({ ...process.env, SCREENSHOT_STUDIO_DATA_ROOT: undefined }, process.platform, homedir()),
   ];
+  const keyFolders = dataRoots.map(storeKeyFolder);
+  // A sandbox may drop a deny rule for a path that does not exist yet, so a key saved during the run
+  // would be readable. A folder that cannot be created cannot receive keys either.
+  await Promise.all(keyFolders.map((folder) => mkdir(folder, { recursive: true, mode: 0o700 }).catch(() => undefined)));
   return {
     bundledGuidePath,
     skillPath: existsSync(skillPath) ? skillPath : null,
     codexAuthStore,
-    storeCredentialsDirs: [...new Set(await Promise.all(dataRoots.map((root) => realPathOf(storeKeyFolder(root)))))],
+    storeCredentialsDirs: [...new Set(await Promise.all(keyFolders.map(realPathOf)))],
   };
 }
 

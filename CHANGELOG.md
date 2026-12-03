@@ -6,8 +6,17 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-03
+
 ### Added
 
+- A `1:1` content mode for Screenshot layers (`fit: "native"`, with optional `nativeInsets`)
+  places the screenshot at its source size with no resampling and crops only its edges. Export
+  fails a file unless the shot's pixels arrive unchanged, and `screenshots check` reports what
+  would break that before export. Projects that use it need 0.1.2 or later.
+- On the first `screenshots export` in a terminal without the pinned Chromium, an installed Chrome
+  or Edge is offered as an alternative to the download. The editor's missing-Chromium message
+  shows both options.
 - `screenshots upload --store apple` takes `--key-id` and `--issuer-id`, so an upload needs no
   exported variables, and an incomplete key error names only what is missing.
 - `screenshots store-key save|remove` saves a store key once from a terminal, without the editor.
@@ -27,6 +36,14 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- The editor is a separate package, `@screenshot-studio/editor`, installed beside the CLI at the same
+  version: `npm install --global @screenshot-studio/cli @screenshot-studio/editor`. The CLI alone
+  (about 2 MB packed instead of about 16 MB) runs export, check, and every project command;
+  `ss-studio`, `screenshots launch`, and `screenshots dev` print the editor's install command when it
+  is missing or at another version.
+- `screenshots export` and `check --render` render through a small loopback host inside the CLI
+  instead of starting the editor's web server, and `screenshots setup` downloads only the Chromium
+  headless shell (about 300 MB instead of about 550 MB).
 - `screenshots export` writes every slide of a default or `web-share` bundle that renders, lists each one
   that failed, and exits 1. Fastlane exports and store uploads stay all-or-nothing.
 - An export no longer writes a slide whose image is missing; it fails that slide.
@@ -38,6 +55,8 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- On Windows, `screenshots import` and `screenshots asset import` no longer fail with `EPERM`
+  after copying the files.
 - Screens that Sync sizes adds get their own layer ids instead of reusing those of the source screen.
 - `screen rm` also prints which screens it removed and which exact sizes it kept as standalone.
 - Stop no longer lets an agent start after it was acknowledged, and it interrupts a running
@@ -52,33 +71,10 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `store-key` without arguments prints its usage.
 - Exact sizes of a newly added screen get their own layer ids.
 
-## [0.1.2] - 2026-11-30
+### Security
 
-### Added
-
-- A `1:1` content mode for Screenshot layers (`fit: "native"`, with optional `nativeInsets`)
-  places the screenshot at its source size with no resampling and crops only its edges. Export
-  fails a file unless the shot's pixels arrive unchanged, and `screenshots check` reports what
-  would break that before export. Projects that use it need 0.1.2 or later.
-- On the first `screenshots export` in a terminal without the pinned Chromium, an installed Chrome
-  or Edge is offered as an alternative to the download. The editor's missing-Chromium message
-  shows both options.
-
-### Changed
-
-- The editor is a separate package, `@screenshot-studio/editor`, installed beside the CLI at the same
-  version: `npm install --global @screenshot-studio/cli @screenshot-studio/editor`. The CLI alone
-  (about 2 MB packed instead of about 16 MB) runs export, check, and every project command;
-  `ss-studio`, `screenshots launch`, and `screenshots dev` print the editor's install command when it
-  is missing or at another version.
-- `screenshots export` and `check --render` render through a small loopback host inside the CLI
-  instead of starting the editor's web server, and `screenshots setup` downloads only the Chromium
-  headless shell (about 300 MB instead of about 550 MB).
-
-### Fixed
-
-- On Windows, `screenshots import` and `screenshots asset import` no longer fail with `EPERM`
-  after copying the files.
+- Agent sandboxes also close the per-user folder where `screenshots store-key` saves keys, and the editor
+  creates both key folders before a run, so a key saved during the run stays closed to it.
 
 ## [0.1.1] - 2026-11-16
 
