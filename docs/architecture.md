@@ -566,6 +566,18 @@ generates from the strict `Project` in input form, so defaulted fields stay opti
 never hand-maintained, and not a second authority: zod drops refinements, so cross-field and
 cross-reference rules and portable paths are enforced only by `parseProject` and `screenshots check`.
 
+`screenshots mcp` serves the CLI to MCP clients over stdio ([MCP server](mcp.md)). It is an adapter,
+not a second implementation: each tool builds the flags of one command and calls that command's
+runner (`runElementCommand`, `runScreenCommand`, `collectCheckReport`, `runExportCommand`, …), so
+edits take the same mutation lock and strict-schema write, renders use the same render host and
+publication, and with `SCREENSHOT_STUDIO_RENDER_INBOX` set renders route through the editor as the
+CLI's do. Tool input schemas are strict zod objects; `--project` pins one project and removes the
+per-call `project` argument. `upload`, `store-key`, and commands that read arbitrary paths outside the
+project have no tool. Because stdout carries the protocol, the server sends console output to stderr,
+never prompts (missing browsers fail with the install help), and renders one job at a time. It sets
+`SCREENSHOT_STUDIO_AGENT=1` unless already set and deletes the store credential variables from its own
+environment, so its render host and Chromium never inherit them.
+
 `screenshots template add <pack-id> --pack` appends a built-in screen pack through the shared
 `createBuiltInTemplatePackScreens`, the same function the editor API uses.
 
