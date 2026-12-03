@@ -2,6 +2,9 @@
 import { closeSync, openSync, readSync, statSync } from "node:fs";
 import { win32 } from "node:path";
 
+/** The environment variables command resolution reads; it never writes them. */
+export type CommandEnv = Readonly<Record<string, string | undefined>>;
+
 /** The executable and argv that start an agent CLI, always without a shell. */
 export interface AgentCommand {
   command: string;
@@ -53,7 +56,7 @@ export const nodeCommandFileSystem: CommandFileSystem = {
 };
 
 export interface ResolveAgentCommandOptions {
-  env: NodeJS.ProcessEnv;
+  env: CommandEnv;
   platform?: NodeJS.Platform;
   fs?: CommandFileSystem;
 }
@@ -70,7 +73,7 @@ const SCRIPT_HEAD_LIMIT = 256;
 const SHIM_TARGET = /"%(?:dp0%|~dp0)\\?([^"%]+)"/gi;
 
 /** Windows environment names are case-insensitive; an exact upper-case key wins over other spellings. */
-export function windowsEnvValue(env: NodeJS.ProcessEnv, name: string): string | undefined {
+export function windowsEnvValue(env: CommandEnv, name: string): string | undefined {
   if (env[name] !== undefined) return env[name];
   const key = Object.keys(env).find((candidate) => candidate.toUpperCase() === name && env[candidate] !== undefined);
   return key === undefined ? undefined : env[key];
@@ -81,7 +84,7 @@ export function windowsEnvValue(env: NodeJS.ProcessEnv, name: string): string | 
  * and a run's working directory is a project that may come from someone else's archive, so a
  * planted `codex.exe` there must never be found; relative and empty entries would do the same.
  */
-function searchDirectories(env: NodeJS.ProcessEnv): string[] {
+function searchDirectories(env: CommandEnv): string[] {
   return (windowsEnvValue(env, "PATH") ?? "")
     .split(";")
     .map((entry) => entry.trim().replace(/^"(.*)"$/, "$1"))
@@ -93,7 +96,7 @@ function isAbsoluteWindowsPath(path: string): boolean {
   return /^[a-z]:[\\/]/i.test(path) || /^[\\/]{2}[^\\/]/.test(path);
 }
 
-function searchExtensions(env: NodeJS.ProcessEnv): string[] {
+function searchExtensions(env: CommandEnv): string[] {
   const listed = (windowsEnvValue(env, "PATHEXT") ?? DEFAULT_PATHEXT)
     .split(";")
     .map((extension) => extension.trim().toLowerCase())
@@ -102,7 +105,7 @@ function searchExtensions(env: NodeJS.ProcessEnv): string[] {
 }
 
 /** The first launcher for `name` in PATH order, then PATHEXT order, as cmd.exe would pick it. */
-function findOnPath(name: string, env: NodeJS.ProcessEnv, fs: CommandFileSystem, extensions: string[]): string | null {
+function findOnPath(name: string, env: CommandEnv, fs: CommandFileSystem, extensions: string[]): string | null {
   for (const directory of searchDirectories(env)) {
     for (const extension of extensions) {
       const candidate = win32.join(directory, `${name}${extension}`);
@@ -145,13 +148,13 @@ function isNodeScript(path: string, fs: CommandFileSystem): boolean {
 }
 
 /** The node.exe a shim would use: the one beside it, else the first on PATH. */
-function nodeFor(shimPath: string, env: NodeJS.ProcessEnv, fs: CommandFileSystem): string | null {
+function nodeFor(shimPath: string, env: CommandEnv, fs: CommandFileSystem): string | null {
   const beside = win32.join(win32.dirname(shimPath), "node.exe");
   if (fs.isFile(beside)) return beside;
   return findOnPath("node", env, fs, [...EXECUTABLE_EXTENSIONS]);
 }
 
-function commandFromShim(shim: string, args: readonly string[], env: NodeJS.ProcessEnv, fs: CommandFileSystem): AgentCommand {
+function commandFromShim(shim: string, args: readonly string[], env: CommandEnv, fs: CommandFileSystem): AgentCommand {
   const content = fs.readHead(shim, SHIM_READ_LIMIT);
   if (content === null) throw unsupported(shim, "it cannot be read");
   const parsed = readShimTarget(shim, content);

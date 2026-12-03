@@ -77,7 +77,7 @@ describe("Codex readiness on Windows", () => {
     isFile: (path) => files.has(path.toLowerCase()),
     readHead: (path) => files.get(path.toLowerCase()) ?? null,
   };
-  const windowsEnv = { Path: `${NPM};C:\\Program Files\\nodejs`, SystemRoot: "C:\\Windows", OPENAI_API_KEY: "sk-fake" };
+  const windowsEnv: NodeJS.ProcessEnv = { NODE_ENV: "test", Path: `${NPM};C:\\Program Files\\nodejs`, SystemRoot: "C:\\Windows", OPENAI_API_KEY: "sk-fake" };
 
   /** A signed-in Codex 0.166.0 behind the npm shim; every probe answers like the real CLI. */
   function answerProbes(viaShim = true): void {

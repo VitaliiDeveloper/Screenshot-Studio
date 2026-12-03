@@ -5,6 +5,7 @@ import {
   readShimTarget,
   resolveAgentCommand,
   windowsEnvValue,
+  type CommandEnv,
   type CommandFileSystem,
 } from "./agent-command.server.js";
 
@@ -43,8 +44,8 @@ const NPM = "C:\\Users\\Ann\\AppData\\Roaming\\npm";
 const NODE = "C:\\Program Files\\nodejs\\node.exe";
 const CODEX_JS = `${NPM}\\node_modules\\@openai\\codex\\bin\\codex.js`;
 
-const env = (path: string, extra: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv => ({ Path: path, PATHEXT: ".COM;.EXE;.BAT;.CMD;.VBS;.JS;.WSF;.PS1", ...extra });
-const win = (binary: string, environment: NodeJS.ProcessEnv, files: Record<string, string>, args = ["--version"]) =>
+const env = (path: string, extra: CommandEnv = {}): CommandEnv => ({ Path: path, PATHEXT: ".COM;.EXE;.BAT;.CMD;.VBS;.JS;.WSF;.PS1", ...extra });
+const win = (binary: string, environment: CommandEnv, files: Record<string, string>, args = ["--version"]) =>
   resolveAgentCommand(binary, args, { env: environment, platform: "win32", fs: disk(files) });
 
 function failure(run: () => unknown): AgentCommandError {

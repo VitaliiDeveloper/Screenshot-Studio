@@ -41,7 +41,7 @@ const CODEX_JS = `${NPM}\\node_modules\\@openai\\codex\\bin\\codex.js`;
 const SHIM = `@ECHO off\r\nendLocal & goto #_undefined_# 2>NUL || title %COMSPEC% & "%_prog%"  "%dp0%\\node_modules\\@openai\\codex\\bin\\codex.js" %*\r\n`;
 const WINDOWS_DISK = disk({ [`${NPM}\\codex.cmd`]: SHIM, [CODEX_JS]: "", [NODE]: "MZ" });
 const WINDOWS_ENV = agentEnv({
-  Path: `${NPM};C:\\Program Files\\nodejs`, PATHEXT: ".COM;.EXE;.BAT;.CMD;.PS1", SystemRoot: "C:\\Windows",
+  NODE_ENV: "test", Path: `${NPM};C:\\Program Files\\nodejs`, PATHEXT: ".COM;.EXE;.BAT;.CMD;.PS1", SystemRoot: "C:\\Windows",
   USERPROFILE: "C:\\Users\\Ann", ANTHROPIC_API_KEY: "sk-ant-fake", OPENAI_API_KEY: "sk-fake",
   GOOGLE_PLAY_SERVICE_ACCOUNT_PATH: "C:\\keys\\play.json", NODE_OPTIONS: "--require C:\\evil.js",
 });
@@ -84,7 +84,7 @@ describe("agent processes on Windows", () => {
 
   it("keeps POSIX spawning as it was: the bare name, a detached group, no shell", () => {
     vi.mocked(spawn).mockReturnValue(fakeChild());
-    spawnAgentProcess("codex", ["--version"], { env: { PATH: "/usr/bin" }, platform: "linux" });
+    spawnAgentProcess("codex", ["--version"], { env: { NODE_ENV: "test", PATH: "/usr/bin" }, platform: "linux" });
     expect(vi.mocked(spawn).mock.calls[0]).toEqual(["codex", ["--version"], expect.objectContaining({ detached: true, shell: false })]);
   });
 
@@ -145,7 +145,7 @@ describe("agent processes on Windows", () => {
   });
 
   it("locates taskkill under SystemRoot", () => {
-    expect(taskkillPath({ SystemRoot: "D:\\Win" })).toBe("D:\\Win\\System32\\taskkill.exe");
-    expect(taskkillPath({})).toBe("C:\\Windows\\System32\\taskkill.exe");
+    expect(taskkillPath({ NODE_ENV: "test", SystemRoot: "D:\\Win" })).toBe("D:\\Win\\System32\\taskkill.exe");
+    expect(taskkillPath({ NODE_ENV: "test" })).toBe("C:\\Windows\\System32\\taskkill.exe");
   });
 });

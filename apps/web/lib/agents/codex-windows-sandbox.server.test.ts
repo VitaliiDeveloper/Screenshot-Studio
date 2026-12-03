@@ -22,7 +22,7 @@ function sandbox(enforced: boolean): SandboxProbe {
 describe("Codex Windows sandbox check", () => {
   let tempRoot: string;
   const check = (probe: SandboxProbe, cacheKey = "0.166.0") =>
-    checkCodexWindowsSandbox("codex", { env: { SystemRoot: "C:\\Windows", Path: "C:\\bin" }, timeoutMs: 1_000, cacheKey, probe, tempRoot });
+    checkCodexWindowsSandbox("codex", { env: { NODE_ENV: "test", SystemRoot: "C:\\Windows", Path: "C:\\bin" }, timeoutMs: 1_000, cacheKey, probe, tempRoot });
 
   beforeEach(async () => {
     resetCodexSandboxChecks();
