@@ -118,6 +118,25 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
 
+  # The store key folder's permission rules default from the real process.platform (darwin has no
+  # user-private groups), and the CLI's file publication runs on APFS only here, so Linux and
+  # Windows never reach those macOS branches.
+  test-cli-macos:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && (github.base_ref == 'dev' || github.head_ref == 'dev'))
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:cli
+
   coverage:
     # Coverage is collected at the dev-to-main integration boundary or on demand.
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.base_ref == 'main' && github.head_ref == 'dev')
