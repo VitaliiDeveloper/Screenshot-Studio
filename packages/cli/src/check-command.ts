@@ -38,7 +38,9 @@ export type CheckIssueKind =
   | "unknown-size"
   | "artboard-size"
   | "export-path"
-  | "android-tablet-screen-count";
+  | "android-tablet-screen-count"
+  | "size-set-mismatch"
+  | "duplicate-promotion";
 
 /** One `screenshots check` finding; `--json` emits these unchanged, with null for fields that do not apply. */
 export interface CheckIssue {
@@ -190,13 +192,13 @@ function exportPreflightIssues(project: Project, layoutId: string, specs: StoreS
   }
   for (const warning of bundlePreflightWarnings(entries, specs)) {
     issues.push({
-      id: `${warning.code}:${warning.device}:${warning.locale}`,
+      id: `${warning.code}:${warning.device}:${warning.locale}${warning.sizeId ? `:${warning.sizeId}` : ""}`,
       kind: warning.code,
       level: "warning",
       message: warning.message,
       layoutId,
       screenId: null,
-      size: null,
+      size: warning.sizeId ?? null,
       locale: warning.locale,
       elementId: null,
     });
