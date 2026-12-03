@@ -164,6 +164,7 @@ describe("Packaged CLI", () => {
       "runtime/render-page.js",
       "runtime/skills/screenshot-studio/references/art-direction.md",
       "runtime/skills/screenshot-studio/references/critic.md",
+      "runtime/skills/screenshot-studio/references/translation.md",
       "runtime/skills/screenshot-studio/SKILL.md",
       "runtime/store-specs.json",
       "THIRD_PARTY_NOTICES.md",
