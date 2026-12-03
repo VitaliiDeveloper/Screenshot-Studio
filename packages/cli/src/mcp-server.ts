@@ -1,0 +1,348 @@
+// SPDX-License-Identifier: Apache-2.0
+import { resolve } from "node:path";
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { z } from "zod";
+import { EXPORT_PROFILES } from "@screenshot-studio/core/export";
+import {
+  layoutLocales,
+  readableProjectError,
+  resolveLayoutReference,
+  type Project,
+} from "@screenshot-studio/core/model";
+import { ensureRenderBrowsers, nonInteractiveBrowserSetup, resolveBrowserChoice, type BrowserChoice } from "./browser-setup.js";
+import { collectCheckReport, type CheckCommandDependencies, type CheckIssue, type CheckReport } from "./check-command.js";
+import { runElementCommand } from "./element-commands.js";
+import { runExportCommand, type ExportCommandDependencies } from "./export-command.js";
+import { registerMcpEditTools } from "./mcp-edit-tools.js";
+import {
+  cliFlags,
+  jsonResult,
+  layoutArg,
+  READ_ONLY,
+  screenArg,
+  elementArg,
+  type McpToolContext,
+  type ToolExtra,
+} from "./mcp-tool-support.js";
+import { loadProjectSnapshot, resolveProjectPath } from "./project-io.js";
+import { editorRenderInbox, renderThroughEditor } from "./render-through-editor.js";
+import { runSchemaCommand } from "./schema-command.js";
+import { runScreenCommand } from "./screen-commands.js";
+import { runTemplateCommand } from "./template-commands.js";
+import { runThemeCommand } from "./theme-commands.js";
+
+/**
+ * `screenshots mcp`: a thin Model Context Protocol surface over the CLI's own runners. Every tool
+ * calls the same function its CLI command calls, so edits take the same project mutation lock and
+ * strict-schema validation, and renders go through the same render host. Upload and store keys are
+ * deliberately absent: they are human-only.
+ */
+
+export const MCP_SERVER_NAME = "screenshot-studio";
+
+export interface McpRenderDependencies {
+  /** Makes sure the render browsers exist without prompting and returns the browser to export with. */
+  prepareRender?: (purpose: "export" | "check") => Promise<BrowserChoice>;
+  export?: ExportCommandDependencies;
+  check?: CheckCommandDependencies;
+  renderThroughEditor?: typeof renderThroughEditor;
+}
+
+export interface McpServerOptions {
+  storeSpecsPath: string;
+  version: string;
+  /** Pins every tool to this project file or folder; without it each tool takes a `project` argument. */
+  project?: string;
+  /** Registers only the tools that never write: no edits and no export. */
+  readOnly?: boolean;
+  /** Relative `project` arguments and the default project folder resolve from here. */
+  cwd?: string;
+  env?: NodeJS.ProcessEnv;
+  dependencies?: McpRenderDependencies;
+}
+
+const INSTRUCTIONS = [
+  "Screenshot Studio edits app-store-screenshots.json, a store screenshot project, through the same validated, locked writes as the screenshots CLI.",
+  "Start with inspect_project, then check_project or list_issues. After edits, run check_project; export_screenshots renders PNGs into the project's export/ folder.",
+  "Tools that take `layout` need it for edits when the project has more than one layout.",
+  "Store upload and store keys are human-only and not available here; never ask for store credentials.",
+].join(" ");
+
+const projectArg = z.string().min(1).optional()
+  .describe("Project file or folder (searched like `screenshots <folder>`, including its screenshot-studio subfolder). Relative paths resolve from the server's working folder, which is also the default.");
+
+function errorMessage(error: unknown): string {
+  const readable = readableProjectError(error);
+  return readable instanceof Error ? readable.message : String(readable);
+}
+
+function summarizeProject(project: Project, layoutReference: string | undefined, projectPath: string, revision: string) {
+  const layout = resolveLayoutReference(project, layoutReference);
+  return {
+    projectPath,
+    revision,
+    name: project.meta.name,
+    preferredExportLayoutId: project.preferredExportLayoutId,
+    layouts: project.layouts.map((candidate) => ({
+      id: candidate.id,
+      name: candidate.name,
+      mode: candidate.mode,
+      screenCount: candidate.screens.length,
+      locales: layoutLocales(candidate),
+    })),
+    layout: {
+      id: layout.id,
+      name: layout.name,
+      mode: layout.mode,
+      locales: layoutLocales(layout).map((locale) => ({
+        locale,
+        direction: layout.screens.find((screen) => screen.locale === locale)?.direction ?? "ltr",
+      })),
+      screens: layout.screens.map((screen, index) => ({
+        position: index + 1,
+        id: screen.id,
+        name: screen.name,
+        platform: screen.platform,
+        device: screen.device,
+        locale: screen.locale,
+        storeTargetId: screen.storeTargetId ?? null,
+        variantOf: screen.variantOf ?? null,
+        artboard: screen.artboard,
+        elementCount: screen.elements.length,
+      })),
+    },
+    fonts: project.fonts.map((font) => ({ family: font.family, weight: font.weight })),
+    publishing: project.publishing ?? {},
+  };
+}
+
+function issueMatches(issue: CheckIssue, filters: { level?: string; kind?: string; screen?: string; locale?: string; element?: string }): boolean {
+  return (!filters.level || issue.level === filters.level)
+    && (!filters.kind || issue.kind === filters.kind)
+    && (!filters.screen || issue.screenId === filters.screen)
+    && (!filters.locale || issue.locale === filters.locale)
+    && (!filters.element || issue.elementId === filters.element);
+}
+
+/** Sends a progress notification when the client asked for them, which also keeps its request timeout alive. */
+function progressReporter(extra: ToolExtra): (message: string) => void {
+  const token = extra._meta?.progressToken;
+  if (token === undefined) return () => undefined;
+  let progress = 0;
+  return (message) => {
+    progress += 1;
+    void extra.sendNotification({ method: "notifications/progress", params: { progressToken: token, progress, message } })
+      .catch(() => undefined);
+  };
+}
+
+export function createMcpServer(options: McpServerOptions): McpServer {
+  const cwd = options.cwd ?? process.cwd();
+  const env = options.env ?? process.env;
+  const deps = options.dependencies ?? {};
+  const pinned = options.project === undefined ? undefined : resolve(cwd, options.project);
+  const server = new McpServer({ name: MCP_SERVER_NAME, version: options.version }, { instructions: INSTRUCTIONS });
+
+  const prepareRender = deps.prepareRender ?? (async (purpose: "export" | "check") => {
+    const setup = nonInteractiveBrowserSetup();
+    return purpose === "export"
+      ? ensureRenderBrowsers("required", setup, resolveBrowserChoice(undefined, env))
+      : ensureRenderBrowsers("required", setup);
+  });
+  const throughEditor = deps.renderThroughEditor ?? renderThroughEditor;
+
+  // One render at a time: each starts its own render host and Chromium, and a client may call in parallel.
+  let renderQueue: Promise<unknown> = Promise.resolve();
+  function serializeRender<T>(render: () => Promise<T>): Promise<T> {
+    const next = renderQueue.then(render, render);
+    renderQueue = next.catch(() => undefined);
+    return next;
+  }
+
+  const context: McpToolContext = {
+    server,
+    storeSpecsPath: options.storeSpecsPath,
+    projectPath(args) {
+      const target = pinned ?? (args.project === undefined ? cwd : resolve(cwd, args.project));
+      return resolveProjectPath({ project: target });
+    },
+    register(name, config, shape, run) {
+      // Strict, so a misspelled argument, or `project` on a pinned server, fails instead of being ignored.
+      const inputSchema = z.object(pinned ? shape : { ...shape, project: projectArg }).strict();
+      const call = async (args: unknown, extra: ToolExtra): Promise<CallToolResult> => {
+        try {
+          const output = await run(args as Parameters<typeof run>[0], extra);
+          if (typeof output !== "string") return output;
+          return { content: [{ type: "text", text: output || "Done." }] };
+        } catch (error) {
+          return { isError: true, content: [{ type: "text", text: errorMessage(error) }] };
+        }
+      };
+      server.registerTool(name, { ...config, inputSchema }, call);
+    },
+  };
+
+  async function checkReport(
+    args: { project?: string; layout?: string; strict?: boolean; render?: boolean },
+  ): Promise<{ report: CheckReport; notes: string[] }> {
+    const inbox = args.render ? editorRenderInbox(env) : undefined;
+    if (inbox) {
+      // Inside an editor agent run the editor renders its own project, exactly as the CLI routes it.
+      const { output } = await throughEditor("check", cliFlags({ render: true, json: true, strict: args.strict, layout: args.layout }), inbox);
+      return { report: JSON.parse(output) as CheckReport, notes: [] };
+    }
+    const flags = cliFlags({ project: context.projectPath(args), layout: args.layout, strict: args.strict, render: args.render });
+    if (!args.render) return collectCheckReport(flags, options.storeSpecsPath, deps.check);
+    return serializeRender(async () => {
+      await prepareRender("check");
+      return collectCheckReport(flags, options.storeSpecsPath, deps.check);
+    });
+  }
+
+  const checkShape = {
+    layout: layoutArg,
+    strict: z.boolean().optional().describe("Count warnings as failures, like `check --strict`."),
+    render: z.boolean().optional().describe("Measure text overflow in the render host (needs the Chromium headless shell). Slower."),
+  };
+
+  context.register("inspect_project", {
+    title: "Inspect project",
+    description: "Summarize the project: layouts, the screens of one layout with their ids, platforms, devices, locales and store sizes, fonts, and store app identifiers. Optionally include the full project document.",
+    annotations: READ_ONLY,
+  }, {
+    layout: layoutArg,
+    includeDocument: z.boolean().optional().describe("Also return the whole app-store-screenshots.json document."),
+  }, async (args) => {
+    const projectPath = context.projectPath(args);
+    const { project, revision } = await loadProjectSnapshot(projectPath);
+    const summary = summarizeProject(project, args.layout, projectPath, revision);
+    return jsonResult(args.includeDocument ? { ...summary, document: project } : summary);
+  });
+
+  context.register("check_project", {
+    title: "Check project",
+    description: "Validate the project like `screenshots check --json`: strict schema, the editor's Issues, fonts, asset files, and export preflight. `ok` is false when a blocker remains (or a warning, with strict).",
+    annotations: READ_ONLY,
+  }, checkShape, async (args) => {
+    const { report, notes } = await checkReport(args);
+    return jsonResult(notes.length > 0 ? { ...report, notes } : report);
+  });
+
+  context.register("list_issues", {
+    title: "List issues",
+    description: "List the issues `check_project` finds, filtered by level, kind, screen, locale, or element.",
+    annotations: READ_ONLY,
+  }, {
+    ...checkShape,
+    level: z.enum(["blocker", "warning"]).optional(),
+    kind: z.string().min(1).optional().describe("Issue kind, such as missing-image or text-overflow."),
+    screen: z.string().min(1).optional(),
+    locale: z.string().min(1).optional(),
+    element: z.string().min(1).optional(),
+  }, async (args) => {
+    const { report, notes } = await checkReport(args);
+    const issues = report.issues.filter((issue) => issueMatches(issue, args));
+    return jsonResult({
+      layoutId: report.layoutId,
+      textMeasured: report.textMeasured,
+      counts: report.counts,
+      matched: issues.length,
+      issues,
+      ...(notes.length > 0 ? { notes } : {}),
+    });
+  });
+
+  context.register("get_screen", {
+    title: "Get screen",
+    description: "Return one screen as JSON (artboard, background, elements), like `screen show`.",
+    annotations: READ_ONLY,
+  }, { screen: screenArg, layout: layoutArg }, async (args) => (
+    runScreenCommand(context.projectPath(args), options.storeSpecsPath, ["show", args.screen], cliFlags({ layout: args.layout }))
+  ));
+
+  context.register("list_elements", {
+    title: "List elements",
+    description: "List elements as lines of `<screen> <locale> <element> <type> [role] <content or asset>`, like `element list`.",
+    annotations: READ_ONLY,
+  }, {
+    screen: z.string().min(1).optional(),
+    locale: z.string().min(1).optional(),
+    layout: layoutArg,
+  }, async (args) => (
+    await runElementCommand(context.projectPath(args), ["list"], cliFlags({ screen: args.screen, locale: args.locale, layout: args.layout }))
+    || "No elements."
+  ));
+
+  context.register("get_element", {
+    title: "Get element",
+    description: "Return one element as JSON, like `element get`; its fields are what update_element can patch.",
+    annotations: READ_ONLY,
+  }, { screen: screenArg, element: elementArg, layout: layoutArg }, async (args) => (
+    runElementCommand(context.projectPath(args), ["get", args.screen, args.element], cliFlags({ layout: args.layout }))
+  ));
+
+  context.register("list_themes", {
+    title: "List themes",
+    description: "List built-in design packs, project design packs, and project themes that apply_theme accepts, like `theme list`.",
+    annotations: READ_ONLY,
+  }, {}, async (args) => runThemeCommand(context.projectPath(args), ["list"], {}));
+
+  context.register("list_templates", {
+    title: "List templates",
+    description: "List built-in and project screen templates and packs that add_template accepts, as JSON, like `template list --json`.",
+    annotations: READ_ONLY,
+  }, {}, async (args) => runTemplateCommand(context.projectPath(args), options.storeSpecsPath, ["list"], { json: "true" }));
+
+  context.register("get_project_schema", {
+    title: "Get project schema",
+    description: "Return the JSON Schema of app-store-screenshots.json, generated from the strict schema, with the cross-field rules it cannot express. check_project stays the authoritative validation.",
+    annotations: READ_ONLY,
+  }, {}, async () => ({
+    content: [
+      { type: "text", text: runSchemaCommand([], { help: "true" }) },
+      { type: "text", text: runSchemaCommand([], {}) },
+    ],
+  }));
+
+  if (options.readOnly) return server;
+
+  context.register("export_screenshots", {
+    title: "Export screenshots",
+    description: "Render store-ready PNGs through the shared render host into the project's export/ folder, like `screenshots export`. Without `screen` it exports the whole layout bundle (optionally filtered); with `screen` one PNG. Needs the Chromium headless shell (`screenshots setup`).",
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  }, {
+    layout: layoutArg,
+    screen: z.string().min(1).optional().describe("Export one screen instead of the bundle."),
+    size: z.string().min(1).optional().describe("Store size id for a single screen; needs `screen`."),
+    platform: z.string().min(1).optional().describe("Bundle filter: apple, android, windows, or web."),
+    device: z.string().min(1).optional().describe("Bundle filter, such as iphone or phone."),
+    locale: z.string().min(1).optional().describe("Bundle filter."),
+    profile: z.enum([...EXPORT_PROFILES, "fastlane"]).optional().describe("Bundle layout: store-bundle (default), web-share, or fastlane."),
+  }, async (args, extra) => {
+    const report = progressReporter(extra);
+    const filters = cliFlags({
+      layout: args.layout, screen: args.screen, size: args.size, platform: args.platform,
+      device: args.device, locale: args.locale, profile: args.profile,
+    });
+    const inbox = editorRenderInbox(env);
+    const { output, exitCode } = inbox
+      ? await throughEditor("export", filters, inbox)
+      : await serializeRender(async () => {
+        const browser = await prepareRender("export");
+        const lines: string[] = [];
+        const log = (message: string) => {
+          lines.push(message);
+          report(message);
+        };
+        const flags = { ...filters, project: context.projectPath(args), browser };
+        const result = await runExportCommand(flags, options.storeSpecsPath, { ...deps.export, log }, { skipFailedScreens: true });
+        return { output: lines.join("\n"), exitCode: result.exitCode };
+      });
+    // A bundle with failed screens still publishes the rest, but the call reports failure like the CLI's exit code.
+    return { ...(exitCode !== 0 ? { isError: true } : {}), content: [{ type: "text", text: output || "Export finished." }] };
+  });
+
+  registerMcpEditTools(context);
+  return server;
+}

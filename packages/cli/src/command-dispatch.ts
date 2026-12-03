@@ -20,6 +20,7 @@ import { resolveElementAction, runElementCommand } from "./element-commands.js";
 import { runExportCommand } from "./export-command.js";
 import { resolveFontAction, runFontCommand } from "./font-commands.js";
 import { initProjectFolder } from "./init.js";
+import { MCP_USAGE, runMcpCommand } from "./mcp-command.js";
 import { defaultLaunchDependencies, runLaunchCommand, type LaunchDependencies } from "./launch-command.js";
 import { resolveLayoutAction, runLayoutCommand } from "./layout-commands.js";
 import { resolveLocaleAction, runLocaleCommand } from "./locale-commands.js";
@@ -89,7 +90,7 @@ async function runEditorRender(command: EditorRenderCommand, flags: Record<strin
 
 const USAGE = [
   "Usage: screenshots [./project-folder] [--port <port>] [--no-open] [--app]",
-  "       screenshots <init|export|check|screen|dev|import|capture|font|theme|locale|asset|layout|setup|template|element|copy|publishing|schema|upload|store-key> [flags]",
+  "       screenshots <init|export|check|screen|dev|import|capture|font|theme|locale|asset|layout|setup|template|element|copy|publishing|schema|mcp|upload|store-key> [flags]",
   "       screenshots -h, --help | -v, --version",
   "ss-studio is another name for screenshots.",
 ].join("\n");
@@ -154,6 +155,7 @@ const COMMAND_USAGE: Partial<Record<CliCommand, () => string>> = {
   publishing: () => PUBLISHING_USAGE,
   upload: () => UPLOAD_USAGE,
   "store-key": () => STORE_KEY_USAGE,
+  mcp: () => MCP_USAGE,
 };
 
 /** `-h` counts only alone, because after a subcommand it can be text, such as `element text`'s content. */
@@ -300,6 +302,9 @@ async function runCommand(
       break;
     case "schema":
       console.log(runSchemaCommand(args, flags));
+      break;
+    case "mcp":
+      await runMcpCommand(flags, defaults.storeSpecsPath);
       break;
   }
 }

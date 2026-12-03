@@ -495,6 +495,8 @@ window.ARCH_GRAPH = {
         "packages/cli/src/store-upload-plan.ts",
         "packages/cli/src/google-play-client.ts",
         "packages/cli/src/app-store-connect-client.ts",
+        "packages/cli/src/microsoft-store-client.ts",
+        "packages/cli/src/microsoft-store-upload-command.ts",
         "packages/cli/src/store-credential-env.ts",
         "packages/cli/src/store-key-files.ts",
         "packages/cli/src/data-root.ts",
@@ -504,6 +506,17 @@ window.ARCH_GRAPH = {
         "packages/cli/src/private-json-document.ts"
       ],
       "doc": "https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/architecture.md#3-rendering-and-export-parity"
+    },
+    {
+      "id": "cli-mcp",
+      "label": "MCP server",
+      "kind": "area",
+      "parent": "cli",
+      "description": "`screenshots mcp`: stdio MCP tools over the CLI runners; no upload or store keys.",
+      "paths": [
+        "packages/cli/src/mcp-*.ts"
+      ],
+      "doc": "https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/mcp.md"
     },
     {
       "id": "cli-import",
@@ -810,6 +823,13 @@ window.ARCH_GRAPH = {
       "weight": 1
     },
     {
+      "id": "import:cli-entry->cli-mcp",
+      "source": "cli-entry",
+      "target": "cli-mcp",
+      "kind": "import",
+      "weight": 1
+    },
+    {
       "id": "import:cli-entry->cli-services",
       "source": "cli-entry",
       "target": "cli-services",
@@ -996,7 +1016,7 @@ window.ARCH_GRAPH = {
       "source": "cli-import",
       "target": "core-capture-import",
       "kind": "import",
-      "weight": 2
+      "weight": 3
     },
     {
       "id": "import:cli-import->core-export",
@@ -1018,6 +1038,62 @@ window.ARCH_GRAPH = {
       "target": "core-storage",
       "kind": "import",
       "weight": 4
+    },
+    {
+      "id": "import:cli-mcp->cli-commands",
+      "source": "cli-mcp",
+      "target": "cli-commands",
+      "kind": "import",
+      "weight": 2
+    },
+    {
+      "id": "import:cli-mcp->cli-entry",
+      "source": "cli-mcp",
+      "target": "cli-entry",
+      "kind": "import",
+      "weight": 1
+    },
+    {
+      "id": "import:cli-mcp->cli-export",
+      "source": "cli-mcp",
+      "target": "cli-export",
+      "kind": "import",
+      "weight": 1
+    },
+    {
+      "id": "import:cli-mcp->cli-host",
+      "source": "cli-mcp",
+      "target": "cli-host",
+      "kind": "import",
+      "weight": 1
+    },
+    {
+      "id": "import:cli-mcp->cli-services",
+      "source": "cli-mcp",
+      "target": "cli-services",
+      "kind": "import",
+      "weight": 1
+    },
+    {
+      "id": "import:cli-mcp->cli-upload",
+      "source": "cli-mcp",
+      "target": "cli-upload",
+      "kind": "import",
+      "weight": 1
+    },
+    {
+      "id": "import:cli-mcp->core-export",
+      "source": "cli-mcp",
+      "target": "core-export",
+      "kind": "import",
+      "weight": 1
+    },
+    {
+      "id": "import:cli-mcp->core-model",
+      "source": "cli-mcp",
+      "target": "core-model",
+      "kind": "import",
+      "weight": 2
     },
     {
       "id": "import:cli-publish->core-export",
@@ -1164,28 +1240,28 @@ window.ARCH_GRAPH = {
       "source": "cli-upload",
       "target": "cli-export",
       "kind": "import",
-      "weight": 2
+      "weight": 3
     },
     {
       "id": "import:cli-upload->cli-services",
       "source": "cli-upload",
       "target": "cli-services",
       "kind": "import",
-      "weight": 3
+      "weight": 4
     },
     {
       "id": "import:cli-upload->core-export",
       "source": "cli-upload",
       "target": "core-export",
       "kind": "import",
-      "weight": 4
+      "weight": 5
     },
     {
       "id": "import:cli-upload->core-model",
       "source": "cli-upload",
       "target": "core-model",
       "kind": "import",
-      "weight": 2
+      "weight": 3
     },
     {
       "id": "import:cli-upload->core-storage",
@@ -1234,7 +1310,7 @@ window.ARCH_GRAPH = {
       "source": "core-engine",
       "target": "core-model",
       "kind": "import",
-      "weight": 6
+      "weight": 7
     },
     {
       "id": "import:core-export->core-model",
@@ -2291,7 +2367,7 @@ window.ARCH_GRAPH = {
       "source": "web-ui-canvas",
       "target": "core-model",
       "kind": "import",
-      "weight": 22
+      "weight": 21
     },
     {
       "id": "import:web-ui-canvas->core-validation",

@@ -408,6 +408,8 @@ export const AREAS = [
       "packages/cli/src/store-upload-plan.ts",
       "packages/cli/src/google-play-client.ts",
       "packages/cli/src/app-store-connect-client.ts",
+      "packages/cli/src/microsoft-store-client.ts",
+      "packages/cli/src/microsoft-store-upload-command.ts",
       "packages/cli/src/store-credential-env.ts",
       "packages/cli/src/store-key-files.ts",
       "packages/cli/src/data-root.ts",
@@ -417,6 +419,14 @@ export const AREAS = [
       "packages/cli/src/private-json-document.ts",
     ],
     doc: `${DOC}#3-rendering-and-export-parity`,
+  },
+  {
+    id: "cli-mcp",
+    group: "cli",
+    label: "MCP server",
+    description: "`screenshots mcp`: stdio MCP tools over the CLI runners; no upload or store keys.",
+    paths: ["packages/cli/src/mcp-*.ts"],
+    doc: "docs/mcp.md",
   },
   {
     id: "cli-import",
