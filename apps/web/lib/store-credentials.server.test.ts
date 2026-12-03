@@ -7,8 +7,9 @@ import {
   assertCredentialsOutsideProject,
   createStoreCredentialStore,
   StoreCredentialError,
+  storeCredentialStatuses,
 } from "./store-credentials.server.js";
-import { testAppleCredentials, testGoogleServiceAccount } from "./store-credentials-test-support.js";
+import { testAppleCredentials, testGoogleServiceAccount, testMicrosoftCredentials } from "./store-credentials-test-support.js";
 
 // Windows has no POSIX permission bits (Node reports 0o666), so modes are checked on POSIX only.
 const posixModes = process.platform !== "win32";
@@ -158,5 +159,23 @@ describe("store credential store", () => {
     const planted = createStoreCredentialStore(join(root, "data"));
     await expect(planted.setGoogle(testGoogleServiceAccount())).rejects.toThrow("symbolic link");
     expect(await readdir(join(root, "target"))).toEqual([]);
+  });
+});
+
+describe("editor store credential statuses", () => {
+  it("adds the Microsoft Store key's status, configured only while the upload could read it", async () => {
+    const store = createStoreCredentialStore(root);
+    const none = { configured: false, updatedAt: null };
+    expect(await storeCredentialStatuses(store)).toEqual({ google: none, apple: none, microsoft: none });
+
+    await store.setMicrosoft(JSON.stringify(testMicrosoftCredentials()));
+    const configured = await storeCredentialStatuses(store);
+    expect(configured).toEqual({ google: none, apple: none, microsoft: { configured: true, updatedAt: expect.any(String) } });
+    expect(JSON.stringify(configured)).not.toContain(testMicrosoftCredentials().clientSecret);
+
+    await writeFile((await store.microsoftCredentialsPath())!, "{not json");
+    expect((await storeCredentialStatuses(store)).microsoft).toEqual(none);
+    await store.clear("microsoft");
+    expect((await storeCredentialStatuses(store)).microsoft).toEqual(none);
   });
 });

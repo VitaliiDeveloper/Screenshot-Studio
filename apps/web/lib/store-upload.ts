@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
-import type { CredentialStoreId } from "@screenshot-studio/cli/store-credentials";
+import type { StoreKeyId } from "@screenshot-studio/cli/store-credentials";
 
-export type { CredentialStoreId, StoreCredentialStatus } from "@screenshot-studio/cli/store-credentials";
+export type { StoreCredentialStatus, StoreKeyId } from "@screenshot-studio/cli/store-credentials";
 
 /** Stores the editor knows about. `uploads` is true once `screenshots upload --store <id>` exists. */
 export const UPLOAD_STORES = [
   { id: "google", label: "Google Play", identifierLabel: "Package name", uploads: true },
   { id: "apple", label: "App Store Connect", identifierLabel: "Apple ID", uploads: true },
-] as const satisfies readonly { id: CredentialStoreId; label: string; identifierLabel: string; uploads: boolean }[];
+  { id: "microsoft", label: "Microsoft Store", identifierLabel: "Store ID", uploads: true },
+] as const satisfies readonly { id: StoreKeyId; label: string; identifierLabel: string; uploads: boolean }[];
 
 export type UploadStoreId = Extract<(typeof UPLOAD_STORES)[number], { uploads: true }>["id"];
 
@@ -69,6 +70,21 @@ export interface AppStorePlanView {
   skipped: Array<UploadPlanSkipped & { reason: string }>;
 }
 
+export interface MicrosoftStorePlanLocale {
+  /** The store listing key, such as `en-us`; null until the store has been read. */
+  listing: string | null;
+  projectLocale: string;
+  /** One per listing image type (`Screenshot`, `XboxScreenshot`, `HoloLensScreenshot`). */
+  slots: UploadPlanSlot[];
+}
+
+export interface MicrosoftStorePlanView {
+  locales: MicrosoftStorePlanLocale[];
+  /** Listings left as they are; null until the store has been read. */
+  untouchedListings: string[] | null;
+  skipped: Array<UploadPlanSkipped & { reason: string }>;
+}
+
 export interface AppStoreVersionChoice {
   platform: string;
   /** Editable versions App Store Connect lists for the platform. */
@@ -113,7 +129,8 @@ export type UploadPlanResponse =
     version: string | null;
     /** Why this plan cannot be uploaded even once a version is picked. */
     blocked: string | null;
-  };
+  }
+  | UploadPlanBase & { store: "microsoft"; plan: MicrosoftStorePlanView };
 
 /** `screenshots upload --json` output. */
 export interface GooglePlayUploadReport extends UploadPlanView {
@@ -139,9 +156,21 @@ export interface AppStoreUploadReport {
   skipped: AppStorePlanView["skipped"];
 }
 
-export type UploadReport = GooglePlayUploadReport | AppStoreUploadReport;
+/** `screenshots upload --store microsoft --json` output. */
+export interface MicrosoftStoreUploadReport extends MicrosoftStorePlanView {
+  store: "microsoft";
+  storeId: string;
+  layoutId: string;
+  dryRun: boolean;
+  committed: boolean;
+  /** The committed submission; absent on a dry run. */
+  submission?: { id: string; status: string; targetPublishMode: string | null };
+}
+
+export type UploadReport = GooglePlayUploadReport | AppStoreUploadReport | MicrosoftStoreUploadReport;
 
 export const UPLOAD_SLOT_LIMITS: Record<UploadStoreId, string> = {
   google: "Google Play keeps at most 8 screenshots per image type and language, and 1 feature graphic.",
   apple: "App Store Connect keeps at most 10 screenshots per display type and language; each touched set is replaced as a whole.",
+  microsoft: "The Microsoft Store keeps at most 10 desktop screenshots and 8 Xbox or HoloLens screenshots per listing.",
 };
