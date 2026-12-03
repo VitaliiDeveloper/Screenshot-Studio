@@ -1,5 +1,9 @@
 /* Exact checked-in bytes keep editor and CLI text metrics independent of the host system.
-   The editor imports this file from globals.css; the shared render page bundles the same file. */
+   The editor imports this file from globals.css; the shared render page bundles the same file.
+   Each built-in identity is a primary face followed by Noto Sans Arabic and Noto Sans Hebrew faces
+   of the same weight, limited by unicode-range to their scripts. The browser picks a face per
+   character, so Arabic and Hebrew copy renders from bundled bytes while Latin, Cyrillic, and Greek
+   keep their exact primary-face pixels. BUILT_IN_FONT_FACES in core/model mirrors these rules. */
 @font-face {
   font-family: "Screenshot Studio Sans";
   src: url("/fonts/screenshot-studio-sans-regular-v1.ttf") format("truetype");
@@ -30,4 +34,76 @@
   font-style: normal;
   font-weight: 800;
   font-display: block;
+}
+
+@font-face {
+  font-family: "Screenshot Studio Sans";
+  src: url("/fonts/screenshot-studio-arabic-regular-v1.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200D, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+
+@font-face {
+  font-family: "Screenshot Studio Display";
+  src: url("/fonts/screenshot-studio-arabic-regular-v1.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200D, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+
+@font-face {
+  font-family: "Screenshot Studio Display";
+  src: url("/fonts/screenshot-studio-arabic-semibold-v1.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 600;
+  font-display: block;
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200D, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+
+@font-face {
+  font-family: "Screenshot Studio Display";
+  src: url("/fonts/screenshot-studio-arabic-extrabold-v1.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 800;
+  font-display: block;
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200D, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+
+@font-face {
+  font-family: "Screenshot Studio Sans";
+  src: url("/fonts/screenshot-studio-hebrew-regular-v1.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  unicode-range: U+0590-05FF, U+FB1D-FB4F;
+}
+
+@font-face {
+  font-family: "Screenshot Studio Display";
+  src: url("/fonts/screenshot-studio-hebrew-regular-v1.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  unicode-range: U+0590-05FF, U+FB1D-FB4F;
+}
+
+@font-face {
+  font-family: "Screenshot Studio Display";
+  src: url("/fonts/screenshot-studio-hebrew-semibold-v1.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 600;
+  font-display: block;
+  unicode-range: U+0590-05FF, U+FB1D-FB4F;
+}
+
+@font-face {
+  font-family: "Screenshot Studio Display";
+  src: url("/fonts/screenshot-studio-hebrew-extrabold-v1.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 800;
+  font-display: block;
+  unicode-range: U+0590-05FF, U+FB1D-FB4F;
 }
