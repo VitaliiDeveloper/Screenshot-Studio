@@ -29,7 +29,8 @@ against the repository's current strict v1 schema. The root [`AGENTS.md`](../../
 ## Editing
 
 Prefer CLI commands over hand-editing the JSON; they take the project lock and validate the complete
-project before writing. From the repository root:
+project before writing. From the repository root (in a downloaded copy outside a source checkout,
+use the installed `screenshots` in place of `pnpm screenshots` and point `--project` at this folder):
 
 ```bash
 pnpm screenshots element list --locale ar --project examples/rtl-delivery

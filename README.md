@@ -9,7 +9,7 @@ exact store sizes after every release, and edit by hand, by script, or with a co
 - Design in a visual editor; the PNG you export is the image you saw in the preview.
 - Keep the whole campaign (layouts, locales, sizes, copy) in one JSON file you can review in a pull
   request.
-- Export every store size and language in one command, locally or in CI.
+- Export every size and language the project defines in one command, locally or in CI.
 - No account, cloud service, or AI provider required.
 
 ## Quick start
@@ -29,11 +29,14 @@ create one. Stop the editor with Ctrl+C in its terminal.
 
 ![Screenshot Studio connected multi-artboard editor](docs/images/readme/editor-overview.png)
 
-Then, in a project folder:
+Projects created in the library are kept in the data folder ([Platform support](#platform-support)).
+To work on a project from the terminal, keep it in a folder of your own: run
+`screenshots init --dir my-screenshots` (or `ss-studio .` inside an empty folder), then from that
+folder:
 
 ```bash
 screenshots check --render   # list problems before exporting; exits 1 on any blocker
-screenshots export           # write exact-size PNGs for every size and locale of the layout
+screenshots export           # write exact-size PNGs for every size and locale the project defines
 ```
 
 Other ways to install:
@@ -61,7 +64,7 @@ see [From source](#from-source).
 | `--app` window | Chrome, Edge, Chromium, or Brave | Chrome, Chromium, Edge, or Brave | Edge only |
 | Agent panel in the editor | Yes | Yes | Not yet: use [your own agent](#work-with-your-own-agent) |
 | Your own agent with the CLI | Yes | Yes | Yes |
-| GitHub Action ([In CI](#in-ci)) | No | Yes | No |
+| GitHub Action runner ([In CI](#in-ci)) | No | Yes | No |
 | Source scripts (`run.sh`, `install.sh`, `clean.sh`) | Yes | Yes | Bash only; see [CONTRIBUTING.md](CONTRIBUTING.md) |
 | Data folder | `~/Library/Application Support/screenshot-studio` | `$XDG_DATA_HOME/screenshot-studio` or `~/.local/share/screenshot-studio` | `%LOCALAPPDATA%\screenshot-studio` |
 
@@ -194,8 +197,9 @@ New-Item -ItemType Directory -Force "$HOME\.claude\skills" | Out-Null
 Copy-Item -Recurse "$(npm root -g)\@screenshot-studio\cli\runtime\skills\screenshot-studio" "$HOME\.claude\skills\"
 ```
 
-For other agents, copy the same folder into the skills folder their documentation names, or copy
-[`skills/screenshot-studio`](skills/screenshot-studio) from this repository. The skill runs the
+Homebrew installs the package outside `npm root -g`, so with Homebrew, and for other agents, copy
+[`skills/screenshot-studio`](skills/screenshot-studio) from this repository into the skills folder
+the agent's documentation names. The skill runs the
 installed `screenshots` CLI and needs nothing else; reinstall it after upgrading the CLI.
 
 ## Use an agent in the editor

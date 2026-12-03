@@ -23,7 +23,8 @@ Use the packaged `screenshots` CLI to create the project, then treat the generat
 4. Read the newly generated `<target-folder>/AGENTS.md` completely before editing project files or
    running another command.
 
-If `screenshots --version` fails, stop and ask the user to install the CLI
+In Windows PowerShell, run `screenshots.cmd` instead of `screenshots`; the default execution policy
+blocks the npm `screenshots.ps1` shim. If `screenshots --version` fails, stop and ask the user to install the CLI
 (`npm install --global @screenshot-studio/cli`) or to name the CLI they use. Do not fetch packages
 yourself, invent project JSON, or replace the CLI initialization path. A copy of this skill taken
 from the repository also carries `scripts/init-project.mjs`, an optional wrapper around the same
