@@ -12,9 +12,11 @@ The recipes use the packaged command name:
 screenshots <command> --project ./app-store-screenshots.json
 ```
 
-Use that plain spelling whenever `screenshots` is on `PATH`. Otherwise, from the Screenshot Studio
-source checkout, run the same command from this project folder as
-`node <checkout>/packages/cli/bin/screenshots.mjs <command>`, so that relative paths keep pointing here.
+Use that plain spelling whenever `screenshots` is on `PATH`. Otherwise write
+`npx @screenshot-studio/cli <command>`, also in commands you hand to the user. Only when you work
+from a Screenshot Studio source checkout, run the same command from this project folder as
+`node <checkout>/packages/cli/bin/screenshots.mjs <command>`, so that relative paths keep pointing
+here. `--project` takes this project's JSON or its folder.
 
 ## Source of truth and guardrails
 
@@ -45,12 +47,27 @@ source checkout, run the same command from this project folder as
 - Do not add prompt history, translation-pair ids, nested groups, clipping/scale state, new element
   types, or any other field outside the enforced schema.
 - Keep each exported artboard useful by itself and preserve render/export parity.
-- Store upload is a human-only action. Never run `screenshots upload`, never ask for or handle store
-  keys, and never set `GOOGLE_PLAY_SERVICE_ACCOUNT_PATH` or `APP_STORE_CONNECT_*` variables. When the
-  user wants to publish, set the app identifiers with `screenshots publishing set` and tell them to
-  run `screenshots upload --store google --dry-run` or `screenshots upload --store apple --dry-run`,
-  then without `--dry-run`, themselves. The
-  command refuses to run inside an agent the editor started (`SCREENSHOT_STUDIO_AGENT` is set).
+- Store upload is a human-only action. Never run `screenshots upload` or
+  `screenshots store-key`, never ask for or handle store keys, and never set
+  `GOOGLE_PLAY_SERVICE_ACCOUNT_PATH` or `APP_STORE_CONNECT_*` variables. When the user wants to publish, do everything up to the upload: set the app identifiers with
+  `screenshots publishing set`, run `screenshots check`, and hand over two commands for them to run in
+  their own terminal, with the absolute project folder filled in and the key values left as
+  placeholders:
+
+  ```bash
+  screenshots upload --store apple --project "/abs/project-folder" --dry-run
+  screenshots upload --store apple --project "/abs/project-folder" --key-id KEY_ID --issuer-id ISSUER_ID --key-path "/path/to/AuthKey.p8"
+  ```
+
+  For Google Play use `--store google` and `--service-account "/path/to/key.json"`. The first command
+  only prints the plan and needs no key. A user who saved the key, once, with
+  `screenshots store-key save` (same key flags) or in the editor's **Stores** leaves the key flags out of
+  the second: it then shows the plan and waits for a typed `yes`. That answer is the
+  user's alone; never type it, pipe it, or run the command in a terminal you control. Say once that the
+  second replaces the current screenshots of every slot it touches, and that key variables never belong
+  in a shell profile, where agents inherit them. The editor (**Stores**, export, **Upload to store**)
+  runs the same upload. Both commands refuse to run inside an agent the editor started
+  (`SCREENSHOT_STUDIO_AGENT` is set).
 - `screenshots` or `ss-studio` with no command or with only a folder starts the editor for a person
   and keeps running until stopped. Never run it; always name a command such as `screenshots check`.
 
@@ -213,7 +230,8 @@ screenshots element get <screen-id> <element-id> --project ./app-store-screensho
 | Export one screen | `export --screen <id> [--size <target-id>]` (no bundle filters; writes `<platform>-<device>-<size>-locale-<locale>.<screen id>.png`; another store size is usually its own screen, so export that variant's id) |
 | Export for fastlane deliver/supply | `export --profile fastlane [--locale <l>]` (writes `fastlane/` and removes stale generated images unless filtered; if any slide fails it lists the failed ones, writes and removes nothing, and exits 1; ambiguous locales such as `pt` or `zh` abort it) |
 | Store app identifiers for upload | `publishing set [--google-package <name>] [--apple-app-id <id>]`, `publishing show`, `publishing clear <google\|apple>` |
-| Upload to Google Play or App Store Connect | Human-only: the user runs `upload --store google\|apple [--dry-run]`; agents never run it |
+| Upload to Google Play or App Store Connect | Human-only: the user runs `upload --store google\|apple [--dry-run]`, or uploads from the editor; agents never do either |
+| Save a store key for later uploads | Human-only: the user runs `store-key save --store google\|apple` with the key flags, or `store-key remove --store google\|apple`; agents never run it |
 | Move, resize, restyle, hide, or lock any element | `element set <screen-id> <element-id> --json '{"x":80,"color":"#FFFFFF"}'` |
 | Add an element | `element add <screen-id> --type <text\|shape\|screenshot\|image\|icon\|device-frame> [--json '<props>']` |
 | Remove an element | `element rm <screen-id> <element-id>` |

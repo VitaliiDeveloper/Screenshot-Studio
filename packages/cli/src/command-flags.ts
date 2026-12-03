@@ -35,7 +35,8 @@ export const COMMAND_FLAG_SPECS = {
   template: { value: ["project", "store-specs", "locale", "layout", "out"], boolean: ["built-in", "pack", "force", "json"] },
   element: { value: ["project", "layout", "screen", "locale", "json", "type"], boolean: ["all-sizes"] },
   copy: { value: ["project", "layout", "locale", "out"], boolean: ["force", "json"] },
-  upload: { value: ["project", "store-specs", "store", "layout", "service-account", "version", "key-path"], boolean: ["dry-run", "json", "changes-not-sent-for-review"] },
+  upload: { value: ["project", "store-specs", "store", "layout", "service-account", "version", "key-id", "issuer-id", "key-path"], boolean: ["dry-run", "json", "changes-not-sent-for-review"] },
+  "store-key": { value: ["store", "service-account", "key-id", "issuer-id", "key-path"], boolean: [] },
   publishing: { value: ["project", "google-package", "apple-app-id"], boolean: ["json"] },
   schema: { value: [], boolean: ["help"] },
 } as const satisfies Record<string, CommandFlagSpec>;

@@ -49,12 +49,12 @@ export function tomlString(value: string): string {
   return JSON.stringify(value.replace(LONE_SURROGATE, "\uFFFD")).replaceAll("\u007f", "\\u007F");
 }
 
-/** The workspace-write profile plus one folder the sandbox can neither read nor write. */
-function storeKeysClosed(directory: string): string[] {
+/** The workspace-write profile plus folders the sandbox can neither read nor write. */
+function storeKeysClosed(directories: string[]): string[] {
   return [
     "-c", 'default_permissions="studio"',
     "-c", 'permissions.studio.extends=":workspace"',
-    "-c", `permissions.studio.filesystem={${tomlString(directory)}="none"}`,
+    "-c", `permissions.studio.filesystem={${directories.map((directory) => `${tomlString(directory)}="none"`).join(",")}}`,
   ];
 }
 
@@ -100,7 +100,7 @@ export const codexAdapter: AgentAdapter = {
       // Writes only to the project folder and temp directories, without network. Never
       // `--dangerously-bypass-approvals-and-sandbox`, and no `--add-dir`: it adds writable roots,
       // while the sandbox already reads the skill. No `--sandbox`: it overrides this profile.
-      ...storeKeysClosed(request.context.storeCredentialsDir),
+      ...storeKeysClosed(request.context.storeCredentialsDirs),
       "-c", 'approval_policy="never"',
       "-c", 'web_search="disabled"',
       // No budget for the project's AGENTS.md, which an imported project may ship as instructions.

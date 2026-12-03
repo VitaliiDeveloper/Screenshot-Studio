@@ -10,7 +10,7 @@ import type { LaunchDependencies } from "./launch-command.js";
 
 const USAGE = [
   "Usage: screenshots [./project-folder] [--port <port>] [--no-open] [--app]",
-  "       screenshots <init|export|check|screen|dev|import|font|theme|locale|asset|layout|setup|template|element|copy|publishing|schema|upload> [flags]",
+  "       screenshots <init|export|check|screen|dev|import|font|theme|locale|asset|layout|setup|template|element|copy|publishing|schema|upload|store-key> [flags]",
   "       screenshots -h, --help | -v, --version",
   "ss-studio is another name for screenshots.",
 ].join("\n");
@@ -168,8 +168,13 @@ describe("command dispatch", () => {
       await expect(dispatchCommand("locale", ["add", "-h"], options)).rejects.toThrow("locale add requires --from");
     });
 
-    it("leaves upload --help to upload, whose handling this change does not touch", async () => {
-      await expect(dispatchCommand("upload", ["--help"], options)).rejects.toThrow("Unknown option --help");
+    it.each([
+      ["upload", /^Usage: screenshots upload --store apple.*--issuer-id <id>/],
+      ["store-key", /^Usage: screenshots store-key save/],
+    ])("prints the usage of the human-only %s without running it", async (command, expected) => {
+      const log = vi.spyOn(console, "log").mockImplementation(() => {});
+      await dispatchCommand(command, ["--store", "apple", "--help"], options);
+      expect(log.mock.calls).toEqual([[expect.stringMatching(expected)]]);
     });
 
     it("leaves schema --help to the schema command", async () => {

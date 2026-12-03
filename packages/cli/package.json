@@ -34,6 +34,7 @@
     "./app-store-connect-test-support": "./src/app-store-connect-test-support.ts",
     "./app-store-upload": "./src/app-store-upload-command.ts",
     "./check-command": "./src/check-command.ts",
+    "./data-root": "./src/data-root.ts",
     "./export-command": "./src/export-command.ts",
     "./export": "./src/export.ts",
     "./project-asset": "./src/project-asset.ts",
@@ -51,6 +52,9 @@
     "./render-page-bundle": "./src/render-page-bundle.ts",
     "./safe-file-publisher": "./src/safe-file-publisher.ts",
     "./server": "./src/server.ts",
+    "./private-json-document": "./src/private-json-document.ts",
+    "./store-credentials": "./src/store-credentials.ts",
+    "./store-key-files": "./src/store-key-files.ts",
     "./store-upload-plan": "./src/store-upload-plan.ts",
     "./upload": "./src/upload-command.ts"
   },

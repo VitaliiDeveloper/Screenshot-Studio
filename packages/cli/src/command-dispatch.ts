@@ -23,6 +23,7 @@ import { resolveLayoutAction, runLayoutCommand } from "./layout-commands.js";
 import { resolveLocaleAction, runLocaleCommand } from "./locale-commands.js";
 import { resolveProjectPath } from "./project-io.js";
 import { PUBLISHING_USAGE, runPublishingCommand } from "./publishing-commands.js";
+import { terminalSavedStoreKeys } from "./saved-store-keys.js";
 import { runSchemaCommand } from "./schema-command.js";
 import { resolveScreenAction, runScreenCommand } from "./screen-commands.js";
 import { resolveTemplateAction, runTemplateCommand } from "./template-commands.js";
@@ -30,7 +31,8 @@ import { resolveThemeAction, runThemeCommand } from "./theme-commands.js";
 import { readOwnVersion } from "./update-check.js";
 import { readableProjectError } from "@screenshot-studio/core/model";
 import { editorRenderInbox, renderThroughEditor, type EditorRenderCommand } from "./render-through-editor.js";
-import { runUploadCommand } from "./upload-command.js";
+import { STORE_KEY_USAGE, runStoreKeyCommand } from "./store-key-command.js";
+import { UPLOAD_USAGE, runUploadCommand } from "./upload-command.js";
 
 const HELP_FLAGS: ReadonlySet<string> = new Set(["--help", "-h"]);
 const VERSION_FLAGS: ReadonlySet<string> = new Set(["--version", "-v"]);
@@ -84,7 +86,7 @@ async function runEditorRender(command: EditorRenderCommand, flags: Record<strin
 
 const USAGE = [
   "Usage: screenshots [./project-folder] [--port <port>] [--no-open] [--app]",
-  "       screenshots <init|export|check|screen|dev|import|font|theme|locale|asset|layout|setup|template|element|copy|publishing|schema|upload> [flags]",
+  "       screenshots <init|export|check|screen|dev|import|font|theme|locale|asset|layout|setup|template|element|copy|publishing|schema|upload|store-key> [flags]",
   "       screenshots -h, --help | -v, --version",
   "ss-studio is another name for screenshots.",
 ].join("\n");
@@ -146,6 +148,8 @@ const COMMAND_USAGE: Partial<Record<CliCommand, () => string>> = {
   element: () => thrownUsage(() => resolveElementAction([], {})),
   copy: () => COPY_USAGE,
   publishing: () => PUBLISHING_USAGE,
+  upload: () => UPLOAD_USAGE,
+  "store-key": () => STORE_KEY_USAGE,
 };
 
 /** `-h` counts only alone, because after a subcommand it can be text, such as `element text`'s content. */
@@ -189,8 +193,8 @@ async function runCommand(
     return;
   }
   if (!isCliCommand(command)) throw unknownCommand(command);
-  // schema prints its own help, and upload keeps its existing handling of every argument.
-  if (command !== "schema" && command !== "upload" && asksForHelp(argv)) {
+  // schema prints its own help.
+  if (command !== "schema" && asksForHelp(argv)) {
     console.log(COMMAND_USAGE[command]?.() ?? USAGE);
     return;
   }
@@ -266,15 +270,19 @@ async function runCommand(
       break;
     case "upload": {
       const prepareRender = async () => { await ensureRenderBrowsers("required", defaults.browserSetup, resolveBrowserChoice(undefined)); };
+      const savedKeys = terminalSavedStoreKeys();
       if (flags.store === "apple") {
-        const result = await runAppStoreUploadCommand(flags, defaults.storeSpecsPath, { prepareRender });
+        const result = await runAppStoreUploadCommand(flags, defaults.storeSpecsPath, { prepareRender, savedKeys });
         console.log(result.output);
         if (result.exitCode !== 0) process.exitCode = result.exitCode;
       } else {
-        console.log(await runUploadCommand(flags, defaults.storeSpecsPath, { prepareRender }));
+        console.log(await runUploadCommand(flags, defaults.storeSpecsPath, { prepareRender, savedKeys }));
       }
       break;
     }
+    case "store-key":
+      console.log(await runStoreKeyCommand(args, flags, terminalSavedStoreKeys()));
+      break;
     case "publishing":
       console.log(await runPublishingCommand(resolveProjectPath(flags), args, flags));
       break;
