@@ -170,8 +170,8 @@ export type AgentNotice =
   | { kind: "no-agent" }
   | { kind: "unsupported-platform" }
   | {
-    kind: "not-signed-in" | "wrong-auth-mode" | "unsupported-version" | "check-failed" | "not-installed" | "unavailable"
-      | "no-adapter" | "consent-required";
+    kind: "not-signed-in" | "ephemeral-sign-in" | "wrong-auth-mode" | "unsupported-version" | "check-failed"
+      | "not-installed" | "unavailable" | "no-adapter" | "consent-required";
     agent: AgentStatus;
   };
 
@@ -216,6 +216,8 @@ export function agentStateLabel(agent: AgentStatus): string {
       return "Not installed";
     case "not-signed-in":
       return "Not signed in";
+    case "ephemeral-sign-in":
+      return "Sign-in is not saved";
     case "wrong-auth-mode":
       return "Signed in with an API key";
     case "unsupported-version":

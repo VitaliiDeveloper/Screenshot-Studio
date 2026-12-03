@@ -163,6 +163,7 @@ describe("agent notices and picker", () => {
     expect(agentStateLabel(agentStatus())).toBe("Signed in · subscription · v2.1.296");
     expect(agentStateLabel(agentStatus({ state: "unsupported-version" }))).toBe("Needs v2.1.268 or later");
     expect(agentStateLabel(gemini)).toBe("Unavailable");
+    expect(agentStateLabel({ ...codex, state: "ephemeral-sign-in" })).toBe("Sign-in is not saved");
     expect(defaultAgentId([codex, agentStatus(), gemini], null)).toBe("claude-code");
     expect(defaultAgentId([codex, agentStatus(), gemini], "codex")).toBe("codex");
     expect(defaultAgentId([gemini], null)).toBeNull();

@@ -19,6 +19,8 @@ export type AgentState =
   /** A probe timed out, was killed, or could not start, so the version or sign-in is unknown. */
   | "check-failed"
   | "not-signed-in"
+  /** Codex is set to keep its sign-in in memory, where no editor run can read it. */
+  | "ephemeral-sign-in"
   | "wrong-auth-mode"
   | "unavailable"
   /** Listed with its policy, but the editor has no adapter to run it, so its binary is never probed. */
@@ -65,6 +67,7 @@ type AuthReading = Pick<AgentStatus, "state" | "authMode">;
 const READY: AuthReading = { state: "ready", authMode: "subscription" };
 const WRONG_AUTH_MODE: AuthReading = { state: "wrong-auth-mode", authMode: "api-key" };
 const NOT_SIGNED_IN: AuthReading = { state: "not-signed-in", authMode: null };
+const EPHEMERAL_SIGN_IN: AuthReading = { state: "ephemeral-sign-in", authMode: null };
 const CHECK_FAILED: AuthReading = { state: "check-failed", authMode: null };
 
 type ExitedProbe = Extract<AgentProbeResult, { kind: "exited" }>;
@@ -128,7 +131,7 @@ function readCodexAuth(result: ExitedProbe): AuthReading {
 
 /** `result` is null when there was no auth status to ask for. */
 function readAuth(definition: AgentDefinition, result: AgentProbeResult | null): AuthReading {
-  if (result === null) return NOT_SIGNED_IN;
+  if (result === null) return definition.id === "codex" ? EPHEMERAL_SIGN_IN : NOT_SIGNED_IN;
   if (result.kind !== "exited") return CHECK_FAILED;
   if (definition.id === "claude-code") return readClaudeAuth(result);
   if (definition.id === "codex") return readCodexAuth(result);

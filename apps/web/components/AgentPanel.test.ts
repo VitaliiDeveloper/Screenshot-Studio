@@ -155,6 +155,13 @@ describe("AgentPanel", () => {
     expect(failedCheck).toContain("Check again");
     expect(failedCheck).not.toContain("<code");
 
+    const ephemeral = { ...codex, state: "ephemeral-sign-in" as const };
+    const notSaved = render(chat({ agents: [claude, ephemeral], selected: ephemeral, selectedModel: null }));
+    expect(notSaved).toContain("Sign-in is not saved");
+    expect(notSaved).toContain("cli_auth_credentials_store");
+    expect(notSaved).toContain("codex login");
+    expect(notSaved).toContain("Check again");
+
     const limited: AgentEvent[] = [
       { type: "error", code: "usage-limit", message: "limit", resets: "3pm (Europe/Kyiv)" },
       { type: "result", status: "accepted", reason: null, changed: false, changedScreens: [], revision: "r1", otherFiles: { files: [], count: 0 } },

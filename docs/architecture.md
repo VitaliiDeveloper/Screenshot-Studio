@@ -639,7 +639,7 @@ floor reports `unsupported-version`, because the profile was only verified from 
 and the execpolicy rules, whose `allow` decisions bypass the sandbox. Web search and the connector,
 plugin, browser, computer-use, memory, hook, and sub-agent features are off. The server reads only
 `cli_auth_credentials_store` from that file (`file` when absent) and passes it to both the readiness
-probe and the run; an `ephemeral` store reports not signed in. Unlike Claude Code's restricted tools,
+probe and the run; an `ephemeral` store reports `ephemeral-sign-in`, since another `codex login` would not help. Unlike Claude Code's restricted tools,
 Codex has no command allowlist and can read the whole disk except `<data root>/store-credentials/`, the
 one folder its profile closes. Claude Code gets the same folder as a `Read` deny rule, which also binds
 Glob and Grep, and as `sandbox.filesystem` entries for Bash. `allowUnsandboxedCommands` is off, so no

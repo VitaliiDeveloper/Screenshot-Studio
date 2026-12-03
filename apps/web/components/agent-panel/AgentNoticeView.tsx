@@ -132,6 +132,18 @@ export function AgentNoticeView({ notice, chat }: { notice: AgentNotice; chat: E
           <CheckAgain chat={chat} />
         </NoticeCard>
       );
+    case "ephemeral-sign-in":
+      return (
+        <NoticeCard label="Sign-in is not saved">
+          <p className={text}>
+            {agent.name} is set to forget its sign-in when it closes, so a run from the editor cannot use it. In
+            config.toml in your Codex folder (~/.codex by default), set cli_auth_credentials_store to
+            &quot;file&quot; or &quot;keyring&quot;, then sign in from Terminal.
+          </p>
+          <SignInCommand agent={agent} />
+          <CheckAgain chat={chat} />
+        </NoticeCard>
+      );
     case "wrong-auth-mode":
       return (
         <NoticeCard label="Signed in with an API key">
