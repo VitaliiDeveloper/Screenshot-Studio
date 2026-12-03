@@ -35,6 +35,18 @@ vi.mock("./agent-run-process.server.js", async (original) => {
   };
 });
 
+const runContext = vi.hoisted(() => ({ onResolve: null as null | (() => Promise<unknown>) }));
+vi.mock("@web/lib/store-key-folder.server.js", async (original) => {
+  const actual = await original<typeof import("@web/lib/store-key-folder.server.js")>();
+  return {
+    ...actual,
+    realPathOf: async (path: string) => {
+      await runContext.onResolve?.();
+      return actual.realPathOf(path);
+    },
+  };
+});
+
 const inboxFailure = vi.hoisted(() => ({ fail: false, onCreate: null as null | (() => Promise<unknown>) }));
 vi.mock("./agent-render-inbox.server.js", async (original) => {
   const actual = await original<typeof import("./agent-render-inbox.server.js")>();
@@ -159,6 +171,7 @@ beforeEach(async () => {
     return { ok: true, output: "Exported", exitCode: 0 };
   };
   launch.fail = false;
+  runContext.onResolve = null;
   inboxFailure.fail = false;
   inboxFailure.onCreate = null;
 });
@@ -187,6 +200,20 @@ describe.skipIf(process.platform === "win32")("a run's render broker", () => {
       env: { NODE_ENV: "test", PATH: binDir, HOME: root, SCREENSHOT_STUDIO_RENDER_INBOX: "/planted" },
     }));
     expect(await readFile(join(root, "env"), "utf8")).not.toContain("/planted");
+  });
+
+  it("never launches when Stop lands while the run's context is being resolved", async () => {
+    await fakeClaude(`/bin/cat '${SUCCESS_FIXTURE}'`);
+    let stopped = false;
+    runContext.onResolve = async () => { stopped = await cancelAgentRun(projectDir); };
+
+    const events = await collect(await start());
+
+    expect(stopped).toBe(true);
+    expect(events).toEqual([{ type: "done", status: "cancelled", summary: null, durationMs: null }]);
+    expect(existsSync(join(root, "env"))).toBe(false);
+    expect(await liveInboxes()).toEqual([]);
+    expect(await cancelAgentRun(projectDir)).toBe(false);
   });
 
   it("still runs without the variable when the inbox cannot be created", async () => {
