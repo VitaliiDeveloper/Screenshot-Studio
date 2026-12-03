@@ -398,6 +398,11 @@ describe("screen commands", () => {
       await writeFile(specsPath, `${JSON.stringify(featured, null, 2)}\n`, "utf8");
       return {
         run: (args: string[], flags: Record<string, string> = {}) => runScreenCommand(path, specsPath, args, flags),
+        edit: async (change: (document: Project) => void) => {
+          const document = JSON.parse(await readFile(path, "utf8")) as Project;
+          change(document);
+          await writeFile(path, `${JSON.stringify(document, null, 2)}\n`, "utf8");
+        },
         sizes: async () => (JSON.parse(await readFile(path, "utf8")) as Project).layouts[0]!.screens
           .map((screen) => [screen.storeTargetId, screen.variantOf]),
       };
@@ -407,7 +412,7 @@ describe("screen commands", () => {
       const { run, sizes } = await project();
 
       await expect(run(["add-size", "hero"], { size: "6.5" })).resolves.toMatch(/^Added \S+ \(6\.5\) Hero$/);
-      await expect(run(["add-size", "hero"], { size: "6.5" })).resolves.toBe("hero already has size 6.5");
+      await expect(run(["add-size", "hero"], { size: "6.5" })).resolves.toBe("hero already has that size");
       await expect(run(["sync-sizes", "hero"], { mode: "synchronized" }))
         .resolves.toMatch(/^Set the sizes of hero's family to synchronized\nAdded \S+ \(6\.5\) Details$/);
       expect(await sizes()).toEqual([[undefined, undefined], [undefined, undefined], ["6.5", "hero"], ["6.5", "details"]]);
@@ -438,11 +443,43 @@ describe("screen commands", () => {
       await expect(run(["add-size", "droid"], { size: "feature-graphic" })).rejects.toThrow(/one image per listing/);
     });
 
+    it("removes a size from every separate slot only with --cascade", async () => {
+      const { run, sizes } = await project();
+      await run(["add-size", "hero"], { size: "6.5" });
+      await run(["add-size", "details"], { size: "6.5" });
+
+      await expect(run(["rm-size", "hero"], { size: "6.5" })).rejects.toThrow(/also on 1 other screen.*--cascade/);
+      expect(await sizes()).toHaveLength(4);
+      await run(["rm-size", "hero"], { size: "6.5", cascade: "true" });
+      expect(await sizes()).toHaveLength(2);
+    });
+
+    it("refuses to add a size through a standalone exact size", async () => {
+      const { run, sizes } = await project();
+      await run(["add-size", "details"], { size: "6.5" });
+      const kept = /Kept (\S+)/.exec(await run(["rm", "details"]))![1]!;
+
+      await expect(run(["add-size", kept], { size: "6.5" })).rejects.toThrow(/standalone exact size/);
+      expect(await sizes()).toEqual([[undefined, undefined], ["6.5", undefined]]);
+      await expect(run(["sync-sizes", "hero"], { mode: "synchronized" })).resolves.toContain(`Paired ${kept} (6.5) Details with hero`);
+      await expect(run(["sync-sizes", "hero"], { mode: "synchronized" })).resolves.toBe("The sizes of hero's family are already synchronized");
+    });
+
+    it("synchronizes a family that holds a size the store specs do not know", async () => {
+      const { run, edit } = await project();
+      await edit((document) => {
+        document.layouts[0]!.screens.push({
+          ...structuredClone(document.layouts[0]!.screens[0]!), id: "odd", variantOf: "hero", storeTargetId: "9.9",
+        });
+      });
+      await expect(run(["sync-sizes", "hero"], { mode: "synchronized" })).resolves.toMatch(/Added \S+ \(9\.9\) Details/);
+    });
+
     it("says which screens rm removed and which it kept as standalone sizes", async () => {
       const { run } = await project();
       await run(["add-size", "details"], { size: "6.5" });
       await expect(run(["rm", "details"])).resolves
-        .toMatch(/^1 hero [^]*\nRemoved details \(primary\) Details\nKept \S+ \(6\.5\) Details as a standalone size; use --cascade/);
+        .toMatch(/^1 hero [^]*\nRemoved details \(primary\) Details\nKept \S+ \(6\.5\) Details as a standalone size; remove it with screen rm \S+$/);
     });
   });
 });

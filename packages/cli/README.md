@@ -266,7 +266,8 @@ add `--cascade` to explicitly remove a primary together with its paired variants
 <id>` copies a primary screen's background and fitted layers into the paired exact sizes that have no
 layers, and never overwrites a size that has any. `screen add-size <id> --size <target-id>` adds an exact
 size to a slot (to every slot under **Sync sizes**), `screen rm-size <id> --size <target-id>` removes that
-size from the whole platform, device, and locale family, and `screen sync-sizes <id> --mode
+size from the whole platform, device, and locale family (independent slots that also have it need
+`--cascade`), and `screen sync-sizes <id> --mode
 <synchronized|independent>` changes the family's policy. `screen reorder --to` counts every screen of the
 layout, or only the family's primary screens under **Sync sizes**. Screen mutations
 use the core persisted slot policy: independent exact-size rows remain
