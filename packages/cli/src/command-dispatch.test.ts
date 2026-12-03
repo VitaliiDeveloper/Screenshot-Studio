@@ -2,6 +2,7 @@
 import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { BrowserSetupDependencies } from "./browser-setup.js";
 import { dispatchCommand } from "./command-dispatch.js";
@@ -122,6 +123,136 @@ describe("command dispatch", () => {
 
     expect(launch.probe).toHaveBeenCalledWith(port);
     expect(launch.openProject).toHaveBeenCalledWith(`http://localhost:${port}`, join(dir, "app-store-screenshots.json"));
+  });
+
+  describe("per-command help", () => {
+    const options = { storeSpecsPath: "/store-specs.json" };
+
+    it.each([
+      ["locale", "Usage: screenshots locale <list|add|direction|rm>"],
+      ["layout", "Usage: screenshots layout <list|add|duplicate|rename|mode|prefer|rm>"],
+      ["theme", "Usage: screenshots theme <list|set <id> [--built-in|--pack]>"],
+      ["screen", "Usage: screenshots screen <list|show|set|add|rm|reorder|migrate-lead>"],
+      ["font", "Usage: screenshots font <add|list|rm>"],
+      ["import", "Usage: screenshots import <dir>"],
+      ["element", "Usage: screenshots element <command>\n  list [--screen <id>] [--locale <locale>]"],
+      ["copy", "Usage: screenshots copy <command>\n  export [--layout <id>]"],
+      ["template", "Usage: screenshots template <list|add <id>"],
+      ["publishing", "Usage: screenshots publishing <show|set|clear>"],
+      ["asset", "Usage: screenshots asset import <file>"],
+    ])("prints the usage of %s for --help and exits cleanly", async (command, expected) => {
+      const log = vi.spyOn(console, "log").mockImplementation(() => {});
+      await dispatchCommand(command, ["--help"], options);
+      expect(log).toHaveBeenCalledOnce();
+      expect(String(log.mock.calls[0]![0])).toContain(expected);
+    });
+
+    it.each(["init", "export", "check", "dev", "setup", "upload"])(
+      "prints the general usage for %s, which has no usage line of its own",
+      async (command) => {
+        const log = vi.spyOn(console, "log").mockImplementation(() => {});
+        await dispatchCommand(command, ["--help"], options);
+        expect(log).toHaveBeenCalledExactlyOnceWith(USAGE);
+      },
+    );
+
+    it("accepts -h as the only argument, and finds --help after other flags", async () => {
+      const log = vi.spyOn(console, "log").mockImplementation(() => {});
+      await dispatchCommand("locale", ["-h"], options);
+      await dispatchCommand("locale", ["add", "fr", "--from", "en", "--help"], options);
+      expect(log).toHaveBeenCalledTimes(2);
+      expect(String(log.mock.calls[1]![0])).toContain("Usage: screenshots locale");
+    });
+
+    it("keeps a -h that follows other arguments as content", async () => {
+      await expect(dispatchCommand("locale", ["add", "-h"], options)).rejects.toThrow("locale add requires --from");
+    });
+
+    it("leaves schema --help to the schema command", async () => {
+      const log = vi.spyOn(console, "log").mockImplementation(() => {});
+      await dispatchCommand("schema", ["--help"], options);
+      expect(String(log.mock.calls[0]![0])).toContain("Prints the JSON Schema");
+    });
+  });
+
+  describe("flags before the command", () => {
+    const options = { storeSpecsPath: "/store-specs.json" };
+
+    it("says the command comes first and shows the corrected call", async () => {
+      await expect(dispatchCommand("--project", ["./app-store-screenshots.json", "check"], options)).rejects.toThrow(
+        "Unknown option --project. Put the command first: screenshots check --project ./app-store-screenshots.json",
+      );
+    });
+
+    it("also covers a known launch flag in front of a command", async () => {
+      await expect(dispatchCommand("--port", ["4800", "check"], options)).rejects.toThrow(
+        "check is a command, so it comes first: screenshots check [flags]",
+      );
+    });
+
+    it("keeps the plain message when no command follows", async () => {
+      await expect(dispatchCommand("--project", ["./app-store-screenshots.json"], options))
+        .rejects.toThrow(/^Unknown option --project\n/);
+    });
+  });
+
+  describe("flag value errors", () => {
+    const options = { storeSpecsPath: "/store-specs.json" };
+
+    it.each([["list"], ["get"], ["rm"], ["text"]])(
+      "names the subcommands that take --json for element %s",
+      async (subcommand) => {
+        await expect(dispatchCommand("element", [subcommand, "--json"], options))
+          .rejects.toThrow("--json applies only to element set and element add");
+      },
+    );
+
+    it.each([["set"], ["add"]])("keeps the missing value message for element %s", async (subcommand) => {
+      await expect(dispatchCommand("element", [subcommand, "--json"], options))
+        .rejects.toThrow("--json requires a value");
+    });
+
+    it("finds the subcommand when other flags precede --json", async () => {
+      await expect(dispatchCommand("element", ["--project", "p.json", "list", "--json"], options))
+        .rejects.toThrow("--json applies only to element set and element add");
+    });
+  });
+
+  describe("extra positional arguments", () => {
+    it.each([
+      ["check", ["now"]],
+      ["export", ["out"]],
+      ["init", ["./dir"]],
+      ["dev", ["x"]],
+      ["setup", ["x"]],
+      ["import", ["a", "b"]],
+      ["screen", ["rm", "hero", "extra"]],
+    ])("rejects %s %j instead of dropping the argument", async (command, argv) => {
+      const extra = argv.at(-1)!;
+      await expect(dispatchCommand(command, argv, { storeSpecsPath: "/store-specs.json" }))
+        .rejects.toThrow(`Unexpected argument "${extra}"`);
+    });
+  });
+
+  describe("project validation errors", () => {
+    it("formats a schema failure from a mutation instead of printing the raw issue list", async () => {
+      const dir = await mkdtemp(join(tmpdir(), "dispatch-invalid-"));
+      tempDirs.push(dir);
+      const storeSpecsPath = fileURLToPath(new URL("../../../store-specs.json", import.meta.url));
+      await dispatchCommand("init", ["--dir", dir, "--name", "Demo"], { storeSpecsPath });
+      const projectPath = join(dir, "app-store-screenshots.json");
+      const before = await readFile(projectPath, "utf8");
+
+      const failure = await dispatchCommand("screen", [
+        "add", "--project", projectPath, "--platform", "apple", "--device", "iphone", "--locale", "en", "--direction", "rtl",
+      ], { storeSpecsPath }).then(() => undefined, (error: unknown) => error);
+
+      expect(failure).toBeInstanceOf(Error);
+      const { message } = failure as Error;
+      expect(message).toContain('layouts.0.screens.1.direction: all screens in locale "en" must use direction "ltr"');
+      expect(message).not.toContain('"code"');
+      expect(await readFile(projectPath, "utf8")).toBe(before);
+    });
   });
 
   describe("inside an editor run", () => {

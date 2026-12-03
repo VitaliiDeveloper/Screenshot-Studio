@@ -42,6 +42,12 @@ describe("resolveFontAction", () => {
     expect(() => resolveFontAction(["add"], { google: "Inter", family: "Other" })).toThrow(/--family applies only to font add <file>/);
     expect(() => resolveFontAction(["list"], { weight: "700" })).toThrow("--weight applies only to font add and font rm");
   });
+
+  it("rejects an extra positional argument instead of dropping it", () => {
+    expect(() => resolveFontAction(["list", "Inter"], {})).toThrow('Unexpected argument "Inter"');
+    expect(() => resolveFontAction(["add", "a.ttf", "b.ttf"], { family: "Inter" })).toThrow('Unexpected argument "b.ttf"');
+    expect(() => resolveFontAction(["rm", "Inter", "Roboto"], {})).toThrow('Unexpected argument "Roboto"');
+  });
 });
 
 describe("runFontCommand", () => {
