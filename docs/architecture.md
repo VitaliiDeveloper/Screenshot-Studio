@@ -674,7 +674,8 @@ plugin, browser, computer-use, memory, hook, and sub-agent features are off. The
 probe and the run; an `ephemeral` store reports `ephemeral-sign-in`, since another `codex login` would not help. Unlike Claude Code's restricted tools,
 Codex has no command allowlist and can read the whole disk except the `store-credentials/` folders of the
 editor's data root and of the per-user data folder `store-key` writes to, which its profile closes.
-Claude Code gets the same folders as `Read` deny rules, which also bind
+The server creates both folders (`0700`) before each run, so the rule names a folder that exists even
+when the sandbox would skip a missing path and a key is saved during the run. Claude Code gets the same folders as `Read` deny rules, which also bind
 Glob and Grep, and as `sandbox.filesystem` entries for Bash. `allowUnsandboxedCommands` is off, so no
 Bash command can leave Claude Code's sandbox; the editor renders for the run instead. `font add --google`
 needs network, so it fails inside both sandboxes and the user adds that font in the Fonts dialog. Codex may also edit project files directly;
