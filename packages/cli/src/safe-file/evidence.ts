@@ -387,6 +387,7 @@ export async function reconcileHardLinkPublication(
       ? "stage-linked"
       : null;
   } catch {
+    // Fail closed: evidence that cannot be read proves nothing, so the caller keeps its original error.
     return null;
   }
 }
@@ -399,6 +400,7 @@ export async function reconcileRenamePublication(
     await requireCommittedDestination(destinationPath, identity, 1n, openVerification);
     return true;
   } catch {
+    // Fail closed: an unproven commit leaves the caller to rethrow its original rename error.
     return false;
   }
 }

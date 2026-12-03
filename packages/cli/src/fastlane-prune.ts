@@ -38,6 +38,7 @@ function isStoreLocaleFolder(name: string, store: Store): boolean {
   try {
     return storeLocale(name, store) === name;
   } catch {
+    // A folder name the store does not accept as a locale is not ours to prune.
     return false;
   }
 }

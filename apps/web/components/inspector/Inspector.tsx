@@ -136,6 +136,7 @@ export function Inspector({
             ?? leadStoreSizeId(specs, activeScreen.platform, activeScreen.device);
           return findStoreTarget(specs, activeScreen.platform, activeScreen.device, targetId);
         } catch {
+          // Store specs throw for a device or size they do not list; such a screen has no target to show.
           return undefined;
         }
       })()

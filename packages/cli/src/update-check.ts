@@ -145,6 +145,7 @@ export async function startUpdateCheck(deps?: UpdateCheckDependencies): Promise<
   try {
     return await checkForUpdate(await readOwnVersion(), deps ?? realDependencies());
   } catch {
+    // The notice is advisory: an unreadable own version must never fail the command it accompanies.
     return undefined;
   }
 }

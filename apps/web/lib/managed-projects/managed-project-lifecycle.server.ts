@@ -229,6 +229,7 @@ export class ManagedProjectLifecycleService {
       try {
         return await this.#continueDeletion(current, lease);
       } catch {
+        // Status polling reports the last durable step; the next reconcile retries the continuation.
         const latest = await this.#catalog.getDeletionEvidence(input.operationId);
         return latest && latest.projectId === initial.projectId
           && sameHash(latest.statusSecretHash, input.statusSecretHash) ? latest : undefined;
