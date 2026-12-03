@@ -48,7 +48,7 @@ flowchart TB
         HOST["server · packaged-render-host<br/>render-driver · browser-setup"]
         EXP["export · check · web-share<br/>fastlane-*"]
         UPL["upload · store-upload-plan<br/>Play + ASC clients"]
-        CIMP["import-command<br/>capture-import-*"]
+        CIMP["import-command · capture-command<br/>capture-import-* · device-capture"]
         PUB["safe-file/ · *-publisher<br/>managed-resource-file"]
     end
 
@@ -130,7 +130,7 @@ CLI package.
 | Render host | `server.ts`, `packaged-render-host.ts`, `render-driver.ts`, `render-host-readiness.ts`, `browser-setup.ts`, `render-through-editor.ts`, `launch-command.ts`, `dev-command.ts` | Starting the web host and driving `/render` with Playwright |
 | Export | `export-command.ts`, `export.ts`, `check-command.ts`, `web-share.ts`, `fastlane-*.ts`, `stale-bundle-files.ts`, `store-ready-png.ts`, `native-pixel-check.ts` | Bundles, profiles, `check --render`, 1:1 pixel verification |
 | Store upload | `upload-command.ts`, `app-store-upload-command.ts`, `store-upload-plan.ts`, `google-play-client.ts`, `app-store-connect-client.ts`, `store-credential-env.ts`, `store-key-command.ts`, `store-credentials.ts`, `store-key-files.ts`, `saved-store-keys.ts` | Human-only upload to Google Play and App Store Connect |
-| Capture import | `import-command.ts`, `capture-import-transaction.ts`, `capture-import-recovery.ts` | Import transaction and crash recovery |
+| Capture import | `import-command.ts`, `capture-import-transaction.ts`, `capture-import-recovery.ts`, `capture-command.ts`, `device-capture.ts` | Import transaction, crash recovery, and Simulator and adb capture ([capture.md](capture.md)) |
 | File publication | `safe-file/`, `safe-file-publisher.ts`, `bundle-publisher.ts`, `managed-resource-file.ts`, `read-capped-body.ts` | [Safe file publication](safe-file-publication.md) |
 
 ### `apps/web`
