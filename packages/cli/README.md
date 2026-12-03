@@ -343,6 +343,45 @@ Project before an atomic write:
 - `element rm <screen> <element>` removes a leaf or group; removing a group's last child removes the group.
 - `screen set <id> --background '<json>'` replaces one screen's solid, linear-gradient, or image background.
 
+### Translation files
+
+`copy export [--locale <a,b>] --out <file> [--force]` writes one row per text layer of the base
+locale (the first locale in screen order): `screen`, `element`, `source`, then one column per target
+locale. `--locale` takes a comma list (`de,ar`); a repeated `--locale` keeps only the last value.
+`.csv` (written with a byte-order mark for spreadsheets) or `.json` is picked by the file extension,
+a relative `--out` resolves against the current directory, and an existing file is replaced only
+with `--force`. The file cannot be the project document, its lock file, or anything under `assets/`.
+
+`copy import <file>` changes only text content, so geometry and RTL direction stay as they are.
+Every non-empty cell overwrites the target text, so export only the locales being translated and do
+not edit them in the editor meanwhile. Empty cells are left alone. A row whose `source` no longer
+matches the project is skipped with a warning (`--force` writes it anyway), locked layers and layers
+in locked groups are skipped, and an unknown row key aborts without writing anything. Target cells
+are matched by name and position, never guessed: a locale is skipped when its screens were
+reordered, renamed, added or removed, or when its layer structure differs. Both commands accept
+`--layout` and `--json`.
+
+### Agent skill
+
+The package ships the optional agent skill in `runtime/skills/screenshot-studio`. Once a project
+exists, its generated `AGENTS.md` is all an agent needs; the skill also lets an agent start a project
+from any folder with `screenshots init` and adds art-direction and critique guides. Copy the folder
+into your agent's skills folder, for example for Claude Code on macOS or Linux:
+
+```bash
+mkdir -p ~/.claude/skills
+cp -R "$(npm root -g)/@screenshot-studio/cli/runtime/skills/screenshot-studio" ~/.claude/skills/
+```
+
+On Windows (PowerShell):
+
+```powershell
+New-Item -ItemType Directory -Force "$HOME\.claude\skills" | Out-Null
+Copy-Item -Recurse "$(npm root -g)\@screenshot-studio\cli\runtime\skills\screenshot-studio" "$HOME\.claude\skills\"
+```
+
+Copy it again after upgrading the CLI. The editor's own Agent panel reads the shipped copy directly.
+
 Node.js 22.13 or newer is required. The package is local-first and does not include an AI provider.
 The package carries its Apache-2.0 `LICENSE`, `NOTICE`, and generated third-party notices. Upgrade
 with `npm install --global @screenshot-studio/cli@latest @screenshot-studio/editor@latest` and remove
