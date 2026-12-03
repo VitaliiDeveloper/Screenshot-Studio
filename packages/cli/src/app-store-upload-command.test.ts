@@ -14,7 +14,10 @@ import {
   type MockAppStoreConnect,
 } from "./app-store-connect-test-support.js";
 import { runAppStoreUploadCommand, type AppStoreUploadDependencies } from "./app-store-upload-command.js";
+import sharp from "sharp";
+import { exportBundle } from "./export.js";
 import type { ExportCommandDependencies } from "./export-command.js";
+import type { RenderOptions } from "./render-driver.js";
 
 const storeSpecsPath = fileURLToPath(new URL("../../../store-specs.json", import.meta.url));
 
@@ -79,6 +82,24 @@ function dependencies(env: NodeJS.ProcessEnv = {}) {
   } satisfies AppStoreUploadDependencies;
 }
 
+/** The real bundle export over a render session in which one screen fails and every other one renders. */
+async function oneScreenFails(projectPath: string, failingId: string) {
+  const project = JSON.parse(await readFile(projectPath, "utf8"));
+  const renderScreenToPng = vi.fn(async ({ screenId, pixelRatio }: RenderOptions) => {
+    if (screenId === failingId) throw new Error("Image missing or unreadable: assets/a.png");
+    const { artboard } = project.layouts[0].screens.find(({ id }: { id: string }) => id === screenId);
+    return sharp({
+      create: {
+        width: Math.round(artboard.width * pixelRatio), height: Math.round(artboard.height * pixelRatio), channels: 3, background: "#000000",
+      },
+    }).png().toBuffer();
+  });
+  return {
+    exportBundle: vi.fn(exportBundle),
+    createRenderBrowserSession: vi.fn(async () => ({ renderScreenToPng, close: vi.fn(async () => undefined) })) as never,
+  };
+}
+
 function expectNoSecrets(text: string) {
   expect(text).not.toContain(privatePem.split("\n")[1]!);
   for (const { token } of asc.tokens) expect(text).not.toContain(token.split(".")[2]!);
@@ -140,6 +161,20 @@ describe("runAppStoreUploadCommand", () => {
       reason: "The App Store Connect API has no display type for iPhone Duo screenshots",
     }]);
     expectNoSecrets(output);
+  });
+
+  it("uploads nothing when one screen fails to render", async () => {
+    const { projectPath, keyPath } = await fixture();
+    const rendering = await oneScreenFails(projectPath, "hero-de");
+
+    await expect(runAppStoreUploadCommand(
+      { project: projectPath, store: "apple", "key-path": keyPath },
+      storeSpecsPath,
+      { ...dependencies(), ...rendering },
+    )).rejects.toThrow('Failed to export screen "hero-de"');
+
+    expect(rendering.exportBundle).toHaveBeenCalledOnce();
+    expect(mutations()).toEqual([]);
   });
 
   it("stops at a screenshot that fails processing, reports the set partial and the rest untouched, and exits non-zero", async () => {

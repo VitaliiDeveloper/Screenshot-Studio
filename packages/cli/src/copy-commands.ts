@@ -51,6 +51,8 @@ const USAGE = [
   "  import <file.csv|file.json> [--layout <id>] [--force]",
 ].join("\n");
 
+export { USAGE as COPY_USAGE };
+
 function formatOf(file: string): "csv" | "json" {
   const extension = extname(file).toLowerCase();
   if (extension === ".csv") return "csv";

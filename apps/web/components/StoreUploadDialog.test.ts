@@ -123,6 +123,10 @@ describe("App Store upload plan review", () => {
     expect(markup).toContain("several editable versions: 1.2 (READY_FOR_REVIEW), 1.3 (PREPARE_FOR_SUBMISSION)");
     expect(markup).toContain('aria-label="App Store version"');
     expect(markup).toContain("Choose the version to upload to");
+    const trigger = /<button[^>]*aria-label="App Store version"[^>]*>/;
+    expect(markup.match(trigger)?.[0]).not.toContain('disabled=""');
+    const uploading = render(React.createElement(UploadPlanReview, { plan: several, onVersion: () => undefined, disabled: true }));
+    expect(uploading.match(trigger)?.[0]).toContain('disabled=""');
     expect(uploadBlocked(several)).toBe("Pick the App Store version to upload to.");
     const picked = { ...several, version: "1.3", versions: [{ ...several.versions[0]!, selected: "1.3" }] };
     expect(uploadBlocked(picked)).toBeNull();

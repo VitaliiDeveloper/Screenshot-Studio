@@ -97,7 +97,8 @@ const MAX_LOCALE_PATH_SEGMENT_LENGTH = 120;
 const MAX_STORE_SIZE_PATH_TOKEN_LENGTH = 64;
 const MAX_SCREEN_NAME_PATH_TOKEN_LENGTH = 96;
 
-function encodePortableIdentity(value: string, allowDot = false): string {
+/** Injective and case-insensitive-filesystem-safe: `[a-z0-9_-]` stays, every other code unit is escaped. */
+export function encodePortableIdentity(value: string, allowDot = false): string {
   let encoded = "";
   for (let index = 0; index < value.length; index += 1) {
     const code = value.charCodeAt(index);
@@ -165,9 +166,11 @@ export function buildBundleEntries(
   layoutId: string,
   specs: StoreSpecs,
   filters: BundleFilters = {},
+  /** When given, a screen with no valid target or path is reported here and left out instead of failing the bundle. */
+  onScreenError?: (screen: Screen, error: unknown) => void,
 ): BundleEntry[] {
   const counts = new Map<string, Map<string, Map<string, Map<string, number>>>>();
-  return selectBundleScreens(project, layoutId, filters).map((screen) => {
+  return selectBundleScreens(project, layoutId, filters).flatMap((screen) => {
     let byDevice = counts.get(screen.platform);
     if (!byDevice) {
       byDevice = new Map();
@@ -186,8 +189,14 @@ export function buildBundleEntries(
     const sizeId = screen.storeTargetId ?? leadStoreSizeId(specs, screen.platform, screen.device);
     const groupIndex = byTarget.get(sizeId) ?? 0;
     byTarget.set(sizeId, groupIndex + 1);
-    const target = findStoreTarget(specs, screen.platform, screen.device, sizeId);
-    return { screen, target, relativePath: bundleRelativePath(screen, target, groupIndex) };
+    try {
+      const target = findStoreTarget(specs, screen.platform, screen.device, sizeId);
+      return [{ screen, target, relativePath: bundleRelativePath(screen, target, groupIndex) }];
+    } catch (error) {
+      if (!onScreenError) throw error;
+      onScreenError(screen, error);
+      return [];
+    }
   });
 }
 

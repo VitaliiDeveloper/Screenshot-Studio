@@ -17,6 +17,9 @@ import type {
 
 const STDERR_LIMIT = 64 * 1024;
 
+/** The agent's CLI could not be spawned, although its readiness probe had passed. */
+export class AgentLaunchError extends Error {}
+
 export function launchRun(
   definition: AgentDefinition,
   adapter: AgentAdapter,
@@ -49,6 +52,11 @@ export function launchRun(
     env: options.env,
     input: request.message,
   });
+  if (child.pid === undefined) {
+    // Node reports the failed spawn in a later `error` event, which must not go unhandled.
+    child.once("error", () => undefined);
+    throw new AgentLaunchError(`${definition.name} could not be started`);
+  }
 
   function close(next: AgentEvent[]): void {
     if (streamOpen) {

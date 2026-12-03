@@ -300,7 +300,10 @@ Layout-aware mutations require `--layout <id-or-full-name>` when a project has m
 `dev`, `screen`, `check`, and `export` accept `--store-specs <path>` for an explicit store specification.
 Bundle export writes locale roots at their device lead target and all explicit persisted variants at
 their own targets. A single-screen export resolves explicit `--size`, then its persisted `storeTargetId`,
-then its device lead target. `export --profile fastlane` writes the bundle in the folder layout
+then its device lead target. A default or `web-share` bundle writes every slide that renders, lists each
+one that failed with its reason, and then exits 1; a missing image counts as a failure. A fastlane export
+is all-or-nothing. An unfiltered default bundle deletes nothing and warns about generated PNGs it did not
+write. `export --profile fastlane` writes the bundle in the folder layout
 `fastlane deliver` and `supply` upload from, then removes generated images in that tree that the
 export no longer produces; a filtered export (`--platform`, `--device`, `--locale`) removes nothing,
 and a PNG it did not generate stays with a warning. `upload --store google` replaces the Google Play

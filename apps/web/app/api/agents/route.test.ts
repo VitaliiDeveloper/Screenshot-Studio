@@ -234,11 +234,42 @@ describe.skipIf(process.platform === "win32")("/api/agents", () => {
     const { agents } = await detect(1_500);
 
     expect(Date.now() - started).toBeLessThan(10_000);
-    expect(agents["claude-code"]).toMatchObject({ installed: true, version: null, state: "unsupported-version" });
-    expect(agents.codex).toMatchObject({ installed: true, version: "0.166.0", state: "not-signed-in" });
+    expect(agents["claude-code"]).toMatchObject({ installed: true, version: null, state: "check-failed", authMode: null });
+    expect(agents.codex).toMatchObject({ installed: true, version: "0.166.0", state: "check-failed", authMode: null });
     expect(await processGone(claudePid)).toBe(true);
     expect(await processGone(codexPid)).toBe(true);
   }, 15_000);
+
+  it("reports a CLI that cannot be started, or whose probe is killed, as not checked", async () => {
+    await fakeClaude();
+    await chmod(join(binDir, "claude"), 0o644);
+    await fakeCodex({ auth: "kill -9 $$" });
+
+    const { agents } = await detect();
+
+    expect(agents["claude-code"]).toMatchObject({ installed: true, version: null, state: "check-failed" });
+    expect(agents.codex).toMatchObject({ installed: true, version: "0.166.0", state: "check-failed" });
+  });
+
+  it("reports an unanswered --help as not checked instead of asking for an update", async () => {
+    await writeFake("claude", `case "$1" in
+  --version) echo '2.1.296 (Claude Code)' ;;
+  --help) kill -9 $$ ;;
+  auth) echo '${CLAUDE_SUBSCRIPTION}' ;;
+esac`);
+
+    const { agents } = await detect();
+
+    expect(agents["claude-code"]).toMatchObject({ installed: true, version: "2.1.296", state: "check-failed", authMode: null });
+  });
+
+  it("probes again on the next read after a check failed", async () => {
+    await fakeClaude({ version: "kill -9 $$" });
+    expect((await detect()).agents["claude-code"]).toMatchObject({ state: "check-failed" });
+
+    await fakeClaude();
+    expect((await detect()).agents["claude-code"]).toMatchObject({ state: "ready" });
+  });
 
   it("shares one round of probes between concurrent and repeated reads", async () => {
     const count = join(binDir, "claude.count");

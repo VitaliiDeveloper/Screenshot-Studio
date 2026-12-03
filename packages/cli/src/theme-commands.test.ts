@@ -33,6 +33,13 @@ describe("resolveThemeAction", () => {
     expect(() => resolveThemeAction(["set", "../bad"])).toThrow(/lowercase slug/);
     expect(() => resolveThemeAction(["set"])).toThrow(/theme <list\|set/);
   });
+
+  it("rejects a flag the subcommand would ignore", () => {
+    expect(() => resolveThemeAction(["list"], { layout: "nope" })).toThrow("--layout applies only to theme set");
+    expect(() => resolveThemeAction(["list"], { "built-in": "true" })).toThrow("--built-in applies only to theme set");
+    expect(() => resolveThemeAction(["list"], { pack: "true" })).toThrow("--pack applies only to theme set");
+    expect(resolveThemeAction(["set", "midnight"], { layout: "default" })).toEqual({ kind: "set", id: "midnight", source: "project" });
+  });
 });
 
 describe("runThemeCommand", () => {
