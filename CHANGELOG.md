@@ -9,6 +9,8 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - `screenshots <command> --help` prints that command's usage.
+- `screenshots screen fill-sizes <id>` fills the blank exact sizes of a screen from its primary screen, and
+  `check` and Issues warn about a size left without visible layers.
 - The Agent panel says **Could not be checked** when an agent CLI hangs or cannot start, and **Sign-in is
   not saved** for Codex with an `ephemeral` credential store.
 

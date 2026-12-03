@@ -44,7 +44,7 @@ export function IssuesDialog({
         store.selectScreen(issue.screenId);
         store.resizeArtboard(issue.stripArtboard);
       });
-    } else if (fitSize) {
+    } else if (issue.kind === "text-overflow" && fitSize) {
       applyTextFit(issue.screenId, issue.elementId, fitSize);
     }
   };
