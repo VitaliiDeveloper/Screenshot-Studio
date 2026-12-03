@@ -11,6 +11,8 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `screenshots <command> --help` prints that command's usage.
 - `screenshots screen fill-sizes <id>` fills the blank exact sizes of a screen from its primary screen, and
   `check` and Issues warn about a size left without visible layers.
+- `screenshots screen add-size`, `rm-size`, and `sync-sizes` add or remove an exact size and change the Sync
+  sizes policy.
 - The Agent panel says **Could not be checked** when an agent CLI hangs or cannot start, and **Sign-in is
   not saved** for Codex with an `ephemeral` credential store.
 
@@ -27,6 +29,8 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Screens that Sync sizes adds get their own layer ids instead of reusing those of the source screen.
+- `screen rm` also prints which screens it removed and which exact sizes it kept as standalone.
 - Stop no longer lets an agent start after it was acknowledged, and it interrupts a running
   `check --render`.
 - The previous agent run's Undo survives a new run that cannot start.

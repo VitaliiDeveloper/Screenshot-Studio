@@ -75,7 +75,7 @@ describe("project-ops", () => {
 
   it("gives the screens that synchronization adds their own layer ids", () => {
     const source = sampleProject();
-    const text = createTextElement({ id: "headline" });
+    const text = { ...createTextElement({}), id: "headline" };
     source.layouts[0]!.screens[0]!.elements = [text];
     source.layouts[0]!.screens[1]!.elements = [{ ...text, id: "details-headline" }];
     const sized = ensureStoreTargetVariant(source, "default", "hero", {

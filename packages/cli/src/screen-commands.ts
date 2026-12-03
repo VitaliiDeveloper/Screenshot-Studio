@@ -2,19 +2,25 @@
 import { readFile } from "node:fs/promises";
 import {
   addScreenToProject as addScreenToProjectCore,
+  ensureStoreTargetVariant,
   fillEmptyStoreTargetVariants,
   parseScreenPlacement,
   removeScreenFromProject,
+  removeStoreTargetVariant,
   reorderScreenInProject,
+  screenSetModeFor,
+  setOutputFamilyScreenSetMode,
   getLayout,
   parseProject,
   type CreateScreenInput,
   type LayoutDirection,
   type Project as ProjectModel,
   type Screen,
+  type ScreenSetMode,
 } from "@screenshot-studio/core/model";
 import {
   findStoreSize,
+  findStoreTarget,
   leadStoreSizeId,
   migrateLeadTarget,
   parseStoreSpecs,
@@ -45,6 +51,9 @@ export type ScreenAction =
   | { kind: "rm"; id: string; cascadeVariants?: boolean }
   | { kind: "reorder"; id: string; to: number }
   | { kind: "fill-sizes"; id: string }
+  | { kind: "add-size"; id: string; sizeId: string }
+  | { kind: "rm-size"; id: string; sizeId: string }
+  | { kind: "sync-sizes"; id: string; mode: ScreenSetMode }
   | { kind: "migrate-lead"; platform: string; device: string; from: string };
 
 function requireFlag(flags: Record<string, string>, key: string, subcommand = "add"): string {
@@ -63,7 +72,8 @@ export function resolveScreenAction(args: string[], flags: Record<string, string
     id: ["add"],
     name: ["add"],
     direction: ["add"],
-    size: ["add"],
+    size: ["add", "add-size", "rm-size"],
+    mode: ["sync-sizes"],
     background: ["set"],
     cascade: ["rm"],
     to: ["reorder"],
@@ -117,6 +127,16 @@ export function resolveScreenAction(args: string[], flags: Record<string, string
     case "fill-sizes":
       if (!id) throw new Error("Usage: screenshots screen fill-sizes <id>");
       return { kind: "fill-sizes", id };
+    case "add-size":
+    case "rm-size":
+      if (!id) throw new Error(`Usage: screenshots screen ${subcommand} <id> --size <target-id>`);
+      return { kind: subcommand, id, sizeId: requireFlag(flags, "size", subcommand) };
+    case "sync-sizes":
+      if (!id) throw new Error("Usage: screenshots screen sync-sizes <id> --mode <synchronized|independent>");
+      if (flags.mode !== "synchronized" && flags.mode !== "independent") {
+        throw new Error("screen sync-sizes requires --mode synchronized or independent");
+      }
+      return { kind: "sync-sizes", id, mode: flags.mode };
     case "migrate-lead": {
       const platform = requireFlag(flags, "platform", subcommand);
       const device = requireFlag(flags, "device", subcommand);
@@ -126,7 +146,7 @@ export function resolveScreenAction(args: string[], flags: Record<string, string
       return { kind: "migrate-lead", platform, device, from: requireFlag(flags, "from", subcommand) };
     }
     default:
-      throw new Error("Usage: screenshots screen <list|show|set|add|rm|reorder|fill-sizes|migrate-lead>");
+      throw new Error("Usage: screenshots screen <list|show|set|add|rm|reorder|add-size|rm-size|sync-sizes|fill-sizes|migrate-lead>");
   }
 }
 
@@ -141,6 +161,19 @@ export function formatScreenList(project: ProjectModel, layoutId: string): strin
       },
     )
     .join("\n");
+}
+
+/** One line per screen a size or removal command added, removed, or left standalone. */
+function describeScreenChanges(before: readonly Screen[], after: readonly Screen[]): string[] {
+  const label = (screen: Screen) => `${screen.id} (${screen.storeTargetId ?? "primary"}) ${screen.name}`;
+  const previous = new Map(before.map((screen) => [screen.id, screen]));
+  const current = new Set(after.map(({ id }) => id));
+  return [
+    ...before.filter(({ id }) => !current.has(id)).map((screen) => `Removed ${label(screen)}`),
+    ...after.filter(({ id }) => !previous.has(id)).map((screen) => `Added ${label(screen)}`),
+    ...after.filter((screen) => previous.get(screen.id)?.variantOf && !screen.variantOf)
+      .map((screen) => `Kept ${label(screen)} as a standalone size; use --cascade to remove it too`),
+  ];
 }
 
 /** Resolve lead (or explicit) store size into artboard dims, then append via core. */
@@ -233,6 +266,39 @@ export async function runScreenCommand(
     }, lockOptions);
     return value.length > 0 ? value.join("\n") : `${action.id} has no other exact sizes`;
   }
+  if (action.kind === "add-size" || action.kind === "rm-size" || action.kind === "sync-sizes") {
+    const { value } = await updateProjectFile(projectPath, async (project) => {
+      const layout = resolveMutationLayout(project, flags.layout);
+      const screen = layout.screens.find((candidate) => candidate.id === action.id);
+      if (!screen) throw new Error(`Unknown screen "${action.id}"`);
+      const specs = parseStoreSpecs(JSON.parse(await readFile(storeSpecsPath, "utf8")));
+      let next: ProjectModel;
+      if (action.kind === "add-size") {
+        const target = findStoreTarget(specs, screen.platform, screen.device, action.sizeId);
+        if (target.id === leadStoreSizeId(specs, screen.platform, screen.device)) {
+          throw new Error(`"${target.id}" is the lead size, which the primary screen already exports`);
+        }
+        if (target.kind === "promotion" && screenSetModeFor(layout, screen) === "synchronized") {
+          throw new Error(`"${target.id}" is one image per listing, but Sync sizes would add it to every slot; run screen sync-sizes ${action.id} --mode independent first`);
+        }
+        next = ensureStoreTargetVariant(project, layout.id, action.id, target).project;
+      } else if (action.kind === "rm-size") {
+        next = removeStoreTargetVariant(project, layout.id, screen.variantOf ?? screen.id, action.sizeId);
+      } else {
+        const promotion = action.mode === "synchronized" && layout.screens.find((candidate) =>
+          candidate.platform === screen.platform && candidate.device === screen.device
+          && candidate.locale === screen.locale && candidate.storeTargetId !== undefined
+          && findStoreTarget(specs, screen.platform, screen.device, candidate.storeTargetId).kind === "promotion");
+        if (promotion) {
+          throw new Error(`"${promotion.storeTargetId}" is one image per listing, but Sync sizes would add it to every slot; remove it with screen rm-size ${promotion.variantOf ?? promotion.id} --size ${promotion.storeTargetId} first`);
+        }
+        next = setOutputFamilyScreenSetMode(project, layout.id, action.id, action.mode);
+      }
+      return { project: next, value: describeScreenChanges(layout.screens, getLayout(next, layout.id).screens) };
+    }, lockOptions);
+    if (action.kind === "sync-sizes") return [`Set the sizes of ${action.id}'s family to ${action.mode}`, ...value].join("\n");
+    return value.length > 0 ? value.join("\n") : `${action.id} already has size ${action.sizeId}`;
+  }
   if (action.kind === "migrate-lead") {
     const specs = parseStoreSpecs(JSON.parse(await readFile(storeSpecsPath, "utf8")));
     const { value: migrated } = await updateProjectFile(projectPath, (project) => {
@@ -261,7 +327,11 @@ export async function runScreenCommand(
       nextProject = reorderScreenInProject(project, layout.id, action.id, action.to);
     }
 
-    return { project: nextProject, value: layout.id };
+    const changes = action.kind === "rm"
+      ? describeScreenChanges(layout.screens, getLayout(nextProject, layout.id).screens)
+      : [];
+    return { project: nextProject, value: { layoutId: layout.id, changes } };
   }, lockOptions);
-  return formatScreenList(updated.project, updated.value);
+  const { layoutId, changes } = updated.value;
+  return [formatScreenList(updated.project, layoutId), ...changes].join("\n");
 }

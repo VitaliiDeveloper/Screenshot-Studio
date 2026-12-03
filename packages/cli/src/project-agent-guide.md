@@ -199,7 +199,10 @@ screenshots element get <screen-id> <element-id> --project ./app-store-screensho
 | Restyle with a theme or Design pack | `theme set <id> [--built-in\|--pack]` |
 | Save a layout as a reusable project pack | `template export-pack <layout-id> --out packs/<name> [--locale <locale>] [--force]` |
 | Fill the blank exact sizes of a screen | `screen fill-sizes <screen-id>` |
-| Reorder or remove screens | `screen reorder <id> --to <n>`, `screen rm <id> [--cascade]` |
+| Add an exact size to a slot (every slot when `synchronized`) | `screen add-size <screen-id> --size <target-id>` |
+| Remove an exact size from the whole platform/device/locale family | `screen rm-size <screen-id> --size <target-id>` (deletes every screen of that size, with its edits) |
+| Mirror screens across sizes, or stop | `screen sync-sizes <screen-id> --mode <synchronized\|independent>` |
+| Reorder or remove screens | `screen reorder <id> --to <n>` (`n` counts every screen of the layout, or only the family's primary screens when `synchronized`), `screen rm <id> [--cascade]` |
 | Register a font | `font add <file> --family <family> [--weight <100..900>]` |
 | Import raw captures | `import <dir>` |
 | Refresh re-captured screens | `import <dir> --refresh` |

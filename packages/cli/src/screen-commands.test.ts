@@ -382,4 +382,67 @@ describe("screen commands", () => {
     })).rejects.toThrow(/Media file not found/);
     await expect(runScreenCommand(projectPath, "", ["show", "nope"], {})).rejects.toThrow(/Unknown screen "nope"/);
   });
+
+  describe("exact sizes", () => {
+    const featured = structuredClone(specs);
+    featured.platforms.android.families.phone.leadStoreSizeId = "phone-portrait";
+    featured.platforms.android.families.phone.targets.push({
+      id: "feature-graphic", label: "Feature graphic", width: 1024, height: 500, orientation: "landscape", kind: "promotion",
+    });
+
+    async function project() {
+      const dir = await temporaryDirectory("screenshot-studio-screen-sizes-");
+      const path = join(dir, "app-store-screenshots.json");
+      const specsPath = join(dir, "store-specs.json");
+      await writeFile(path, `${JSON.stringify(sampleProject(), null, 2)}\n`, "utf8");
+      await writeFile(specsPath, `${JSON.stringify(featured, null, 2)}\n`, "utf8");
+      return {
+        run: (args: string[], flags: Record<string, string> = {}) => runScreenCommand(path, specsPath, args, flags),
+        sizes: async () => (JSON.parse(await readFile(path, "utf8")) as Project).layouts[0]!.screens
+          .map((screen) => [screen.storeTargetId, screen.variantOf]),
+      };
+    }
+
+    it("adds, synchronizes, and removes an exact size", async () => {
+      const { run, sizes } = await project();
+
+      await expect(run(["add-size", "hero"], { size: "6.5" })).resolves.toMatch(/^Added \S+ \(6\.5\) Hero$/);
+      await expect(run(["add-size", "hero"], { size: "6.5" })).resolves.toBe("hero already has size 6.5");
+      await expect(run(["sync-sizes", "hero"], { mode: "synchronized" }))
+        .resolves.toMatch(/^Set the sizes of hero's family to synchronized\nAdded \S+ \(6\.5\) Details$/);
+      expect(await sizes()).toEqual([[undefined, undefined], [undefined, undefined], ["6.5", "hero"], ["6.5", "details"]]);
+
+      await expect(run(["reorder", "hero"], { to: "3" })).rejects.toThrow(/between 1 and 2: with Sync sizes/);
+      await expect(run(["rm-size", "hero"], { size: "6.5" })).resolves.toMatch(/^Removed .* Hero\nRemoved .* Details$/);
+      expect(await sizes()).toEqual([[undefined, undefined], [undefined, undefined]]);
+      await expect(run(["rm-size", "hero"], { size: "6.5" })).rejects.toThrow(/does not exist/);
+    });
+
+    it("refuses the lead size and an unknown size", async () => {
+      const { run } = await project();
+      await expect(run(["add-size", "hero"], { size: "6.9" })).rejects.toThrow(/lead size/);
+      await expect(run(["add-size", "hero"], { size: "nope" })).rejects.toThrow(/nope/);
+      await expect(run(["add-size", "missing"], { size: "6.5" })).rejects.toThrow(/Unknown screen "missing"/);
+      await expect(run(["sync-sizes", "hero"], { mode: "sync" })).rejects.toThrow(/--mode synchronized or independent/);
+    });
+
+    it("never multiplies a Feature Graphic across synchronized slots", async () => {
+      const { run } = await project();
+      await run(["add"], { platform: "android", device: "phone", locale: "en", id: "droid" });
+      await run(["add"], { platform: "android", device: "phone", locale: "en", id: "droid-two" });
+      await run(["add-size", "droid"], { size: "feature-graphic" });
+      await expect(run(["sync-sizes", "droid"], { mode: "synchronized" })).rejects.toThrow(/one image per listing/);
+
+      await run(["rm-size", "droid"], { size: "feature-graphic" });
+      await run(["sync-sizes", "droid"], { mode: "synchronized" });
+      await expect(run(["add-size", "droid"], { size: "feature-graphic" })).rejects.toThrow(/one image per listing/);
+    });
+
+    it("says which screens rm removed and which it kept as standalone sizes", async () => {
+      const { run } = await project();
+      await run(["add-size", "details"], { size: "6.5" });
+      await expect(run(["rm", "details"])).resolves
+        .toMatch(/^1 hero [^]*\nRemoved details \(primary\) Details\nKept \S+ \(6\.5\) Details as a standalone size; use --cascade/);
+    });
+  });
 });
