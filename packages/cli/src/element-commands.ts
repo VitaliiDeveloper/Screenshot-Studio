@@ -1,6 +1,4 @@
 // SPDX-License-Identifier: Apache-2.0
-import { readFile, realpath, stat } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
 import {
   applyElementPatch,
   createDeviceFrameElement,
@@ -15,7 +13,6 @@ import {
   fontIdentityKey,
   getLayout,
   isBuiltInFontIdentity,
-  isProjectRelativePath,
   mapElementLeaves,
   parseProject,
   preferredAuthoringFont,
@@ -31,10 +28,10 @@ import {
   type Project,
   type Screen,
 } from "@screenshot-studio/core/model";
-import { resolveExistingProjectPath, type ProjectLockOptions } from "@screenshot-studio/core/storage";
-import { assertInside } from "./asset-service.js";
+import type { ProjectLockOptions } from "@screenshot-studio/core/storage";
+import { BEZEL_FLAGS, BEZEL_USAGE, resolveBezelAction, runBezelCommand, type BezelAction } from "./bezel-command.js";
 import { resolveMutationLayout } from "./layout-commands.js";
-import { assertProjectImageBytes, MAX_PROJECT_IMAGE_BYTES } from "./project-image-service.js";
+import { loadProjectMediaFile } from "./project-media-file.js";
 import { loadProjectFile, updateProjectFile } from "./project-io.js";
 
 export type ElementAction =
@@ -44,7 +41,8 @@ export type ElementAction =
   | { kind: "get"; screen: string; element: string }
   | { kind: "set"; screen: string; element: string; patch: Record<string, unknown>; allSizes: boolean }
   | { kind: "add"; screen: string; type: AddableElementType; props: Record<string, unknown> }
-  | { kind: "rm"; screen: string; element: string };
+  | { kind: "rm"; screen: string; element: string }
+  | BezelAction;
 
 type AddableElementType = Exclude<Element["type"], "group">;
 
@@ -118,6 +116,12 @@ export function resolveElementAction(args: string[], flags: Record<string, strin
     throw new Error("--json applies only to element set and element add");
   }
   if (flags.type !== undefined && subcommand !== "add") throw new Error("--type applies only to element add");
+  const bezelFlag = BEZEL_FLAGS.find((flag) => flags[flag] !== undefined);
+  if (bezelFlag && subcommand !== "bezel") throw new Error(`--${bezelFlag} applies only to element bezel`);
+  if (subcommand === "bezel") {
+    if (!screen || !element || value !== undefined) throw new Error(`Usage: screenshots element ${BEZEL_USAGE}`);
+    return resolveBezelAction(screen, element, flags);
+  }
   if (subcommand === "list" && !screen) {
     return { kind: "list", screen: flags.screen, locale: flags.locale };
   }
@@ -330,23 +334,7 @@ function fittedGeometryPatch(
 }
 
 export async function assertProjectMediaFile(projectPath: string, assetPath: string): Promise<void> {
-  if (!isProjectRelativePath(assetPath)) {
-    throw new Error(`Media path must be project-relative (copy the file into the project first): ${assetPath}`);
-  }
-  const projectRoot = dirname(await resolveExistingProjectPath(projectPath));
-  let target: string;
-  try {
-    target = await realpath(resolve(projectRoot, assetPath));
-  } catch (error) {
-    const code = (error as NodeJS.ErrnoException).code;
-    if (code !== "ENOENT" && code !== "ENOTDIR") throw error;
-    throw new Error(`Media file not found in project: ${assetPath}`, { cause: error });
-  }
-  assertInside(projectRoot, target, "Media file");
-  const file = await stat(target);
-  if (!file.isFile()) throw new Error(`Media path is not a file: ${assetPath}`);
-  if (file.size > MAX_PROJECT_IMAGE_BYTES) throw new Error(`Media file must be 25 MB or smaller: ${assetPath}`);
-  await assertProjectImageBytes(await readFile(target));
+  await loadProjectMediaFile(projectPath, assetPath);
 }
 
 export async function runElementCommand(
@@ -365,6 +353,7 @@ export async function runElementCommand(
     const screen = requireScreen(resolveMutationLayout(project, flags.layout), action.screen);
     return JSON.stringify(requireElement(screen, action.element), null, 2);
   }
+  if (action.kind === "bezel") return runBezelCommand(projectPath, action, flags.layout, lockOptions);
   if (action.kind === "media") await assertProjectMediaFile(projectPath, action.path);
   if ((action.kind === "set" && !action.allSizes) || action.kind === "add" || action.kind === "rm") {
     const media = action.kind === "set" ? action.patch.assetUrl : action.kind === "add" ? action.props.assetUrl : undefined;

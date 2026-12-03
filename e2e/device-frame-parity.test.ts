@@ -37,6 +37,9 @@ const recipeScreenIds = [
   "frameless-phone",
   "foldable-tall",
   "phone-flip",
+  "phone-island-dark",
+  "tablet-slim-silver",
+  "custom-bezel",
 ] as const;
 const pixelRatio = 1;
 const target = { width: 660, height: 1434 };
@@ -137,6 +140,15 @@ describe("device-frame parity", () => {
           // top corners. This pixel sits inside the frame box but outside its rounded corner.
           const corner = (537 * px.width + 41) * 4;
           expect(Math.max(...px.data.subarray(corner, corner + 3))).toBeLessThan(24);
+        }
+
+        if (screenId === "custom-bezel") {
+          // The user-supplied bezel is drawn over the square-cornered screenshot: its opaque ring and
+          // rounded screen corner hide the red image, which shows only through the transparent hole.
+          for (const [x, y] of [[48, 717], [70, 137]] as const) {
+            const pixel = (y * px.width + x) * 4;
+            expect(px.data[pixel], `bezel pixel ${x},${y}`).toBeLessThan(60);
+          }
         }
 
         // Every fixture centers the red source image at the artboard center. This positive assertion

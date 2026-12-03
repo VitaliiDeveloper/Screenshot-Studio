@@ -250,7 +250,9 @@ describe("DeviceFrameElement", () => {
       "frameless-tablet", "browser-light", "browser-dark", "browser-minimal", "frameless-browser",
       "laptop-silver", "laptop-dark", "display-stand", "display-minimal", "tv-flat",
       "watch-rounded", "watch-square", "frameless-watch", "foldable", "foldable-tall", "phone-flip",
-      "automotive-display", "xr-viewport",
+      "automotive-display", "xr-viewport", "phone-island-dark", "phone-island-silver",
+      "phone-pinhole-dark", "phone-pinhole-silver", "tablet-slim-dark", "tablet-slim-silver",
+      "tablet-widescreen-dark",
     ] as const;
     expect(DEVICE_FRAME_IDS).toEqual(expectedDeviceFrameIds);
     for (const deviceType of expectedDeviceFrameIds) {

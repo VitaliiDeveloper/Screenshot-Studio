@@ -1,7 +1,39 @@
 // SPDX-License-Identifier: Apache-2.0
-import { deviceFramePreset, type DeviceFrameElement } from "@screenshot-studio/core/model";
+import {
+  deviceFramePreset,
+  type DeviceFrameButtonRecipe,
+  type DeviceFrameElement,
+} from "@screenshot-studio/core/model";
 import { computeImageFit, mediaFilter } from "./node-media.js";
 import type { ImageCache, NodeConfig } from "./node-types.js";
+
+interface BodyRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** A button fills its edge's inset from the box edge to the body, rounded on the outer side only. */
+function buttonNode(button: DeviceFrameButtonRecipe, body: BodyRect, W: number, H: number): NodeConfig {
+  const vertical = button.edge === "left" || button.edge === "right";
+  const start = button.startFrac * (vertical ? H : W);
+  const length = button.lengthFrac * (vertical ? H : W);
+  const depth = {
+    left: body.x,
+    right: W - body.x - body.width,
+    top: body.y,
+    bottom: H - body.y - body.height,
+  }[button.edge];
+  const radius = Math.min(depth, length / 2);
+  const geometry = {
+    left: { x: 0, y: start, width: depth, height: length, cornerRadius: [radius, 0, 0, radius] },
+    right: { x: W - depth, y: start, width: depth, height: length, cornerRadius: [0, radius, radius, 0] },
+    top: { x: start, y: 0, width: length, height: depth, cornerRadius: [radius, radius, 0, 0] },
+    bottom: { x: start, y: H - depth, width: length, height: depth, cornerRadius: [0, 0, radius, radius] },
+  }[button.edge];
+  return { konva: "Rect", config: { ...geometry, fill: button.color } };
+}
 
 export function deviceFrameToNodeConfig(
   element: DeviceFrameElement,
@@ -28,6 +60,16 @@ export function deviceFrameToNodeConfig(
     shadowEnabled: true,
   } : {};
   const needsShadowBacking = spec.bezelColor === "#00000000" && recipe.shadow !== undefined;
+  // Without a body inset the silhouette is the box itself; keeping that branch literal preserves the
+  // exact node configs (and so the pixels) of every preset that has no buttons.
+  const body = recipe.bodyInset
+    ? {
+      x: recipe.bodyInset.left * W,
+      y: recipe.bodyInset.top * H,
+      width: W - (recipe.bodyInset.left + recipe.bodyInset.right) * W,
+      height: H - (recipe.bodyInset.top + recipe.bodyInset.bottom) * H,
+    }
+    : { x: 0, y: 0, width: W, height: H };
 
   const children: NodeConfig[] = [];
   if (needsShadowBacking) {
@@ -36,10 +78,7 @@ export function deviceFrameToNodeConfig(
     children.push({
       konva: "Rect",
       config: {
-        x: 0,
-        y: 0,
-        width: W,
-        height: H,
+        ...body,
         fill: "#000000",
         cornerRadius: spec.frameCornerRadius * W,
         ...shadowConfig,
@@ -49,10 +88,7 @@ export function deviceFrameToNodeConfig(
   children.push({
     konva: "Rect",
     config: {
-      x: 0,
-      y: 0,
-      width: W,
-      height: H,
+      ...body,
       fill: spec.bezelColor,
       cornerRadius: spec.frameCornerRadius * W,
       ...(!needsShadowBacking ? shadowConfig : {}),
@@ -81,16 +117,18 @@ export function deviceFrameToNodeConfig(
     children.push({
       konva: "Rect",
       config: {
-        x: centerInset,
-        y: centerInset,
-        width: W - centerInset * 2,
-        height: H - centerInset * 2,
+        x: body.x + centerInset,
+        y: body.y + centerInset,
+        width: body.width - centerInset * 2,
+        height: body.height - centerInset * 2,
         stroke: recipe.outline.color,
         strokeWidth,
         cornerRadius: Math.max(0, spec.frameCornerRadius * W - centerInset),
       },
     });
   }
+
+  for (const button of recipe.buttons ?? []) children.push(buttonNode(button, body, W, H));
 
   children.push(
     {

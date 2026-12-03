@@ -321,6 +321,8 @@ export const AREAS = [
     paths: [
       "packages/cli/src/init.ts",
       "packages/cli/src/*-commands.ts",
+      "packages/cli/src/bezel-command.ts",
+      "packages/cli/src/svg-rasterize.ts",
       "packages/cli/src/schema-command.ts",
       "packages/cli/src/csv.ts",
       "packages/cli/src/direction.ts",
@@ -335,6 +337,7 @@ export const AREAS = [
     paths: [
       "packages/cli/src/*-service.ts",
       "packages/cli/src/project-io.ts",
+      "packages/cli/src/project-media-file.ts",
       "packages/cli/src/font-validation.ts",
       "packages/cli/src/system-fonts.ts",
       "packages/cli/src/managed-definition-store.ts",
