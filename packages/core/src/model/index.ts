@@ -8,6 +8,7 @@ export * from "./json-schema.js";
 export * from "./project-resource-path.js";
 export * from "./device-frame-types.js";
 export * from "./device-frames.js";
+export * from "./custom-bezel.js";
 export * from "./font-identity.js";
 export * from "./built-in-fonts.js";
 export * from "./screen-defaults.js";

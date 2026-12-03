@@ -33,7 +33,13 @@ export const COMMAND_FLAG_SPECS = {
   layout: { value: ["project", "name", "mode"], boolean: [] },
   setup: { value: [], boolean: [] },
   template: { value: ["project", "store-specs", "locale", "layout", "out"], boolean: ["built-in", "pack", "force", "json"] },
-  element: { value: ["project", "layout", "screen", "locale", "json", "type"], boolean: ["all-sizes"] },
+  element: {
+    value: [
+      "project", "layout", "screen", "locale", "json", "type",
+      "screenshot", "screen-area", "screen-radius", "x", "y", "width",
+    ],
+    boolean: ["all-sizes"],
+  },
   copy: { value: ["project", "layout", "locale", "out"], boolean: ["force", "json"] },
   upload: { value: ["project", "store-specs", "store", "layout", "service-account", "version", "key-id", "issuer-id", "key-path"], boolean: ["dry-run", "json", "changes-not-sent-for-review"] },
   "store-key": { value: ["store", "service-account", "key-id", "issuer-id", "key-path"], boolean: [] },
@@ -70,7 +76,15 @@ export function rejectUnexpectedPositionals(command: CliCommand, args: readonly 
 
 /** Value flags that only some subcommands take, so a dangling one can say which. */
 const VALUE_FLAG_SCOPES: Partial<Record<CliCommand, Record<string, readonly string[]>>> = {
-  element: { json: ["set", "add"] },
+  element: {
+    json: ["set", "add"],
+    screenshot: ["bezel"],
+    "screen-area": ["bezel"],
+    "screen-radius": ["bezel"],
+    x: ["bezel"],
+    y: ["bezel"],
+    width: ["bezel"],
+  },
 };
 
 export function parseCliCommandFlags(command: CliCommand, argv: string[]): ParsedCommandFlags {
