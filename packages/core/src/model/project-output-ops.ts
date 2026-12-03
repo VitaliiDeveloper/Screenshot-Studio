@@ -198,10 +198,14 @@ export function ensureStoreTargetVariant(
     screen.variantOf === root.id && screen.storeTargetId === target.id,
   );
   const synchronized = screenSetModeFor(layout, root) === "synchronized";
-  if (synchronized && target.kind === "promotion" && !existing) {
-    throw new Error(
-      `Size "${target.id}" is one image per listing, but Sync sizes would add it to every screen; switch ${root.platform}/${root.device} ${root.locale} to Separate sizes first`,
-    );
+  if (target.kind === "promotion" && !existing) {
+    if (synchronized) {
+      throw new Error(
+        `Size "${target.id}" is one image per listing, but Sync sizes would add it to every screen; switch ${root.platform}/${root.device} ${root.locale} to Separate sizes first`,
+      );
+    }
+    const other = layout.screens.find((screen) => sameOutputFamily(screen, root) && screen.storeTargetId === target.id);
+    if (other) throw new Error(`Size "${target.id}" is one image per listing, and screen "${other.id}" already has it`);
   }
   if (existing && !synchronized) return { project, variant: existing, created: false };
 

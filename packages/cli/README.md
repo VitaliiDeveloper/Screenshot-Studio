@@ -80,7 +80,9 @@ skipped when `CI` is set or output is not a terminal.
 exporting: the editor's Issues (screen missing in a locale, image missing from the project folder,
 and with `--render` text overflow measured in the export render host) plus export preflight (fonts
 that are unregistered or missing on disk, unknown sizes, artboards that cannot scale, export paths
-that are not portable, Android tablet screen counts). It prints one line per issue and exits 1 on
+that are not portable, Android tablet screen counts, an App Store size whose screens differ in count or
+order from the primary size, a repeated Feature Graphic). It prints the checked layout, then one line
+per issue, and exits 1 on
 any blocker; `--strict` also fails on warnings. `--render` needs the same Chromium builds as
 `export` and fails the same way without them; while a font blocker remains it skips text
 measurement and reports `"textMeasured": false`. A failure that is not a report (missing project,

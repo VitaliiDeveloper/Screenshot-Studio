@@ -137,6 +137,23 @@ describe("size set warnings", () => {
     expect(warnings[1]!.message).toMatch(/size 6\.9 has 1 screen and the primary size has 2/);
   });
 
+  it("leaves rotated sizes and Google Play rows alone, which the store adds to the same set", () => {
+    const source = family();
+    source.layouts[0]!.screens = source.layouts[0]!.screens.filter(({ storeTargetId }) => !storeTargetId);
+    source.layouts[0]!.screens.push({
+      ...screen("one-land", "one-land", "apple", "iphone", "en", 2868, 1320), storeTargetId: "6.9-landscape", variantOf: "one",
+    } as DesignLayout["screens"][number]);
+    expect(bundlePreflightWarnings(buildBundleEntries(source, "default", specs))).toEqual([]);
+
+    const android = project();
+    android.layouts[0]!.screens = [
+      screen("a", "A", "android", "phone", "uk", 1080, 1920),
+      screen("b", "B", "android", "phone", "uk", 1080, 1920),
+      { ...screen("a-land", "a-land", "android", "phone", "uk", 1920, 1080), storeTargetId: "phone-landscape", variantOf: "a" },
+    ] as DesignLayout["screens"];
+    expect(bundlePreflightWarnings(buildBundleEntries(android, "default", specs))).toEqual([]);
+  });
+
   it("warns once about a Feature Graphic repeated across slots", () => {
     const source = project();
     const graphic = (id: string, root: string) => ({

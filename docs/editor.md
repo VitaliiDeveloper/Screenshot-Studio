@@ -266,7 +266,8 @@ catalog lists devices for is titled by those devices, up to three and then `+N`
 (`iPhone 18 Pro · 17 Pro · 17 +5`), with ` · Landscape` only for landscape targets. The App Store
 slot and pixels follow as the detail (`Dynamic Island · Medium · 1206 × 2622 px`), and the full
 device list is the tooltip. The sizes bar, Export, Overview rows, the Screens header, Apply to, and
-the artboard caption keep the slot name, because they describe what is exported and uploaded. A Feature graphic is one image per listing, so the Sizes bar offers it only to a **Separate** family,
+the artboard caption keep the slot name, because they describe what is exported and uploaded. A
+Feature graphic is one image per listing, so the Sizes bar offers it only to a **Separate** family,
 and **Sync sizes** stays disabled while the family has one.
 
 **Issues** lists pre-export problems in the active layout. It reads the core validation engine

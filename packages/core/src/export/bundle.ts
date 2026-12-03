@@ -60,7 +60,9 @@ function sizeSetWarnings(entries: readonly BundleEntry[], specs: StoreSpecs): Bu
   for (const familyEntries of families.values()) {
     const { platform, device, locale } = familyEntries[0]!.screen;
     const where = `${outputFamilyLabel(platform, device, specs)} locale ${locale}`;
-    const primaries = familyEntries.filter(({ screen }) => screen.storeTargetId === undefined).map(({ screen }) => screen.id);
+    const primaryEntries = familyEntries.filter(({ screen }) => screen.storeTargetId === undefined);
+    const primaries = primaryEntries.map(({ screen }) => screen.id);
+    const primaryOrientation = primaryEntries[0]?.target.orientation;
     const rows = new Map<string, BundleEntry[]>();
     for (const entry of familyEntries) {
       if (entry.screen.storeTargetId === undefined) continue;
@@ -73,12 +75,14 @@ function sizeSetWarnings(entries: readonly BundleEntry[], specs: StoreSpecs): Bu
           warnings.push({
             ...base,
             code: "duplicate-promotion",
-            message: `${where} has ${row.length} screens of size ${sizeId}, but the store takes one; keep one (switch the family to Separate sizes first if it uses Sync sizes).`,
+            message: `${where} has ${row.length} screens of size ${sizeId}, but the store takes one; remove the others.`,
           });
         }
         continue;
       }
-      if (primaries.length === 0) continue;
+      // Only the App Store shows each display size as its own set. Google Play puts every phone size
+      // into one slot, and a rotated size is added to the same set rather than replacing it.
+      if (platform !== "apple" || primaries.length === 0 || row[0]!.target.orientation !== primaryOrientation) continue;
       const positions = row.map(({ screen }) => primaries.indexOf(screen.variantOf ?? "")).filter((index) => index >= 0);
       const reordered = positions.some((position, index) => index > 0 && position < positions[index - 1]!);
       if (row.length !== primaries.length) {

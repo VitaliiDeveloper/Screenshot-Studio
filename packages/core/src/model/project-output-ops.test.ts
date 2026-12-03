@@ -112,6 +112,7 @@ describe("project-ops", () => {
 
     const separate = ensureStoreTargetVariant(sampleProject(), "default", "hero", graphic);
     expect(separate.project.layouts[0]!.screens.filter(({ storeTargetId }) => storeTargetId === graphic.id)).toHaveLength(1);
+    expect(() => ensureStoreTargetVariant(separate.project, "default", "details", graphic)).toThrow(/already has it/);
   });
 
   it("copies one synchronized logical slot through the core operation", () => {

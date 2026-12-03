@@ -169,7 +169,10 @@ specific hardware model. Non-device targets such as the Android Play Feature Gra
 device sizes in their owning family's `targets` list and are identified by target metadata rather
 than by a fake device or frame. Play Feature Graphic is an exact `kind: "promotion"` target in the Android phone output
 family. The creation starter materializes it as a standalone exact-target screen in an independent
-set, so its default bundle contains no structural phone portrait. Landscape iPad and Android tablet
+set, so its default bundle contains no structural phone portrait. `ensureStoreTargetVariant` refuses a
+promotion target in a synchronized family, which would need one per slot, and a second one in any
+family; the editor and CLI keep **Sync sizes** off while a family has one, and export preflight warns
+(`duplicate-promotion`) about a project that already repeats it. Landscape iPad and Android tablet
 templates materialize their exact target as an ordinary `variantOf`/`storeTargetId` screen beside the
 family lead root, so export never falls back to a portrait lead target with a different aspect ratio.
 When no explicit `STORE_SPECS_PATH` is configured, the web runtime resolves this authority from the

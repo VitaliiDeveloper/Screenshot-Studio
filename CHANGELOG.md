@@ -19,9 +19,9 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `check` and Issues warn about a size left without visible layers.
 - `screenshots screen add-size`, `rm-size`, and `sync-sizes` add or remove an exact size and change the Sync
   sizes policy. `screen copy <id> --locale <locale>` copies one screen into another locale.
-- `check` and export preflight warn when an exact size holds a different number of screens than the
-  primary size or another order (`size-set-mismatch`), and when a Feature Graphic appears more than once
-  (`duplicate-promotion`). `check` names the layout it checked, and its JSON report adds `layoutName`.
+- `check` and export preflight warn when an App Store exact size holds a different number of screens
+  than the primary size of the same orientation, or another order (`size-set-mismatch`), and when a
+  Feature Graphic appears more than once (`duplicate-promotion`). `check` names the layout it checked, and its JSON report adds `layoutName`.
 - The Agent panel says **Could not be checked** when an agent CLI hangs or cannot start, and **Sign-in is
   not saved** for Codex with an `ephemeral` credential store.
 
