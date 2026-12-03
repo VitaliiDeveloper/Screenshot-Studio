@@ -39,7 +39,8 @@ source checkout, run the same command from this project folder as
   `height` values for each artboard.
 - Choose layout mode explicitly with `screenshots layout add "Name" --mode isolated|connected`.
   Change an existing layout without rewriting its content with
-  `screenshots layout mode "Name" --mode isolated|connected`.
+  `screenshots layout mode "Name" --mode isolated|connected`. `layout duplicate`, `layout rename`,
+  `layout prefer` (the layout `export` ships), and `layout rm` cover the rest.
 - RTL is explicit and baked. Never reflect screenshot or device media pixels.
 - Do not add prompt history, translation-pair ids, nested groups, clipping/scale state, new element
   types, or any other field outside the enforced schema.
@@ -164,8 +165,8 @@ Selecting a cross-screen element resolves to its owner screen, and transforms st
 
 The recipes below omit `--layout` only for a one-layout project. In a multi-layout project, first
 run `screenshots layout list`, choose the intended id or full name, and add
-`--layout <id-or-full-name>` to every screen, template, element, locale, theme, import, and export
-command.
+`--layout <id-or-full-name>` to every screen, template, element, locale, theme, import, check, and
+export command.
 
 ## Command map
 
@@ -279,7 +280,7 @@ text overflow. The JSON report is:
 ```
 
 `kind` is one of `missing-locale-screen`, `missing-image`, `text-overflow`,
-`unequal-connected-artboard`, `empty-variant`, `invalid-project`,
+`unequal-connected-artboard`, `empty-variant`, `native-placement`, `invalid-project`,
 `unresolved-font`, `missing-font-file`, `unknown-size`, `artboard-size`, `export-path`, or
 `android-tablet-screen-count`; fields that do not apply are `null`. For `missing-locale-screen`,
 `screenId` is the first-locale screen to copy and `locale` is the locale that lacks it. Fix each
