@@ -183,13 +183,16 @@ determine an export size. Bundled presets use renderer-owned, brand-neutral vect
 Apple device artwork and other vendor frame assets are not bundled. A persisted frame preset id
 therefore selects visual treatment inside the artboard, not a claim about the exported target or a
 specific hardware model. Realistic phone and tablet presets (`phone-island-*`, `phone-pinhole-*`,
-`tablet-slim-*`, `tablet-widescreen-dark`) are authored in millimetres for a generic device class
+`tablet-slim-*`, `tablet-widescreen-dark*`) are authored in millimetres for a generic device class
 (`packages/core/src/model/device-frame-realistic.ts`) and normalized into the same box-relative
-recipe; their screen slots match the native capture proportions of that class. Their side buttons
+recipe; their screen slots match the native capture proportions of that class. Each `-landscape`
+id is derived from its portrait geometry by a rigid quarter turn (`landscapeGeometry`), so its slot
+matches the class's landscape capture and it needs no renderer vocabulary of its own. Their side buttons
 sit in an optional recipe `bodyInset` gap between the element box and the body, so every painted
 pixel stays inside the element box. Recipe additions are additive: a recipe without `bodyInset` or
 `buttons` produces exactly the node configs it produced before, which
-`packages/core/src/engine/device-frame-baseline.test.ts` locks for every earlier preset. Official
+`packages/core/src/engine/device-frame-baseline.test.ts` locks for every earlier preset, including
+the portrait realistic ones. Official
 vendor bezels are user-supplied project images composed with a screenshot in an ordinary group, not a
 frame preset or a new schema field ([device frames](device-frames.md)). `screenshots element bezel`
 detects the bezel's enclosed transparent screen area in core (`custom-bezel.ts`) and adds that group;

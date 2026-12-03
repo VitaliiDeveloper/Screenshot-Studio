@@ -261,6 +261,28 @@
           ]
         },
         {
+          "id": "phone-island-dark-landscape",
+          "name": "Island Phone Landscape",
+          "platform": "apple",
+          "device": "iphone",
+          "locale": "en",
+          "artboard": { "width": 660, "height": 1434 },
+          "background": { "type": "solid", "color": "#101010" },
+          "elements": [
+            {
+              "id": "island-phone-landscape-frame",
+              "type": "device-frame",
+              "x": 30,
+              "y": 571.81,
+              "width": 600,
+              "height": 290.37,
+              "deviceType": "phone-island-dark-landscape",
+              "assetUrl": "assets/shot.png",
+              "fit": "cover"
+            }
+          ]
+        },
+        {
           "id": "custom-bezel",
           "name": "Custom Bezel",
           "platform": "apple",

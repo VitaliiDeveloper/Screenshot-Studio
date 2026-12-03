@@ -63,6 +63,7 @@ export type DeviceFrameTag =
   | "display"
   | "foldable"
   | "frameless"
+  | "landscape"
   | "legacy"
   | "light"
   | "minimal"

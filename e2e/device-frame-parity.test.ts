@@ -39,6 +39,7 @@ const recipeScreenIds = [
   "phone-flip",
   "phone-island-dark",
   "tablet-slim-silver",
+  "phone-island-dark-landscape",
   "custom-bezel",
 ] as const;
 const pixelRatio = 1;

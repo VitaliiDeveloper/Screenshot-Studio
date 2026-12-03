@@ -160,11 +160,19 @@ phone-pinhole-silver
 tablet-slim-dark
 tablet-slim-silver
 tablet-widescreen-dark
+phone-island-dark-landscape
+phone-island-silver-landscape
+phone-pinhole-dark-landscape
+phone-pinhole-silver-landscape
+tablet-slim-dark-landscape
+tablet-slim-silver-landscape
+tablet-widescreen-dark-landscape
 ```
 <!-- DEVICE_FRAME_IDS:END -->
 
-The `phone-island-*`, `phone-pinhole-*`, `tablet-slim-*`, and `tablet-widescreen-dark` presets are
-realistic, brand-neutral drawings whose screens match native phone and tablet captures. When the user
+The `phone-island-*`, `phone-pinhole-*`, `tablet-slim-*`, and `tablet-widescreen-dark*` presets are
+realistic, brand-neutral drawings whose screens match native phone and tablet captures; each
+`-landscape` id is the same device turned sideways for a landscape capture. When the user
 supplies official bezel artwork, never download or invent it; import their file (`screenshots asset
 import <file>`, adding `--width <px>` for an SVG) and run `screenshots element bezel <screen-id>
 <bezel-path> --screenshot <screenshot-path>`, which adds a group with the screenshot under the bezel's
