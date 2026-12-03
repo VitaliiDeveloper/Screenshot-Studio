@@ -22,7 +22,7 @@ const claude: AgentStatus = {
   state: "ready", authMode: "subscription", policy, consented: null,
   models: [{ id: "claude-sonnet-5-5", label: "Sonnet 5.5" }, { id: "claude-haiku-5-5", label: "Haiku 5.5" }],
   efforts: [{ id: "medium", label: "Medium" }, { id: "high", label: "High" }], defaultEffort: "high",
-  setupUrl: "https://code.claude.com/docs/en/setup", signInCommand: "claude",
+  setupUrl: "https://code.claude.com/docs/en/setup", signInCommand: "claude", platformReason: null,
 };
 const codex: AgentStatus = {
   ...claude, id: "codex", name: "Codex", state: "not-signed-in", authMode: null, models: [], efforts: [], defaultEffort: null,
@@ -117,19 +117,42 @@ describe("AgentPanel", () => {
     expect(reviewed).not.toContain("No changes to the project");
   });
 
-  it("says agents cannot run from the editor on Windows instead of asking to install them", () => {
-    const windows = [claude, codex].map((agent) => ({ ...agent, installed: null, version: null, state: "unsupported-platform" as const }));
-    const html = render(chat({ agents: windows }));
-    expect(html).toContain("Not supported on Windows yet");
-    expect(html).toContain("Running an agent from the editor is not supported on Windows yet.");
-    expect(html).toContain("You can still run your own agent in the project folder");
+  it("explains an agent this system cannot run and keeps the picker for the others", () => {
+    const reason = "Claude Code's sandbox does not run on native Windows, and the editor starts Claude Code only inside it.";
+    const windowsClaude = { ...claude, installed: null, version: null, state: "unsupported-platform" as const, platformReason: reason };
+    const readyCodex = { ...codex, state: "ready" as const, authMode: "subscription" as const };
+    const html = render(chat({ agents: [windowsClaude, readyCodex], selected: windowsClaude }));
+    expect(html).toContain("Not supported on this system");
+    expect(html).toContain("Claude Code&#x27;s sandbox does not run on native Windows");
+    expect(html).toContain("Pick another agent above, or run Claude Code yourself in the project folder");
+    expect(html).toContain('aria-haspopup="menu"');
     expect(html).not.toContain("No agent found");
-    expect(html).not.toContain("Not installed");
     expect(html).not.toContain("https://code.claude.com/docs/en/setup");
     expect(html).not.toContain("Check again");
-    expect(html).not.toContain('aria-haspopup="menu"');
-    expect(html).not.toMatch(/>Supported</);
-    expect(html).not.toContain("runs on this computer");
+    expect(html).not.toContain("not supported on Windows yet");
+
+    const ready = render(chat({ agents: [windowsClaude, readyCodex], selected: readyCodex }));
+    expect(ready).not.toContain("Not supported on this system</");
+    expect(ready).toContain("runs on this computer");
+  });
+
+  it("lists an agent this system cannot run without a setup link while nothing is installed", () => {
+    const windowsClaude = { ...claude, installed: null, version: null, state: "unsupported-platform" as const, platformReason: "No sandbox." };
+    const missingCodex = { ...codex, installed: false, state: "not-installed" as const };
+    const html = render(chat({ agents: [windowsClaude, missingCodex], selected: windowsClaude }));
+    expect(html).toContain("No agent found");
+    expect(html).toContain('title="No sandbox.">Not supported on this system</span>');
+    expect(html).not.toContain("https://code.claude.com/docs/en/setup");
+    expect(html).toContain("https://developers.openai.com/codex/quickstart");
+  });
+
+  it("explains an unavailable sandbox and offers to check again", () => {
+    const unsandboxed = { ...codex, state: "sandbox-unavailable" as const, platformReason: "Codex's Windows sandbox (MXC) did not start." };
+    const html = render(chat({ agents: [claude, unsandboxed], selected: unsandboxed }));
+    expect(html).toContain("Sandbox unavailable");
+    expect(html).toContain("Codex&#x27;s Windows sandbox (MXC) did not start.");
+    expect(html).toContain("The editor does not run Codex outside its sandbox.");
+    expect(html).toContain("Check again");
   });
 
   it("explains every 7c state with its next action", () => {

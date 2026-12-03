@@ -144,7 +144,7 @@ describe.skipIf(process.platform === "win32")("/api/agents", () => {
       ],
       efforts: expect.arrayContaining([{ id: "high", label: "High" }, { id: "xhigh", label: "Extra high" }]),
       defaultEffort: "high",
-      setupUrl: "https://code.claude.com/docs/en/setup", signInCommand: "claude",
+      setupUrl: "https://code.claude.com/docs/en/setup", signInCommand: "claude", platformReason: null,
     });
     expect(agents.codex).toMatchObject({
       installed: true, version: "0.166.0", minVersion: "0.166.0", state: "ready", authMode: "subscription",
