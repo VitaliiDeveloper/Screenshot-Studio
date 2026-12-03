@@ -26,6 +26,8 @@ export interface StoreTargetDimensions {
   id: string;
   width: number;
   height: number;
+  /** A `promotion` size (Play Feature Graphic) is one image per listing. */
+  kind?: string;
 }
 
 const WATCHOS_AUTHORING_SCALE = 3.5;
@@ -196,6 +198,11 @@ export function ensureStoreTargetVariant(
     screen.variantOf === root.id && screen.storeTargetId === target.id,
   );
   const synchronized = screenSetModeFor(layout, root) === "synchronized";
+  if (synchronized && target.kind === "promotion" && !existing) {
+    throw new Error(
+      `Size "${target.id}" is one image per listing, but Sync sizes would add it to every screen; switch ${root.platform}/${root.device} ${root.locale} to Separate sizes first`,
+    );
+  }
   if (existing && !synchronized) return { project, variant: existing, created: false };
 
   const targetSetScreen = layout.screens.find((screen) =>

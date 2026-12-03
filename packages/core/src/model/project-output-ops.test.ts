@@ -105,6 +105,15 @@ describe("project-ops", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
+  it("refuses a promotion size in a Sync sizes family and allows it in a Separate one", () => {
+    const graphic = { id: "play-feature-graphic", width: 1024, height: 500, kind: "promotion" };
+    const synchronized = setOutputFamilyScreenSetMode(sampleProject(), "default", "hero", "synchronized");
+    expect(() => ensureStoreTargetVariant(synchronized, "default", "hero", graphic)).toThrow(/one image per listing/);
+
+    const separate = ensureStoreTargetVariant(sampleProject(), "default", "hero", graphic);
+    expect(separate.project.layouts[0]!.screens.filter(({ storeTargetId }) => storeTargetId === graphic.id)).toHaveLength(1);
+  });
+
   it("copies one synchronized logical slot through the core operation", () => {
     const independent = ensureStoreTargetVariant(sampleProject(), "default", "hero", {
       id: "6.5", width: 1284, height: 2778,

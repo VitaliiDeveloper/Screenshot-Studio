@@ -191,4 +191,16 @@ describe("sizesBarModel", () => {
     ]);
     expect(model.addOptions).toEqual([]);
   });
+
+  it("offers the Feature graphic only to a family with Separate sizes", () => {
+    const offered = (layout: DesignLayout) => sizesBarModel(layout, androidPhone, specs).addOptions
+      .some(({ value }) => value === "android/phone|play-feature-graphic");
+    const policy = (mode: "independent" | "synchronized") => ({
+      ...layoutOf(androidPhone),
+      screenSetPolicies: [{ platform: "android", device: "phone", locale: "en", mode }],
+    }) as DesignLayout;
+
+    expect(offered(policy("independent"))).toBe(true);
+    expect(offered(policy("synchronized"))).toBe(false);
+  });
 });

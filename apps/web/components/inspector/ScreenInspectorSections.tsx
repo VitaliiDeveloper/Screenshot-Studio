@@ -12,6 +12,7 @@ import {
 } from "@screenshot-studio/core/model";
 import {
   artboardTargetStatus,
+  listStoreTargets,
   type StoreSize,
   type StoreSpecs,
 } from "@screenshot-studio/core/export";
@@ -31,8 +32,17 @@ const TEXT_PLACEMENTS: readonly { value: TextPlacement; label: string }[] = [
   { value: "side", label: "Side" },
 ];
 
+function promotionSizeIds(specs: StoreSpecs, screen: Screen): Set<string> {
+  try {
+    return new Set(listStoreTargets(specs, screen.platform, screen.device)
+      .filter(({ kind }) => kind === "promotion").map(({ id }) => id));
+  } catch {
+    return new Set();
+  }
+}
+
 /** Separate or Sync sizes for the family the screen exports in; sizes themselves live in the sizes bar. */
-function ScreenStructureSection({ layout, screen }: { layout: DesignLayout; screen: Screen }) {
+function ScreenStructureSection({ layout, screen, specs }: { layout: DesignLayout; screen: Screen; specs: StoreSpecs | null }) {
   const root = screen.variantOf
     ? layout.screens.find((candidate) => candidate.id === screen.variantOf)
     : isPrimaryScreen(screen)
@@ -40,6 +50,10 @@ function ScreenStructureSection({ layout, screen }: { layout: DesignLayout; scre
       : layout.screens.find((candidate) => sameOutputFamily(candidate, screen) && isPrimaryScreen(candidate));
   if (!root) return null;
   const mode = screenSetModeFor(layout, root);
+  const promotion = mode === "independent" && specs !== null && layout.screens.some((candidate) =>
+    sameOutputFamily(candidate, root)
+    && candidate.storeTargetId !== undefined
+    && promotionSizeIds(specs, root).has(candidate.storeTargetId));
   return (
     <Section title="Screen structure">
       <SegmentedControl
@@ -48,14 +62,16 @@ function ScreenStructureSection({ layout, screen }: { layout: DesignLayout; scre
         fill
         options={[
           { value: "independent", label: "Separate" },
-          { value: "synchronized", label: "Sync sizes" },
+          { value: "synchronized", label: "Sync sizes", disabled: promotion },
         ]}
         onChange={(next) => mutateAndSave(() => editorStore.getState().setOutputFamilyScreenSetMode(next))}
       />
       <p className="text-[10px] leading-4 text-[color:var(--editor-color-text-secondary)]">
         {mode === "synchronized"
-          ? "Adding, deleting, or reordering screens applies to every size. Each size keeps its own content."
-          : "Each size keeps its own screens and order."}
+          ? "Adding, deleting, or reordering screens applies to every size. A Feature graphic needs Separate sizes. Each size keeps its own content."
+          : promotion
+            ? "Each size keeps its own screens and order. Sync sizes is off while this family has a Feature graphic, which the store takes once."
+            : "Each size keeps its own screens and order."}
       </p>
     </Section>
   );
@@ -237,7 +253,7 @@ export function ScreenInspectorSections({
           target={target}
         />
       </Section>
-      <ScreenStructureSection layout={layout} screen={screen} />
+      <ScreenStructureSection layout={layout} screen={screen} specs={specs} />
       <Section title="Background">
         <BackgroundInspectorFields
           background={background}
