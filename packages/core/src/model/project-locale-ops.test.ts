@@ -94,6 +94,17 @@ describe("missing locale screens", () => {
     expect(missingLocaleScreens(layoutOf(source))).toEqual([]);
   });
 
+  it("reads an unmatched name in a complete row as a rename, since names cannot show it is another screen", () => {
+    const source = project([
+      screen("hero", "Hero", "en"),
+      screen("details", "Details", "en"),
+      screen("hero-de", "Hero", "de"),
+      screen("details-de", "Einzelheiten", "de"),
+    ]);
+
+    expect(missingLocaleScreens(layoutOf(source))).toEqual([]);
+  });
+
   it("reports the trailing screens of a short row when names differ, and appends the copy", () => {
     const source = project([
       screen("hero", "Hero", "en"),

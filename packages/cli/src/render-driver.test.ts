@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it, vi } from "vitest";
-import { createRenderBrowserSession, MISSING_CHROMIUM_MESSAGE, renderScreenToPng } from "./render-driver.js";
+import {
+  collectRenderedLayoutIssues,
+  createRenderBrowserSession,
+  MISSING_CHROMIUM_MESSAGE,
+  MissingImagesError,
+  renderScreenToPng,
+} from "./render-driver.js";
 
 describe("RenderBrowserSession", () => {
   it("retains a one-shot render failure when session cleanup also fails", async () => {
@@ -140,6 +146,48 @@ describe("RenderBrowserSession", () => {
     });
   });
 
+  describe("a cancelled layout check", () => {
+    const layout = { baseUrl: "http://localhost:4000", projectPath: "fixtures/project.json", layoutId: "default" };
+
+    it("closes the browser while the page is still loading", async () => {
+      const run = new AbortController();
+      let failLoad!: (error: Error) => void;
+      const page = {
+        goto: vi.fn(() => new Promise<never>((_resolve, reject) => {
+          failLoad = reject;
+          run.abort();
+        })),
+      };
+      const browser = {
+        newPage: vi.fn(async () => page),
+        close: vi.fn(async () => failLoad(new Error("browser has been closed"))),
+      };
+
+      await expect(collectRenderedLayoutIssues(layout, { launch: vi.fn(async () => browser as never), signal: run.signal }))
+        .rejects.toThrow("browser has been closed");
+      expect(browser.close).toHaveBeenCalled();
+    });
+
+    it("launches no browser for a check that is already cancelled", async () => {
+      const launch = vi.fn();
+      await expect(collectRenderedLayoutIssues(layout, { launch, signal: AbortSignal.abort() })).rejects.toThrow(/abort/i);
+      expect(launch).not.toHaveBeenCalled();
+    });
+
+    it("opens no page when the cancel lands during the browser launch", async () => {
+      const run = new AbortController();
+      const browser = { newPage: vi.fn(), close: vi.fn(async () => undefined) };
+      const launch = vi.fn(async () => {
+        run.abort();
+        return browser as never;
+      });
+
+      await expect(collectRenderedLayoutIssues(layout, { launch, signal: run.signal })).rejects.toThrow(/abort/i);
+      expect(browser.newPage).not.toHaveBeenCalled();
+      expect(browser.close).toHaveBeenCalledOnce();
+    });
+  });
+
   it("pins the render URL and fails fast on a server-rendered revision error", async () => {
     const errorNode: {
       count: ReturnType<typeof vi.fn>;
@@ -235,6 +283,44 @@ describe("RenderBrowserSession", () => {
     await session.close();
     expect(context.close).toHaveBeenCalledTimes(1);
     expect(browser.close).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses a missing image only when the caller requires images", async () => {
+    const missing = [
+      { screenId: "s1", elementId: null, assetUrl: "assets/bg.png" },
+      { screenId: "s0", elementId: "shot", assetUrl: "assets/a.png" },
+    ];
+    const render = async (requireImages: boolean | undefined, evaluated: unknown[]) => {
+      const evaluate = vi.fn();
+      for (const value of evaluated) evaluate.mockResolvedValueOnce(value);
+      const page = {
+        goto: vi.fn(async () => undefined),
+        locator: vi.fn(() => ({ count: vi.fn(async () => 0) })),
+        waitForFunction: vi.fn(async () => undefined),
+        evaluate,
+        close: vi.fn(async () => undefined),
+      };
+      const context = { newPage: vi.fn(async () => page), close: vi.fn(async () => undefined) };
+      const browser = { newContext: vi.fn(async () => context), close: vi.fn(async () => undefined) };
+      const session = await createRenderBrowserSession({ launch: vi.fn(async () => browser as never) });
+      return session.renderScreenToPng({
+        baseUrl: "http://localhost:4000",
+        projectPath: "fixtures/project.json",
+        layoutId: "default",
+        screenId: "s1",
+        pixelRatio: 1,
+        requireImages,
+      });
+    };
+    const png = "data:image/png;base64,Zmlyc3Q=";
+
+    const refused = render(true, [undefined, missing]);
+    await expect(refused).rejects.toBeInstanceOf(MissingImagesError);
+    await expect(refused).rejects.toThrow(
+      "Image missing or unreadable: assets/bg.png (background of screen s1), assets/a.png (element shot of screen s0)",
+    );
+    await expect(render(true, [undefined, [], png])).resolves.toEqual(Buffer.from("first"));
+    await expect(render(undefined, [undefined, png])).resolves.toEqual(Buffer.from("first"));
   });
 
   it("surfaces browser render errors with the screen id", async () => {

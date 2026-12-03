@@ -14,11 +14,16 @@ function hostOf(url: string): string | undefined {
   }
 }
 
+/** True when the browser says another site initiated the request; absent for non-browser clients. */
+export function isForeignFetchSite(req: Request): boolean {
+  return FOREIGN_FETCH_SITES.has(req.headers.get("sec-fetch-site") ?? "");
+}
+
 function isCrossSiteWrite(req: Request): boolean {
   if (SAFE_METHODS.has(req.method)) return false;
   const origin = req.headers.get("origin");
   return (origin !== null && hostOf(origin) !== hostOf(`http://${requestHost(req)}`))
-    || FOREIGN_FETCH_SITES.has(req.headers.get("sec-fetch-site") ?? "");
+    || isForeignFetchSite(req);
 }
 
 /**

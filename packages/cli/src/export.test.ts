@@ -119,6 +119,7 @@ describe("exportBundle", () => {
 
     expect(renderScreenToPng).toHaveBeenCalledTimes(2);
     expect(renderScreenToPng.mock.calls.map(([opts]) => opts.screenId)).toEqual(["s1", "s2"]);
+    expect(renderScreenToPng.mock.calls.map(([opts]) => opts.requireImages)).toEqual([true, true]);
     expect(renderScreenToPng.mock.calls.map(([opts]) => opts.projectRevision))
       .toEqual(["a".repeat(64), "a".repeat(64)]);
     expect(publicationGuardCalls).toBe(1);

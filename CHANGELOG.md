@@ -6,6 +6,32 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `screenshots <command> --help` prints that command's usage.
+- The Agent panel says **Could not be checked** when an agent CLI hangs or cannot start, and **Sign-in is
+  not saved** for Codex with an `ephemeral` credential store.
+
+### Changed
+
+- `screenshots export` writes every slide of a default or `web-share` bundle that renders, lists each one
+  that failed, and exits 1. Fastlane exports and store uploads stay all-or-nothing.
+- An export no longer writes a slide whose image is missing; it fails that slide.
+- `export --screen` file names end with the screen id, so two slides no longer overwrite each other.
+  Scripts that read the old name need an update.
+- The CLI rejects flags that the subcommand ignored and extra positional arguments. Scripts that passed
+  them now fail with exit 1 (2 for `check`).
+- An unfiltered default bundle warns about generated PNGs that it did not write.
+
+### Fixed
+
+- Stop no longer lets an agent start after it was acknowledged, and it interrupts a running
+  `check --render`.
+- The previous agent run's Undo survives a new run that cannot start.
+- The store and version pickers are disabled while an upload runs.
+- `/api/asset` refuses requests from other sites.
+- Exact sizes of a newly added screen get their own layer ids.
+
 ## [0.1.2] - 2026-11-30
 
 ### Added

@@ -13,8 +13,8 @@ screenshots <command> --project ./app-store-screenshots.json
 ```
 
 Use that plain spelling whenever `screenshots` is on `PATH`. Otherwise, from the Screenshot Studio
-source checkout, run the same command as `pnpm screenshots` from that checkout and pass this
-project's JSON with `--project`.
+source checkout, run the same command from this project folder as
+`node <checkout>/packages/cli/bin/screenshots.mjs <command>`, so that relative paths keep pointing here.
 
 ## Source of truth and guardrails
 
@@ -205,9 +205,9 @@ screenshots element get <screen-id> <element-id> --project ./app-store-screensho
 | Refresh re-captured screens | `import <dir> --refresh` |
 | Find problems before export | `check --render [--json] [--strict]` |
 | JSON Schema of the project file | `schema` (no `--project`; `check` stays the authoritative validation) |
-| Export a bundle | `export [--locale <l>] [--platform <p> --device <d>]` |
-| Export one screen | `export --screen <id> [--size <target-id>]` (no bundle filters) |
-| Export for fastlane deliver/supply | `export --profile fastlane [--locale <l>]` (writes `fastlane/` and removes stale generated images unless filtered; ambiguous locales such as `pt` or `zh` abort it) |
+| Export a bundle | `export [--locale <l>] [--platform <p> --device <d>]` (writes every good slide, prints a `Failed:` line for each other one, and exits 1 if any failed) |
+| Export one screen | `export --screen <id> [--size <target-id>]` (no bundle filters; writes `<platform>-<device>-<size>-locale-<locale>.<screen id>.png`; another store size is usually its own screen, so export that variant's id) |
+| Export for fastlane deliver/supply | `export --profile fastlane [--locale <l>]` (writes `fastlane/` and removes stale generated images unless filtered; if any slide fails it lists the failed ones, writes and removes nothing, and exits 1; ambiguous locales such as `pt` or `zh` abort it) |
 | Store app identifiers for upload | `publishing set [--google-package <name>] [--apple-app-id <id>]`, `publishing show`, `publishing clear <google\|apple>` |
 | Upload to Google Play or App Store Connect | Human-only: the user runs `upload --store google\|apple [--dry-run]`; agents never run it |
 | Move, resize, restyle, hide, or lock any element | `element set <screen-id> <element-id> --json '{"x":80,"color":"#FFFFFF"}'` |
@@ -248,6 +248,12 @@ artboard pixels and degrees, and a group child's `x`/`y` are relative to its gro
 
 Inside a run the editor started, the editor renders `export` and `check --render` for you, so
 `--out` and `--project` are not available on them and PNGs land in the project's `export/` folder.
+A slide whose image is missing or cannot be loaded is never written: `export` names its screen, size,
+locale, and reason, and exits 1. A default bundle also warns about generated PNGs in `export/` that it
+did not write; it deletes nothing, so do not treat those files as current.
+
+The CLI rejects a flag the subcommand does not read and an extra positional argument with exit 1 (2 for
+`check`), and `screenshots <command> --help` prints that command's usage.
 
 `screenshots check --render --json` lists the editor's Issues
 and export preflight for the layout `export` ships (or `--layout`) without writing anything. It exits

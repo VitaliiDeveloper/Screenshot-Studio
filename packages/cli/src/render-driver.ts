@@ -9,7 +9,7 @@ import {
   SYSTEM_BROWSER_NAMES,
   type BrowserChoice,
 } from "./browser-setup.js";
-import type { ProjectIssue } from "@screenshot-studio/core/validation";
+import type { MissingImageIssue, ProjectIssue } from "@screenshot-studio/core/validation";
 import { runWithCleanup } from "./cli-runtime.js";
 
 /**
@@ -23,6 +23,7 @@ declare global {
     __renderError?: string;
     __exportPng?: (pixelRatio: number) => string;
     __collectIssues?: (exportScales?: Record<string, number>) => ProjectIssue[];
+    __missingImages?: () => MissingImageIssue[];
   }
 }
 
@@ -49,8 +50,19 @@ export interface RenderOptions {
   pixelRatio: number;
   headless?: boolean;
   browser?: BrowserChoice;
+  /** Fail instead of rendering the placeholder of an image that did not load. Every export sets it. */
+  requireImages?: boolean;
   /** Fail if the stage is not ready within this window (font load, etc.). */
   timeoutMs?: number;
+}
+
+/** A screen `requireImages` refused; its message names only project data, never render-host text. */
+export class MissingImagesError extends Error {
+  constructor(issues: readonly Pick<MissingImageIssue, "screenId" | "elementId" | "assetUrl">[]) {
+    super(`Image missing or unreadable: ${issues.map(({ screenId, elementId, assetUrl }) => (
+      `${assetUrl} (${elementId === null ? "background" : `element ${elementId}`} of screen ${screenId})`
+    )).join(", ")}`);
+  }
 }
 
 export interface RenderBrowserSession {
@@ -148,6 +160,7 @@ export async function createRenderBrowserSession(options: BrowserSessionOptions 
         layoutId,
         screenId,
         pixelRatio,
+        requireImages = false,
         timeoutMs = 30_000,
       } = opts;
       const abs = resolve(projectPath);
@@ -176,6 +189,11 @@ export async function createRenderBrowserSession(options: BrowserSessionOptions 
 
         const renderError = await page.evaluate(() => window.__renderError);
         if (renderError) throw new Error(`Render failed for screen "${screenId}": ${renderError}`);
+
+        if (requireImages) {
+          const missing = await page.evaluate(() => window.__missingImages!());
+          if (missing.length > 0) throw new MissingImagesError(missing);
+        }
 
         const dataUrl = await page.evaluate((ratio) => window.__exportPng!(ratio), pixelRatio);
         result = base64PngToBuffer(dataUrl);
@@ -250,16 +268,22 @@ export type LayoutIssuesOptions = Omit<RenderOptions, "screenId" | "pixelRatio" 
 
 /**
  * The core Issues engine for a whole layout, run inside the `/render` host once its fonts and images
- * have loaded, so text overflow is measured with the export's own text layout.
+ * have loaded, so text overflow is measured with the export's own text layout. It is one page load, so
+ * aborting `signal` closes the browser instead of waiting for a next step.
  */
 export async function collectRenderedLayoutIssues(
   { baseUrl, projectPath, projectRevision, layoutId, exportScales, timeoutMs = 30_000 }: LayoutIssuesOptions,
-  options: Pick<BrowserSessionOptions, "launch"> = {},
+  { signal, ...options }: Pick<BrowserSessionOptions, "launch"> & { signal?: AbortSignal } = {},
 ): Promise<ProjectIssue[]> {
   const search = new URLSearchParams({ project: resolve(projectPath), layout: layoutId });
   if (projectRevision !== undefined) search.set("revision", projectRevision);
+  signal?.throwIfAborted();
   const browser = await launchRenderBrowser(options);
+  // The pending page call rejects once the browser is gone; the cleanup below reports a failed close.
+  const abort = () => void browser.close().catch(() => undefined);
+  signal?.addEventListener("abort", abort, { once: true });
   return runWithCleanup(async () => {
+    signal?.throwIfAborted();
     const page = await browser.newPage();
     await page.goto(`${baseUrl}/render?${search}`, { waitUntil: "load", timeout: timeoutMs });
     const renderHostError = page.locator("[data-render-error]");
@@ -273,5 +297,8 @@ export async function collectRenderedLayoutIssues(
     const renderError = await page.evaluate(() => window.__renderError);
     if (renderError) throw new Error(`Check failed for layout "${layoutId}": ${renderError}`);
     return page.evaluate((scales) => window.__collectIssues!(scales), exportScales);
-  }, () => browser.close());
+  }, () => {
+    signal?.removeEventListener("abort", abort);
+    return browser.close();
+  });
 }

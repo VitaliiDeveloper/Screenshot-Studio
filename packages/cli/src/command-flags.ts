@@ -46,7 +46,47 @@ export function isCliCommand(command: string | undefined): command is CliCommand
   return command !== undefined && Object.hasOwn(COMMAND_FLAG_SPECS, command);
 }
 
-export function parseCommandFlags(argv: string[], spec: CommandFlagSpec): ParsedCommandFlags {
+/** Positional arguments the command takes with any subcommand; resolvers narrow per subcommand. */
+const MAX_POSITIONALS: Partial<Record<CliCommand, number>> = {
+  init: 0,
+  export: 0,
+  check: 0,
+  dev: 0,
+  setup: 0,
+  import: 1,
+  screen: 2,
+};
+
+/** Subcommands that take fewer positionals than their command's cap. */
+const SUBCOMMAND_POSITIONALS: Partial<Record<CliCommand, Record<string, number>>> = {
+  screen: { list: 1, add: 1, "migrate-lead": 1 },
+};
+
+export function rejectUnexpectedPositionals(command: CliCommand, args: readonly string[]): void {
+  const max = SUBCOMMAND_POSITIONALS[command]?.[args[0] ?? ""] ?? MAX_POSITIONALS[command];
+  if (max !== undefined) rejectExtraArguments(args, max);
+}
+
+/** Value flags that only some subcommands take, so a dangling one can say which. */
+const VALUE_FLAG_SCOPES: Partial<Record<CliCommand, Record<string, readonly string[]>>> = {
+  element: { json: ["set", "add"] },
+};
+
+export function parseCliCommandFlags(command: CliCommand, argv: string[]): ParsedCommandFlags {
+  return parseCommandFlags(argv, COMMAND_FLAG_SPECS[command], command, VALUE_FLAG_SCOPES[command]);
+}
+
+function outsideSubcommandError(command: string, flag: string, subcommands: readonly string[]): Error {
+  const owners = new Intl.ListFormat("en").format(subcommands.map((name) => `${command} ${name}`));
+  return new Error(`--${flag} applies only to ${owners}`);
+}
+
+export function parseCommandFlags(
+  argv: string[],
+  spec: CommandFlagSpec,
+  command?: string,
+  valueScopes: Record<string, readonly string[]> = {},
+): ParsedCommandFlags {
   const valueOptions = new Set(spec.value);
   const booleanOptions = new Set(spec.boolean);
   const args: string[] = [];
@@ -74,6 +114,8 @@ export function parseCommandFlags(argv: string[], spec: CommandFlagSpec): Parsed
 
     const value = argv[index + 1];
     if (value === undefined || value.startsWith("--")) {
+      const owners = valueScopes[option];
+      if (command && owners && !owners.includes(args[0] ?? "")) throw outsideSubcommandError(command, option, owners);
       throw new Error(`--${option} requires a value`);
     }
     flags[option] = value;
@@ -81,6 +123,11 @@ export function parseCommandFlags(argv: string[], spec: CommandFlagSpec): Parsed
   }
 
   return { args, flags };
+}
+
+/** Rejects a positional argument past `max`, which the command would otherwise drop without a word. */
+export function rejectExtraArguments(args: readonly string[], max: number): void {
+  if (args.length > max) throw new Error(`Unexpected argument "${args[max]}"`);
 }
 
 /**
@@ -95,7 +142,6 @@ export function rejectFlagsOutsideSubcommand(
 ): void {
   for (const [flag, subcommands] of Object.entries(scopes)) {
     if (flags[flag] === undefined || subcommands.includes(subcommand ?? "")) continue;
-    const owners = new Intl.ListFormat("en").format(subcommands.map((name) => `${command} ${name}`));
-    throw new Error(`--${flag} applies only to ${owners}`);
+    throw outsideSubcommandError(command, flag, subcommands);
   }
 }

@@ -23,7 +23,11 @@ import {
   slugify,
   uniqueId,
 } from "./project-ops.js";
+import { createTextElement } from "./factories.js";
 import { sampleProject } from "./project-ops-test-fixtures.js";
+import { setOutputFamilyScreenSetMode } from "./project-output-ops.js";
+import type { GroupElement } from "./schema.js";
+import { slotCounterpart } from "./screen-set-policy.js";
 
 describe("project-ops", () => {
   it("keeps the compatibility barrel wired to its owning runtime operations", () => {
@@ -108,6 +112,50 @@ describe("project-ops", () => {
 
     expect(sameLocale.layouts[0]!.screens.at(-1)!.direction).toBe("rtl");
     expect(newLocale.layouts[0]!.screens.at(-1)!.direction).toBe("ltr");
+  });
+
+  it("addScreenToProject gives synchronized variants their own layer ids, paired by position", () => {
+    const sized = ensureStoreTargetVariant(sampleProject(), "default", "hero", {
+      id: "6.5", width: 1284, height: 2778,
+    }).project;
+    const group: GroupElement = {
+      id: "group",
+      type: "group",
+      x: 100,
+      y: 100,
+      width: 400,
+      height: 300,
+      rotation: 0,
+      opacity: 1,
+      visible: true,
+      locked: false,
+      children: [{ ...createTextElement({}), id: "kicker" }, { ...createTextElement({}), id: "body" }],
+    };
+    const { screens } = addScreenToProject(
+      setOutputFamilyScreenSetMode(sized, "default", "hero", "synchronized"),
+      "default",
+      {
+        id: "pricing",
+        name: "Pricing",
+        platform: "apple",
+        device: "iphone",
+        locale: "en",
+        artboard: { width: 1320, height: 2868 },
+        elements: [{ ...createTextElement({}), id: "title" }, group],
+      },
+    ).layouts[0]!;
+
+    const root = screens.find((screen) => screen.id === "pricing")!;
+    const variant = screens.find((screen) => screen.variantOf === "pricing")!;
+    const layerIds = (elements: typeof root.elements) => elements.flatMap((element) =>
+      element.type === "group" ? [element.id, ...element.children.map((child) => child.id)] : [element.id]
+    );
+    const rootIds = layerIds(root.elements);
+    const variantIds = layerIds(variant.elements);
+    expect(rootIds).toEqual(["title", "group", "kicker", "body"]);
+    expect(new Set([...rootIds, ...variantIds]).size).toBe(8);
+    expect(rootIds.map((id) => slotCounterpart(root, id, variant)?.id)).toEqual(variantIds);
+    expect(variantIds.map((id) => slotCounterpart(variant, id, root)?.id)).toEqual(rootIds);
   });
 
   it("removeScreenFromProject refuses the last root screen", () => {

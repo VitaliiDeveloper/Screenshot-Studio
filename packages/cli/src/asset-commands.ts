@@ -19,6 +19,8 @@ const IMPORT_USAGE = "Usage: screenshots asset import <file> (relative paths res
 const AUTO_CROP_USAGE = "Usage: screenshots asset auto-crop <file> [--threshold 0..255]";
 const REMOVE_BACKGROUND_USAGE = "Usage: screenshots asset remove-background <file> [--background RRGGBB] [--tolerance 0..255]";
 
+export const ASSET_USAGE = `${IMPORT_USAGE}\n${AUTO_CROP_USAGE}\n${REMOVE_BACKGROUND_USAGE}`;
+
 function parseByteFlag(value: string | undefined, name: string): number | undefined {
   if (value === undefined) return undefined;
   const parsed = Number(value);
@@ -98,5 +100,5 @@ export async function runAssetCommand(
     });
     return createdMessage(result);
   }
-  throw new Error(`${IMPORT_USAGE}\n${AUTO_CROP_USAGE}\n${REMOVE_BACKGROUND_USAGE}`);
+  throw new Error(ASSET_USAGE);
 }

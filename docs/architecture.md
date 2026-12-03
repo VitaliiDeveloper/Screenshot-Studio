@@ -252,6 +252,24 @@ tree and skips sizes fastlane cannot upload. An unfiltered fastlane export then 
 images the new set no longer contains, inside the same publication guard
 (`packages/cli/src/fastlane-prune.ts`).
 
+Every export renders with `requireImages`, so a screen whose image is missing or does not decode fails
+instead of shipping the placeholder. The page answers with core's `missingImagesOnScreen`, which filters
+the Issues engine's `missing-image` results for the images that stage loaded; in a connected strip a
+neighbour's layer counts where it reaches the exported artboard. `renderScreenToPng` alone still draws
+placeholders, for parity tests.
+
+`screenshots export` isolates a bad slide: a default or `web-share` bundle reports each screen with an
+unknown size, an artboard that cannot scale, or a failed render, publishes the rest, and exits 1; it
+writes nothing when every screen failed. Unresolved fonts, a missing font file, and fastlane mapping
+errors still stop the whole bundle, because they are not one slide's problem. This is
+`runExportCommand`'s `skipFailedScreens` option, set only for `screenshots export` (terminal and editor
+run) and kept out of the dependencies that store uploads pass through, so an upload stays
+all-or-nothing. The `fastlane` profile reports every failed screen too, but then writes and removes
+nothing, because its tree exists to be uploaded. `web-share` lists only the files it holds. An
+unfiltered default bundle never deletes: it warns about generated-looking PNGs in the tree that it did
+not write (`packages/cli/src/stale-bundle-files.ts`). `export --screen` writes
+`<platform>-<device>-<size>-locale-<locale>.<screen id>.png`, so two screens never share a file.
+
 `screenshots upload --store google` renders through the same bundle export into a temporary folder,
 laid out by the shared store upload plan (`packages/cli/src/store-upload-plan.ts`), which also owns
 the store locale and Android slot mapping the fastlane profile uses. The plan replaces each touched
@@ -324,8 +342,8 @@ into the one-shot artifact store, and removes the unpacked staging tree before r
 filesystem paths are not client metadata. A missing artifact returns `404`, an expired artifact
 returns `410`, and clients must not buffer, reuse, or retain an export artifact after download.
 Optional `sizes` (`platform/device/targetId`) and `locales` lists filter the full `buildBundleEntries`
-list, so the selected files keep the paths an unfiltered bundle gives them. Unlike the CLI, the UI
-route skips a file that fails to render and reports it, and fails only when no file renders.
+list, so the selected files keep the paths an unfiltered bundle gives them. The UI route skips a file
+that fails to render and reports it, and fails only when no file renders.
 An optional opaque export operation id exposes short-lived, bounded progress snapshots while that
 same request retains its normal lifecycle and project-mutation guards. Progress reports attempted
 outputs plus packaging/finalization phases; it is auxiliary status, not artifact authority.
@@ -353,6 +371,8 @@ when the active selection already exposes an exact managed entry identity.
 Every `/api/*` request first passes `apps/web/proxy.ts`: it answers `403` to a non-loopback `Host`
 (DNS rebinding) and to any non-GET/HEAD request whose `Origin` host differs from `Host` or whose
 `Sec-Fetch-Site` is `cross-site` or `same-site`. Requests without `Origin` (CLI, Playwright) pass.
+`GET /api/asset` also refuses a foreign `Sec-Fetch-Site` and sends `Cross-Origin-Resource-Policy:
+same-origin`, so a page the user visits cannot probe for local images.
 Route-level loopback checks stay as defense in depth.
 
 The installed CLI opens a project folder (`ss-studio .`) through `POST /api/instance/open`, the one
@@ -553,7 +573,9 @@ verified version range, models, effort levels, official setup page, Terminal sig
 (`supported`, `at-own-risk`, or `unavailable`, with reason, consequences, source, and check date);
 there is no remote configuration. Detection runs only
 the CLI's own `--version`, `--help`, and auth-status commands under a timeout that kills the process
-tree, shares one probe round between reads for a few seconds, and answers loopback Hosts only. It
+tree, shares one probe round between reads for a few seconds, and answers loopback Hosts only. A probe
+that times out, is killed, or cannot start reports `check-failed`, never an old version or a missing
+sign-in, and that round is not kept, so the next read probes again. Detection
 never reads credential files and returns states, never account identity. Every agent process receives
 an allowlisted environment, so API keys and provider switches in the server environment cannot move a
 CLI off the subscription. The same allowlist keeps store credential variables away from agents, and
@@ -637,7 +659,7 @@ floor reports `unsupported-version`, because the profile was only verified from 
 and the execpolicy rules, whose `allow` decisions bypass the sandbox. Web search and the connector,
 plugin, browser, computer-use, memory, hook, and sub-agent features are off. The server reads only
 `cli_auth_credentials_store` from that file (`file` when absent) and passes it to both the readiness
-probe and the run; an `ephemeral` store reports not signed in. Unlike Claude Code's restricted tools,
+probe and the run; an `ephemeral` store reports `ephemeral-sign-in`, since another `codex login` would not help. Unlike Claude Code's restricted tools,
 Codex has no command allowlist and can read the whole disk except `<data root>/store-credentials/`, the
 one folder its profile closes. Claude Code gets the same folder as a `Read` deny rule, which also binds
 Glob and Grep, and as `sandbox.filesystem` entries for Bash. `allowUnsandboxedCommands` is off, so no
@@ -752,12 +774,15 @@ The agent is untrusted and the broker runs with the user's rights, so:
 - Only messages a command raises on purpose reach the agent. A project parse error can quote the file it
   read, which a swapped-in link could make a key, so every other error class, the render host's error
   text, and `check`'s `invalid-project` message are fixed text pointing at a plain `screenshots check`,
-  which runs inside the sandbox and can only read what the agent can.
+  which runs inside the sandbox and can only read what the agent can. The exception is a missing image,
+  whose message is built from project ids and asset paths; every other failed slide of a bundle gets the
+  fixed text as its reason.
 - A run owns its broker. Before the verdict the broker stops listening, cancels, waits for any job that
   holds the guard, and removes the inbox. Undo run and project deletion wait for the same verdict, so
   nothing publishes after the snapshot is judged or the folder moves. A job still waiting for the guard
   is not awaited, because deletion holds that lock while it stops the run; it sees the cancel when it
-  gets the lock. A cancelled job finishes its current render at most, and publishes nothing.
+  gets the lock. A cancelled export finishes its current render at most, a cancelled `check --render` closes its
+  browser, and neither publishes anything.
 
 Broker output goes to `<project>/export`, like an export a run made itself: `otherFiles` lists it,
 Undo run and a rejected verdict leave it in place, and a critic run stays accepted because the project

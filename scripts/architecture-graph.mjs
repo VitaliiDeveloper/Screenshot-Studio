@@ -388,6 +388,7 @@ export const AREAS = [
       "packages/cli/src/check-command.ts",
       "packages/cli/src/web-share.ts",
       "packages/cli/src/fastlane-*.ts",
+      "packages/cli/src/stale-bundle-files.ts",
       "packages/cli/src/store-ready-png.ts",
       "packages/cli/src/native-pixel-check.ts",
     ],

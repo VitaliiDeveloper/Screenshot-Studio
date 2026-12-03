@@ -78,6 +78,21 @@ describe("layout command parsing", () => {
       "layout mode requires --mode",
     );
   });
+
+  it("rejects a flag the subcommand would ignore", () => {
+    expect(() => resolveLayoutAction(["add", "L2"], { mode: "isolated", name: "x" }))
+      .toThrow("--name applies only to layout duplicate");
+    expect(() => resolveLayoutAction(["rename", "L1", "L2"], { name: "x" }))
+      .toThrow("--name applies only to layout duplicate");
+    expect(() => resolveLayoutAction(["rm", "L1"], { mode: "connected" }))
+      .toThrow("--mode applies only to layout add and layout mode");
+    expect(() => resolveLayoutAction(["list"], { mode: "connected" }))
+      .toThrow("--mode applies only to layout add and layout mode");
+  });
+
+  it("rejects an extra positional argument instead of dropping it", () => {
+    expect(() => resolveLayoutAction(["rename", "L1", "L2", "L3"], {})).toThrow('Unexpected argument "L3"');
+  });
 });
 
 describe("layout mutation selection", () => {
