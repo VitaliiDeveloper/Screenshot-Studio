@@ -432,7 +432,8 @@ of issues.
    line), and an advisory `lengthHint`. Fill only `translation` and leave a cell empty to skip it.
    Import exits 1 when a translation has more lines than its box holds or, with `--render`,
    overflows when measured by the export renderer. Without `--dry-run` the text is written anyway,
-   so shorten it and import again. Exit 2 means nothing was written. Without file-editing tools,
+   so shorten it and import again; a `not-measured` error means `--render` could not measure after
+   writing. Exit 2 means nothing was written. Without file-editing tools,
    write each row with `screenshots element text <targetScreen> <targetElement> -- "<text>"` instead.
 4. Replace screenshots or other media only when a locale-specific asset exists (see the media
    recipe). Shared asset paths are intentional until then.

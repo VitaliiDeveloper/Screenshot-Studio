@@ -587,7 +587,8 @@ That guide teaches literal layout, copy, localization, local asset processing, a
 "choose a style" flow over built-in packs, and schema guardrails without adding provider state or an
 AI dependency. The optional repository skill only discovers or initializes such a project, then defers to its generated guide.
 Its `references/` hold the art-direction guide (slide story, copy rules, and a pattern catalog limited
-to existing schema fields, with an export-and-look loop) and the read-only critic rubric; both are
+to existing schema fields, with an export-and-look loop), the read-only critic rubric, and the
+translation workflow over `screenshots translate` (see [localization.md](localization.md)); all are
 instructions, never project state.
 
 The editor may run an official agent CLI that the user installed and signed in to with their own

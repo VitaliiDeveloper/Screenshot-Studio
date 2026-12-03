@@ -160,7 +160,7 @@ After writing, import reports on every layer that now holds a translation from t
 |---|---|---|
 | `line-limit` | error | The translation has more hard lines than `max_lines`. The renderer would drop the rest, so this always overflows. |
 | `text-overflow` | error | With `--render`: the renderer measured the text and it spills out of its box. |
-| `not-measured` | error | `--render` was requested, but text could not be measured (for example an unregistered font). The message lists the blockers. |
+| `not-measured` | error | `--render` was requested, but text could not be measured after the write (for example an unregistered font, or the renderer or editor failed while measuring). The message gives the reason. |
 | `length-risk` | warning | The translation is longer than `length_hint`. It might still fit. Run `--render` to find out. |
 | `whitespace` | warning | The translation has leading or trailing whitespace that the source doesn't. It renders as a gap or an extra line. |
 
@@ -168,6 +168,11 @@ Only `--render` measures glyphs. It runs the same check as `screenshots check --
 own render host in a terminal, or on the editor inside an editor-started agent run. So the result is
 exactly what the export draws. The other checks need no browser. With `--render`, overflows in the
 same locale on layers this file didn't translate are counted in one summary line.
+
+In a terminal, `--render` readies the browser before anything is written: if it is missing or fails
+to start, the import exits 2 and the project is unchanged. A failure after the write, while
+measuring, is reported as a `not-measured` error (exit 1), because the translations are already in
+place.
 
 To fix an overflow, shorten the translation first. Store screenshots read best with short captions.
 If that is not enough, change the layer, either with the editor's **Fit text** or with:
@@ -198,7 +203,7 @@ to `max_lines` by hand.
 |---|---|
 | `0` | Done, with no fit errors (with `--strict`: no warnings and no skipped rows either). |
 | `1` | Done, but fit errors were found (with `--strict`: or warnings or skipped rows). Without `--dry-run`, the translations **were written**. Fix them and import again. |
-| `2` | Nothing was done: bad arguments, an unreadable or malformed file, an unknown row key, or an unknown locale. The project is unchanged. |
+| `2` | Nothing was done: bad arguments, an unreadable or malformed file, an unknown row key, an unknown locale, or (with `--render`) a browser that could not be readied. The project is unchanged. |
 
 ## Rules on import
 

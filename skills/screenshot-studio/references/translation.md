@@ -89,10 +89,11 @@ not in the project folder, and `--layout <id>` when the project has more than on
    for you. `text-overflow` entries name the exact target layer.
 
    Exit codes: `0` means done with no fit errors. `1` means done but fit errors were found, and the
-   translations *were* written, so fix them and import again. `2` means nothing happened: read the
-   message, for example a stale or unknown row, an unknown locale, or a malformed file. Rows reported
-   as `skipped` because the base text changed need a fresh `translate export`, not `--force`, unless
-   the user confirms the old translation still matches.
+   translations *were* written, so fix them and import again; that includes a `not-measured` error
+   when `--render` could not measure after writing. `2` means nothing happened: read the message,
+   for example an unknown row, an unknown locale, a malformed file, or a browser that could not
+   start. Rows reported as `skipped` because the base text changed need a fresh `translate export`,
+   not `--force`, unless the user confirms the old translation still matches.
 
 6. **Fix overflows.** Change the wording first: edit the translation in the same file and import it
    again. Rows already in place count as `unchanged` and are checked again. Change the layout only
@@ -121,5 +122,6 @@ not in the project folder, and `--layout <id>` when the project has more than on
    purpose, any layout changes you made, and anything that needs the user (unmatched or locked
    layers, missing glyphs). Delete the job files if the user doesn't want to keep them.
 
-The full reference, including the CSV columns, every fit check, and the import rules, is the
-repository's `docs/localization.md`.
+`screenshots translate --help` lists every subcommand and flag. The full reference, including the
+CSV columns, every fit check, and the import rules, is `docs/localization.md` in the Screenshot
+Studio source repository; it is not part of the installed CLI package.
