@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { access, chmod, mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseProject } from "@screenshot-studio/core/model";
@@ -21,7 +21,8 @@ import {
   type AgentEvent,
   type AgentRun,
 } from "./agent-session.server.js";
-import { storeKeyFolder } from "@web/lib/store-key-folder.server.js";
+import { packagedDataRoot } from "@screenshot-studio/cli/data-root";
+import { realPathOf, storeKeyFolder } from "@web/lib/store-key-folder.server.js";
 import { stopAgentRun } from "./agent-run-guard.server.js";
 import { holdAgentRun } from "./agent-run-test-support.js";
 
@@ -55,6 +56,10 @@ let projectDir: string;
 
 beforeEach(async () => {
   root = await mkdtemp(join(tmpdir(), "agent-session-"));
+  // A run creates the store key folders of both data roots, which must not land in the real home or checkout.
+  vi.stubEnv("HOME", join(root, "home"));
+  vi.stubEnv("XDG_DATA_HOME", join(root, "home", "data"));
+  vi.stubEnv("SCREENSHOT_STUDIO_DATA_ROOT", join(root, "app-data"));
   binDir = join(root, "bin");
   projectDir = join(root, "project");
   await mkdir(binDir);
@@ -65,6 +70,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  vi.unstubAllEnvs();
   await rm(root, { recursive: true, force: true });
 });
 
@@ -230,7 +236,7 @@ describe.skipIf(process.platform === "win32")("agent session runner", () => {
     await writeFile(join(codexHome, "config.toml"), 'cli_auth_credentials_store = "ephemeral"\n');
     await rm(join(root, "login-argv"));
     await rm(join(root, "argv"));
-    expect(await rejection(start({ agentId: "codex", model: null, env }))).toMatchObject({ status: 409, code: "not-signed-in" });
+    expect(await rejection(start({ agentId: "codex", model: null, env }))).toMatchObject({ status: 409, code: "ephemeral-sign-in" });
     expect(await exists(join(root, "login-argv"))).toBe(false);
     expect(await exists(join(root, "argv"))).toBe(false);
   });
@@ -318,19 +324,16 @@ describe.skipIf(process.platform === "win32")("agent session runner", () => {
     expect(JSON.parse(await readFile(join(projectDir, "app-store-screenshots.json"), "utf8"))).toEqual(parseProject(PROJECT));
   });
 
-  it("closes the store key folder of the app's data root to the run, by its real path", async () => {
-    const originalRoot = process.env.SCREENSHOT_STUDIO_DATA_ROOT;
-    process.env.SCREENSHOT_STUDIO_DATA_ROOT = join(root, "app-data");
-    try {
-      await fakeCodex(`/bin/cat '${CODEX_SUCCESS_FIXTURE}'`);
-      await collect(await start({ agentId: "codex", model: null }));
-    } finally {
-      if (originalRoot === undefined) delete process.env.SCREENSHOT_STUDIO_DATA_ROOT;
-      else process.env.SCREENSHOT_STUDIO_DATA_ROOT = originalRoot;
-    }
+  it("creates the store key folders of the app's data root and of the CLI and closes them to the run, by their real paths", async () => {
+    await fakeCodex(`/bin/cat '${CODEX_SUCCESS_FIXTURE}'`);
+    await collect(await start({ agentId: "codex", model: null }));
+
     const denied = storeKeyFolder(join(await realpath(root), "app-data"));
+    const perUser = await realPathOf(storeKeyFolder(packagedDataRoot({ ...process.env, SCREENSHOT_STUDIO_DATA_ROOT: undefined }, process.platform, homedir())));
+    expect(perUser.startsWith(await realpath(root))).toBe(true);
+    for (const folder of [denied, perUser]) expect((await stat(folder)).mode & 0o777).toBe(0o700);
     expect((await readFile(join(root, "argv"), "utf8")).split("\n"))
-      .toContain(`permissions.studio.filesystem={${JSON.stringify(denied)}="none"}`);
+      .toContain(`permissions.studio.filesystem={${JSON.stringify(denied)}="none",${JSON.stringify(perUser)}="none"}`);
   });
 
   it("does not recreate a project folder removed during the run", async () => {

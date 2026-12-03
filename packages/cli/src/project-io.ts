@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
+import { statSync } from "node:fs";
 import { lstat } from "node:fs/promises";
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { Project, type Project as ProjectModel } from "@screenshot-studio/core/model";
 import {
   createProjectAtomic,
@@ -20,6 +21,9 @@ import {
 import { reconcileCaptureImport } from "./capture-import-recovery.js";
 
 export const DEFAULT_PROJECT_FILENAME = "app-store-screenshots.json";
+// A repository folder gets its project in this subfolder, so init never collides with the repository's
+// own AGENTS.md and a later launch from the same folder finds it again.
+export const PROJECT_SUBFOLDER = "screenshot-studio";
 
 export interface ProjectUpdateTransaction {
   onRollback(action: () => void | Promise<void>): void;
@@ -30,8 +34,14 @@ export interface ProjectUpdatePreconditions {
   expectedRevision?: string;
 }
 
+/** `--project` names the project file, or a folder searched the way `ss-studio <folder>` searches it. */
 export function resolveProjectPath(flags: Record<string, string>): string {
-  return resolve(flags.project ?? DEFAULT_PROJECT_FILENAME);
+  const path = resolve(flags.project ?? DEFAULT_PROJECT_FILENAME);
+  if (!statSync(path, { throwIfNoEntry: false })?.isDirectory()) return path;
+  const candidates = [path, join(path, PROJECT_SUBFOLDER)].map((folder) => join(folder, DEFAULT_PROJECT_FILENAME));
+  const found = candidates.find((candidate) => statSync(candidate, { throwIfNoEntry: false })?.isFile());
+  if (!found) throw new Error(`No ${DEFAULT_PROJECT_FILENAME} in ${path} or its ${PROJECT_SUBFOLDER} subfolder`);
+  return found;
 }
 
 export async function loadProjectSnapshot(projectPath: string): Promise<ProjectSnapshot> {

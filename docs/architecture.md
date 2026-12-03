@@ -25,7 +25,7 @@ flowchart TB
     WEB -->|"@screenshot-studio/core/&lt;domain&gt;"| CORE
     CLI -->|"@screenshot-studio/core/&lt;domain&gt;"| CORE
     WEB -->|"export, upload, capture import, fonts"| CLI
-    CLI -.->|"runtime: starts the web host, drives /render with Playwright"| WEB
+    CLI -.->|"runtime: dev/launch start the web host; export drives its own /render host"| WEB
     SPECS --> CORE
 ```
 
@@ -90,16 +90,29 @@ becomes a store API path segment. The renderer and export never read it, so it c
 block is dropped so a project without identifiers keeps its bytes.
 
 Store credentials never enter the project document, git, logs, CI artifacts, or the environment of
-agents. The CLI reads them only from environment variables that name key files
+agents. The CLI reads them from environment variables
 (`GOOGLE_PLAY_SERVICE_ACCOUNT_PATH`; `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID`, and
-`APP_STORE_CONNECT_KEY_PATH`) or from a `--service-account <path>` or `--key-path <path>` flag; key
-material itself is never a command-line argument. The repository GitHub Action does not
+`APP_STORE_CONNECT_KEY_PATH`) or the matching flags (`--service-account <path>`; `--key-id`,
+`--issuer-id`, and `--key-path <path>`), which carry key file paths and key identifiers; key material
+itself is never a command-line argument. When none of a store's are given, `screenshots upload` reads
+the per-user key store that the editor's Stores dialog and the human-only `screenshots store-key` write
+through one implementation (`packages/cli/src/store-credentials.ts`). `store-key` needs an interactive
+terminal, refuses the agent marker, and refuses a key folder inside a project. Only the CLI
+entry point supplies that fallback, so the editor's upload route never reaches it. A saved key uploads
+only after a person types `yes` to the plan in an interactive terminal, after rendering and before the
+first store change; no flag skips the question and a partial explicit key is never completed from it. The repository GitHub Action does not
 upload.
 Text elements persist horizontal alignment and an optional vertical alignment; the shared renderer
 treats an omitted vertical value as `top` so existing strict documents keep their pixels unchanged.
 Screenshot and decorative-image elements may persist a bounded Gaussian blur radius. Device-frame
 elements use the same field for screenshot content only, leaving the bezel sharp. The editor and
 browser export renderer apply that effect through the same cached Konva filter contract.
+Screenshot elements (not images, device frames, or backgrounds) may persist `fit: "native"` (1:1)
+with optional `nativeInsets: { top, right, bottom, left }` in whole source pixels; the project
+schema rejects insets on any other fit. The shared mapping draws the inset source rect from the
+box's top-left at exactly its source size, clipped to the box and never resampled, and ignores
+`crop`. A store-size scale (synchronized variants, `fitElementsToArtboard`) moves a native shot's
+centre but keeps its box and insets.
 
 Screen-slot behavior is a layout-local output-family policy keyed by persisted platform, device, and locale.
 New project scaffolds and newly created output families persist `synchronized`; an omitted policy
@@ -156,7 +169,10 @@ specific hardware model. Non-device targets such as the Android Play Feature Gra
 device sizes in their owning family's `targets` list and are identified by target metadata rather
 than by a fake device or frame. Play Feature Graphic is an exact `kind: "promotion"` target in the Android phone output
 family. The creation starter materializes it as a standalone exact-target screen in an independent
-set, so its default bundle contains no structural phone portrait. Landscape iPad and Android tablet
+set, so its default bundle contains no structural phone portrait. `ensureStoreTargetVariant` refuses a
+promotion target in a synchronized family, which would need one per slot, and a second one in any
+family; the editor and CLI keep **Sync sizes** off while a family has one, and export preflight warns
+(`duplicate-promotion`) about a project that already repeats it. Landscape iPad and Android tablet
 templates materialize their exact target as an ordinary `variantOf`/`storeTargetId` screen beside the
 family lead root, so export never falls back to a portrait lead target with a different aspect ratio.
 When no explicit `STORE_SPECS_PATH` is configured, the web runtime resolves this authority from the
@@ -167,16 +183,24 @@ not validate store-listing copy, count, or portal metadata.
 ## 3. Rendering and export parity
 
 Render/export parity is the primary invariant. The editor preview, static render route, UI export,
-and CLI export all traverse the same core mapping and browser Konva stage. The CLI launches the
-packaged web render host with Playwright; it never substitutes a Node canvas, Cairo, or a second text
-layout path.
+and CLI export all traverse the same core mapping and browser Konva stage. `screenshots export` and
+`check --render` drive Playwright against the CLI's own loopback render host
+(`render-host-server.ts`), which serves only the shared `/render` document, the render page bundle,
+project assets, and the built-in fonts; `dev` and `launch` still start the web host. No path
+substitutes a Node canvas, Cairo, or a second text layout path.
+
+The web host ships apart from the CLI. `@screenshot-studio/cli` carries the render page and fonts, so
+export and check need nothing else; `@screenshot-studio/editor` carries only the prebuilt standalone
+web host (`runtime/web.zip`). `packaged-render-host.ts` finds that package through Node resolution
+from the CLI, refuses one whose version differs from the CLI's, and names the install command when it
+is missing; a source checkout runs `next dev` instead.
 
 ```mermaid
 flowchart LR
     P["Project snapshot"] --> ENG["core engine<br/>renderScreen · elementToNodeConfig"]
     S[("store-specs.json<br/>exact target size")] --> ENG
     ENG --> ED["Editor preview<br/>EditorStage"]
-    ENG --> RR["/render route<br/>RenderStage"]
+    ENG --> RR["/render host<br/>shared render page"]
     UIX["Editor export<br/>POST /api/export"] -->|"pinned Chromium"| RR
     CX["screenshots export / check --render"] -->|"Playwright"| RR
     RR -->|"Stage.toDataURL(pixelRatio)"| PNG["Opaque PNG per target"]
@@ -185,6 +209,15 @@ flowchart LR
     BUNDLE --> FL["fastlane profile (CLI only)"]
     BUNDLE --> UP["screenshots upload<br/>Google Play · App Store Connect"]
 ```
+
+The `/render` document and the browser page it loads are one framework-free module,
+`packages/cli/src/render-host.ts` and `render-page.ts`. `render-page-build.mjs` bundles the page with
+esbuild into one script; the editor serves that bundle at `/render-page.js` through
+`render-page-loader.mjs`, so no host compiles its own copy of the render page. The built-in
+`@font-face` rules live in `packages/core/src/fonts/built-in-fonts.css`, imported by the editor and
+bundled into the render page. The packaged CLI ships that bundle as `runtime/render-page.js` and the
+built-in fonts as `runtime/fonts/`; a source checkout builds the bundle with the same function.
+`e2e/cli-render-host-parity.test.ts` holds the CLI host to the editor host pixel for pixel.
 
 Every Konva stage in this picture runs in a browser and gets its node configs from the same core
 mapping. Profiles and upload package or send finished PNGs; none of them renders pixels.
@@ -198,6 +231,18 @@ Validation that depends on rendered geometry, such as text overflow, measures th
 on a separate path. `screenshots check --render` reads the core Issues engine from the `/render` host
 (`window.__collectIssues`, set with the stage's fonts and images), so the CLI reports the same issues
 as the editor; without `--render` it runs the same engine in Node and skips text measurement.
+
+A `native` screenshot is verified in the export itself, not only in tests. `renderStoreReadyPng`,
+which CLI export, the editor export route, and upload all reach through `exportBundle`, decodes the
+finished PNG and the source file (stored values, ICC ignored) and fails the file unless the box
+region holds exactly the cropped source's RGB values; decoded pixels are compared because the PNG is
+re-encoded. It needs an export scale of 1, a whole-pixel box equal to the cropped source on the
+artboard, and an opaque 8-bit PNG source, and names the screen, layer, and first differing pixel
+otherwise, with a hint when the source carries a color profile the browser converted. Before export,
+the core Issues engine reports a `native-placement` blocker per layer for everything it can see
+without pixels (scale, fractional position, rotation or opacity on the layer or its group, radius
+or blur, box versus cropped size, artboard edges, later layers overlapping it), for the editor and
+`screenshots check` alike; the export check stays the authority.
 
 Parity coverage runs against the pinned Playwright Chromium; `screenshots export --browser
 chrome|msedge|auto` can launch an installed system browser, which is outside that coverage.
@@ -216,6 +261,24 @@ CLI-only `fastlane` profile renames the same store-bundle PNGs into the `fastlan
 tree and skips sizes fastlane cannot upload. An unfiltered fastlane export then removes generated
 images the new set no longer contains, inside the same publication guard
 (`packages/cli/src/fastlane-prune.ts`).
+
+Every export renders with `requireImages`, so a screen whose image is missing or does not decode fails
+instead of shipping the placeholder. The page answers with core's `missingImagesOnScreen`, which filters
+the Issues engine's `missing-image` results for the images that stage loaded; in a connected strip a
+neighbour's layer counts where it reaches the exported artboard. `renderScreenToPng` alone still draws
+placeholders, for parity tests.
+
+`screenshots export` isolates a bad slide: a default or `web-share` bundle reports each screen with an
+unknown size, an artboard that cannot scale, or a failed render, publishes the rest, and exits 1; it
+writes nothing when every screen failed. Unresolved fonts, a missing font file, and fastlane mapping
+errors still stop the whole bundle, because they are not one slide's problem. This is
+`runExportCommand`'s `skipFailedScreens` option, set only for `screenshots export` (terminal and editor
+run) and kept out of the dependencies that store uploads pass through, so an upload stays
+all-or-nothing. The `fastlane` profile reports every failed screen too, but then writes and removes
+nothing, because its tree exists to be uploaded. `web-share` lists only the files it holds. An
+unfiltered default bundle never deletes: it warns about generated-looking PNGs in the tree that it did
+not write (`packages/cli/src/stale-bundle-files.ts`). `export --screen` writes
+`<platform>-<device>-<size>-locale-<locale>.<screen id>.png`, so two screens never share a file.
 
 `screenshots upload --store google` renders through the same bundle export into a temporary folder,
 laid out by the shared store upload plan (`packages/cli/src/store-upload-plan.ts`), which also owns
@@ -289,8 +352,8 @@ into the one-shot artifact store, and removes the unpacked staging tree before r
 filesystem paths are not client metadata. A missing artifact returns `404`, an expired artifact
 returns `410`, and clients must not buffer, reuse, or retain an export artifact after download.
 Optional `sizes` (`platform/device/targetId`) and `locales` lists filter the full `buildBundleEntries`
-list, so the selected files keep the paths an unfiltered bundle gives them. Unlike the CLI, the UI
-route skips a file that fails to render and reports it, and fails only when no file renders.
+list, so the selected files keep the paths an unfiltered bundle gives them. The UI route skips a file
+that fails to render and reports it, and fails only when no file renders.
 An optional opaque export operation id exposes short-lived, bounded progress snapshots while that
 same request retains its normal lifecycle and project-mutation guards. Progress reports attempted
 outputs plus packaging/finalization phases; it is auxiliary status, not artifact authority.
@@ -318,6 +381,8 @@ when the active selection already exposes an exact managed entry identity.
 Every `/api/*` request first passes `apps/web/proxy.ts`: it answers `403` to a non-loopback `Host`
 (DNS rebinding) and to any non-GET/HEAD request whose `Origin` host differs from `Host` or whose
 `Sec-Fetch-Site` is `cross-site` or `same-site`. Requests without `Origin` (CLI, Playwright) pass.
+`GET /api/asset` also refuses a foreign `Sec-Fetch-Site` and sends `Cross-Origin-Resource-Policy:
+same-origin`, so a page the user visits cannot probe for local images.
 Route-level loopback checks stay as defense in depth.
 
 The installed CLI opens a project folder (`ss-studio .`) through `POST /api/instance/open`, the one
@@ -518,17 +583,20 @@ verified version range, models, effort levels, official setup page, Terminal sig
 (`supported`, `at-own-risk`, or `unavailable`, with reason, consequences, source, and check date);
 there is no remote configuration. Detection runs only
 the CLI's own `--version`, `--help`, and auth-status commands under a timeout that kills the process
-tree, shares one probe round between reads for a few seconds, and answers loopback Hosts only. It
+tree, shares one probe round between reads for a few seconds, and answers loopback Hosts only. A probe
+that times out, is killed, or cannot start reports `check-failed`, never an old version or a missing
+sign-in, and that round is not kept, so the next read probes again. Detection
 never reads credential files and returns states, never account identity. Every agent process receives
 an allowlisted environment, so API keys and provider switches in the server environment cannot move a
 CLI off the subscription. The same allowlist keeps store credential variables away from agents, and
-`agentEnv()` adds `SCREENSHOT_STUDIO_AGENT=1`; `screenshots upload` refuses to run when that variable
+`agentEnv()` adds `SCREENSHOT_STUDIO_AGENT=1`; `screenshots upload` and `store-key` refuse to run when that variable
 is set, even with `--dry-run`. The marker is an accident guard, not a security boundary: an agent can
 unset it, and `--service-account <path>` or `--key-path <path>` accepts any key file the agent process
 can read. An external
 agent the user starts in a terminal inherits the user's environment and carries no marker, so for
-external agents the protection is instruction-only: the project guide and skill describe `upload` as
-human-only. A future Claude Code release may default `-p` to `--bare`, which ignores the
+external agents the protection is instruction: the project guide and skill describe `upload` as
+human-only. A saved key adds the typed confirmation, which stops an agent without a terminal and an
+accidental run, but not one that drives a terminal itself or passes the saved key file by flag. A future Claude Code release may default `-p` to `--bare`, which ignores the
 subscription, so any release whose `--help` no longer lists `--bare` as opt-in reports
 `unsupported-version`; a flip the help check misses still cannot bill an API key, because the
 environment carries none. `models` lists exact model IDs with display labels, the default first, so the
@@ -555,8 +623,9 @@ folder, with symlinks resolved, is inside the active project folder, or when the
 symlink; the project archive never includes it. `/api/store-credentials` (loopback Host,
 `X-Project-Id`, bodies over 64 KiB refused before reading) sets, clears, and reports
 `{ configured, updatedAt }` per store and never returns key material; setting and clearing wait for an
-editor-started agent run (`423`) like edits do; only the upload routes use a key: the plan route
-reads the App Store versions with it and the upload route hands the file path to the CLI.
+editor-started agent run (`423`) like edits do; only the upload routes and the confirmed
+`screenshots upload` above use a key: the plan route reads the App Store versions with it and the
+upload route hands the file path to the CLI.
 The trust boundary is the
 user account: any process of the same user can read the data root and call the local API, so the plan
 hash stops an unconfirmed or stale upload from the editor, not a hostile local process. Agent routes
@@ -602,9 +671,11 @@ floor reports `unsupported-version`, because the profile was only verified from 
 and the execpolicy rules, whose `allow` decisions bypass the sandbox. Web search and the connector,
 plugin, browser, computer-use, memory, hook, and sub-agent features are off. The server reads only
 `cli_auth_credentials_store` from that file (`file` when absent) and passes it to both the readiness
-probe and the run; an `ephemeral` store reports not signed in. Unlike Claude Code's restricted tools,
-Codex has no command allowlist and can read the whole disk except `<data root>/store-credentials/`, the
-one folder its profile closes. Claude Code gets the same folder as a `Read` deny rule, which also binds
+probe and the run; an `ephemeral` store reports `ephemeral-sign-in`, since another `codex login` would not help. Unlike Claude Code's restricted tools,
+Codex has no command allowlist and can read the whole disk except the `store-credentials/` folders of the
+editor's data root and of the per-user data folder `store-key` writes to, which its profile closes.
+The server creates both folders (`0700`) before each run, so the rule names a folder that exists even
+when the sandbox would skip a missing path and a key is saved during the run. Claude Code gets the same folders as `Read` deny rules, which also bind
 Glob and Grep, and as `sandbox.filesystem` entries for Bash. `allowUnsandboxedCommands` is off, so no
 Bash command can leave Claude Code's sandbox; the editor renders for the run instead. `font add --google`
 needs network, so it fails inside both sandboxes and the user adds that font in the Fonts dialog. Codex may also edit project files directly;
@@ -717,12 +788,15 @@ The agent is untrusted and the broker runs with the user's rights, so:
 - Only messages a command raises on purpose reach the agent. A project parse error can quote the file it
   read, which a swapped-in link could make a key, so every other error class, the render host's error
   text, and `check`'s `invalid-project` message are fixed text pointing at a plain `screenshots check`,
-  which runs inside the sandbox and can only read what the agent can.
+  which runs inside the sandbox and can only read what the agent can. The exception is a missing image,
+  whose message is built from project ids and asset paths; every other failed slide of a bundle gets the
+  fixed text as its reason.
 - A run owns its broker. Before the verdict the broker stops listening, cancels, waits for any job that
   holds the guard, and removes the inbox. Undo run and project deletion wait for the same verdict, so
   nothing publishes after the snapshot is judged or the folder moves. A job still waiting for the guard
   is not awaited, because deletion holds that lock while it stops the run; it sees the cancel when it
-  gets the lock. A cancelled job finishes its current render at most, and publishes nothing.
+  gets the lock. A cancelled export finishes its current render at most, a cancelled `check --render` closes its
+  browser, and neither publishes anything.
 
 Broker output goes to `<project>/export`, like an export a run made itself: `otherFiles` lists it,
 Undo run and a rejected verdict leave it in place, and a critic run stays accepted because the project

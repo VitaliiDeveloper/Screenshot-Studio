@@ -1,11 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
-export type CredentialStoreId = "google" | "apple";
+import type { CredentialStoreId } from "@screenshot-studio/cli/store-credentials";
 
-export interface StoreCredentialStatus {
-  configured: boolean;
-  updatedAt: string | null;
-}
+export type { CredentialStoreId, StoreCredentialStatus } from "@screenshot-studio/cli/store-credentials";
 
 /** Stores the editor knows about. `uploads` is true once `screenshots upload --store <id>` exists. */
 export const UPLOAD_STORES = [

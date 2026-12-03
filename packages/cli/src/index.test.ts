@@ -195,7 +195,8 @@ describe("resolveExportMode", () => {
   });
 
   it("rejects size without screen", () => {
-    expect(() => resolveExportMode({ size: "6.9" })).toThrow(/--size requires --screen/);
+    expect(() => resolveExportMode({ size: "6.9" }))
+      .toThrow("--size requires --screen; a bundle export always writes every size in the layout");
   });
 
   it("rejects screen mixed with bundle filters", () => {
@@ -219,16 +220,29 @@ describe("resolveExportMode", () => {
 describe("singleExportFilename", () => {
   it("uses the same safe locale segment as bundle export", () => {
     expect(singleExportFilename(
-      { platform: "apple", device: "iphone", locale: "../ar" },
+      { id: "hero", platform: "apple", device: "iphone", locale: "../ar" },
       { id: "6.9" },
-    )).toBe("apple-iphone-6.9-locale-~002e~002e~002far.png");
+    )).toBe("apple-iphone-6.9-locale-~002e~002e~002far.hero.png");
+  });
+
+  it("gives every screen its own portable filename", () => {
+    const ids = ["hero", "Hero", "he/ro", "he.ro", "..", "головна", "x".repeat(300), `${"x".repeat(299)}y`];
+    const names = ids.map((id) => singleExportFilename(
+      { id, platform: "apple", device: "iphone", locale: "en" },
+      { id: "6.9" },
+    ));
+    expect(new Set(names.map((name) => name.toLowerCase())).size).toBe(ids.length);
+    for (const name of names) {
+      expect(name).toMatch(/^apple-iphone-6\.9-locale-en\.[a-z0-9_~-]+\.png$/);
+      expect(name.length).toBeLessThan(160);
+    }
   });
 
   it("encodes a custom store-size id at the filename sink", () => {
     expect(singleExportFilename(
-      { platform: "apple", device: "iphone", locale: "en" },
+      { id: "hero", platform: "apple", device: "iphone", locale: "en" },
       { id: "6.9:alt*" },
-    )).toBe("apple-iphone-6.9~003aalt~002a-locale-en.png");
+    )).toBe("apple-iphone-6.9~003aalt~002a-locale-en.hero.png");
   });
 });
 

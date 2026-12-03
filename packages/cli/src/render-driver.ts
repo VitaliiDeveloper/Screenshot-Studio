@@ -9,11 +9,11 @@ import {
   SYSTEM_BROWSER_NAMES,
   type BrowserChoice,
 } from "./browser-setup.js";
-import type { ProjectIssue } from "@screenshot-studio/core/validation";
+import type { MissingImageIssue, ProjectIssue } from "@screenshot-studio/core/validation";
 import { runWithCleanup } from "./cli-runtime.js";
 
 /**
- * The render host's browser-side contract (mirrors apps/web `RenderStage`). These globals are
+ * The render host's browser-side contract (mirrors `render-page.ts`). These globals are
  * set inside the page; declaring them here types the `page.evaluate` callbacks, which TypeScript
  * checks in the Node context even though they execute in the browser.
  */
@@ -22,7 +22,8 @@ declare global {
     __stageReady?: boolean;
     __renderError?: string;
     __exportPng?: (pixelRatio: number) => string;
-    __collectIssues?: () => ProjectIssue[];
+    __collectIssues?: (exportScales?: Record<string, number>) => ProjectIssue[];
+    __missingImages?: () => MissingImageIssue[];
   }
 }
 
@@ -49,8 +50,19 @@ export interface RenderOptions {
   pixelRatio: number;
   headless?: boolean;
   browser?: BrowserChoice;
+  /** Fail instead of rendering the placeholder of an image that did not load. Every export sets it. */
+  requireImages?: boolean;
   /** Fail if the stage is not ready within this window (font load, etc.). */
   timeoutMs?: number;
+}
+
+/** A screen `requireImages` refused; its message names only project data, never render-host text. */
+export class MissingImagesError extends Error {
+  constructor(issues: readonly Pick<MissingImageIssue, "screenId" | "elementId" | "assetUrl">[]) {
+    super(`Image missing or unreadable: ${issues.map(({ screenId, elementId, assetUrl }) => (
+      `${assetUrl} (${elementId === null ? "background" : `element ${elementId}`} of screen ${screenId})`
+    )).join(", ")}`);
+  }
 }
 
 export interface RenderBrowserSession {
@@ -81,8 +93,10 @@ function errorsTogether(primary: unknown, cleanup: unknown, action: string): Agg
 // The editor shows this to people who never ran a terminal command: Playwright's own message
 // suggests an unpinned `npx playwright install`, which may fetch a build this CLI does not use.
 export const MISSING_CHROMIUM_MESSAGE = "Rendering screenshots needs Chromium, which is not installed yet. "
-  + "Run `screenshots setup` in a terminal (`pnpm screenshots setup` in a source checkout) to download it once "
-  + "(about 550 MB), then try again.";
+  + "Recommended: run `screenshots setup` in a terminal (`pnpm screenshots setup` in a source checkout) to download it once "
+  + "(about 300 MB), then try again; every export then matches this editor exactly. "
+  + "To skip the download, export from your own terminal with an installed Chrome or Edge instead: "
+  + "`screenshots export --browser auto` (text can render slightly differently and can change when that browser updates).";
 
 function missingChromium(error: unknown): Error {
   return new Error(MISSING_CHROMIUM_MESSAGE, { cause: error });
@@ -146,6 +160,7 @@ export async function createRenderBrowserSession(options: BrowserSessionOptions 
         layoutId,
         screenId,
         pixelRatio,
+        requireImages = false,
         timeoutMs = 30_000,
       } = opts;
       const abs = resolve(projectPath);
@@ -174,6 +189,11 @@ export async function createRenderBrowserSession(options: BrowserSessionOptions 
 
         const renderError = await page.evaluate(() => window.__renderError);
         if (renderError) throw new Error(`Render failed for screen "${screenId}": ${renderError}`);
+
+        if (requireImages) {
+          const missing = await page.evaluate(() => window.__missingImages!());
+          if (missing.length > 0) throw new MissingImagesError(missing);
+        }
 
         const dataUrl = await page.evaluate((ratio) => window.__exportPng!(ratio), pixelRatio);
         result = base64PngToBuffer(dataUrl);
@@ -241,20 +261,29 @@ export async function renderScreenToPng(
   return result!;
 }
 
-export type LayoutIssuesOptions = Omit<RenderOptions, "screenId" | "pixelRatio" | "headless">;
+export type LayoutIssuesOptions = Omit<RenderOptions, "screenId" | "pixelRatio" | "headless"> & {
+  /** Export pixel ratio per screen id, so the engine can flag 1:1 screenshots that would scale. */
+  exportScales?: Record<string, number>;
+};
 
 /**
  * The core Issues engine for a whole layout, run inside the `/render` host once its fonts and images
- * have loaded, so text overflow is measured with the export's own text layout.
+ * have loaded, so text overflow is measured with the export's own text layout. It is one page load, so
+ * aborting `signal` closes the browser instead of waiting for a next step.
  */
 export async function collectRenderedLayoutIssues(
-  { baseUrl, projectPath, projectRevision, layoutId, timeoutMs = 30_000 }: LayoutIssuesOptions,
-  options: Pick<BrowserSessionOptions, "launch"> = {},
+  { baseUrl, projectPath, projectRevision, layoutId, exportScales, timeoutMs = 30_000 }: LayoutIssuesOptions,
+  { signal, ...options }: Pick<BrowserSessionOptions, "launch"> & { signal?: AbortSignal } = {},
 ): Promise<ProjectIssue[]> {
   const search = new URLSearchParams({ project: resolve(projectPath), layout: layoutId });
   if (projectRevision !== undefined) search.set("revision", projectRevision);
+  signal?.throwIfAborted();
   const browser = await launchRenderBrowser(options);
+  // The pending page call rejects once the browser is gone; the cleanup below reports a failed close.
+  const abort = () => void browser.close().catch(() => undefined);
+  signal?.addEventListener("abort", abort, { once: true });
   return runWithCleanup(async () => {
+    signal?.throwIfAborted();
     const page = await browser.newPage();
     await page.goto(`${baseUrl}/render?${search}`, { waitUntil: "load", timeout: timeoutMs });
     const renderHostError = page.locator("[data-render-error]");
@@ -267,6 +296,9 @@ export async function collectRenderedLayoutIssues(
     });
     const renderError = await page.evaluate(() => window.__renderError);
     if (renderError) throw new Error(`Check failed for layout "${layoutId}": ${renderError}`);
-    return page.evaluate(() => window.__collectIssues!());
-  }, () => browser.close());
+    return page.evaluate((scales) => window.__collectIssues!(scales), exportScales);
+  }, () => {
+    signal?.removeEventListener("abort", abort);
+    return browser.close();
+  });
 }

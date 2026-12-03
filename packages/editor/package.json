@@ -1,0 +1,26 @@
+{
+  "name": "@screenshot-studio/editor",
+  "version": "0.1.2",
+  "private": true,
+  "description": "Local editor for Screenshot Studio, started by the screenshots command from @screenshot-studio/cli",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/VitaliiDeveloper/Screenshot-Studio.git",
+    "directory": "packages/editor"
+  },
+  "homepage": "https://github.com/VitaliiDeveloper/Screenshot-Studio#readme",
+  "bugs": {
+    "url": "https://github.com/VitaliiDeveloper/Screenshot-Studio/issues"
+  },
+  "keywords": [
+    "app-store",
+    "google-play",
+    "microsoft-store",
+    "screenshots",
+    "editor"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}

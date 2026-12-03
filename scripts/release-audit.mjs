@@ -10,12 +10,16 @@ import { promisify } from "node:util";
 import JSZip from "jszip";
 import { isPortableRenderHostPath, PACKAGE_LINKS_MANIFEST } from "./package-archive.mjs";
 import { pnpmCommand } from "./pnpm-command.mjs";
+import { buildRenderPage } from "../packages/cli/src/render-page-build.mjs";
 
 const execFile = promisify(execFileCallback);
 const modulePath = fileURLToPath(import.meta.url);
 const repoRoot = resolve(dirname(modulePath), "..");
 const stagedPackage = join(repoRoot, "packages", "cli", "package");
-const MAX_PACKED_BYTES = 64 * 1024 * 1024;
+const stagedEditorPackage = join(repoRoot, "packages", "editor", "package");
+// The CLI renders without the editor, so its budget leaves no room for an embedded web host.
+const MAX_CLI_PACKED_BYTES = 4 * 1024 * 1024;
+const MAX_EDITOR_PACKED_BYTES = 64 * 1024 * 1024;
 const MAX_WEB_ARCHIVE_BYTES = 96 * 1024 * 1024;
 
 export const EXPECTED_PACK_FILES = [
@@ -26,10 +30,25 @@ export const EXPECTED_PACK_FILES = [
   "NOTICE",
   "package.json",
   "README.md",
+  "runtime/fonts/OFL-Inter.txt",
+  "runtime/fonts/OFL.txt",
+  "runtime/fonts/screenshot-studio-display-extrabold-v1.woff2",
+  "runtime/fonts/screenshot-studio-display-regular-v1.woff2",
+  "runtime/fonts/screenshot-studio-display-semibold-v1.woff2",
+  "runtime/fonts/screenshot-studio-sans-regular-v1.ttf",
+  "runtime/render-page.js",
   "runtime/skills/screenshot-studio/references/art-direction.md",
   "runtime/skills/screenshot-studio/references/critic.md",
   "runtime/skills/screenshot-studio/SKILL.md",
   "runtime/store-specs.json",
+  "THIRD_PARTY_NOTICES.md",
+];
+
+export const EXPECTED_EDITOR_PACK_FILES = [
+  "LICENSE",
+  "NOTICE",
+  "package.json",
+  "README.md",
   "runtime/web.zip",
   "THIRD_PARTY_NOTICES.md",
 ];
@@ -40,6 +59,8 @@ export const ALLOWED_LICENSES = new Set([
   "(MIT AND Zlib)",
   "(MIT OR GPL-3.0-or-later)",
   "Apache-2.0",
+  // Sharp's Windows binaries bundle libvips; other platforms ship it as a separate LGPL package.
+  "Apache-2.0 AND LGPL-3.0-or-later",
   "BSD-3-Clause",
   "CC-BY-4.0",
   "ISC",
@@ -51,9 +72,9 @@ function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
 
-export function validatePackFiles(files) {
+export function validatePackFiles(files, expectedFiles = EXPECTED_PACK_FILES) {
   const actual = [...files].sort();
-  const expected = [...EXPECTED_PACK_FILES].sort();
+  const expected = [...expectedFiles].sort();
   assert(JSON.stringify(actual) === JSON.stringify(expected), `Unexpected package files: ${actual.join(", ")}`);
 }
 
@@ -202,33 +223,43 @@ async function packageRecord(packageRoot) {
   };
 }
 
-async function embeddedPackageRecords(sourceMapPath, webArchivePath) {
+/**
+ * Third-party packages embedded in one release package: those in a bundle's source map, the absolute
+ * source files of a bundle built without one (the render page), and the standalone web archive.
+ */
+export async function embeddedPackageRecords({ sourceMapPath, inputPaths = [], webArchivePath }) {
   const records = new Map();
-  const sourceMap = JSON.parse(await readFile(sourceMapPath, "utf8"));
-  for (const source of sourceMap.sources) {
-    const packageRoot = packageRootFromSource(sourceMapPath, source);
-    if (!packageRoot) continue;
+  const addPackage = async (packageRoot) => {
+    if (!packageRoot) return;
     const record = await packageRecord(packageRoot);
     records.set(record.key, record);
+  };
+  if (sourceMapPath) {
+    const sourceMap = JSON.parse(await readFile(sourceMapPath, "utf8"));
+    for (const source of sourceMap.sources) await addPackage(packageRootFromSource(sourceMapPath, source));
+  }
+  for (const input of inputPaths) {
+    await addPackage(packageRootFromSource(input, input.split(sep).join("/")));
   }
 
-  const archive = await JSZip.loadAsync(await readFile(webArchivePath));
-  for (const [path, entry] of Object.entries(archive.files)) {
-    if (
-      !path.endsWith("package.json")
-      || !path.includes("node_modules/.pnpm/")
-      || path.includes("/node_modules/next/dist/compiled/")
-    ) continue;
-    const manifest = JSON.parse(await entry.async("string"));
-    if (!manifest.name || !manifest.version) continue;
-    const record = await packageRecord(dirname(join(repoRoot, path)));
-    records.set(record.key, record);
+  if (webArchivePath) {
+    const archive = await JSZip.loadAsync(await readFile(webArchivePath));
+    for (const [path, entry] of Object.entries(archive.files)) {
+      if (
+        !path.endsWith("package.json")
+        || !path.includes("node_modules/.pnpm/")
+        || path.includes("/node_modules/next/dist/compiled/")
+      ) continue;
+      const manifest = JSON.parse(await entry.async("string"));
+      if (!manifest.name || !manifest.version) continue;
+      await addPackage(dirname(join(repoRoot, path)));
+    }
   }
   return [...records.values()].sort((first, second) => first.key.localeCompare(second.key));
 }
 
-export async function generateThirdPartyNotices({ sourceMapPath, webArchivePath, outputPath }) {
-  const records = await embeddedPackageRecords(sourceMapPath, webArchivePath);
+export async function generateThirdPartyNotices({ sources, description, outputPath }) {
+  const records = await embeddedPackageRecords(sources);
   const sections = records.map((record) => [
     `## ${record.key}`,
     "",
@@ -240,8 +271,7 @@ export async function generateThirdPartyNotices({ sourceMapPath, webArchivePath,
   const content = [
     "# Third-party notices",
     "",
-    "Generated from the production CLI source map and embedded standalone web runtime.",
-    "Next.js dist/compiled internals are covered by the recorded Next.js distribution license.",
+    ...description,
     "Runtime-installed external dependencies retain their own package license files.",
     "",
     ...sections,
@@ -250,6 +280,14 @@ export async function generateThirdPartyNotices({ sourceMapPath, webArchivePath,
   await writeFile(outputPath, content);
   return records.map(({ key, license }) => ({ key, license }));
 }
+
+export const CLI_NOTICES_DESCRIPTION = [
+  "Generated from the production CLI source map and the render page bundle's sources.",
+];
+export const EDITOR_NOTICES_DESCRIPTION = [
+  "Generated from the embedded standalone web runtime.",
+  "Next.js dist/compiled internals are covered by the recorded Next.js distribution license.",
+];
 
 async function externalRuntimeRecords(manifest) {
   const packageManifest = join(repoRoot, "packages", "cli", "package.json");
@@ -302,56 +340,89 @@ async function externalRuntimeRecords(manifest) {
   return [...records.values()].sort((first, second) => first.key.localeCompare(second.key));
 }
 
-async function runPack(destination) {
-  const args = ["--dir", stagedPackage, "pack", "--json", "--pack-destination", destination];
+async function runPack(packageDirectory, destination) {
+  const args = ["--dir", packageDirectory, "pack", "--json", "--pack-destination", destination];
   const [command, commandArgs] = pnpmCommand(args);
   const result = await execFile(command, commandArgs, { cwd: repoRoot, maxBuffer: 10 * 1024 * 1024 });
   return JSON.parse(result.stdout);
 }
 
+async function assertNoticesCover(packageDirectory, embedded) {
+  const notices = await readFile(join(packageDirectory, "THIRD_PARTY_NOTICES.md"), "utf8");
+  for (const record of embedded) {
+    assert(notices.includes(`## ${record.key}`), `Third-party notices omit ${record.key}`);
+    assert(notices.includes(`License: ${record.license}`), `Third-party notices omit ${record.license}`);
+  }
+}
+
+async function auditCliPackage(directory) {
+  const details = await runPack(stagedPackage, directory);
+  const files = details.files.map((file) => file.path);
+  validatePackFiles(files);
+  const packedBytes = (await stat(details.filename)).size;
+  assert(packedBytes < MAX_CLI_PACKED_BYTES, `Packed CLI exceeds 4 MiB: ${packedBytes}`);
+
+  const manifest = JSON.parse(await readFile(join(stagedPackage, "package.json"), "utf8"));
+  assert(manifest.engines?.node === ">=22.13", "Packed Node engine drifted");
+  assert(JSON.stringify(Object.keys(manifest.dependencies ?? {}).sort()) === JSON.stringify(["playwright", "sharp"]), "Packed dependencies drifted");
+
+  const embedded = await embeddedPackageRecords({
+    sourceMapPath: join(stagedPackage, "dist", "index.js.map"),
+    inputPaths: (await buildRenderPage()).inputs,
+  });
+  await assertNoticesCover(stagedPackage, embedded);
+  return {
+    packedBytes,
+    files,
+    directDependencies: manifest.dependencies,
+    embeddedPackages: embedded.map(({ key, license }) => ({ key, license })),
+    externalPackages: await externalRuntimeRecords(manifest),
+  };
+}
+
+async function auditEditorPackage(directory) {
+  const details = await runPack(stagedEditorPackage, directory);
+  const files = details.files.map((file) => file.path);
+  validatePackFiles(files, EXPECTED_EDITOR_PACK_FILES);
+  const packedBytes = (await stat(details.filename)).size;
+  assert(packedBytes < MAX_EDITOR_PACKED_BYTES, `Packed editor exceeds 64 MiB: ${packedBytes}`);
+
+  const manifest = JSON.parse(await readFile(join(stagedEditorPackage, "package.json"), "utf8"));
+  assert(manifest.engines?.node === ">=22.13", "Packed editor Node engine drifted");
+  // The CLI materializes Sharp into the unpacked host; the editor package installs nothing itself.
+  assert(manifest.dependencies === undefined && manifest.bin === undefined, "Packed editor must have no dependencies or bin");
+
+  const webArchivePath = join(stagedEditorPackage, "runtime", "web.zip");
+  const webArchiveBytes = (await stat(webArchivePath)).size;
+  assert(webArchiveBytes < MAX_WEB_ARCHIVE_BYTES, `Web archive exceeds 96 MiB: ${webArchiveBytes}`);
+  const archive = await JSZip.loadAsync(await readFile(webArchivePath));
+  const archiveFiles = Object.keys(archive.files);
+  for (const required of [PACKAGE_LINKS_MANIFEST, "apps/web/server.js", "apps/web/.next/BUILD_ID"]) {
+    assert(archiveFiles.includes(required), `Web archive is missing ${required}`);
+  }
+  assert(archiveFiles.some((path) => path.startsWith("apps/web/.next/static/")), "Web archive is missing static assets");
+  const forbidden = archiveFiles.filter(isForbiddenRuntimeEntry);
+  assert(forbidden.length === 0, `Web archive contains platform-native entries: ${forbidden.join(", ")}`);
+
+  const embedded = await embeddedPackageRecords({ webArchivePath });
+  await assertNoticesCover(stagedEditorPackage, embedded);
+  return {
+    packedBytes,
+    webArchiveBytes,
+    files,
+    embeddedPackages: embedded.map(({ key, license }) => ({ key, license })),
+  };
+}
+
 export async function auditReleasePackage() {
   const directory = await mkdtemp(join(tmpdir(), "screenshot-studio-release-audit-"));
   try {
-    const details = await runPack(directory);
-    const files = details.files.map((file) => file.path);
-    validatePackFiles(files);
-    const packedBytes = (await stat(details.filename)).size;
-    assert(packedBytes < MAX_PACKED_BYTES, `Packed artifact exceeds 64 MiB: ${packedBytes}`);
-
-    const manifest = JSON.parse(await readFile(join(stagedPackage, "package.json"), "utf8"));
-    assert(manifest.engines?.node === ">=22.13", "Packed Node engine drifted");
-    assert(JSON.stringify(Object.keys(manifest.dependencies ?? {}).sort()) === JSON.stringify(["playwright", "sharp"]), "Packed dependencies drifted");
-
-    const webArchivePath = join(stagedPackage, "runtime", "web.zip");
-    const webArchiveBytes = (await stat(webArchivePath)).size;
-    assert(webArchiveBytes < MAX_WEB_ARCHIVE_BYTES, `Web archive exceeds 96 MiB: ${webArchiveBytes}`);
-    const archive = await JSZip.loadAsync(await readFile(webArchivePath));
-    const archiveFiles = Object.keys(archive.files);
-    for (const required of [PACKAGE_LINKS_MANIFEST, "apps/web/server.js", "apps/web/.next/BUILD_ID"]) {
-      assert(archiveFiles.includes(required), `Web archive is missing ${required}`);
-    }
-    assert(archiveFiles.some((path) => path.startsWith("apps/web/.next/static/")), "Web archive is missing static assets");
-    const forbidden = archiveFiles.filter(isForbiddenRuntimeEntry);
-    assert(forbidden.length === 0, `Web archive contains platform-native entries: ${forbidden.join(", ")}`);
-
-    const embedded = await embeddedPackageRecords(
-      join(stagedPackage, "dist", "index.js.map"),
-      webArchivePath,
-    );
-    const notices = await readFile(join(stagedPackage, "THIRD_PARTY_NOTICES.md"), "utf8");
-    for (const record of embedded) {
-      assert(notices.includes(`## ${record.key}`), `Third-party notices omit ${record.key}`);
-      assert(notices.includes(`License: ${record.license}`), `Third-party notices omit ${record.license}`);
-    }
-
-    return {
-      packedBytes,
-      webArchiveBytes,
-      files,
-      directDependencies: manifest.dependencies,
-      embeddedPackages: embedded.map(({ key, license }) => ({ key, license })),
-      externalPackages: await externalRuntimeRecords(manifest),
-    };
+    const cli = await auditCliPackage(directory);
+    const editor = await auditEditorPackage(directory);
+    const cliManifest = JSON.parse(await readFile(join(stagedPackage, "package.json"), "utf8"));
+    const editorManifest = JSON.parse(await readFile(join(stagedEditorPackage, "package.json"), "utf8"));
+    assert(editorManifest.version === cliManifest.version, "The editor and CLI packages must share one version");
+    return { cli, editor };
   } finally {
     await rm(directory, { recursive: true, force: true });
   }

@@ -51,8 +51,8 @@ export const AREAS = [
     id: "web-render",
     group: "web-pages",
     label: "/render target",
-    description: "The shared browser render stage. Editor export and the CLI drive this page to produce every PNG.",
-    paths: ["apps/web/app/render/"],
+    description: "The editor's routes for the shared render page. Editor export and the CLI drive this page to produce every PNG.",
+    paths: ["apps/web/app/render/", "apps/web/app/render-page.js/"],
     doc: `${DOC}#3-rendering-and-export-parity`,
   },
   {
@@ -342,6 +342,25 @@ export const AREAS = [
     doc: "docs/project-mutation-locking.md",
   },
   {
+    id: "cli-render-page",
+    group: "cli",
+    label: "Shared render page",
+    description: "Framework-free /render document, the one browser render page bundle every host serves, and the CLI's loopback host for it.",
+    paths: [
+      "packages/cli/src/render-host.ts",
+      "packages/cli/src/render-host-server.ts",
+      "packages/cli/src/project-asset.ts",
+      "packages/cli/src/loopback-host.ts",
+      "packages/cli/src/render-page.ts",
+      "packages/cli/src/render-page-build.mjs",
+      "packages/cli/src/render-page-bundle.ts",
+      "packages/cli/src/render-page-assets.d.ts",
+      "packages/cli/src/render-page-build.d.mts",
+      "packages/cli/src/render-page-loader.mjs",
+    ],
+    doc: `${DOC}#3-rendering-and-export-parity`,
+  },
+  {
     id: "cli-host",
     group: "cli",
     label: "Render host",
@@ -369,7 +388,9 @@ export const AREAS = [
       "packages/cli/src/check-command.ts",
       "packages/cli/src/web-share.ts",
       "packages/cli/src/fastlane-*.ts",
+      "packages/cli/src/stale-bundle-files.ts",
       "packages/cli/src/store-ready-png.ts",
+      "packages/cli/src/native-pixel-check.ts",
     ],
     doc: `${DOC}#3-rendering-and-export-parity`,
   },
@@ -385,6 +406,12 @@ export const AREAS = [
       "packages/cli/src/google-play-client.ts",
       "packages/cli/src/app-store-connect-client.ts",
       "packages/cli/src/store-credential-env.ts",
+      "packages/cli/src/store-key-files.ts",
+      "packages/cli/src/data-root.ts",
+      "packages/cli/src/saved-store-keys.ts",
+      "packages/cli/src/store-credentials.ts",
+      "packages/cli/src/store-key-command.ts",
+      "packages/cli/src/private-json-document.ts",
     ],
     doc: `${DOC}#3-rendering-and-export-parity`,
   },
@@ -498,7 +525,9 @@ function resolveSpecifier(from, specifier, tracked, cliExports) {
   if (specifier.startsWith(".")) options = candidates(posix.normalize(posix.join(posix.dirname(from), specifier)));
   else if (specifier.startsWith("@web/")) options = candidates(`apps/web/${specifier.slice(5)}`);
   else if (specifier.startsWith("@screenshot-studio/core/")) {
-    options = [`packages/core/src/${specifier.slice("@screenshot-studio/core/".length)}/index.ts`];
+    const subpath = specifier.slice("@screenshot-studio/core/".length);
+    // A subpath with an extension is a non-module export such as the built-in font stylesheet.
+    options = [posix.extname(subpath) ? `packages/core/src/${subpath}` : `packages/core/src/${subpath}/index.ts`];
   } else if (specifier.startsWith("@screenshot-studio/cli/")) {
     const target = cliExports[`./${specifier.slice("@screenshot-studio/cli/".length)}`];
     if (typeof target === "string") options = [posix.join("packages/cli", target)];

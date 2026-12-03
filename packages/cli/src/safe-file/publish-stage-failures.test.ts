@@ -253,7 +253,8 @@ describe("publishFileSafely", () => {
     expect((error as Error).message).not.toMatch(/recovery retained/i);
   });
 
-  it("never cleans a failed stage through a swapped ancestor", async () => {
+  // Windows refuses to rename a directory while a file inside it is open, so this swap cannot occur.
+  it.skipIf(process.platform === "win32")("never cleans a failed stage through a swapped ancestor", async () => {
     const root = await workspace("safe-file-stage-cleanup-ancestor-swap-");
     const outside = await workspace("safe-file-stage-cleanup-ancestor-outside-");
     const nested = join(root, "nested");

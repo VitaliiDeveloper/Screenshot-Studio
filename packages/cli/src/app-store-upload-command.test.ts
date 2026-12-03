@@ -14,7 +14,11 @@ import {
   type MockAppStoreConnect,
 } from "./app-store-connect-test-support.js";
 import { runAppStoreUploadCommand, type AppStoreUploadDependencies } from "./app-store-upload-command.js";
+import sharp from "sharp";
+import { exportBundle } from "./export.js";
 import type { ExportCommandDependencies } from "./export-command.js";
+import type { RenderOptions } from "./render-driver.js";
+import { createStoreCredentialStore } from "./store-credentials.js";
 
 const storeSpecsPath = fileURLToPath(new URL("../../../store-specs.json", import.meta.url));
 
@@ -79,6 +83,24 @@ function dependencies(env: NodeJS.ProcessEnv = {}) {
   } satisfies AppStoreUploadDependencies;
 }
 
+/** The real bundle export over a render session in which one screen fails and every other one renders. */
+async function oneScreenFails(projectPath: string, failingId: string) {
+  const project = JSON.parse(await readFile(projectPath, "utf8"));
+  const renderScreenToPng = vi.fn(async ({ screenId, pixelRatio }: RenderOptions) => {
+    if (screenId === failingId) throw new Error("Image missing or unreadable: assets/a.png");
+    const { artboard } = project.layouts[0].screens.find(({ id }: { id: string }) => id === screenId);
+    return sharp({
+      create: {
+        width: Math.round(artboard.width * pixelRatio), height: Math.round(artboard.height * pixelRatio), channels: 3, background: "#000000",
+      },
+    }).png().toBuffer();
+  });
+  return {
+    exportBundle: vi.fn(exportBundle),
+    createRenderBrowserSession: vi.fn(async () => ({ renderScreenToPng, close: vi.fn(async () => undefined) })) as never,
+  };
+}
+
 function expectNoSecrets(text: string) {
   expect(text).not.toContain(privatePem.split("\n")[1]!);
   for (const { token } of asc.tokens) expect(text).not.toContain(token.split(".")[2]!);
@@ -140,6 +162,20 @@ describe("runAppStoreUploadCommand", () => {
       reason: "The App Store Connect API has no display type for iPhone Duo screenshots",
     }]);
     expectNoSecrets(output);
+  });
+
+  it("uploads nothing when one screen fails to render", async () => {
+    const { projectPath, keyPath } = await fixture();
+    const rendering = await oneScreenFails(projectPath, "hero-de");
+
+    await expect(runAppStoreUploadCommand(
+      { project: projectPath, store: "apple", "key-path": keyPath },
+      storeSpecsPath,
+      { ...dependencies(), ...rendering },
+    )).rejects.toThrow('Failed to export screen "hero-de"');
+
+    expect(rendering.exportBundle).toHaveBeenCalledOnce();
+    expect(mutations()).toEqual([]);
   });
 
   it("stops at a screenshot that fails processing, reports the set partial and the rest untouched, and exits non-zero", async () => {
@@ -362,6 +398,19 @@ describe("runAppStoreUploadCommand", () => {
     for (const [index, iat] of issued.slice(1).entries()) expect(iat - issued[index]!).toBeGreaterThanOrEqual(14 * 60);
   });
 
+  it("takes the key id and issuer id from flags before the environment", async () => {
+    const { projectPath, keyPath } = await fixture();
+    const deps = dependencies({ APP_STORE_CONNECT_KEY_ID: "OTHERKEY00", APP_STORE_CONNECT_ISSUER_ID: "other-issuer" });
+
+    const { exitCode } = await runAppStoreUploadCommand(
+      { project: projectPath, store: "apple", "key-id": KEY_ID, "issuer-id": ISSUER_ID, "key-path": keyPath },
+      storeSpecsPath,
+      deps,
+    );
+
+    expect(exitCode).toBe(0);
+  });
+
   it("stops at a rejected key without rendering, and keeps the key out of the error", async () => {
     const { projectPath, root } = await fixture();
     const otherKey = join(root, "other.p8");
@@ -422,9 +471,82 @@ describe("runAppStoreUploadCommand", () => {
       .rejects.toThrow(/screenshots publishing set --apple-app-id <id>/);
     const { projectPath, keyPath } = await fixture();
     await expect(runAppStoreUploadCommand({ project: projectPath, store: "apple" }, storeSpecsPath, dependencies()))
-      .rejects.toThrow(/^Set APP_STORE_CONNECT_KEY_ID, APP_STORE_CONNECT_ISSUER_ID and APP_STORE_CONNECT_KEY_PATH \(or pass --key-path <path>\)/);
+      .rejects.toThrow(/; add --key-path <path> \(or APP_STORE_CONNECT_KEY_PATH\)$/);
     await expect(runAppStoreUploadCommand({ project: projectPath, store: "apple", "key-path": keyPath }, storeSpecsPath, { ...dependencies(), env: { APP_STORE_CONNECT_KEY_ID: KEY_ID } }))
-      .rejects.toThrow(/^Set APP_STORE_CONNECT_KEY_ID/);
+      .rejects.toThrow(/; add --issuer-id <id> \(or APP_STORE_CONNECT_ISSUER_ID\)$/);
     expect(asc.calls).toEqual([]);
+  });
+
+  describe("with the key saved in Stores", () => {
+    /** A saved key as the editor writes it, with no key flag or variable around it. */
+    async function savedKeyFixture() {
+      const { root, projectPath, keyPath } = await fixture();
+      const folder = join(root, "store-credentials");
+      await mkdir(folder);
+      await writeFile(join(folder, "app-store-connect.json"), JSON.stringify({ keyId: KEY_ID, issuerId: ISSUER_ID }));
+      await writeFile(join(folder, "app-store-connect.p8"), privatePem);
+      const confirm = vi.fn<(plan: string) => Promise<boolean>>(async () => true);
+      return { folder, store: createStoreCredentialStore(root), keyPath, confirm, flags: { project: projectPath, store: "apple" }, deps: { ...dependencies(), env: {} as NodeJS.ProcessEnv } };
+    }
+    const changes = () => asc.calls.filter((call) => !call.startsWith("GET "));
+
+    it("uploads after the exact plan is confirmed", async () => {
+      const { store, confirm, flags, deps } = await savedKeyFixture();
+      confirm.mockImplementation(async () => {
+        expect(deps.exportBundle).toHaveBeenCalledOnce();
+        expect(changes()).toEqual([]);
+        return true;
+      });
+
+      const { exitCode } = await runAppStoreUploadCommand(flags, storeSpecsPath, { ...deps, savedKeys: { store, confirm } });
+
+      expect(exitCode).toBe(0);
+      expect(confirm).toHaveBeenCalledOnce();
+      const plan = confirm.mock.calls[0]![0];
+      expect(plan).toContain(`App Store Connect app ${APP_ID}`);
+      expect(plan).toMatch(/APP_IPHONE_61: upload hero, save-fast, stay-organized \(replaces \d+ current\)/);
+      expectNoSecrets(plan);
+      expect(changes().length).toBeGreaterThan(0);
+    });
+
+    it("changes nothing when the plan is declined", async () => {
+      const { store, confirm, flags, deps } = await savedKeyFixture();
+      confirm.mockResolvedValue(false);
+      await expect(runAppStoreUploadCommand(flags, storeSpecsPath, { ...deps, savedKeys: { store, confirm } }))
+        .rejects.toThrow("Upload cancelled; nothing was changed on App Store Connect.");
+      expect(changes()).toEqual([]);
+    });
+
+    it("is refused without an interactive terminal or under the agent marker, before any request", async () => {
+      const { store, confirm, flags, deps } = await savedKeyFixture();
+      await expect(runAppStoreUploadCommand(flags, storeSpecsPath, { ...deps, savedKeys: { store } }))
+        .rejects.toThrow(/interactive terminal.*pass --key-id, --issuer-id and --key-path/);
+      await expect(runAppStoreUploadCommand(flags, storeSpecsPath, { ...deps, env: { SCREENSHOT_STUDIO_AGENT: "1" }, savedKeys: { store, confirm } }))
+        .rejects.toThrow(/human-only action/);
+      expect(confirm).not.toHaveBeenCalled();
+      expect(asc.calls).toEqual([]);
+    });
+
+    it("never tops up a partial explicit key, and never asks about a complete one", async () => {
+      const { store, keyPath, confirm, flags, deps } = await savedKeyFixture();
+      const savedKeys = { store, confirm };
+      await expect(runAppStoreUploadCommand({ ...flags, "key-id": KEY_ID }, storeSpecsPath, { ...deps, savedKeys }))
+        .rejects.toThrow(/; add --issuer-id .*, --key-path <path> \(or APP_STORE_CONNECT_KEY_PATH\)$/);
+      expect(asc.calls).toEqual([]);
+      const { exitCode } = await runAppStoreUploadCommand(
+        { ...flags, "key-id": KEY_ID, "issuer-id": ISSUER_ID, "key-path": keyPath }, storeSpecsPath, { ...deps, savedKeys: { store } },
+      );
+      expect(exitCode).toBe(0);
+      expect(confirm).not.toHaveBeenCalled();
+    });
+
+    it("says where it looked when no usable key is saved, without quoting a damaged file", async () => {
+      const { folder, store, confirm, flags, deps } = await savedKeyFixture();
+      await writeFile(join(folder, "app-store-connect.json"), "secret-ish");
+      const error = await runAppStoreUploadCommand(flags, storeSpecsPath, { ...deps, savedKeys: { store, confirm } }).catch((caught: Error) => caught);
+      expect((error as Error).message).toContain(`screenshots store-key save (no usable key in ${folder})`);
+      expect((error as Error).message).not.toContain("secret-ish");
+      expect(asc.calls).toEqual([]);
+    });
   });
 });

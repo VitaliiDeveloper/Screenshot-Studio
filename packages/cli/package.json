@@ -1,6 +1,6 @@
 {
   "name": "@screenshot-studio/cli",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "Code-first App Store, Google Play, and Microsoft Store screenshot editor and exporter",
   "license": "Apache-2.0",
@@ -34,8 +34,10 @@
     "./app-store-connect-test-support": "./src/app-store-connect-test-support.ts",
     "./app-store-upload": "./src/app-store-upload-command.ts",
     "./check-command": "./src/check-command.ts",
+    "./data-root": "./src/data-root.ts",
     "./export-command": "./src/export-command.ts",
     "./export": "./src/export.ts",
+    "./project-asset": "./src/project-asset.ts",
     "./project-image-service": "./src/project-image-service.ts",
     "./font-service": "./src/font-service.ts",
     "./system-fonts": "./src/system-fonts.ts",
@@ -44,8 +46,15 @@
     "./capture-import-recovery": "./src/capture-import-recovery.ts",
     "./capture-import-transaction": "./src/capture-import-transaction.ts",
     "./render-driver": "./src/render-driver.ts",
+    "./loopback-host": "./src/loopback-host.ts",
+    "./render-host": "./src/render-host.ts",
+    "./render-host-server": "./src/render-host-server.ts",
+    "./render-page-bundle": "./src/render-page-bundle.ts",
     "./safe-file-publisher": "./src/safe-file-publisher.ts",
     "./server": "./src/server.ts",
+    "./private-json-document": "./src/private-json-document.ts",
+    "./store-credentials": "./src/store-credentials.ts",
+    "./store-key-files": "./src/store-key-files.ts",
     "./store-upload-plan": "./src/store-upload-plan.ts",
     "./upload": "./src/upload-command.ts"
   },
@@ -60,6 +69,7 @@
     "sharp": "0.35.5"
   },
   "devDependencies": {
+    "esbuild": "0.28.1",
     "tsx": "^4.23.1"
   }
 }

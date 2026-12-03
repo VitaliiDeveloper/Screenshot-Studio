@@ -211,7 +211,7 @@ export type AgentProbeResult =
   | { kind: "missing" }
   | { kind: "timeout" }
   | { kind: "failed" }
-  | { kind: "exited"; code: number | null; stdout: string; stderr: string };
+  | { kind: "exited"; code: number; stdout: string; stderr: string };
 
 const PROBE_OUTPUT_LIMIT = 64 * 1024;
 
@@ -249,7 +249,8 @@ export function runAgentProbe(
     });
     child.once("close", (code) => {
       clearTimeout(timer);
-      resolve({ kind: "exited", code, stdout, stderr });
+      // A null code means a signal killed the CLI, so it gave no answer to read.
+      resolve(code === null ? { kind: "failed" } : { kind: "exited", code, stdout, stderr });
     });
   });
 }

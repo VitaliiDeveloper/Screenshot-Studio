@@ -55,9 +55,11 @@ loop. When the set is done, offer the read-only critic in
   `design-pack.json`) and list as `project-pack` lines in `template list` and `theme list`; apply
   them with `template add <id> --pack` or `theme set <id> --pack`, and save a finished layout as a
   reusable pack with `template export-pack <layout-id> --out packs/<name>`.
-- Never run `screenshots upload` (Google Play or App Store Connect) or handle store keys: uploading to
+- Never run `screenshots upload` (Google Play or App Store Connect) or `screenshots store-key`, or handle store keys: uploading to
   a store is a human-only action, and the command refuses to run in an agent the editor started. Setting app identifiers with
-  `screenshots publishing set` is fine.
+  `screenshots publishing set` is fine. When the user wants to publish, hand
+  over the `upload` commands as the project guide describes; the editor's **Upload to store** is
+  the alternative.
 - Keep AI optional: require no provider SDK, API key, or persisted agent state.
 - Keep all created files inside the explicit target folder.
 - Never overwrite an existing project file or project-local agent guide.

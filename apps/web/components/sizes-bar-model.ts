@@ -174,6 +174,8 @@ export function sizesBarModel(layout: DesignLayout, screen: Screen, specs: Store
     const leadId = tryOrNull(() => leadStoreSizeId(specs, platform, device));
     for (const target of tryOrNull(() => listStoreTargets(specs, platform, device)) ?? []) {
       if (target.id === leadId || variants.has(target.id)) continue;
+      // One image per listing cannot be mirrored into every slot; the family has to be Separate first.
+      if (synchronized && target.kind === "promotion") continue;
       const { title, detail } = storeTargetDeviceCopy(target, platform, device, specs);
       addOptions.push({
         value: `${key}|${target.id}`,

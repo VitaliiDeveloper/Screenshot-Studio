@@ -86,9 +86,10 @@ window.ARCH_GRAPH = {
       "label": "/render target",
       "kind": "area",
       "parent": "web-pages",
-      "description": "The shared browser render stage. Editor export and the CLI drive this page to produce every PNG.",
+      "description": "The editor's routes for the shared render page. Editor export and the CLI drive this page to produce every PNG.",
       "paths": [
-        "apps/web/app/render/"
+        "apps/web/app/render/",
+        "apps/web/app/render-page.js/"
       ],
       "doc": "https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/architecture.md#3-rendering-and-export-parity"
     },
@@ -424,6 +425,26 @@ window.ARCH_GRAPH = {
       "doc": "https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/project-mutation-locking.md"
     },
     {
+      "id": "cli-render-page",
+      "label": "Shared render page",
+      "kind": "area",
+      "parent": "cli",
+      "description": "Framework-free /render document, the one browser render page bundle every host serves, and the CLI's loopback host for it.",
+      "paths": [
+        "packages/cli/src/render-host.ts",
+        "packages/cli/src/render-host-server.ts",
+        "packages/cli/src/project-asset.ts",
+        "packages/cli/src/loopback-host.ts",
+        "packages/cli/src/render-page.ts",
+        "packages/cli/src/render-page-build.mjs",
+        "packages/cli/src/render-page-bundle.ts",
+        "packages/cli/src/render-page-assets.d.ts",
+        "packages/cli/src/render-page-build.d.mts",
+        "packages/cli/src/render-page-loader.mjs"
+      ],
+      "doc": "https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/architecture.md#3-rendering-and-export-parity"
+    },
+    {
       "id": "cli-host",
       "label": "Render host",
       "kind": "area",
@@ -453,7 +474,9 @@ window.ARCH_GRAPH = {
         "packages/cli/src/check-command.ts",
         "packages/cli/src/web-share.ts",
         "packages/cli/src/fastlane-*.ts",
-        "packages/cli/src/store-ready-png.ts"
+        "packages/cli/src/stale-bundle-files.ts",
+        "packages/cli/src/store-ready-png.ts",
+        "packages/cli/src/native-pixel-check.ts"
       ],
       "doc": "https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/architecture.md#3-rendering-and-export-parity"
     },
@@ -469,7 +492,13 @@ window.ARCH_GRAPH = {
         "packages/cli/src/store-upload-plan.ts",
         "packages/cli/src/google-play-client.ts",
         "packages/cli/src/app-store-connect-client.ts",
-        "packages/cli/src/store-credential-env.ts"
+        "packages/cli/src/store-credential-env.ts",
+        "packages/cli/src/store-key-files.ts",
+        "packages/cli/src/data-root.ts",
+        "packages/cli/src/saved-store-keys.ts",
+        "packages/cli/src/store-credentials.ts",
+        "packages/cli/src/store-key-command.ts",
+        "packages/cli/src/private-json-document.ts"
       ],
       "doc": "https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/architecture.md#3-rendering-and-export-parity"
     },
@@ -682,7 +711,7 @@ window.ARCH_GRAPH = {
       "source": "cli-commands",
       "target": "cli-entry",
       "kind": "import",
-      "weight": 5
+      "weight": 8
     },
     {
       "id": "import:cli-commands->cli-publish",
@@ -783,6 +812,13 @@ window.ARCH_GRAPH = {
       "weight": 1
     },
     {
+      "id": "import:cli-entry->core-model",
+      "source": "cli-entry",
+      "target": "core-model",
+      "kind": "import",
+      "weight": 1
+    },
+    {
       "id": "import:cli-export->cli-entry",
       "source": "cli-export",
       "target": "cli-entry",
@@ -804,11 +840,18 @@ window.ARCH_GRAPH = {
       "weight": 4
     },
     {
+      "id": "import:cli-export->cli-render-page",
+      "source": "cli-export",
+      "target": "cli-render-page",
+      "kind": "import",
+      "weight": 2
+    },
+    {
       "id": "import:cli-export->cli-services",
       "source": "cli-export",
       "target": "cli-services",
       "kind": "import",
-      "weight": 3
+      "weight": 4
     },
     {
       "id": "import:cli-export->cli-upload",
@@ -829,7 +872,7 @@ window.ARCH_GRAPH = {
       "source": "cli-export",
       "target": "core-model",
       "kind": "import",
-      "weight": 6
+      "weight": 8
     },
     {
       "id": "import:cli-export->core-storage",
@@ -878,7 +921,7 @@ window.ARCH_GRAPH = {
       "source": "cli-host",
       "target": "cli-upload",
       "kind": "import",
-      "weight": 2
+      "weight": 3
     },
     {
       "id": "import:cli-host->core-agent-render",
@@ -979,6 +1022,55 @@ window.ARCH_GRAPH = {
       "weight": 7
     },
     {
+      "id": "import:cli-render-page->cli-host",
+      "source": "cli-render-page",
+      "target": "cli-host",
+      "kind": "import",
+      "weight": 1
+    },
+    {
+      "id": "import:cli-render-page->core-assets",
+      "source": "cli-render-page",
+      "target": "core-assets",
+      "kind": "import",
+      "weight": 1
+    },
+    {
+      "id": "import:cli-render-page->core-engine",
+      "source": "cli-render-page",
+      "target": "core-engine",
+      "kind": "import",
+      "weight": 1
+    },
+    {
+      "id": "import:cli-render-page->core-fonts",
+      "source": "cli-render-page",
+      "target": "core-fonts",
+      "kind": "import",
+      "weight": 1
+    },
+    {
+      "id": "import:cli-render-page->core-model",
+      "source": "cli-render-page",
+      "target": "core-model",
+      "kind": "import",
+      "weight": 2
+    },
+    {
+      "id": "import:cli-render-page->core-storage",
+      "source": "cli-render-page",
+      "target": "core-storage",
+      "kind": "import",
+      "weight": 1
+    },
+    {
+      "id": "import:cli-render-page->core-validation",
+      "source": "cli-render-page",
+      "target": "core-validation",
+      "kind": "import",
+      "weight": 1
+    },
+    {
       "id": "import:cli-services->cli-commands",
       "source": "cli-services",
       "target": "cli-commands",
@@ -1042,6 +1134,13 @@ window.ARCH_GRAPH = {
       "weight": 1
     },
     {
+      "id": "import:cli-upload->cli-entry",
+      "source": "cli-upload",
+      "target": "cli-entry",
+      "kind": "import",
+      "weight": 1
+    },
+    {
       "id": "import:cli-upload->cli-export",
       "source": "cli-upload",
       "target": "cli-export",
@@ -1053,7 +1152,7 @@ window.ARCH_GRAPH = {
       "source": "cli-upload",
       "target": "cli-services",
       "kind": "import",
-      "weight": 2
+      "weight": 3
     },
     {
       "id": "import:cli-upload->core-export",
@@ -1068,6 +1167,13 @@ window.ARCH_GRAPH = {
       "target": "core-model",
       "kind": "import",
       "weight": 2
+    },
+    {
+      "id": "import:cli-upload->core-storage",
+      "source": "cli-upload",
+      "target": "core-storage",
+      "kind": "import",
+      "weight": 1
     },
     {
       "id": "import:core-assets->core-engine",
@@ -1228,7 +1334,7 @@ window.ARCH_GRAPH = {
       "source": "core-validation",
       "target": "core-model",
       "kind": "import",
-      "weight": 1
+      "weight": 2
     },
     {
       "id": "import:web-agents->cli-export",
@@ -1250,6 +1356,20 @@ window.ARCH_GRAPH = {
       "target": "cli-publish",
       "kind": "import",
       "weight": 2
+    },
+    {
+      "id": "import:web-agents->cli-render-page",
+      "source": "web-agents",
+      "target": "cli-render-page",
+      "kind": "import",
+      "weight": 1
+    },
+    {
+      "id": "import:web-agents->cli-upload",
+      "source": "web-agents",
+      "target": "cli-upload",
+      "kind": "import",
+      "weight": 1
     },
     {
       "id": "import:web-agents->core-agent-render",
@@ -1683,7 +1803,7 @@ window.ARCH_GRAPH = {
       "source": "web-editor-route",
       "target": "core-export",
       "kind": "import",
-      "weight": 3
+      "weight": 4
     },
     {
       "id": "import:web-editor-route->core-fonts",
@@ -1900,7 +2020,7 @@ window.ARCH_GRAPH = {
       "source": "web-output",
       "target": "cli-upload",
       "kind": "import",
-      "weight": 1
+      "weight": 3
     },
     {
       "id": "import:web-output->core-export",
@@ -1924,23 +2044,9 @@ window.ARCH_GRAPH = {
       "weight": 2
     },
     {
-      "id": "import:web-output->web-http",
-      "source": "web-output",
-      "target": "web-http",
-      "kind": "import",
-      "weight": 1
-    },
-    {
       "id": "import:web-output->web-managed",
       "source": "web-output",
       "target": "web-managed",
-      "kind": "import",
-      "weight": 1
-    },
-    {
-      "id": "import:web-output->web-server-resources",
-      "source": "web-output",
-      "target": "web-server-resources",
       "kind": "import",
       "weight": 1
     },
@@ -1949,54 +2055,19 @@ window.ARCH_GRAPH = {
       "source": "web-output",
       "target": "web-state",
       "kind": "import",
-      "weight": 3
+      "weight": 2
     },
     {
-      "id": "import:web-render->core-assets",
+      "id": "import:web-render->cli-render-page",
       "source": "web-render",
-      "target": "core-assets",
-      "kind": "import",
-      "weight": 1
-    },
-    {
-      "id": "import:web-render->core-engine",
-      "source": "web-render",
-      "target": "core-engine",
-      "kind": "import",
-      "weight": 1
-    },
-    {
-      "id": "import:web-render->core-fonts",
-      "source": "web-render",
-      "target": "core-fonts",
-      "kind": "import",
-      "weight": 1
-    },
-    {
-      "id": "import:web-render->core-model",
-      "source": "web-render",
-      "target": "core-model",
+      "target": "cli-render-page",
       "kind": "import",
       "weight": 2
     },
     {
-      "id": "import:web-render->core-storage",
-      "source": "web-render",
-      "target": "core-storage",
-      "kind": "import",
-      "weight": 1
-    },
-    {
-      "id": "import:web-render->core-validation",
-      "source": "web-render",
-      "target": "core-validation",
-      "kind": "import",
-      "weight": 1
-    },
-    {
-      "id": "import:web-render->web-agents",
-      "source": "web-render",
-      "target": "web-agents",
+      "id": "import:web-server-resources->cli-render-page",
+      "source": "web-server-resources",
+      "target": "cli-render-page",
       "kind": "import",
       "weight": 1
     },
@@ -2008,9 +2079,9 @@ window.ARCH_GRAPH = {
       "weight": 1
     },
     {
-      "id": "import:web-server-resources->core-model",
+      "id": "import:web-server-resources->cli-upload",
       "source": "web-server-resources",
-      "target": "core-model",
+      "target": "cli-upload",
       "kind": "import",
       "weight": 1
     },
@@ -2019,14 +2090,14 @@ window.ARCH_GRAPH = {
       "source": "web-server-resources",
       "target": "core-storage",
       "kind": "import",
-      "weight": 2
+      "weight": 1
     },
     {
       "id": "import:web-server-resources->web-http",
       "source": "web-server-resources",
       "target": "web-http",
       "kind": "import",
-      "weight": 2
+      "weight": 1
     },
     {
       "id": "import:web-server-resources->web-state",
@@ -2081,6 +2152,13 @@ window.ARCH_GRAPH = {
       "id": "import:web-session->web-server-resources",
       "source": "web-session",
       "target": "web-server-resources",
+      "kind": "import",
+      "weight": 1
+    },
+    {
+      "id": "import:web-state->cli-upload",
+      "source": "web-state",
+      "target": "cli-upload",
       "kind": "import",
       "weight": 1
     },
@@ -2348,28 +2426,28 @@ window.ARCH_GRAPH = {
       "source": "web-ui-inspector",
       "target": "core-model",
       "kind": "import",
-      "weight": 17
+      "weight": 18
     },
     {
       "id": "import:web-ui-inspector->core-validation",
       "source": "web-ui-inspector",
       "target": "core-validation",
       "kind": "import",
-      "weight": 2
+      "weight": 5
     },
     {
       "id": "import:web-ui-inspector->web-clients",
       "source": "web-ui-inspector",
       "target": "web-clients",
       "kind": "import",
-      "weight": 3
+      "weight": 4
     },
     {
       "id": "import:web-ui-inspector->web-state",
       "source": "web-ui-inspector",
       "target": "web-state",
       "kind": "import",
-      "weight": 12
+      "weight": 13
     },
     {
       "id": "import:web-ui-inspector->web-ui-canvas",

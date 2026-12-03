@@ -28,13 +28,79 @@ export interface BundleEntry {
   relativePath: string;
 }
 
-export interface BundlePreflightWarning {
-  code: "android-tablet-screen-count";
-  platform: "android";
-  device: "tablet-7" | "tablet-10";
-  locale: string;
-  screenCount: number;
-  message: string;
+export type BundlePreflightWarning =
+  | {
+    code: "android-tablet-screen-count";
+    platform: "android";
+    device: "tablet-7" | "tablet-10";
+    locale: string;
+    sizeId?: undefined;
+    screenCount: number;
+    message: string;
+  }
+  | {
+    /** An exact size holds a different number of screens than the primary size, or another order. */
+    code: "size-set-mismatch" | "duplicate-promotion";
+    platform: Screen["platform"];
+    device: Screen["device"];
+    locale: string;
+    sizeId: string;
+    screenCount: number;
+    message: string;
+  };
+
+/** Exact-size rows that would ship a different set than the primary size, and repeated promotion art. */
+function sizeSetWarnings(entries: readonly BundleEntry[], specs: StoreSpecs): BundlePreflightWarning[] {
+  const families = new Map<string, BundleEntry[]>();
+  for (const entry of entries) {
+    const key = `${entry.screen.platform}\u0000${entry.screen.device}\u0000${entry.screen.locale}`;
+    families.set(key, [...(families.get(key) ?? []), entry]);
+  }
+  const warnings: BundlePreflightWarning[] = [];
+  for (const familyEntries of families.values()) {
+    const { platform, device, locale } = familyEntries[0]!.screen;
+    const where = `${outputFamilyLabel(platform, device, specs)} locale ${locale}`;
+    const primaryEntries = familyEntries.filter(({ screen }) => screen.storeTargetId === undefined);
+    const primaries = primaryEntries.map(({ screen }) => screen.id);
+    const primaryOrientation = primaryEntries[0]?.target.orientation;
+    const rows = new Map<string, BundleEntry[]>();
+    for (const entry of familyEntries) {
+      if (entry.screen.storeTargetId === undefined) continue;
+      rows.set(entry.target.id, [...(rows.get(entry.target.id) ?? []), entry]);
+    }
+    for (const [sizeId, row] of rows) {
+      const base = { platform, device, locale, sizeId, screenCount: row.length };
+      if (row[0]!.target.kind === "promotion") {
+        if (row.length > 1) {
+          warnings.push({
+            ...base,
+            code: "duplicate-promotion",
+            message: `${where} has ${row.length} screens of size ${sizeId}, but the store takes one; remove the others.`,
+          });
+        }
+        continue;
+      }
+      // Only the App Store shows each display size as its own set. Google Play puts every phone size
+      // into one slot, and a rotated size is added to the same set rather than replacing it.
+      if (platform !== "apple" || primaries.length === 0 || row[0]!.target.orientation !== primaryOrientation) continue;
+      const positions = row.map(({ screen }) => primaries.indexOf(screen.variantOf ?? "")).filter((index) => index >= 0);
+      const reordered = positions.some((position, index) => index > 0 && position < positions[index - 1]!);
+      if (row.length !== primaries.length) {
+        warnings.push({
+          ...base,
+          code: "size-set-mismatch",
+          message: `${where}: size ${sizeId} has ${row.length} screen${row.length === 1 ? "" : "s"} and the primary size has ${primaries.length}, so the store shows a different set on those devices.`,
+        });
+      } else if (reordered) {
+        warnings.push({
+          ...base,
+          code: "size-set-mismatch",
+          message: `${where}: size ${sizeId} lists its screens in a different order than the primary size.`,
+        });
+      }
+    }
+  }
+  return warnings;
 }
 
 /** Advisory listing guidance; rendering/export remains valid below the recommendation. */
@@ -50,16 +116,17 @@ export function bundlePreflightWarnings(
     current.count += 1;
     counts.set(key, current);
   }
-  return [...counts.values()]
+  const tablets = [...counts.values()]
     .filter(({ count }) => count < 4)
-    .map(({ device, locale, count }) => ({
-      code: "android-tablet-screen-count" as const,
-      platform: "android" as const,
+    .map(({ device, locale, count }): BundlePreflightWarning => ({
+      code: "android-tablet-screen-count",
+      platform: "android",
       device,
       locale,
       screenCount: count,
       message: `${outputFamilyLabel("android", device, specs)} locale ${locale} has ${count} screen${count === 1 ? "" : "s"}; four or more are recommended.`,
     }));
+  return [...tablets, ...sizeSetWarnings(entries, specs)];
 }
 
 export function selectBundleScreens(
@@ -97,7 +164,8 @@ const MAX_LOCALE_PATH_SEGMENT_LENGTH = 120;
 const MAX_STORE_SIZE_PATH_TOKEN_LENGTH = 64;
 const MAX_SCREEN_NAME_PATH_TOKEN_LENGTH = 96;
 
-function encodePortableIdentity(value: string, allowDot = false): string {
+/** Injective and case-insensitive-filesystem-safe: `[a-z0-9_-]` stays, every other code unit is escaped. */
+export function encodePortableIdentity(value: string, allowDot = false): string {
   let encoded = "";
   for (let index = 0; index < value.length; index += 1) {
     const code = value.charCodeAt(index);
@@ -165,9 +233,11 @@ export function buildBundleEntries(
   layoutId: string,
   specs: StoreSpecs,
   filters: BundleFilters = {},
+  /** When given, a screen with no valid target or path is reported here and left out instead of failing the bundle. */
+  onScreenError?: (screen: Screen, error: unknown) => void,
 ): BundleEntry[] {
   const counts = new Map<string, Map<string, Map<string, Map<string, number>>>>();
-  return selectBundleScreens(project, layoutId, filters).map((screen) => {
+  return selectBundleScreens(project, layoutId, filters).flatMap((screen) => {
     let byDevice = counts.get(screen.platform);
     if (!byDevice) {
       byDevice = new Map();
@@ -186,8 +256,14 @@ export function buildBundleEntries(
     const sizeId = screen.storeTargetId ?? leadStoreSizeId(specs, screen.platform, screen.device);
     const groupIndex = byTarget.get(sizeId) ?? 0;
     byTarget.set(sizeId, groupIndex + 1);
-    const target = findStoreTarget(specs, screen.platform, screen.device, sizeId);
-    return { screen, target, relativePath: bundleRelativePath(screen, target, groupIndex) };
+    try {
+      const target = findStoreTarget(specs, screen.platform, screen.device, sizeId);
+      return [{ screen, target, relativePath: bundleRelativePath(screen, target, groupIndex) }];
+    } catch (error) {
+      if (!onScreenError) throw error;
+      onScreenError(screen, error);
+      return [];
+    }
   });
 }
 
@@ -221,4 +297,15 @@ function leadMigrationHint(screen: Screen, specs: StoreSpecs | undefined): strin
     ? ` It matches "${authored.id}"; if that was the previous lead size, run "screenshots screen migrate-lead `
       + `--platform ${screen.platform} --device ${screen.device} --from ${authored.id}".`
     : "";
+}
+
+/** The pixel ratio a screen exports at, or undefined when its target is unknown or cannot scale. */
+export function screenExportScale(specs: StoreSpecs, screen: Screen): number | undefined {
+  try {
+    const sizeId = screen.storeTargetId ?? leadStoreSizeId(specs, screen.platform, screen.device);
+    const target = findStoreTarget(specs, screen.platform, screen.device, sizeId);
+    return exportPixelRatio(screen.artboard, { width: target.width, height: target.height });
+  } catch {
+    return undefined;
+  }
 }

@@ -212,6 +212,13 @@ the same effect as `Content blur`, which softens only its screenshot and keeps t
 value removes the optional field, and editor preview and export share the same rendering behavior.
 New Screenshot and Image elements preserve the decoded asset aspect ratio at insertion. Their shared
 Content mode control presents `Fill` for cover-and-crop and `Fit` for uncropped containment.
+Screenshot layers add `1:1`, which places source pixels unscaled: choosing it sizes the box to the
+source, rounds its position, and clears rotation, opacity, corner radius, blur, and crop. In 1:1 the
+Inspector replaces size, rotation, and opacity with a note and hides radius and blur, bringing any of
+them back only while an outside edit has set it so it can be undone. It shows **Crop
+top/bottom/left/right** in source pixels (each edit resizes the box to the cropped source), the
+canvas offers no resize or rotate handles, and a drag lands on whole pixels. Every `native-placement` Issue for the layer is repeated as a warning under
+those fields, so a shot that export would reject is flagged before export.
 
 Text boxes expose independent horizontal (`left`, `center`, `right`) and vertical (`top`, `middle`,
 `bottom`) alignment. A **Theme role** is a semantic marker used the next time a design pack or
@@ -259,7 +266,9 @@ catalog lists devices for is titled by those devices, up to three and then `+N`
 (`iPhone 18 Pro · 17 Pro · 17 +5`), with ` · Landscape` only for landscape targets. The App Store
 slot and pixels follow as the detail (`Dynamic Island · Medium · 1206 × 2622 px`), and the full
 device list is the tooltip. The sizes bar, Export, Overview rows, the Screens header, Apply to, and
-the artboard caption keep the slot name, because they describe what is exported and uploaded.
+the artboard caption keep the slot name, because they describe what is exported and uploaded. A
+Feature graphic is one image per listing, so the Sizes bar offers it only to a **Separate** family,
+and **Sync sizes** stays disabled while the family has one.
 
 **Issues** lists pre-export problems in the active layout. It reads the core validation engine
 (`@screenshot-studio/core/validation`), the single source the Export dialog and `screenshots check` share; issues
@@ -287,6 +296,10 @@ size and offers **Go to** and a fix:
   differs from the first screen of its exact strip, because seams would then mix scales and heights.
   **Match strip** resizes every screen of that strip that differs and fits its composition, as one
   undo step.
+- *Screen has no visible layers on this size* (warning) flags an exact-size screen without visible
+  layers whose primary screen has some, for example when layers were added to the primary size only.
+  A slot that is blank on every size is not reported. The CLI fills such sizes with
+  `screen fill-sizes`.
 
 Export folders apply only to the CLI (`--out`, or `export/` next to the project); UI export renders
 into a private staging folder and hands the bundle to the browser as a download, so Issues has no
@@ -398,7 +411,9 @@ picker is hidden, and the panel shows **Not supported on Windows yet**, pointing
 agent in the project folder with the CLI and the agent skill. When the selected agent cannot run, the panel says why and what
 to do: **No agent found** when no CLI is installed (each links to its official setup page; the
 editor works without an agent), **Not signed in** or **Signed in with an API key** with the CLI's
-own Terminal sign-in command, **Update needed** below the verified version, and **Unavailable**
+own Terminal sign-in command, **Update needed** below the verified version, **Could not be checked** when
+the CLI did not start or answer in time (**Check again** probes it anew), **Sign-in is not saved** when
+Codex keeps its sign-in only in memory, with the setting to change, and **Unavailable**
 with the policy reason. Every agent carries a policy badge (**Supported**, **At your own risk**,
 **Unavailable**). An agent at your own risk that the editor can run shows a warning card: the policy
 reason and consequences, **Read the terms** with the date the policy was checked, and **I understand,

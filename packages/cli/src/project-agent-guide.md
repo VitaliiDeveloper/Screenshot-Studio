@@ -12,9 +12,11 @@ The recipes use the packaged command name:
 screenshots <command> --project ./app-store-screenshots.json
 ```
 
-Use that plain spelling whenever `screenshots` is on `PATH`. Otherwise, from the Screenshot Studio
-source checkout, run the same command as `pnpm screenshots` from that checkout and pass this
-project's JSON with `--project`.
+Use that plain spelling whenever `screenshots` is on `PATH`. Otherwise write
+`npx @screenshot-studio/cli <command>`, also in commands you hand to the user. Only when you work
+from a Screenshot Studio source checkout, run the same command from this project folder as
+`node <checkout>/packages/cli/bin/screenshots.mjs <command>`, so that relative paths keep pointing
+here. `--project` takes this project's JSON or its folder.
 
 ## Source of truth and guardrails
 
@@ -39,17 +41,33 @@ project's JSON with `--project`.
   `height` values for each artboard.
 - Choose layout mode explicitly with `screenshots layout add "Name" --mode isolated|connected`.
   Change an existing layout without rewriting its content with
-  `screenshots layout mode "Name" --mode isolated|connected`.
+  `screenshots layout mode "Name" --mode isolated|connected`. `layout duplicate`, `layout rename`,
+  `layout prefer` (the layout `export` ships), and `layout rm` cover the rest.
 - RTL is explicit and baked. Never reflect screenshot or device media pixels.
 - Do not add prompt history, translation-pair ids, nested groups, clipping/scale state, new element
   types, or any other field outside the enforced schema.
 - Keep each exported artboard useful by itself and preserve render/export parity.
-- Store upload is a human-only action. Never run `screenshots upload`, never ask for or handle store
-  keys, and never set `GOOGLE_PLAY_SERVICE_ACCOUNT_PATH` or `APP_STORE_CONNECT_*` variables. When the
-  user wants to publish, set the app identifiers with `screenshots publishing set` and tell them to
-  run `screenshots upload --store google --dry-run` or `screenshots upload --store apple --dry-run`,
-  then without `--dry-run`, themselves. The
-  command refuses to run inside an agent the editor started (`SCREENSHOT_STUDIO_AGENT` is set).
+- Store upload is a human-only action. Never run `screenshots upload` or
+  `screenshots store-key`, never ask for or handle store keys, and never set
+  `GOOGLE_PLAY_SERVICE_ACCOUNT_PATH` or `APP_STORE_CONNECT_*` variables. When the user wants to publish, do everything up to the upload: set the app identifiers with
+  `screenshots publishing set`, run `screenshots check`, and hand over two commands for them to run in
+  their own terminal, with the absolute project folder filled in and the key values left as
+  placeholders:
+
+  ```bash
+  screenshots upload --store apple --project "/abs/project-folder" --dry-run
+  screenshots upload --store apple --project "/abs/project-folder" --key-id KEY_ID --issuer-id ISSUER_ID --key-path "/path/to/AuthKey.p8"
+  ```
+
+  For Google Play use `--store google` and `--service-account "/path/to/key.json"`. The first command
+  only prints the plan and needs no key. A user who saved the key, once, with
+  `screenshots store-key save` (same key flags) or in the editor's **Stores** leaves the key flags out of
+  the second: it then shows the plan and waits for a typed `yes`. That answer is the
+  user's alone; never type it, pipe it, or run the command in a terminal you control. Say once that the
+  second replaces the current screenshots of every slot it touches, and that key variables never belong
+  in a shell profile, where agents inherit them. The editor (**Stores**, export, **Upload to store**)
+  runs the same upload. Both commands refuse to run inside an agent the editor started
+  (`SCREENSHOT_STUDIO_AGENT` is set).
 - `screenshots` or `ss-studio` with no command or with only a folder starts the editor for a person
   and keeps running until stopped. Never run it; always name a command such as `screenshots check`.
 
@@ -86,6 +104,12 @@ elements. Preserve and edit their literal children like any other group/image.
 
 Screenshot and decorative-image leaves may store normalized `crop: { x, y, zoom }`: focal `x/y`
 are in `0…1`, zoom is `1…4`, and the literal affects `cover` only. `contain` keeps but ignores it.
+A `screenshot` may instead use `fit: "native"` (1:1): its source pixels are drawn unscaled from the
+box's top-left, optionally cropped by `nativeInsets: { top, right, bottom, left }` in whole source
+pixels (allowed only with `native`). Keep the box equal to the cropped source size, on whole pixels,
+unrotated, opaque, without radius or blur, not covered by later layers, on an artboard at export
+size, and use an 8-bit opaque PNG without a non-sRGB color profile. Export fails when the finished
+PNG's region differs from the cropped source; `screenshots check` reports `native-placement` first.
 Text may store one literal shadow. Shapes may be rect or ellipse and may add a two-stop linear
 gradient and stroke; do not invent generic effects, paths, or extra stops.
 Device frames use one of the current strict preset ids below. The first eight ids are retained for
@@ -158,8 +182,8 @@ Selecting a cross-screen element resolves to its owner screen, and transforms st
 
 The recipes below omit `--layout` only for a one-layout project. In a multi-layout project, first
 run `screenshots layout list`, choose the intended id or full name, and add
-`--layout <id-or-full-name>` to every screen, template, element, locale, theme, import, and export
-command.
+`--layout <id-or-full-name>` to every screen, template, element, locale, theme, import, check, and
+export command.
 
 ## Command map
 
@@ -192,17 +216,23 @@ screenshots element get <screen-id> <element-id> --project ./app-store-screensho
 | Add every screen of a built-in or project screen pack | `template add <pack-id> --pack --locale <locale>` |
 | Restyle with a theme or Design pack | `theme set <id> [--built-in\|--pack]` |
 | Save a layout as a reusable project pack | `template export-pack <layout-id> --out packs/<name> [--locale <locale>] [--force]` |
-| Reorder or remove screens | `screen reorder <id> --to <n>`, `screen rm <id> [--cascade]` |
+| Fill the blank exact sizes of a screen | `screen fill-sizes <screen-id>` |
+| Copy one screen into another locale | `screen copy <screen-id> --locale <locale>` (fixes `missing-locale-screen`) |
+| Add an exact size to a slot (every slot when `synchronized`) | `screen add-size <screen-id> --size <target-id>` |
+| Remove an exact size from the whole platform/device/locale family | `screen rm-size <screen-id> --size <target-id>` (deletes every screen of that size, with its edits; `independent` slots that share it need `--cascade`, and `screen rm <id>` removes one) |
+| Mirror screens across sizes, or stop | `screen sync-sizes <screen-id> --mode <synchronized\|independent>` |
+| Reorder or remove screens | `screen reorder <id> --to <n>` (`n` counts every screen of the layout, or only the family's primary screens when `synchronized`), `screen rm <id> [--cascade]` |
 | Register a font | `font add <file> --family <family> [--weight <100..900>]` |
 | Import raw captures | `import <dir>` |
 | Refresh re-captured screens | `import <dir> --refresh` |
 | Find problems before export | `check --render [--json] [--strict]` |
 | JSON Schema of the project file | `schema` (no `--project`; `check` stays the authoritative validation) |
-| Export a bundle | `export [--locale <l>] [--platform <p> --device <d>]` |
-| Export one screen | `export --screen <id> [--size <target-id>]` (no bundle filters) |
-| Export for fastlane deliver/supply | `export --profile fastlane [--locale <l>]` (writes `fastlane/` and removes stale generated images unless filtered; ambiguous locales such as `pt` or `zh` abort it) |
+| Export a bundle | `export [--locale <l>] [--platform <p> --device <d>]` (writes every good slide, prints a `Failed:` line for each other one, and exits 1 if any failed) |
+| Export one screen | `export --screen <id> [--size <target-id>]` (no bundle filters; writes `<platform>-<device>-<size>-locale-<locale>.<screen id>.png`; another store size is usually its own screen, so export that variant's id) |
+| Export for fastlane deliver/supply | `export --profile fastlane [--locale <l>]` (writes `fastlane/` and removes stale generated images unless filtered; if any slide fails it lists the failed ones, writes and removes nothing, and exits 1; ambiguous locales such as `pt` or `zh` abort it) |
 | Store app identifiers for upload | `publishing set [--google-package <name>] [--apple-app-id <id>]`, `publishing show`, `publishing clear <google\|apple>` |
-| Upload to Google Play or App Store Connect | Human-only: the user runs `upload --store google\|apple [--dry-run]`; agents never run it |
+| Upload to Google Play or App Store Connect | Human-only: the user runs `upload --store google\|apple [--dry-run]`, or uploads from the editor; agents never do either |
+| Save a store key for later uploads | Human-only: the user runs `store-key save --store google\|apple` with the key flags, or `store-key remove --store google\|apple`; agents never run it |
 | Move, resize, restyle, hide, or lock any element | `element set <screen-id> <element-id> --json '{"x":80,"color":"#FFFFFF"}'` |
 | Add an element | `element add <screen-id> --type <text\|shape\|screenshot\|image\|icon\|device-frame> [--json '<props>']` |
 | Remove an element | `element rm <screen-id> <element-id>` |
@@ -224,6 +254,13 @@ write. `element set --all-sizes` accepts only `x`, `y`, `width`, `height`, `rota
 pixel values scale with the artboard while rotation and opacity copy. Both report each size they
 skip: a size whose layer structure has diverged, whose matching layer or its group is locked, or
 (for `element set`) whose fitted layer would leave a schema range. Edit those individually.
+`screen set`, `element add`, and `element rm` write one screen only. In a `synchronized` family
+`screen add` also creates a blank screen for every exact size the family has. Finish the primary
+screen first, then run `screen fill-sizes <screen-id>`: it copies the background and the layers,
+fitted to each artboard, into every size of that slot that has no layers. It never overwrites a size
+that has any layer, so a layer added to the primary screen later must be added to each size, with
+its pixel values scaled to that artboard. `check` warns about a size left without visible layers
+(`empty-variant`, which fails only under `--strict`), but not about a single layer missed on it.
 
 `element set` writes only the fields in the patch; the other fields keep their values. Values are
 artboard pixels and degrees, and a group child's `x`/`y` are relative to its group. With
@@ -234,6 +271,12 @@ artboard pixels and degrees, and a group child's `x`/`y` are relative to its gro
 
 Inside a run the editor started, the editor renders `export` and `check --render` for you, so
 `--out` and `--project` are not available on them and PNGs land in the project's `export/` folder.
+A slide whose image is missing or cannot be loaded is never written: `export` names its screen, size,
+locale, and reason, and exits 1. A default bundle also warns about generated PNGs in `export/` that it
+did not write; it deletes nothing, so do not treat those files as current.
+
+The CLI rejects a flag the subcommand does not read and an extra positional argument with exit 1 (2 for
+`check`), and `screenshots <command> --help` prints that command's usage.
 
 `screenshots check --render --json` lists the editor's Issues
 and export preflight for the layout `export` ships (or `--layout`) without writing anything. It exits
@@ -243,6 +286,7 @@ text overflow. The JSON report is:
 ```json
 {
   "layoutId": "default",
+  "layoutName": "Default",
   "textMeasured": true,
   "strict": false,
   "ok": false,
@@ -256,10 +300,11 @@ text overflow. The JSON report is:
 ```
 
 `kind` is one of `missing-locale-screen`, `missing-image`, `text-overflow`,
-`unequal-connected-artboard`, `invalid-project`,
-`unresolved-font`, `missing-font-file`, `unknown-size`, `artboard-size`, `export-path`, or
-`android-tablet-screen-count`; fields that do not apply are `null`. For `missing-locale-screen`,
-`screenId` is the first-locale screen to copy and `locale` is the locale that lacks it. Fix each
+`unequal-connected-artboard`, `empty-variant`, `native-placement`, `invalid-project`,
+`unresolved-font`, `missing-font-file`, `unknown-size`, `artboard-size`, `export-path`,
+`android-tablet-screen-count`, `size-set-mismatch`, or `duplicate-promotion`; fields that do not apply
+are `null`. For `missing-locale-screen`, `screenId` is the first-locale screen to copy and `locale` is
+the locale that lacks it (`screen copy <screenId> --locale <locale>`). Fix each
 issue with the commands above, then run `check` again.
 
 Even with `--render`, `textMeasured` is `false` while a font blocker remains: text is never measured

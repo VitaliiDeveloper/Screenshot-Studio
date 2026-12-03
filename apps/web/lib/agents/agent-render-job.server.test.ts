@@ -7,7 +7,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import type { AgentRenderRequest } from "@screenshot-studio/core/agent-render";
-import { MISSING_CHROMIUM_MESSAGE } from "@screenshot-studio/cli/render-driver";
+import { MISSING_CHROMIUM_MESSAGE, MissingImagesError } from "@screenshot-studio/cli/render-driver";
 import { runRenderJob, type RenderJobContext } from "./agent-render-job.server.js";
 
 const STORE_SPECS = resolve(fileURLToPath(new URL("../../../../store-specs.json", import.meta.url)));
@@ -57,6 +57,7 @@ function context(overrides: Partial<RenderJobContext> = {}): RenderJobContext {
     guard: (operation) => operation(),
     projectDir,
     isCancelled: () => false,
+    signal: new AbortController().signal,
     storeSpecsPath: STORE_SPECS,
     exportScreenToPng: vi.fn(async () => png),
     createRenderBrowserSession: vi.fn(async () => ({
@@ -75,10 +76,10 @@ describe.skipIf(process.platform === "win32")("runRenderJob", () => {
     const response = await runRenderJob(SINGLE, context());
     expect(response).toEqual({
       ok: true,
-      output: `Exported ${join(projectDir, "export", "apple-iphone-6.3-locale-en.png")} (1206x2622)`,
+      output: `Exported ${join(projectDir, "export", "apple-iphone-6.3-locale-en.hero.png")} (1206x2622)`,
       exitCode: 0,
     });
-    expect((await readFile(join(projectDir, "export", "apple-iphone-6.3-locale-en.png"))).equals(png)).toBe(true);
+    expect((await readFile(join(projectDir, "export", "apple-iphone-6.3-locale-en.hero.png"))).equals(png)).toBe(true);
   });
 
   it("exports a bundle into the same folder", async () => {
@@ -92,7 +93,10 @@ describe.skipIf(process.platform === "win32")("runRenderJob", () => {
     const response = await runRenderJob(CHECK, context({ collectRenderedLayoutIssues: collect }));
     expect(response).toMatchObject({ ok: true, exitCode: 0 });
     expect(JSON.parse((response as { output: string }).output)).toMatchObject({ textMeasured: true, ok: true });
-    expect(collect).toHaveBeenCalledWith(expect.objectContaining({ baseUrl: "http://127.0.0.1:1", projectPath: projectFile }));
+    expect(collect).toHaveBeenCalledWith(
+      expect.objectContaining({ baseUrl: "http://127.0.0.1:1", projectPath: projectFile }),
+      { signal: expect.any(AbortSignal) },
+    );
   });
 
   it("holds the guard for the whole job", async () => {
@@ -211,6 +215,63 @@ describe.skipIf(process.platform === "win32")("runRenderJob", () => {
     });
   });
 
+  describe("a bundle with one broken slide", () => {
+    const missingImage = new MissingImagesError([{ screenId: "broken", elementId: "shot", assetUrl: "assets/a.png" }]);
+    const hostError = new Error(`Render failed for screen "broken": Project file is not valid JSON: ${SECRET}`);
+    const failing = (error: Error, ids: string[]) => context({
+      createRenderBrowserSession: async () => ({
+        renderScreenToPng: async ({ screenId }) => {
+          if (ids.includes(screenId)) throw error;
+          return png;
+        },
+        close: async () => undefined,
+      }),
+    });
+
+    beforeEach(async () => {
+      const project = structuredClone(PROJECT);
+      project.layouts[0]!.screens.push({ ...project.layouts[0]!.screens[0]!, id: "broken", name: "Broken" });
+      await writeFile(projectFile, JSON.stringify(project));
+    });
+
+    it("publishes the rest, names the missing image, and returns exit code 1", async () => {
+      const response = await runRenderJob(BUNDLE, failing(missingImage, ["broken"]));
+      expect(response).toMatchObject({ ok: true, exitCode: 1, output: expect.stringContaining(
+        "Failed: Image missing or unreadable: assets/a.png (element shot of screen broken)  [screen=broken size=6.3 locale=en]",
+      ) });
+      expect(await readdir(join(projectDir, "export/apple/iphone/locale-en/size-6.3"))).toEqual(["01-hero-6.3.png"]);
+    });
+
+    it("replaces render-host text with the fixed message", async () => {
+      const response = await runRenderJob(BUNDLE, failing(hostError, ["broken"]));
+      expect(response).toMatchObject({ ok: true, exitCode: 1, output: expect.stringMatching(/Failed: The editor could not render this\..*\[screen=broken /) });
+      expect(JSON.stringify(response)).not.toContain(SECRET);
+    });
+
+    it("still names the failed slides when nothing could be written", async () => {
+      const response = await runRenderJob(BUNDLE, failing(missingImage, ["hero", "broken"]));
+      expect(response).toEqual(failure(expect.stringMatching(/\[screen=hero [^]*\[screen=broken [^]*could not render/)));
+      expect(existsSync(join(projectDir, "export"))).toBe(false);
+    });
+
+    it("writes nothing for the fastlane profile and names the failed slide", async () => {
+      const response = await runRenderJob({ command: "export", flags: { profile: "fastlane" } }, failing(missingImage, ["broken"]));
+      expect(response).toEqual(failure(expect.stringContaining("assets/a.png (element shot of screen broken)  [screen=broken ")));
+      expect(existsSync(join(projectDir, "export"))).toBe(false);
+    });
+
+    it("keeps the response cap when the list of failed slides is too long", async () => {
+      const long = new MissingImagesError([{ screenId: "broken", elementId: "shot", assetUrl: `${"a".repeat(600 * 1024)}.png` }]);
+      await expect(runRenderJob(BUNDLE, failing(long, ["hero", "broken"])))
+        .resolves.toEqual(failure(expect.stringContaining("too large")));
+    });
+
+    it("names a missing image of a single-screen export", async () => {
+      await expect(runRenderJob(SINGLE, context({ exportScreenToPng: async () => { throw missingImage; } })))
+        .resolves.toEqual(failure(missingImage.message));
+    });
+  });
+
   describe("the output folder is pinned", () => {
     const pointExportAt = async (target: string) => {
       await mkdir(target, { recursive: true });
@@ -260,6 +321,22 @@ describe.skipIf(process.platform === "win32")("runRenderJob", () => {
       }));
       expect(response.ok).toBe(false);
       expect(existsSync(join(projectDir, "export"))).toBe(false);
+    });
+
+    it("interrupts a check that is rendering", async () => {
+      const run = new AbortController();
+      const interrupted = vi.fn();
+      const collect = (_options: unknown, options?: { signal?: AbortSignal }) => new Promise<never>((_resolve, reject) => {
+        options?.signal?.addEventListener("abort", () => {
+          interrupted();
+          reject(new Error("browser closed"));
+        });
+        run.abort();
+        if (!options?.signal) reject(new Error("no signal"));
+      });
+      await expect(runRenderJob(CHECK, context({ signal: run.signal, collectRenderedLayoutIssues: collect })))
+        .resolves.toMatchObject({ ok: false });
+      expect(interrupted).toHaveBeenCalledOnce();
     });
 
     it("publishes no partial bundle after a cancel", async () => {

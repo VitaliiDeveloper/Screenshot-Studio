@@ -5,7 +5,7 @@ import { join, resolve } from "node:path";
 import { askYesNo } from "./browser-setup.js";
 import { parsePortFlag, serveUntilStopped } from "./dev-command.js";
 import { initProjectFolder } from "./init.js";
-import { DEFAULT_PROJECT_FILENAME } from "./project-io.js";
+import { DEFAULT_PROJECT_FILENAME, PROJECT_SUBFOLDER } from "./project-io.js";
 import { isStudioInstance } from "./render-host-readiness.js";
 import { localHostUrl, startWebServer, type RunningServer } from "./server.js";
 import { AGENT_MARKER_ENV } from "./upload-command.js";
@@ -85,10 +85,6 @@ export async function openInAppWindow(
   warn(`--app found no supported browser (${browsers.join(", ")}), so the editor opens in a browser tab instead.`);
   openInBrowser(url, log, platform);
 }
-
-// A repository folder gets its project in this subfolder, so init never collides with the repository's
-// own AGENTS.md and a later launch from the same folder finds it again.
-export const PROJECT_SUBFOLDER = "screenshot-studio";
 
 async function isFile(path: string): Promise<boolean> {
   return (await stat(path).catch(() => null))?.isFile() ?? false;

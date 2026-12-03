@@ -95,10 +95,15 @@ Export the checked destinations, sizes, and locales as one store bundle, with a 
 Requirements: Node.js 22.13+.
 
 ```bash
-npm install --global @screenshot-studio/cli
+npm install --global @screenshot-studio/cli @screenshot-studio/editor
 screenshots setup
 ss-studio
 ```
+
+The editor is its own package, `@screenshot-studio/editor`, kept at the CLI's version. A machine that
+only exports or checks projects (CI, an agent) can install `@screenshot-studio/cli` alone: every
+command renders without the editor, and only `ss-studio`, `screenshots launch`, and `screenshots dev`
+print the command that installs it.
 
 On macOS with Homebrew, which installs Node.js 24 for the CLI, replace the first line with:
 
@@ -106,12 +111,27 @@ On macOS with Homebrew, which installs Node.js 24 for the CLI, replace the first
 brew install vitaliideveloper/tap/screenshot-studio
 ```
 
-`screenshots setup` downloads the Chromium build that exact exports use (about 550 MB, once).
+`screenshots setup` downloads the Chromium headless shell that exact exports use (about 300 MB, once). To
+skip the download, export with a Chrome or Edge you already have: the first interactive
+`screenshots export` offers that choice, and `--browser chrome` or `--browser msedge` selects it
+directly. The download stays the default because only it makes exports reproducible
+([details](#installed-cli)).
 `ss-studio` opens the project library at `http://localhost:4747`: choose **New project** and a
 built-in starter, or use **Import** to create a managed copy of an existing Folder, project ZIP, or
 complete `app-store-screenshots.json` project. `ss-studio .` opens the project in the current
 folder, or offers to create one. [Installed CLI](#installed-cli) covers the flags, updates, and
 where data is kept.
+
+To try it without a global install, run the same commands through `npx`:
+
+```bash
+npx -p @screenshot-studio/cli -p @screenshot-studio/editor screenshots
+```
+
+That starts the editor; `npx @screenshot-studio/cli export --browser chrome` exports the project
+in the current folder with an installed Chrome instead of the download, without fetching the editor,
+and `npx @screenshot-studio/cli setup` downloads the pinned Chromium. Commands below that start with
+`screenshots` work the same way with `npx @screenshot-studio/cli` in their place.
 
 ### From source
 
@@ -280,15 +300,22 @@ Layout-aware mutations require `--layout <id-or-full-name>` when a project has m
 `dev`, `screen`, `check`, and `export` accept `--store-specs <path>` for an explicit store specification.
 Bundle export writes locale roots at their device lead target and all explicit persisted variants at
 their own targets. A single-screen export resolves explicit `--size`, then its persisted `storeTargetId`,
-then its device lead target. `export --profile fastlane` writes the bundle in the folder layout
+then its device lead target. A default or `web-share` bundle writes every slide that renders, lists each
+one that failed with its reason, and then exits 1; a missing image counts as a failure. A fastlane export
+is all-or-nothing. An unfiltered default bundle deletes nothing and warns about generated PNGs it did not
+write. `export --profile fastlane` writes the bundle in the folder layout
 `fastlane deliver` and `supply` upload from, then removes generated images in that tree that the
 export no longer produces; a filtered export (`--platform`, `--device`, `--locale`) removes nothing,
 and a PNG it did not generate stays with a warning. `upload --store google` replaces the Google Play
 screenshots directly from a service-account key named by `GOOGLE_PLAY_SERVICE_ACCOUNT_PATH`, and
 `upload --store apple` replaces the App Store Connect screenshot sets of the app's editable version
 from an API key named by `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID`, and
-`APP_STORE_CONNECT_KEY_PATH`; both are human-only commands. `screen rm <id> --cascade` explicitly removes a primary screen together with
-paired variants. After a device lead change, `screen migrate-lead --platform
+`APP_STORE_CONNECT_KEY_PATH`; both are human-only commands, and
+[Upload to a store](#upload-to-a-store) shows both ways to run them. `screen rm <id> --cascade` explicitly removes a primary screen together with
+paired variants, and `screen fill-sizes <id>` fills its blank exact sizes from the primary screen.
+`screen add-size`, `screen rm-size`, and `screen sync-sizes` manage the exact sizes of a platform,
+device, and locale family.
+After a device lead change, `screen migrate-lead --platform
 <platform> --device <device> --from <previous-size>` moves primary screens onto the current lead and
 keeps each original as a `<previous-size>` variant.
 
@@ -301,19 +328,60 @@ it exits 2 when the check itself cannot run. `--json` prints a stable report for
 The full command and export reference lives in
 [`packages/cli/README.md`](packages/cli/README.md).
 
-### Upload to a store from the editor
+### Upload to a store
 
-The editor runs the same upload. Open **Stores** in the tool rail, set the Google Play package name
-and choose the service-account `.json` key, or set the Apple ID and the App Store Connect key id,
-issuer id, and `.p8` key. The key is saved in the editor's data folder
-(`<data root>/store-credentials/`, mode `0600`), never in the project, and the dialog only shows
-whether a key is configured. If you start the editor from inside your project folder, set
-`SCREENSHOT_STUDIO_DATA_ROOT` to a folder outside it; the editor refuses to save keys inside the
-project. After an export, **Upload to store** shows what will be uploaded and replaced per language
-and image slot or display type; nothing changes in the store until you confirm, and a project edited
-after the review must be reviewed again. For App Store Connect the review also shows the editable
-version of each platform and asks you to pick one where there are several. Agents started from the
-editor cannot upload.
+Upload from a terminal or from the editor; both run the same upload. Both replace the current
+screenshots of every slot they touch, and an App Store Connect upload is not atomic: a failure can
+leave a set half filled until you upload again.
+
+#### From a terminal
+
+No editor is needed. Set the app id once, look at the plan, then upload:
+
+```bash
+screenshots publishing set --apple-app-id 1234567890 --project ./my-app-screenshots
+screenshots upload --store apple --project ./my-app-screenshots --dry-run
+screenshots upload --store apple --project ./my-app-screenshots \
+  --key-id KEY_ID --issuer-id ISSUER_ID --key-path ./AuthKey.p8
+```
+
+The dry run is offline and needs no key. For Google Play use `--google-package`, `--store google`, and
+`--service-account <path>`. In CI, set the environment variables above instead of the flags. Keep the
+key file outside the project, and do not export the variables in a shell profile: agents started from
+that shell would inherit them.
+
+To stop passing the key, save it once in the per-user data folder:
+
+```bash
+screenshots store-key save --store apple --key-id KEY_ID --issuer-id ISSUER_ID --key-path ./AuthKey.p8
+screenshots upload --store apple --project ./my-app-screenshots
+```
+
+With a saved key, also one saved in the installed editor's **Stores**, `upload` renders, shows the plan,
+and uploads only after you type `yes`. Without an interactive terminal it refuses the saved key.
+`screenshots store-key remove --store apple` deletes it. See the
+[CLI reference](packages/cli/README.md#saved-store-keys).
+
+#### From the editor
+
+The editor saves the store key for later uploads, its own and the command's.
+
+1. Open the project: `ss-studio ./my-app-screenshots`.
+2. Open **Stores** in the tool rail. Set the Google Play package name and choose the service-account
+   `.json` key, or set the Apple ID and the App Store Connect key id, issuer id, and `.p8` key.
+3. Export the store bundle, then choose **Upload to store** in the export dialog.
+4. Review what will be uploaded and replaced per language and image slot or display type, and confirm.
+
+Nothing changes in the store until you confirm, and a project edited after the review must be reviewed
+again. For App Store Connect the review also shows the editable version of each platform and asks you
+to pick one where there are several.
+
+The key is saved in the editor's data folder (`<data root>/store-credentials/`, mode `0600`), never in
+the project, and the dialog only shows whether a key is configured. The installed editor uses the
+per-user data folder. An editor run from a repository checkout keeps its data under the folder it
+starts in; if that is your project folder, set `SCREENSHOT_STUDIO_DATA_ROOT` to a folder outside it,
+because the editor refuses to save keys inside the project. Agents started from the editor cannot
+upload.
 
 ## In CI
 
@@ -512,13 +580,13 @@ RTL multi-locale delivery, are validated and exported as part of the repository'
 ## Installed CLI
 
 ```bash
-npm install --global @screenshot-studio/cli
+npm install --global @screenshot-studio/cli @screenshot-studio/editor
 screenshots setup
 ss-studio
 ```
 
-`ss-studio`, another name for `screenshots`, with no command starts the packaged production editor
-at `http://localhost:4747` and opens the project library in your browser; running it again reopens
+`ss-studio`, another name for `screenshots`, with no command starts the production editor from
+`@screenshot-studio/editor` at `http://localhost:4747` and opens the project library in your browser; running it again reopens
 the editor that is already running. `ss-studio .` opens the project in the current folder in that
 editor, starting it first when needed, and offers to create one (in `./screenshot-studio` inside a
 non-empty folder) when there is none. `--port <port>` and `--no-open` change that, `--app` opens a
@@ -526,13 +594,18 @@ Chrome, Edge, Chromium, or Brave window without tabs or an address bar instead o
 browser keeps its own editor settings), and Ctrl+C in its terminal stops it (closing the tab does not). The installed CLI
 keeps managed projects, recent projects, and store keys in the per-user data folder
 (`~/Library/Application Support/screenshot-studio` on macOS) unless `SCREENSHOT_STUDIO_DATA_ROOT` is
-set. `screenshots dev --project` still starts an editor pinned to one project.
+set. `screenshots dev --project` still starts an editor pinned to one project. Without the editor
+package, or with one at another version than the CLI, these commands print the matching
+`npm install --global @screenshot-studio/editor@<version>` command; export, check, and the other
+commands do not need it.
 
-`screenshots setup` downloads the Chromium builds (about 550 MB, in Playwright's shared per-user
+`screenshots setup` downloads the Chromium headless shell (about 300 MB, in Playwright's shared per-user
 cache) using the Playwright version the CLI depends on; it is safe to re-run. Without it,
-`screenshots export` asks before downloading on first use and, in CI or other non-interactive
-runs, exits with the install command instead of downloading. Exporting from the editor without it
-shows the `screenshots setup` command. On Linux, Chromium may also need Playwright's
+`screenshots export` asks before downloading on first use; when Chrome or Edge is installed, it
+offers a choice between the download (recommended) and exporting now with that browser, and the
+summary then names the browser it used. In CI or other non-interactive runs it exits with the
+install command instead of downloading or asking. Exporting from the editor without it shows both
+options: `screenshots setup`, or `screenshots export --browser auto` in a terminal. On Linux, Chromium may also need Playwright's
 [system packages](https://playwright.dev/docs/browsers#install-system-dependencies).
 
 To skip the download, `screenshots export` can use a Chrome or Edge you already have installed:
@@ -552,17 +625,21 @@ version exists. Nothing is sent but the request itself, and failures are ignored
 output is not a terminal. Homebrew installs never check: `brew outdated` lists a new version once
 the tap has it.
 
-Upgrade with `npm install --global @screenshot-studio/cli@latest` and remove the CLI with
-`npm uninstall --global @screenshot-studio/cli`, or use `brew upgrade screenshot-studio` and
-`brew uninstall screenshot-studio`; projects, exports, and the Chromium cache stay.
+Upgrade both packages together with
+`npm install --global @screenshot-studio/cli@latest @screenshot-studio/editor@latest` and remove
+them with `npm uninstall --global @screenshot-studio/cli @screenshot-studio/editor`, or use
+`brew upgrade screenshot-studio` and `brew uninstall screenshot-studio`; projects, exports, and the
+Chromium cache stay.
 
-The package contains the built `screenshots` binary, shared store specifications, and prebuilt Next
-render host. To build and install a local package from a checkout instead:
+The CLI package contains the built `screenshots` binary, shared store specifications, the render
+page, and the built-in fonts; the editor package contains the prebuilt Next web host. To build and
+install local packages from a checkout instead:
 
 ```bash
 pnpm build:cli-package
 pnpm --dir packages/cli/package pack
-pnpm add --global ./packages/cli/package/screenshot-studio-cli-0.1.1.tgz
+pnpm --dir packages/editor/package pack
+pnpm add --global ./packages/cli/package/screenshot-studio-cli-0.1.2.tgz ./packages/editor/package/screenshot-studio-editor-0.1.2.tgz
 ```
 
 Building or verifying a local package does not create an npm publication, Git tag, GitHub release,
@@ -573,7 +650,8 @@ or announcement. Publication requires explicit owner authorization under
 
 - `packages/core` — strict model, project operations, renderer mapping, export, resources, and store
   specifications.
-- `packages/cli` — the `screenshots` command and packaged standalone render host.
+- `packages/cli` — the `screenshots` command and its loopback render host.
+- `packages/editor` — the published package that carries the built editor web host.
 - `apps/web` — Projects, Project details, Workspace, API routes, and the shared `/render` target.
 - `fixtures` — sample and behavior-specific regression projects.
 - `examples` — portable connected and RTL living projects.

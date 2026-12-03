@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { readFile } from "node:fs/promises";
+import { dirname } from "node:path";
 import {
   getScreen,
   type Project,
@@ -159,6 +160,7 @@ export async function exportScreenToPng(opts: ExportScreenOptions): Promise<Buff
   return renderStoreReadyPng({
     screen,
     target,
+    projectRoot: dirname(projectPath),
     render: (pixelRatio) => renderScreenToPng({
       baseUrl,
       projectPath,
@@ -166,6 +168,7 @@ export async function exportScreenToPng(opts: ExportScreenOptions): Promise<Buff
       layoutId,
       screenId,
       pixelRatio,
+      requireImages: true,
       headless,
       browser,
     }),
@@ -209,7 +212,7 @@ export async function exportBundle({
   publicationGuard: <T>(publish: () => Promise<T>) => Promise<T>;
   onProgress?: (progress: ExportBundleProgress) => void;
   /** When given, a failed entry is reported here and skipped instead of failing the whole bundle. */
-  onEntryError?: (entry: BundleEntry, message: string) => void;
+  onEntryError?: (entry: BundleEntry, message: string, error: unknown) => void;
   /** Checked before each entry; once true, the files rendered so far are packaged. */
   shouldStop?: () => boolean;
   /** Reported once rendering ends, before packaging; the one account of what a stop cut short. */
@@ -227,6 +230,7 @@ export async function exportBundle({
       const png = await renderStoreReadyPng({
         screen: entry.screen,
         target: entry.target,
+        projectRoot: dirname(projectPath),
         render: (pixelRatio) => renderSession.renderScreenToPng({
           baseUrl,
           projectPath,
@@ -234,6 +238,7 @@ export async function exportBundle({
           layoutId,
           screenId: entry.screen.id,
           pixelRatio,
+          requireImages: true,
         }),
       });
       rendered.push({ entry, png });
@@ -244,7 +249,7 @@ export async function exportBundle({
           cause: err,
         });
       }
-      onEntryError(entry, message);
+      onEntryError(entry, message, err);
     }
     attempted += 1;
     onProgress?.({ phase: "rendering", completed: attempted, total: entries.length });

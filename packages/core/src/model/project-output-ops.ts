@@ -26,6 +26,8 @@ export interface StoreTargetDimensions {
   id: string;
   width: number;
   height: number;
+  /** A `promotion` size (Play Feature Graphic) is one image per listing. */
+  kind?: string;
 }
 
 const WATCHOS_AUTHORING_SCALE = 3.5;
@@ -85,6 +87,14 @@ export interface StoreTargetVariantResult {
   project: ProjectModel;
   variant: Screen;
   created: boolean;
+}
+
+export interface FillStoreTargetVariantsResult {
+  project: ProjectModel;
+  /** Ids of the exact-size screens that took the primary screen's content. */
+  filled: string[];
+  /** Ids of the exact-size screens left as they were because they already have layers. */
+  kept: string[];
 }
 
 export interface StoreOutputFamilyResult {
@@ -188,6 +198,15 @@ export function ensureStoreTargetVariant(
     screen.variantOf === root.id && screen.storeTargetId === target.id,
   );
   const synchronized = screenSetModeFor(layout, root) === "synchronized";
+  if (target.kind === "promotion" && !existing) {
+    if (synchronized) {
+      throw new Error(
+        `Size "${target.id}" is one image per listing, but Sync sizes would add it to every screen; switch ${root.platform}/${root.device} ${root.locale} to Separate sizes first`,
+      );
+    }
+    const other = layout.screens.find((screen) => sameOutputFamily(screen, root) && screen.storeTargetId === target.id);
+    if (other) throw new Error(`Size "${target.id}" is one image per listing, and screen "${other.id}" already has it`);
+  }
   if (existing && !synchronized) return { project, variant: existing, created: false };
 
   const targetSetScreen = layout.screens.find((screen) =>
@@ -226,6 +245,44 @@ export function ensureStoreTargetVariant(
     screen.variantOf === root.id && screen.storeTargetId === target.id
   )!;
   return { project: next, variant, created: existing === undefined };
+}
+
+/**
+ * Give every exact size of one slot that has no layers the primary screen's background and fitted
+ * layers, as `ensureStoreTargetVariant` does for a new size. A size with any layer, even a hidden
+ * one, is never overwritten.
+ */
+export function fillEmptyStoreTargetVariants(
+  project: ProjectModel,
+  layoutId: string,
+  screenId: string,
+): FillStoreTargetVariantsResult {
+  const layout = getLayout(project, layoutId);
+  const source = layout.screens.find((screen) => screen.id === screenId);
+  if (!source) throw new Error(`Unknown screen "${screenId}"`);
+  const root = layout.screens.find((screen) => screen.id === (source.variantOf ?? source.id))!;
+  if (!isPrimaryScreen(root)) throw new Error(`Screen "${screenId}" is not paired with a primary screen`);
+  if (root.elements.length === 0) throw new Error(`Primary screen "${root.id}" has no layers to copy`);
+
+  const variants = layout.screens.filter((screen) => screen.variantOf === root.id);
+  const empty = variants.filter((screen) => screen.elements.length === 0);
+  const kept = variants.filter((screen) => screen.elements.length > 0).map(({ id }) => id);
+  if (empty.length === 0) return { project, filled: [], kept };
+
+  const screens = layout.screens.map((screen) => {
+    if (!empty.includes(screen)) return screen;
+    const copy = cloneScreenWithFreshIds(root);
+    return ScreenSchema.parse({
+      ...screen,
+      background: copy.background,
+      elements: fitElementsToArtboard(copy.elements, root.artboard, screen.artboard),
+    });
+  });
+  return {
+    project: replaceLayout(project, { ...layout, screens }),
+    filled: empty.map(({ id }) => id),
+    kept,
+  };
 }
 
 export function removeStoreTargetVariant(
@@ -337,7 +394,7 @@ export function setOutputFamilyScreenSetMode(
         variantOf: undefined,
         storeTargetId: undefined,
         artboard: { ...roots[0]!.artboard },
-        elements: fitElementsToArtboard(counterpart.elements, counterpart.artboard, roots[0]!.artboard),
+        elements: fitElementsToArtboard(copy.elements, counterpart.artboard, roots[0]!.artboard),
       }));
     }
     if (newRoots.length > 0) {
@@ -367,7 +424,7 @@ export function setOutputFamilyScreenSetMode(
           variantOf: root.id,
           storeTargetId: targetId,
           artboard: { ...targetArtboard },
-          elements: fitElementsToArtboard(root.elements, root.artboard, targetArtboard),
+          elements: fitElementsToArtboard(copy.elements, root.artboard, targetArtboard),
         }));
       });
     }

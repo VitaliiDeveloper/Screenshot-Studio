@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { listBuiltInDesignPacks } from "@screenshot-studio/core/themes";
+import { rejectFlagsOutsideSubcommand } from "./command-flags.js";
 import {
   applyBuiltInDesignPackFile,
   applyProjectDesignPackFile,
@@ -15,6 +16,11 @@ export type ThemeAction =
 
 export function resolveThemeAction(args: string[], flags: Record<string, string> = {}): ThemeAction {
   const [subcommand, id, extra] = args;
+  rejectFlagsOutsideSubcommand("theme", subcommand, flags, {
+    layout: ["set"],
+    "built-in": ["set"],
+    pack: ["set"],
+  });
   if (subcommand === "list" && !id) return { kind: "list" };
   if (subcommand !== "set" || !id || extra) {
     throw new Error("Usage: screenshots theme <list|set <id> [--built-in|--pack]>");

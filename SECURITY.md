@@ -2,12 +2,12 @@
 
 ## Supported code
 
-Security fixes are prepared on `main` and ship in a new patch release of the latest published
-`@screenshot-studio/cli` minor version.
+Security fixes are prepared on `main` and ship in a new patch release of the latest published minor
+version of `@screenshot-studio/cli` and `@screenshot-studio/editor`, which release together.
 
 | Code | Supported |
 |------|-----------|
-| Latest `0.1.x` release of `@screenshot-studio/cli` | Yes |
+| Latest `0.1.x` release of `@screenshot-studio/cli` and `@screenshot-studio/editor` | Yes |
 | Current `main` branch | Yes |
 | Earlier releases, commits, feature branches, and unpublished artifacts | No |
 

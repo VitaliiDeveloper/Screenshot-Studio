@@ -2,15 +2,25 @@
 
 Built command-line distribution for Screenshot Studio. It manages strict Apple App Store, Google
 Play, Microsoft Store, and Web screenshot projects, opens the local editor, and exports exact output
-PNGs through the packaged shared web renderer.
+PNGs through the shared web renderer.
 
-Install it with Node.js 22.13+, download its matching Chromium builds once, and open the editor:
+Install it and the editor with Node.js 22.13+, download the Chromium headless shell once, and open
+the editor:
 
 ```bash
-npm install --global @screenshot-studio/cli
+npm install --global @screenshot-studio/cli @screenshot-studio/editor
 screenshots setup
 ss-studio
 ```
+
+The editor is the separate `@screenshot-studio/editor` package at the same version. Export, check,
+and the project commands work with this package alone, which suits CI and agents; without the
+editor, `ss-studio`, `screenshots launch`, and `screenshots dev` print the command that installs it.
+
+To try it without a global install, run
+`npx -p @screenshot-studio/cli -p @screenshot-studio/editor screenshots` (the editor), then
+`npx @screenshot-studio/cli export --browser chrome` to export with an installed Chrome instead of
+the download; any `screenshots` command works with `npx @screenshot-studio/cli` in its place.
 
 `ss-studio` is another name for `screenshots`; both run the same CLI. With no command it starts the editor at `http://localhost:4747` and opens the project
 library in your browser, where **New project** and **Import** create projects. Running it again
@@ -45,11 +55,15 @@ instead. A folder must be written as a path (`.`, `./name`, `../name`, or an abs
 never reads as a command. `screenshots dev` still starts an editor pinned to one project on a random
 port.
 
-`screenshots setup` downloads the Chromium builds (about 550 MB, in Playwright's shared per-user
+Project commands use the `app-store-screenshots.json` in the current folder, or the one `--project`
+names: the file itself, or a folder that holds it directly or in a `screenshot-studio` subfolder.
+
+`screenshots setup` downloads the Chromium headless shell (about 300 MB, in Playwright's shared per-user
 cache) with the Playwright version this CLI depends on, and is safe to re-run. `export` offers the
-same download on first use when run in a terminal; in CI or piped runs it exits with the install
-command instead. Exporting from the editor without the download shows the `screenshots setup`
-command. On Linux, Chromium may also need Playwright's system packages.
+same download on first use when run in a terminal and, when Chrome or Edge is installed, the choice
+to export now with that browser instead, naming it in the summary; in CI or piped runs it exits
+with the install command instead. Exporting from the editor without the download shows both
+options. On Linux, Chromium may also need Playwright's system packages.
 
 To skip the download, pass `--browser chrome`, `--browser msedge`, or `--browser auto` (the
 downloaded Chromium if present, otherwise installed Chrome, then Edge) to `export`, or set
@@ -66,7 +80,9 @@ skipped when `CI` is set or output is not a terminal.
 exporting: the editor's Issues (screen missing in a locale, image missing from the project folder,
 and with `--render` text overflow measured in the export render host) plus export preflight (fonts
 that are unregistered or missing on disk, unknown sizes, artboards that cannot scale, export paths
-that are not portable, Android tablet screen counts). It prints one line per issue and exits 1 on
+that are not portable, Android tablet screen counts, an App Store size whose screens differ in count or
+order from the primary size, a repeated Feature Graphic). It prints the checked layout, then one line
+per issue, and exits 1 on
 any blocker; `--strict` also fails on warnings. `--render` needs the same Chromium builds as
 `export` and fails the same way without them; while a font blocker remains it skips text
 measurement and reports `"textMeasured": false`. A failure that is not a report (missing project,
@@ -86,6 +102,22 @@ a `$schema` key to the project document: the strict schema rejects it as an unkn
 `store-specs.json`. Bundle export writes every locale root at its device lead target plus its
 explicit persisted variants. A single-screen export resolves an explicit `--size` first, then the
 screen’s persisted `storeTargetId`, then its device lead target.
+
+A default or `web-share` bundle publishes every slide that renders. Each other slide gets a `Failed:` line
+with its reason, screen id, size, and locale, and the command exits 1. A missing image, an unknown size, and
+an artboard that cannot scale each fail only their own slide; in a connected layout, a missing image also
+fails each slide its layer reaches. A file whose header is valid but whose pixel data is damaged can still
+load and is not detected. Unresolved fonts and missing font files stop the whole bundle. If no slide can be
+written, nothing is. The fastlane profile and store uploads are all-or-nothing.
+
+`export --screen <id>` writes `<platform>-<device>-<size>-locale-<locale>.<screen id>.png`. If the screen
+cannot scale to `--size` and has a variant of that size, the error names the variant's screen id. An
+unfiltered default bundle also lists up to 20 generated PNGs in the output folder that it did not write; it
+never deletes them.
+
+`screenshots <command> --help` prints that command's usage (the general usage for `init`, `export`, `check`,
+`dev`, and `setup`). Flags go after the command. A flag the subcommand does not read, or an extra positional
+argument, is an error.
 
 `screenshots export --profile web-share` packages the same rendered PNGs into a portable local-only
 static review/campaign directory and ZIP. Web Share is independent of the Web platform.
@@ -120,11 +152,17 @@ screenshots with your own store credentials. Run from the `--out` folder, they r
 every image it finds there, so export into a clean folder, and add `--overwrite_screenshots` to
 deliver to replace the screenshots already in App Store Connect instead of appending to them.
 
+The tree is all-or-nothing, because fastlane uploads whatever it holds. If any selected slide fails, the
+export lists every failed one, writes and removes nothing, and exits 1.
+
 ### Upload to Google Play
 
 `screenshots upload --store google [--layout <id>] [--dry-run] [--json] [--changes-not-sent-for-review]`
 replaces the project's Google Play screenshots directly, with no fastlane or Ruby. It is a human-only
 action: run it yourself in a terminal or CI job.
+
+The editor runs the same upload (**Stores**, export, **Upload to store**). With a saved key this command
+needs no key flag or variable; see [Saved store keys](#saved-store-keys).
 
 1. Store the app's package name in the project (identifiers only, never keys):
    `screenshots publishing set --google-package com.example.app`. `publishing show` prints it and
@@ -162,23 +200,48 @@ reviews nothing until you send them for review there.
 Agents the editor starts carry `SCREENSHOT_STUDIO_AGENT=1` and none of the credential variables;
 `upload` refuses to run when that variable is set, even with `--dry-run`. This guards against an
 accidental run, not a determined agent; agents you start yourself in a terminal carry no marker and
-are kept from uploading only by the project guide.
+are kept from uploading only by the project guide and, with a saved key, by the confirmation below.
 
 Inside a run the editor started, `export` and `check --render` ask that editor to render, because the
 agent's sandbox cannot start a browser. They take the same flags except `--project`, `--out`, and
 `--browser`: the editor fixes the project, writes to its `export/` folder, and uses the pinned Chromium.
 
+### Saved store keys
+
+`screenshots store-key save --store apple --key-id <id> --issuer-id <id> --key-path <path>` or
+`screenshots store-key save --store google --service-account <path>` checks the key file and copies it
+into `store-credentials/` in the per-user data folder (or `SCREENSHOT_STUDIO_DATA_ROOT`), mode `0600`,
+replacing the saved key of that store. The installed editor's **Stores** uses the same folder.
+`screenshots store-key remove --store <apple|google>` deletes the saved copy; your original file stays
+where it is. Both are human-only: they need an interactive terminal, refuse to run under
+`SCREENSHOT_STUDIO_AGENT`, and saving is refused when the folder would be inside a project.
+
+When no key flag or variable of the chosen store is given, `upload` uses the saved key.
+An editor run from a repository checkout saves keys under its launch folder instead, where the command
+does not look unless that variable names it. A partly given key is an error and is never completed from
+the saved one.
+
+A saved key always asks: after rendering and before the first change in the store, the command prints
+the plan on stderr and uploads only when you type `yes`; anything else, Ctrl+C included, cancels with
+nothing changed and exit code 1. No flag skips the question, and without an interactive terminal the
+saved key is refused, so CI passes its key explicitly. Uploads with an explicit key do not ask. The
+question guards against an accidental run; it does not stop a program of your user account that
+controls a terminal or reads the key file.
+
 ### Upload to App Store Connect
 
-`screenshots upload --store apple [--layout <id>] [--version <string>] [--dry-run] [--json] [--key-path <path>]`
+`screenshots upload --store apple [--layout <id>] [--version <string>] [--dry-run] [--json] [--key-id <id>] [--issuer-id <id>] [--key-path <path>]`
 replaces the project's App Store screenshots through the App Store Connect API, with no fastlane. It is
 human-only and refuses to run under `SCREENSHOT_STUDIO_AGENT`, even with `--dry-run`, like the Google
 command.
 
+The editor runs the same upload (**Stores**, export, **Upload to store**). With a saved key this command
+needs no key flag or variable; see [Saved store keys](#saved-store-keys).
+
 1. Store the numeric Apple ID of the app: `screenshots publishing set --apple-app-id 1234567890`.
-2. Create an App Store Connect API key with the App Manager role and set `APP_STORE_CONNECT_KEY_ID`,
-   `APP_STORE_CONNECT_ISSUER_ID`, and `APP_STORE_CONNECT_KEY_PATH` (or pass `--key-path <path>`) to the
-   downloaded `.p8` file. The key is read from that file only; the command signs a short-lived ES256
+2. Create an App Store Connect API key with the App Manager role. Pass `--key-id`, `--issuer-id`, and
+   `--key-path` (the downloaded `.p8` file), or set `APP_STORE_CONNECT_KEY_ID`,
+   `APP_STORE_CONNECT_ISSUER_ID`, and `APP_STORE_CONNECT_KEY_PATH`; a flag wins over its variable. The key is read from that file only; the command signs a short-lived ES256
    token from it and never writes the key or the token to the project, a flag value, or the output.
 3. Run `screenshots upload --store apple --dry-run` to see the plan, then without `--dry-run`.
 
@@ -232,7 +295,14 @@ target is skipped with a reason.
 a former lead onto the current lead, keeping each original as a `<previous-size>` variant; it refuses
 ambiguous families and is a no-op once nothing is left to move. `screen rm <id>` protects the last locale
 primary. Under the default independent policy it preserves paired exact-size screens as standalone;
-add `--cascade` to explicitly remove a primary together with its paired variants. Screen mutations
+add `--cascade` to explicitly remove a primary together with its paired variants. `screen fill-sizes
+<id>` copies a primary screen's background and fitted layers into the paired exact sizes that have no
+layers, and never overwrites a size that has any. `screen copy <id> --locale <locale>` copies one screen into another locale. `screen add-size <id> --size <target-id>` adds an exact
+size to a slot (to every slot under **Sync sizes**), `screen rm-size <id> --size <target-id>` removes that
+size from the whole platform, device, and locale family (independent slots that also have it need
+`--cascade`), and `screen sync-sizes <id> --mode
+<synchronized|independent>` changes the family's policy. `screen reorder --to` counts every screen of the
+layout, or only the family's primary screens under **Sync sizes**. Screen mutations
 use the core persisted slot policy: independent exact-size rows remain
 independent, while **Sync sizes** mirrors logical add/delete/order across created sizes without sharing
 screen content.
@@ -274,6 +344,6 @@ Project before an atomic write:
 
 Node.js 22.13 or newer is required. The package is local-first and does not include an AI provider.
 The package carries its Apache-2.0 `LICENSE`, `NOTICE`, and generated third-party notices. Upgrade
-with `npm install --global @screenshot-studio/cli@latest` and remove it with
-`npm uninstall --global @screenshot-studio/cli`; projects, exports, and the shared Chromium cache
-stay. See the repository's `docs/releasing.md` for limitations and the release process.
+with `npm install --global @screenshot-studio/cli@latest @screenshot-studio/editor@latest` and remove
+them with `npm uninstall --global @screenshot-studio/cli @screenshot-studio/editor`; projects,
+exports, and the shared Chromium cache stay. See the repository's `docs/releasing.md` for limitations and the release process.

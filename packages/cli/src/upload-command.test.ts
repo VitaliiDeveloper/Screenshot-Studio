@@ -7,8 +7,12 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import sharp from "sharp";
+import { exportBundle } from "./export.js";
 import type { ExportCommandDependencies } from "./export-command.js";
-import { runUploadCommand, type UploadCommandDependencies } from "./upload-command.js";
+import type { RenderOptions } from "./render-driver.js";
+import { createStoreCredentialStore } from "./store-credentials.js";
+import { rejectOtherStoreFlags, runUploadCommand, type UploadCommandDependencies } from "./upload-command.js";
 
 const storeSpecsPath = fileURLToPath(new URL("../../../store-specs.json", import.meta.url));
 const PACKAGE = "com.example.launch";
@@ -144,6 +148,24 @@ function dependencies(env: NodeJS.ProcessEnv = {}) {
   } satisfies UploadCommandDependencies;
 }
 
+/** The real bundle export over a render session in which one screen fails and every other one renders. */
+async function oneScreenFails(projectPath: string, failingId: string) {
+  const project = JSON.parse(await readFile(projectPath, "utf8"));
+  const renderScreenToPng = vi.fn(async ({ screenId, pixelRatio }: RenderOptions) => {
+    if (screenId === failingId) throw new Error("Image missing or unreadable: assets/a.png");
+    const { artboard } = project.layouts[0].screens.find(({ id }: { id: string }) => id === screenId);
+    return sharp({
+      create: {
+        width: Math.round(artboard.width * pixelRatio), height: Math.round(artboard.height * pixelRatio), channels: 3, background: "#000000",
+      },
+    }).png().toBuffer();
+  });
+  return {
+    exportBundle: vi.fn(exportBundle),
+    createRenderBrowserSession: vi.fn(async () => ({ renderScreenToPng, close: vi.fn(async () => undefined) })) as never,
+  };
+}
+
 function expectNoSecrets(text: string) {
   expect(text).not.toContain(ACCESS_TOKEN);
   expect(text).not.toContain(privatePem.split("\n")[1]!);
@@ -178,6 +200,20 @@ describe("runUploadCommand --store google", () => {
       replace: [{ id: "old-a" }, { id: "old-b" }],
     });
     expectNoSecrets(output);
+  });
+
+  it("uploads nothing when one screen fails to render", async () => {
+    const { projectPath, accountPath, androidId } = await fixture();
+    const rendering = await oneScreenFails(projectPath, `${androidId}-two`);
+
+    await expect(runUploadCommand(
+      { project: projectPath, store: "google", "service-account": accountPath },
+      storeSpecsPath,
+      { ...dependencies(), ...rendering },
+    )).rejects.toThrow(`Failed to export screen "${androidId}-two"`);
+
+    expect(rendering.exportBundle).toHaveBeenCalledOnce();
+    expect(play.calls).toEqual(["token"]);
   });
 
   it("abandons the edit when an upload fails mid-plan and reports that nothing changed", async () => {
@@ -216,6 +252,15 @@ describe("runUploadCommand --store google", () => {
       "Google Play edits.commit failed: network error (ECONNRESET)\nThe commit outcome is unknown; check Play Console before uploading again.",
     );
     expect(play.calls).not.toContain("DELETE /edits/edit-1");
+  });
+
+  it("rejects a key flag of the other store instead of falling back to a saved key", async () => {
+    const { projectPath } = await fixture();
+    await expect(runUploadCommand({ project: projectPath, store: "google", "key-id": "K" }, storeSpecsPath, dependencies()))
+      .rejects.toThrow("--key-id applies only to upload --store apple");
+    expect(() => rejectOtherStoreFlags({ store: "apple", "service-account": "a.json" }))
+      .toThrow("--service-account applies only to upload --store google");
+    expect(() => rejectOtherStoreFlags({ store: "apple", "key-id": "K", version: "2.0" })).not.toThrow();
   });
 
   it("prints the plan for --dry-run without credentials, rendering or network", async () => {
@@ -317,5 +362,32 @@ describe("runUploadCommand --store google", () => {
     await writeFile(projectPath, JSON.stringify(project));
     await expect(runUploadCommand({ project: projectPath, store: "google", "dry-run": "true" }, storeSpecsPath, dependencies()))
       .rejects.toThrow(/Screen ".*" \(tablet\) cannot scale to target "tablet-portrait"/);
+  });
+
+  it("reads the key saved in Stores but changes the store only after a confirmation", async () => {
+    const { projectPath, accountPath, root } = await fixture();
+    const folder = join(root, "store-credentials");
+    await mkdir(folder);
+    await writeFile(join(folder, "google-play-service-account.json"), await readFile(accountPath));
+    const store = createStoreCredentialStore(root);
+    const flags = { project: projectPath, store: "google" };
+    const confirm = vi.fn<(plan: string) => Promise<boolean>>(async () => false);
+
+    await expect(runUploadCommand(flags, storeSpecsPath, { ...dependencies(), savedKeys: { store } }))
+      .rejects.toThrow(/interactive terminal.*pass --service-account/);
+    expect(play.calls).toEqual([]);
+
+    await expect(runUploadCommand(flags, storeSpecsPath, { ...dependencies(), savedKeys: { store, confirm } }))
+      .rejects.toThrow("Upload cancelled; nothing was changed on Google Play.");
+    expect(confirm.mock.calls[0]![0]).toMatch(/^Google Play com\.example\.launch .*\nen-US phoneScreenshots: upload /);
+    expect(play.calls).toEqual(["token"]);
+
+    confirm.mockResolvedValue(true);
+    await expect(runUploadCommand(flags, storeSpecsPath, { ...dependencies(), savedKeys: { store, confirm } }))
+      .resolves.toMatch(/Committed one edit/);
+
+    confirm.mockClear();
+    await runUploadCommand({ ...flags, "service-account": accountPath }, storeSpecsPath, { ...dependencies(), savedKeys: { store, confirm } });
+    expect(confirm).not.toHaveBeenCalled();
   });
 });

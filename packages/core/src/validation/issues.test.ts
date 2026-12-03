@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from "vitest";
 import {
+  addScreenToProject,
   createDeviceFrameElement,
   createImageElement,
   createScreenshotElement,
   createTextElement,
+  ensureStoreTargetVariant,
   parseProject,
+  setOutputFamilyScreenSetMode,
   type Element,
+  type Project,
 } from "@screenshot-studio/core/model";
 import { collectLayoutIssues } from "./issues.js";
 
@@ -176,5 +180,114 @@ describe("missing-image issues", () => {
       expect(unequal("connected", { width: 1320, height: 2868 })).toEqual([]);
       expect(unequal("isolated", { width: 1320, height: 2778 })).toEqual([]);
     });
+  });
+});
+
+describe("empty-variant issues", () => {
+  const withElements = (current: Project, matches: (id: string, variantOf?: string) => boolean, elements: Element[]) =>
+    parseProject({
+      ...current,
+      layouts: current.layouts.map((layout) => ({
+        ...layout,
+        screens: layout.screens.map((item) => matches(item.id, item.variantOf) ? { ...item, elements } : item),
+      })),
+    });
+  /** A screen added to a Sync sizes family that already has a 6.5 size, before any layer is added. */
+  const added = () => {
+    const base = parseProject({
+      ...project,
+      layouts: [{ ...project.layouts[0]!, screens: [screen("hero", "Hero", "en", [text("title", "short")])] }],
+    });
+    const sized = ensureStoreTargetVariant(base, "default", "hero", { id: "6.5", width: 1284, height: 2778 }).project;
+    return addScreenToProject(
+      setOutputFamilyScreenSetMode(sized, "default", "hero", "synchronized"),
+      "default",
+      { id: "pricing", name: "Pricing", platform: "apple", device: "iphone", locale: "en", artboard: { width: 1320, height: 2868 } },
+    );
+  };
+  const isRoot = (id: string) => id === "pricing";
+  const isVariant = (_id: string, variantOf?: string) => variantOf === "pricing";
+
+  it("warns when layers were added to the primary screen only", () => {
+    const filled = withElements(added(), isRoot, [text("pricing-title", "short")]);
+    const variant = filled.layouts[0]!.screens.find((item) => item.variantOf === "pricing")!;
+
+    expect(variant.elements).toEqual([]);
+    expect(collectLayoutIssues(filled, "default")).toEqual([{
+      kind: "empty-variant",
+      id: `empty-variant:${variant.id}`,
+      level: "warning",
+      layoutId: "default",
+      screenId: variant.id,
+      elementId: null,
+      rootScreenId: "pricing",
+    }]);
+  });
+
+  it("warns when every layer of the variant is hidden", () => {
+    const filled = withElements(added(), isRoot, [text("pricing-title", "short")]);
+    const hidden = withElements(filled, isVariant, [text("variant-title", "short", false)]);
+
+    expect(collectLayoutIssues(hidden, "default").map(({ kind }) => kind)).toEqual(["empty-variant"]);
+  });
+
+  it("stays quiet while the whole slot is blank and once the variant has a visible layer", () => {
+    const filled = withElements(added(), isRoot, [text("pricing-title", "short")]);
+
+    expect(collectLayoutIssues(added(), "default")).toEqual([]);
+    expect(collectLayoutIssues(withElements(filled, isVariant, [text("variant-title", "short")]), "default")).toEqual([]);
+  });
+});
+
+describe("native-placement issues", () => {
+  const nativeShot = (overrides: Record<string, unknown> = {}) => ({
+    ...createScreenshotElement({ assetUrl: "assets/shot.png" }),
+    id: "shot",
+    x: 100,
+    y: 200,
+    width: 1080,
+    height: 2300,
+    fit: "native",
+    cornerRadius: 0,
+    nativeInsets: { top: 80, right: 0, bottom: 20, left: 0 },
+    ...overrides,
+  }) as Element;
+  const layoutWith = (elements: Element[]) => parseProject({
+    meta: { name: "T", schemaVersion: 1 },
+    fonts: [],
+    preferredExportLayoutId: "default",
+    layouts: [{ id: "default", name: "Default", mode: "isolated", screens: [screen("hero", "Hero", "en", elements)] }],
+  });
+  const checks = {
+    imageSize: () => ({ width: 1080, height: 2400 }),
+    exportScale: () => 1,
+  };
+  const reasons = (elements: Element[], extra = {}) => collectLayoutIssues(layoutWith(elements), "default", { ...checks, ...extra })
+    .flatMap((issue) => issue.kind === "native-placement" ? issue.reasons : []);
+
+  it("reports nothing for a 1:1 shot that matches its cropped source on whole pixels", () => {
+    expect(reasons([nativeShot()])).toEqual([]);
+  });
+
+  it("reports every reason the export check would reject", () => {
+    expect(reasons([
+      nativeShot({ x: 100.5, rotation: 3, blur: 4, width: 1000 }),
+      text("over", "short"),
+    ], { exportScale: () => 2 })).toEqual([
+      "export-scale", "fractional-position", "transform", "effect", "size-mismatch", "covered",
+    ]);
+  });
+
+  it("checks the group a shot sits in and the artboard edge", () => {
+    const group = {
+      id: "group", type: "group", x: 300, y: 0, width: 1080, height: 2300, opacity: 0.5,
+      children: [nativeShot({ x: 0, y: 0 })],
+    } as Element;
+    expect(reasons([group])).toEqual(["transform", "off-artboard"]);
+  });
+
+  it("flags insets that remove the whole image", () => {
+    expect(reasons([nativeShot({ nativeInsets: { top: 2400, right: 0, bottom: 0, left: 0 } })]))
+      .toEqual(["insets-exceed-image"]);
   });
 });

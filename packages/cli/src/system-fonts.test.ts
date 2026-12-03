@@ -390,7 +390,8 @@ describe("system font scanner freshness and re-validation", () => {
     await expect(scanner.read(listed!.id)).rejects.toBeInstanceOf(SystemFontNotFoundError);
   });
 
-  it.skipIf(process.getuid?.() === 0)("maps an unreadable file to not found without leaking its path", async () => {
+  // Root reads a 0000 file and Windows ignores the mode, so neither can make the file unreadable.
+  it.skipIf(process.getuid?.() === 0 || process.platform === "win32")("maps an unreadable file to not found without leaking its path", async () => {
     await stub(user, "Locked.ttf");
     const { scanner } = scannerFor({ "Locked.ttf": [face()] });
     const [listed] = await scanner.list();

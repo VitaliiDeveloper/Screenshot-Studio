@@ -1,4 +1,5 @@
-/* Exact checked-in bytes keep editor and CLI text metrics independent of the host system. */
+/* Exact checked-in bytes keep editor and CLI text metrics independent of the host system.
+   The editor imports this file from globals.css; the shared render page bundles the same file. */
 @font-face {
   font-family: "Screenshot Studio Sans";
   src: url("/fonts/screenshot-studio-sans-regular-v1.ttf") format("truetype");

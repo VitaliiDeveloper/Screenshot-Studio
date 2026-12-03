@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from "vitest";
 import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import type { AgentEvent, AgentRunRequest } from "./agent-session.server.js";
 import { claudeCodeAdapter } from "./claude-code-adapter.server.js";
 
@@ -17,7 +18,7 @@ const REQUEST: AgentRunRequest = {
   mode: "edit",
   model: "claude-sonnet-5-5",
   effort: "high",
-  context: { bundledGuidePath: "/app/cli/project-agent-guide.md", skillPath: "/app/skills/screenshot-studio/SKILL.md", codexAuthStore: null, storeCredentialsDir: "/data/store-keys" },
+  context: { bundledGuidePath: "/app/cli/project-agent-guide.md", skillPath: "/app/skills/screenshot-studio/SKILL.md", codexAuthStore: null, storeCredentialsDirs: ["/data/store-keys", "/user/store-keys"] },
   attachments: [],
 };
 
@@ -100,9 +101,9 @@ describe("Claude Code adapter", () => {
         enabled: true,
         allowUnsandboxedCommands: false,
         failIfUnavailable: true,
-        filesystem: { denyRead: ["/data/store-keys"], denyWrite: ["/data/store-keys"] },
+        filesystem: { denyRead: ["/data/store-keys", "/user/store-keys"], denyWrite: ["/data/store-keys", "/user/store-keys"] },
       },
-      permissions: { deny: ["Read(//data/store-keys/**)"] },
+      permissions: { deny: ["Read(//data/store-keys/**)", "Read(//user/store-keys/**)"] },
     });
     expect(args[args.indexOf("--append-system-prompt") + 1]).toContain("/app/cli/project-agent-guide.md");
     expect(args.slice(-8)).toEqual([
@@ -132,11 +133,11 @@ describe("Claude Code adapter", () => {
     };
 
     const edit = prompt(REQUEST);
-    expect(edit).toContain("/app/skills/screenshot-studio/references/art-direction.md");
+    expect(edit).toContain(join("/app/skills/screenshot-studio/references/art-direction.md"));
     expect(edit).not.toContain("critic.md");
 
     const critic = prompt({ ...REQUEST, mode: "critic" });
-    expect(critic).toContain("/app/skills/screenshot-studio/references/critic.md");
+    expect(critic).toContain(join("/app/skills/screenshot-studio/references/critic.md"));
     expect(critic).toContain("This run is read-only");
     expect(critic).not.toContain("art-direction.md");
   });

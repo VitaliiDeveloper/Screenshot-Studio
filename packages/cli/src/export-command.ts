@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
+import { createHash } from "node:crypto";
 import { readFile, realpath } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import {
   buildBundleEntries,
   bundlePreflightWarnings,
+  encodePortableIdentity,
   leadStoreSizeId,
   parseStoreSpecs,
   parseExportProfile,
@@ -17,13 +19,15 @@ import {
 } from "@screenshot-studio/core/export";
 import {
   assertProjectFontsResolved,
+  getLayout,
   getScreen,
   parseScreenPlacement,
   resolveLayoutReference,
   SCREEN_DEVICES_BY_PLATFORM,
+  type Project,
   type Screen,
 } from "@screenshot-studio/core/model";
-import { resolveBrowserChoice } from "./browser-setup.js";
+import { exportedWith, resolveBrowserChoice } from "./browser-setup.js";
 import { closeAll, failWhenServerExits, runWithCleanup } from "./cli-runtime.js";
 import {
   exportBundle,
@@ -36,14 +40,16 @@ import { pruneStaleFastlaneFiles } from "./fastlane-prune.js";
 import { loadProjectFile, resolveProjectPath } from "./project-io.js";
 import { createRenderBrowserSession } from "./render-driver.js";
 import { publishFileSafely } from "./safe-file-publisher.js";
-import { startWebServer } from "./server.js";
+import { startRenderHost, type StartRenderHost } from "./render-host-server.js";
+import { staleBundleWarning } from "./stale-bundle-files.js";
 
 export type ExportMode =
   | { kind: "single"; screenId: string; sizeId?: string }
   | { kind: "bundle"; filters: BundleFilters };
 
 export interface ExportCommandDependencies {
-  startWebServer?: typeof startWebServer;
+  /** Hosts /render for this export; defaults to the CLI's own render host. */
+  startWebServer?: StartRenderHost;
   exportScreenToPng?: typeof exportScreenToPng;
   exportBundle?: typeof exportBundle;
   createRenderBrowserSession?: typeof createRenderBrowserSession;
@@ -53,7 +59,25 @@ export interface ExportCommandDependencies {
   layoutBundleEntries?: (entries: BundleEntry[]) => BundleEntry[];
 }
 
+/** Not part of the dependencies, which the store upload commands pass on to this command. */
+export interface ExportCommandOptions {
+  /**
+   * Only `screenshots export` sets it: a bundle reports each screen that fails, publishes the rest, and
+   * returns exit code 1; the fastlane profile reports them all, then rejects and publishes nothing. Off,
+   * the first failure rejects and nothing is published, as a store upload needs.
+   */
+  skipFailedScreens?: boolean;
+}
+
+export interface ExportCommandResult {
+  exitCode: 0 | 1;
+}
+
 const SUPPORTED_DEVICES = new Set<string>(Object.values(SCREEN_DEVICES_BY_PLATFORM).flat());
+
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
 
 function isSupportedPlatform(value: string): value is Screen["platform"] {
   return Object.hasOwn(SCREEN_DEVICES_BY_PLATFORM, value);
@@ -69,7 +93,7 @@ export function resolveExportMode(flags: Record<string, string>): ExportMode {
     throw new Error("--screen cannot be combined with --platform, --device, or --locale");
   }
   if (flags.size && !flags.screen) {
-    throw new Error("--size requires --screen; bundle exports use each device's lead size");
+    throw new Error("--size requires --screen; a bundle export always writes every size in the layout");
   }
   if (flags.screen) {
     return { kind: "single", screenId: flags.screen, sizeId: flags.size };
@@ -96,12 +120,24 @@ export function resolveExportMode(flags: Record<string, string>): ExportMode {
   return { kind: "bundle", filters: { platform, device, locale: flags.locale } };
 }
 
+/** With the longest size and locale segments the name still fits a 255-byte file name. */
+const MAX_SCREEN_ID_PATH_TOKEN_LENGTH = 48;
+
+function screenIdPathToken(id: string): string {
+  const token = encodePortableIdentity(id);
+  return token.length <= MAX_SCREEN_ID_PATH_TOKEN_LENGTH
+    ? token
+    : `${token.slice(0, 15)}-${createHash("sha256").update(id).digest("hex").slice(0, 32)}`;
+}
+
+/** The screen token holds no dot, so the last dot before `.png` always starts it and no two ids share a name. */
 export function singleExportFilename(
-  screen: Pick<Screen, "platform" | "device" | "locale">,
+  screen: Pick<Screen, "id" | "platform" | "device" | "locale">,
   target: Pick<StoreSize, "id">,
 ): string {
   const targetToken = safeStoreSizePathToken(target.id);
-  const filename = `${screen.platform}-${screen.device}-${targetToken}-${safeLocalePathSegment(screen.locale)}.png`;
+  const filename = `${screen.platform}-${screen.device}-${targetToken}-${safeLocalePathSegment(screen.locale)}`
+    + `.${screenIdPathToken(screen.id)}.png`;
   if (filename.includes("/") || filename.includes("\\") || filename.includes("\0")) {
     throw new Error(`Unsafe single export filename "${filename}"`);
   }
@@ -118,12 +154,39 @@ export function singleExportTargetId(
     : leadStoreSizeId(screen.platform, screen.device));
 }
 
+/**
+ * The artboard check of a bundle, naming the variant screen that has the requested size when there is
+ * one. The lead-migration hint `specs` adds is only right when the size is the screen's own.
+ */
+function assertSingleArtboard(
+  project: Project,
+  layoutId: string,
+  screen: Screen,
+  target: StoreSize,
+  specs: StoreSpecs,
+  explicitSize: boolean,
+): void {
+  try {
+    validateBundleArtboards([{ screen, target, relativePath: "" }], explicitSize ? undefined : specs);
+  } catch (error) {
+    const rootId = screen.variantOf ?? screen.id;
+    const sibling = getLayout(project, layoutId).screens.find((candidate) => (
+      (candidate.variantOf ?? candidate.id) === rootId
+      && candidate.id !== screen.id
+      && singleExportTargetId(candidate, undefined, specs) === target.id
+    ));
+    if (!sibling || !(error instanceof Error)) throw error;
+    throw new Error(`${error.message} This screen has its own "${target.id}" version: use --screen ${sibling.id}`, { cause: error });
+  }
+}
+
 export async function runExportCommand(
   flags: Record<string, string>,
   defaultStoreSpecsPath: string,
   dependencies: ExportCommandDependencies = {},
-): Promise<void> {
-  const startServer = dependencies.startWebServer ?? startWebServer;
+  { skipFailedScreens = false }: ExportCommandOptions = {},
+): Promise<ExportCommandResult> {
+  const startServer = dependencies.startWebServer ?? startRenderHost;
   const exportScreen = dependencies.exportScreenToPng ?? exportScreenToPng;
   const exportBundleOutputs = dependencies.exportBundle ?? exportBundle;
   const createRenderSession = dependencies.createRenderBrowserSession ?? createRenderBrowserSession;
@@ -159,6 +222,7 @@ export async function runExportCommand(
           screen.device,
           singleExportTargetId(screen, mode.sizeId, specs),
         );
+        assertSingleArtboard(context.project, layoutId, screen, target, specs, mode.sizeId !== undefined);
         const outDir = explicitOutDir ?? join(dirname(context.projectPath), "export");
         const relativePath = singleExportFilename(screen, target);
         const png = await failWhenServerExits(server, exportScreen({
@@ -176,22 +240,30 @@ export async function runExportCommand(
           bytes: png,
           replace: true,
         }));
-        log(`Exported ${publication.path} (${target.width}x${target.height})`);
+        log(`Exported ${publication.path} (${target.width}x${target.height})${exportedWith(browser)}`);
       });
     }, () => server.stop());
-    return;
+    return { exitCode: 0 };
   }
 
   const server = await startServer(undefined, { storeSpecsPath });
   let session: Awaited<ReturnType<typeof createRenderBrowserSession>> | undefined;
-  await runWithCleanup(async () => {
+  return runWithCleanup(async () => {
     session = await createRenderSession({ browser });
-    await withStableProjectExport(projectPath, async (context) => {
+    return withStableProjectExport(projectPath, async (context) => {
       resolveLayoutReference(context.project, layoutId);
       assertProjectFontsResolved(context.project, layoutId);
-      let entries = buildBundleEntries(context.project, layoutId, specs, mode.filters);
+      const failed = new Set<Screen>();
+      const onScreenError = (screen: Screen, reason: string) => {
+        failed.add(screen);
+        log(`Failed: ${reason}  [screen=${screen.id} size=${singleExportTargetId(screen, undefined, specs)} locale=${screen.locale}]`);
+      };
+      let entries = buildBundleEntries(context.project, layoutId, specs, mode.filters, skipFailedScreens
+        ? (screen, error) => onScreenError(screen, errorText(error))
+        : undefined);
       // A filtered export covers only part of the tree, so whatever it did not render is not stale.
-      const prune = fastlane && !Object.values(mode.filters).some(Boolean);
+      const unfiltered = !Object.values(mode.filters).some(Boolean);
+      const prune = fastlane && unfiltered;
       if (fastlane) {
         if (!prune) log("Warning: a filtered fastlane export removes nothing, so stale files may remain");
         const layout = fastlaneBundleEntries(entries);
@@ -201,8 +273,22 @@ export async function runExportCommand(
         entries = layout.entries;
       }
       if (dependencies.layoutBundleEntries) entries = dependencies.layoutBundleEntries(entries);
-      validateBundleArtboards(entries, specs);
-      for (const warning of bundlePreflightWarnings(entries, specs)) log(`Warning: ${warning.message}`);
+      const warnings = bundlePreflightWarnings(entries, specs);
+      if (skipFailedScreens) {
+        entries = entries.filter((entry) => {
+          try {
+            validateBundleArtboards([entry], specs);
+            return true;
+          } catch (error) {
+            onScreenError(entry.screen, errorText(error));
+            return false;
+          }
+        });
+        if (entries.length === 0) throw new Error("No file could be rendered");
+      } else {
+        validateBundleArtboards(entries, specs);
+      }
+      for (const warning of warnings) log(`Warning: ${warning.message}`);
       const outDir = explicitOutDir ?? join(dirname(context.projectPath), "export");
       const zipPath = await failWhenServerExits(server, exportBundleOutputs({
         baseUrl: server.url,
@@ -212,19 +298,35 @@ export async function runExportCommand(
         outDir,
         entries,
         renderSession: session!,
-        publicationGuard: prune
-          ? (publish) => context.publish(async () => {
+        publicationGuard: async (publish) => {
+          // deliver and supply upload whatever the tree holds, so a partial one could reach a store.
+          if (fastlane && failed.size > 0) {
+            throw new Error(`${failed.size} screenshot${failed.size === 1 ? "" : "s"} failed, so nothing was written or removed: `
+              + "a fastlane tree must be complete");
+          }
+          return context.publish(async () => {
             const zipPath = await publish();
-            const published = entries.map(({ relativePath }) => relativePath);
-            await pruneStaleFastlaneFiles({ outDir, published, specs, log });
+            if (prune) {
+              const published = entries.map(({ relativePath }) => relativePath);
+              await pruneStaleFastlaneFiles({ outDir, published, specs, log });
+            }
             return zipPath;
-          })
-          : context.publish,
+          });
+        },
         profile,
         project: context.project,
+        ...(skipFailedScreens && { onEntryError: (entry, message) => onScreenError(entry.screen, message) }),
       }));
-      log(`Exported ${entries.length} screenshots to ${outDir}`);
+      const written = entries.filter(({ screen }) => !failed.has(screen));
+      log(`Exported ${written.length} screenshots to ${outDir}${exportedWith(browser)}`);
       log(`Wrote bundle ${zipPath}`);
+      if (unfiltered && !fastlane && profile === "store-bundle" && !dependencies.layoutBundleEntries) {
+        const stale = await staleBundleWarning(outDir, written.map(({ relativePath }) => relativePath));
+        if (stale) log(stale);
+      }
+      if (failed.size === 0) return { exitCode: 0 };
+      log(`${failed.size} of ${written.length + failed.size} screenshots could not be exported`);
+      return { exitCode: 1 };
     });
   }, () => closeAll([
     ...(session ? [() => session!.close()] : []),

@@ -4,6 +4,7 @@ import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/pr
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import sharp from "sharp";
 import {
   APP_ID,
   ISSUER_ID,
@@ -277,6 +278,40 @@ describe("upload", () => {
     expect(calls).toContain("POST /androidpublisher/v3/applications/com.example.screenshots/edits/edit-1:commit");
     expect(body).not.toContain("token-sentinel");
     expect(progressRegistry.get(operationId)?.phase).toBe("ready");
+  });
+
+  it("sends nothing to the store when one screen fails to render", async () => {
+    const project = JSON.parse(await readFile(session.projectPath, "utf8")) as { layouts: Array<{ screens: Array<{ id: string; artboard: { width: number; height: number } }> }> };
+    const phone = project.layouts[0]!.screens.find(({ id }) => id === "phone")!;
+    project.layouts[0]!.screens.push({ ...structuredClone(phone), id: "broken" });
+    await writeFile(session.projectPath, JSON.stringify(project));
+    const calls: string[] = [];
+    const playFetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      calls.push(`${init?.method ?? "GET"} ${new URL(String(input)).pathname}`);
+      return Response.json({ access_token: "token-sentinel" });
+    }) as typeof fetch;
+    const renderScreenToPng = vi.fn(async ({ screenId, pixelRatio }: { screenId: string; pixelRatio: number }) => {
+      if (screenId === "broken") throw new Error("Image missing or unreadable: assets/a.png");
+      const { width, height } = phone.artboard;
+      return sharp({ create: { width: Math.round(width * pixelRatio), height: Math.round(height * pixelRatio), channels: 3, background: "#000000" } }).png().toBuffer();
+    });
+    const { planHash, revision } = await reviewPlan();
+
+    // No exportBundle override: the route's own wrapper runs the real bundle export.
+    const response = await upload({ store: "google", planHash, operationId }, revision, {
+      runUploadCommand: (flags, specs, dependencies) => runUploadCommand(flags, specs, {
+        ...dependencies,
+        fetch: playFetch,
+        endpoints: { apiRoot: "http://play.test", tokenUrl: "http://play.test/token" },
+        createRenderBrowserSession: (async () => ({ renderScreenToPng, close: async () => undefined })) as never,
+      }),
+    });
+
+    expect(response.status).toBe(502);
+    expect(await response.json()).toMatchObject({ error: expect.stringContaining('Failed to export screen "broken"') });
+    expect(renderScreenToPng).toHaveBeenCalledTimes(2);
+    expect(calls).toEqual(["POST /token"]);
+    expect(progressRegistry.get(operationId)?.phase).toBe("failed");
   });
 
   it("is a 412 when the If-Match revision is not the current one", async () => {

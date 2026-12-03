@@ -5,6 +5,7 @@ import {
   copyScreenInProject,
   ensureStoreOutputFamily,
   ensureStoreTargetVariant,
+  fillEmptyStoreTargetVariants,
   removeScreenFromProject,
   removeStoreOutputFamily,
   removeStoreTargetVariant,
@@ -15,6 +16,7 @@ import {
   setOutputFamilyScreenSetMode,
 } from "./project-ops.js";
 import { sampleProject } from "./project-ops-test-fixtures.js";
+import { createTextElement } from "./factories.js";
 import type { Element, Project } from "./schema.js";
 
 describe("project-ops", () => {
@@ -69,6 +71,48 @@ describe("project-ops", () => {
 
     expect(screenSetModeFor(layout, roots[0]!)).toBe("synchronized");
     expect(variants.map((screen) => screen.variantOf)).toEqual(roots.map((screen) => screen.id));
+  });
+
+  it("gives the screens that synchronization adds their own layer ids", () => {
+    const source = sampleProject();
+    const text = { ...createTextElement({}), id: "headline" };
+    source.layouts[0]!.screens[0]!.elements = [text];
+    source.layouts[0]!.screens[1]!.elements = [{ ...text, id: "details-headline" }];
+    const sized = ensureStoreTargetVariant(source, "default", "hero", {
+      id: "6.5", width: 1284, height: 2778,
+    }).project;
+    // Two spare exact sizes force a new primary screen; "details" has no exact size yet.
+    sized.layouts[0]!.screens.push(...["spare-a", "spare-b"].map((id) => ({
+      ...structuredClone(sized.layouts[0]!.screens[0]!),
+      id,
+      storeTargetId: "6.3",
+      artboard: { width: 1206, height: 2622 },
+      elements: [{ ...text, id: `${id}-headline` }],
+    })), {
+      ...structuredClone(sized.layouts[0]!.screens[0]!),
+      id: "spare-c",
+      storeTargetId: "6.3",
+      artboard: { width: 1206, height: 2622 },
+      elements: [{ ...text, id: "spare-c-headline" }],
+    });
+
+    const synchronized = setOutputFamilyScreenSetMode(sized, "default", "hero", "synchronized");
+    const screens = synchronized.layouts[0]!.screens;
+    const ids = screens.flatMap((screen) => screen.elements.map((element) => element.id));
+
+    expect(screens.filter((screen) => screen.storeTargetId === undefined)).toHaveLength(3);
+    expect(ids).toHaveLength(9);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("refuses a promotion size in a Sync sizes family and allows it in a Separate one", () => {
+    const graphic = { id: "play-feature-graphic", width: 1024, height: 500, kind: "promotion" };
+    const synchronized = setOutputFamilyScreenSetMode(sampleProject(), "default", "hero", "synchronized");
+    expect(() => ensureStoreTargetVariant(synchronized, "default", "hero", graphic)).toThrow(/one image per listing/);
+
+    const separate = ensureStoreTargetVariant(sampleProject(), "default", "hero", graphic);
+    expect(separate.project.layouts[0]!.screens.filter(({ storeTargetId }) => storeTargetId === graphic.id)).toHaveLength(1);
+    expect(() => ensureStoreTargetVariant(separate.project, "default", "details", graphic)).toThrow(/already has it/);
   });
 
   it("copies one synchronized logical slot through the core operation", () => {
@@ -781,5 +825,75 @@ describe("synchronizing keeps exact-size pairs", () => {
     addExact(source, "other-details", "details", "5.5");
 
     expect(synchronize(source).layouts[0]!.screens).toEqual(source.layouts[0]!.screens);
+  });
+});
+
+describe("fillEmptyStoreTargetVariants", () => {
+  /** "hero" with two exact sizes: 6.5 has no layers, 6.1 keeps its own. */
+  const withSizes = () => {
+    let project = sampleProject();
+    project.layouts[0]!.screens.find((screen) => screen.id === "hero")!.elements = [
+      { ...createTextElement({}), id: "title" },
+      {
+        id: "group", type: "group", x: 40, y: 80, width: 400, height: 240, rotation: 0, opacity: 1,
+        locked: false, visible: true, children: [{ ...createTextElement({}), id: "child" }],
+      },
+    ];
+    for (const target of [{ id: "6.5", width: 1284, height: 2778 }, { id: "6.1", width: 660, height: 1434 }]) {
+      project = ensureStoreTargetVariant(project, "default", "hero", target).project;
+    }
+    const screens = project.layouts[0]!.screens;
+    screens.find((screen) => screen.id === "hero")!.background = { type: "solid", color: "#123456" };
+    const size = (id: string) => screens.find((screen) => screen.variantOf === "hero" && screen.storeTargetId === id)!;
+    const fitted = size("6.5").elements;
+    size("6.5").elements = [];
+    return { project, empty: size("6.5"), kept: size("6.1"), fitted };
+  };
+  const withoutIds = (elements: readonly Element[]) => JSON.parse(
+    JSON.stringify(elements, (key, value) => key === "id" ? undefined : value),
+  );
+
+  it("fills only the sizes without layers, fitted like a newly created size", () => {
+    const { project, empty, kept, fitted } = withSizes();
+    const before = structuredClone(project);
+
+    const result = fillEmptyStoreTargetVariants(project, "default", "hero");
+
+    const screens = result.project.layouts[0]!.screens;
+    const filled = screens.find((screen) => screen.id === empty.id)!;
+    expect(result).toMatchObject({ filled: [empty.id], kept: [kept.id] });
+    expect(fitted.length).toBeGreaterThan(0);
+    expect(withoutIds(filled.elements)).toEqual(withoutIds(fitted));
+    expect(filled).toMatchObject({
+      variantOf: "hero", storeTargetId: "6.5", artboard: empty.artboard, background: { type: "solid", color: "#123456" },
+    });
+    const rootIds = new Set(screens.find((screen) => screen.id === "hero")!.elements.map(({ id }) => id));
+    expect(filled.elements.some(({ id }) => rootIds.has(id))).toBe(false);
+    expect(screens.filter((screen) => screen.id !== empty.id))
+      .toEqual(before.layouts[0]!.screens.filter((screen) => screen.id !== empty.id));
+    expect(project).toEqual(before);
+  });
+
+  it("accepts an exact-size screen of the slot and changes nothing when every size has layers", () => {
+    const { project, empty, kept } = withSizes();
+    const filled = fillEmptyStoreTargetVariants(project, "default", empty.id).project;
+
+    const again = fillEmptyStoreTargetVariants(filled, "default", "hero");
+
+    expect(again).toEqual({ project: filled, filled: [], kept: [empty.id, kept.id] });
+  });
+
+  it("rejects an unknown screen, a standalone size, and a primary screen without layers", () => {
+    const { project, empty } = withSizes();
+    expect(() => fillEmptyStoreTargetVariants(project, "default", "nope")).toThrow('Unknown screen "nope"');
+
+    const root = project.layouts[0]!.screens.find((screen) => screen.id === "hero")!;
+    root.elements = [];
+    expect(() => fillEmptyStoreTargetVariants(project, "default", "hero"))
+      .toThrow('Primary screen "hero" has no layers to copy');
+
+    delete empty.variantOf;
+    expect(() => fillEmptyStoreTargetVariants(project, "default", empty.id))
+      .toThrow(`Screen "${empty.id}" is not paired with a primary screen`);
   });
 });

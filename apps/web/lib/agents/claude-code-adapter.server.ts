@@ -81,14 +81,14 @@ export const claudeCodeAdapter: AgentAdapter = {
           // editor renders on the agent's behalf, so no command needs to leave the sandbox.
           allowUnsandboxedCommands: false,
           filesystem: {
-            denyRead: [request.context.storeCredentialsDir],
-            denyWrite: [request.context.storeCredentialsDir],
+            denyRead: request.context.storeCredentialsDirs,
+            denyWrite: request.context.storeCredentialsDirs,
           },
         },
         // The sandbox covers Bash only; `//` marks an absolute path in a permission rule.
         // shortcut: glob characters in the data root are not escaped, so this rule would miss and only
         // `--restricted`'s working-directory limit remains; escape them once the CLI documents how.
-        permissions: { deny: [`Read(/${request.context.storeCredentialsDir}/**)`] },
+        permissions: { deny: request.context.storeCredentialsDirs.map((directory) => `Read(/${directory}/**)`) },
       }),
       "--append-system-prompt", [
         projectInstructions(

@@ -192,7 +192,12 @@ describe("theme-service", () => {
         await symlink(outsideTheme, path);
         return open(path, flags);
       },
-    })).rejects.toThrow(/theme definition.*symbolic link/i);
+    })).rejects.toThrow(
+      // Without O_NOFOLLOW (Windows) the open follows the link and the identity check rejects it.
+      typeof constants.O_NOFOLLOW === "number"
+        ? /theme definition.*symbolic link/i
+        : /theme definition changed while it was opened/i,
+    );
 
     if (typeof constants.O_NOFOLLOW === "number") {
       expect(openFlags & constants.O_NOFOLLOW).not.toBe(0);

@@ -107,6 +107,27 @@ describe("locale command parsing", () => {
     expect(() => resolveLocaleAction(["rm"], {})).toThrow(/locale rm <locale>/);
     expect(() => resolveLocaleAction([], {})).toThrow(/locale <list\|add\|direction\|rm>/);
   });
+
+  it("rejects a flag the subcommand would ignore", () => {
+    expect(() => resolveLocaleAction(["add", "fr"], { from: "en", to: "rtl" }))
+      .toThrow("--to applies only to locale direction");
+    expect(() => resolveLocaleAction(["direction", "fr"], { to: "rtl", direction: "rtl" }))
+      .toThrow("--direction applies only to locale add");
+    expect(() => resolveLocaleAction(["rm", "fr"], { from: "en" })).toThrow("--from applies only to locale add");
+    expect(() => resolveLocaleAction(["list"], { to: "rtl" })).toThrow("--to applies only to locale direction");
+  });
+
+  it("keeps --layout valid for every subcommand", () => {
+    expect(resolveLocaleAction(["list"], { layout: "default" })).toEqual({ kind: "list" });
+    expect(resolveLocaleAction(["rm", "fr"], { layout: "default" })).toEqual({ kind: "rm", locale: "fr" });
+  });
+
+  it("rejects an extra positional argument instead of dropping it", () => {
+    expect(() => resolveLocaleAction(["add", "fr", "de"], { from: "en" })).toThrow('Unexpected argument "de"');
+    expect(() => resolveLocaleAction(["rm", "fr", "de"], {})).toThrow('Unexpected argument "de"');
+    expect(() => resolveLocaleAction(["direction", "fr", "rtl"], { to: "rtl" })).toThrow('Unexpected argument "rtl"');
+    expect(() => resolveLocaleAction(["list", "fr"], {})).toThrow('Unexpected argument "fr"');
+  });
 });
 
 describe("locale command workflow", () => {

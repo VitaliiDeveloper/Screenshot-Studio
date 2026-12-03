@@ -27,12 +27,13 @@ import {
   type AppStoreUploadPlan,
   type RemoteImage,
 } from "./store-upload-plan.js";
+import { requireConfirmation } from "./saved-store-keys.js";
 import {
   APP_STORE_CONNECT_ISSUER_ID_ENV,
   APP_STORE_CONNECT_KEY_ID_ENV,
   APP_STORE_CONNECT_KEY_PATH_ENV,
 } from "./store-credential-env.js";
-import { refuseAgentUpload, type UploadCommandDependencies } from "./upload-command.js";
+import { refuseAgentUpload, rejectOtherStoreFlags, type UploadCommandDependencies } from "./upload-command.js";
 
 export { APP_STORE_CONNECT_ISSUER_ID_ENV, APP_STORE_CONNECT_KEY_ID_ENV, APP_STORE_CONNECT_KEY_PATH_ENV };
 
@@ -60,6 +61,26 @@ interface AppStoreReport {
   outcomes: Map<AppStoreSetPlan, SetOutcome>;
 }
 
+function planLines({ appId, layoutId, versions, plan, outcomes }: Omit<AppStoreReport, "dryRun">): string[] {
+  const lines = [`App Store Connect app ${appId} (layout ${layoutId})`];
+  for (const { platform, versionString, state } of versions) lines.push(`${platform} version ${versionString} (${state})`);
+  for (const locale of plan.locales) {
+    for (const set of locale.sets) {
+      const replaced = set.replace === null ? "replaces every current screenshot" : `replaces ${set.replace.length} current`;
+      const outcome = outcomes.get(set);
+      const state = outcome ? `: ${outcome.state}${outcome.error ? ` (${outcome.error})` : ""}` : "";
+      lines.push(`${locale.platform} ${locale.locale} ${set.displayType}: upload ${set.upload.map(({ screenId }) => screenId).join(", ")} (${replaced})${state}`);
+    }
+  }
+  const skipped = new Map<string, number>();
+  for (const { entry: { screen, target }, reason } of plan.skipped) {
+    const key = `${screen.platform}/${screen.device} ${target.id}: ${reason}`;
+    skipped.set(key, (skipped.get(key) ?? 0) + 1);
+  }
+  for (const [key, count] of skipped) lines.push(`Skipped ${count}, ${key}`);
+  return lines;
+}
+
 function formatReport(report: AppStoreReport, json: boolean): string {
   const { plan, outcomes } = report;
   if (json) {
@@ -83,22 +104,7 @@ function formatReport(report: AppStoreReport, json: boolean): string {
       })),
     }, null, 2);
   }
-  const lines = [`App Store Connect app ${report.appId} (layout ${report.layoutId})`];
-  for (const { platform, versionString, state } of report.versions) lines.push(`${platform} version ${versionString} (${state})`);
-  for (const locale of plan.locales) {
-    for (const set of locale.sets) {
-      const replaced = set.replace === null ? "replaces every current screenshot" : `replaces ${set.replace.length} current`;
-      const outcome = outcomes.get(set);
-      const state = outcome ? `: ${outcome.state}${outcome.error ? ` (${outcome.error})` : ""}` : "";
-      lines.push(`${locale.platform} ${locale.locale} ${set.displayType}: upload ${set.upload.map(({ screenId }) => screenId).join(", ")} (${replaced})${state}`);
-    }
-  }
-  const skipped = new Map<string, number>();
-  for (const { entry: { screen, target }, reason } of plan.skipped) {
-    const key = `${screen.platform}/${screen.device} ${target.id}: ${reason}`;
-    skipped.set(key, (skipped.get(key) ?? 0) + 1);
-  }
-  for (const [key, count] of skipped) lines.push(`Skipped ${count}, ${key}`);
+  const lines = planLines(report);
   if (report.dryRun) {
     lines.push("Dry run: App Store Connect was not contacted");
   } else {
@@ -131,6 +137,7 @@ export async function runAppStoreUploadCommand(
 ): Promise<{ output: string; exitCode: 0 | 1 }> {
   const env = dependencies.env ?? process.env;
   refuseAgentUpload(env);
+  rejectOtherStoreFlags(flags);
   const projectPath = resolveProjectPath(flags);
   const storeSpecsPath = flags["store-specs"] ? resolve(flags["store-specs"]) : defaultStoreSpecsPath;
   const project = await loadProjectFile(projectPath);
@@ -153,13 +160,27 @@ export async function runAppStoreUploadCommand(
     };
   }
 
-  const keyId = env[APP_STORE_CONNECT_KEY_ID_ENV];
-  const issuerId = env[APP_STORE_CONNECT_ISSUER_ID_ENV];
-  const keyPath = flags["key-path"] ?? env[APP_STORE_CONNECT_KEY_PATH_ENV];
+  const explicit = {
+    keyId: flags["key-id"] ?? env[APP_STORE_CONNECT_KEY_ID_ENV],
+    issuerId: flags["issuer-id"] ?? env[APP_STORE_CONNECT_ISSUER_ID_ENV],
+    keyPath: flags["key-path"] ?? env[APP_STORE_CONNECT_KEY_PATH_ENV],
+  };
+  const { savedKeys } = dependencies;
+  // All or nothing: a partly given key is an error, never topped up from the saved one.
+  const noExplicitKey = !explicit.keyId && !explicit.issuerId && !explicit.keyPath;
+  const saved = noExplicitKey && savedKeys ? await savedKeys.store.appleCredentials() : undefined;
+  const confirm = savedKeys && saved
+    ? requireConfirmation(savedKeys, "--key-id, --issuer-id and --key-path or their APP_STORE_CONNECT_* variables")
+    : undefined;
+  const { keyId, issuerId, keyPath } = saved ?? explicit;
   if (!keyId || !issuerId || !keyPath) {
-    throw new Error(
-      `Set ${APP_STORE_CONNECT_KEY_ID_ENV}, ${APP_STORE_CONNECT_ISSUER_ID_ENV} and ${APP_STORE_CONNECT_KEY_PATH_ENV} (or pass --key-path <path>) for an App Store Connect API key`,
-    );
+    const missing = [
+      ...(keyId ? [] : [`--key-id <id> (or ${APP_STORE_CONNECT_KEY_ID_ENV})`]),
+      ...(issuerId ? [] : [`--issuer-id <id> (or ${APP_STORE_CONNECT_ISSUER_ID_ENV})`]),
+      ...(keyPath ? [] : [`--key-path <path> (or ${APP_STORE_CONNECT_KEY_PATH_ENV})`]),
+    ];
+    const stores = noExplicitKey && savedKeys ? `, or save the key with screenshots store-key save (no usable key in ${savedKeys.store.directory})` : "";
+    throw new Error(`The App Store Connect API key is incomplete; add ${missing.join(", ")}${stores}`);
   }
   const client = createAppStoreConnectClient({
     apiRoot: dependencies.apiRoot ?? APP_STORE_CONNECT_API_ROOT,
@@ -223,7 +244,11 @@ export async function runAppStoreUploadCommand(
       }
     }
     const plan = appStoreUploadPlan(rendered, specs, { images });
+    const reportedVersions = [...versions].map(([platform, { versionString, state }]) => ({ platform, versionString, state }));
     const outcomes = new Map<AppStoreSetPlan, SetOutcome>();
+    if (confirm && !(await confirm(planLines({ appId, layoutId, versions: reportedVersions, plan, outcomes }).join("\n")))) {
+      throw new Error("Upload cancelled; nothing was changed on App Store Connect.");
+    }
     for (const { sets } of plan.locales) for (const set of sets) outcomes.set(set, { state: "untouched" });
 
     let stopped = false;
@@ -264,7 +289,7 @@ export async function runAppStoreUploadCommand(
       appId,
       layoutId,
       dryRun: false,
-      versions: [...versions].map(([platform, { versionString, state }]) => ({ platform, versionString, state })),
+      versions: reportedVersions,
       plan,
       outcomes,
     };

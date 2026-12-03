@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { execFileSync } from "node:child_process";
-import { chmod, cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { chmod, cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
@@ -11,15 +11,25 @@ import {
   isPortableRenderHostPath,
   PACKAGE_LINKS_MANIFEST,
 } from "./package-archive.mjs";
+import { buildRenderPage } from "../packages/cli/src/render-page-build.mjs";
 import { pnpmCommand } from "./pnpm-command.mjs";
-import { generateThirdPartyNotices } from "./release-audit.mjs";
+import {
+  CLI_NOTICES_DESCRIPTION,
+  EDITOR_NOTICES_DESCRIPTION,
+  generateThirdPartyNotices,
+} from "./release-audit.mjs";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const cliRoot = join(repoRoot, "packages", "cli");
 const packageRoot = join(cliRoot, "package");
+// The editor ships separately so a CLI install that only exports skips the ~50 MB standalone host.
+const editorRoot = join(repoRoot, "packages", "editor");
+const editorPackageRoot = join(editorRoot, "package");
 const webRoot = join(repoRoot, "apps", "web");
 const standaloneRoot = join(webRoot, ".next", "standalone");
 const expectedServer = join(standaloneRoot, "apps", "web", "server.js");
+// Top-level renderer fonts and their licenses; the editor-only UI font lives in fonts/ui/.
+const BUILT_IN_FONT_FILE = /^(?:[a-z0-9-]+\.(?:ttf|woff2)|OFL(?:-[A-Za-z]+)?\.txt)$/;
 
 const [pnpm, webBuildArgs] = pnpmCommand(["--filter", "@screenshot-studio/web", "build"]);
 execFileSync(pnpm, webBuildArgs, {
@@ -29,8 +39,10 @@ execFileSync(pnpm, webBuildArgs, {
 });
 
 await rm(packageRoot, { recursive: true, force: true });
+await rm(editorPackageRoot, { recursive: true, force: true });
 await mkdir(join(packageRoot, "dist"), { recursive: true });
 await mkdir(join(packageRoot, "runtime"), { recursive: true });
+await mkdir(join(editorPackageRoot, "runtime"), { recursive: true });
 
 await build({
   entryPoints: [join(cliRoot, "src", "index.ts")],
@@ -53,6 +65,16 @@ for (const file of ["SKILL.md", "references/art-direction.md", "references/criti
   await cp(join(repoRoot, "skills", "screenshot-studio", file), join(packageRoot, "runtime", "skills", "screenshot-studio", file));
 }
 
+// The CLI's own render host serves the same page bundle the editor's /render-page.js route builds,
+// and the built-in fonts that bundle's @font-face rules load, with their licenses.
+const renderPage = await buildRenderPage();
+await writeFile(join(packageRoot, "runtime", "render-page.js"), renderPage.code);
+for (const file of (await readdir(join(webRoot, "public", "fonts"), { withFileTypes: true })).filter((entry) => entry.isFile())) {
+  if (BUILT_IN_FONT_FILE.test(file.name)) {
+    await cp(join(webRoot, "public", "fonts", file.name), join(packageRoot, "runtime", "fonts", file.name));
+  }
+}
+
 await readFile(expectedServer);
 
 const zip = new JSZip();
@@ -71,14 +93,20 @@ zip.file(PACKAGE_LINKS_MANIFEST, `${JSON.stringify({ version: 1, links: portable
   createFolders: false,
   date: new Date("2000-01-01T00:00:00.000Z"),
 });
-await writeFile(
-  join(packageRoot, "runtime", "web.zip"),
-  await zip.generateAsync({ type: "nodebuffer", compression: "STORE" }),
-);
+const webArchivePath = join(editorPackageRoot, "runtime", "web.zip");
+await writeFile(webArchivePath, await zip.generateAsync({ type: "nodebuffer", compression: "STORE" }));
 await generateThirdPartyNotices({
-  sourceMapPath: join(packageRoot, "dist", "index.js.map"),
-  webArchivePath: join(packageRoot, "runtime", "web.zip"),
+  sources: {
+    sourceMapPath: join(packageRoot, "dist", "index.js.map"),
+    inputPaths: renderPage.inputs,
+  },
+  description: CLI_NOTICES_DESCRIPTION,
   outputPath: join(packageRoot, "THIRD_PARTY_NOTICES.md"),
+});
+await generateThirdPartyNotices({
+  sources: { webArchivePath },
+  description: EDITOR_NOTICES_DESCRIPTION,
+  outputPath: join(editorPackageRoot, "THIRD_PARTY_NOTICES.md"),
 });
 
 const sourceManifest = JSON.parse(await readFile(join(cliRoot, "package.json"), "utf8"));
@@ -105,3 +133,25 @@ await writeFile(join(packageRoot, "package.json"), `${JSON.stringify(manifest, n
 await cp(join(cliRoot, "README.md"), join(packageRoot, "README.md"));
 await cp(join(repoRoot, "LICENSE"), join(packageRoot, "LICENSE"));
 await cp(join(repoRoot, "NOTICE"), join(packageRoot, "NOTICE"));
+
+const editorSourceManifest = JSON.parse(await readFile(join(editorRoot, "package.json"), "utf8"));
+if (editorSourceManifest.version !== sourceManifest.version) {
+  throw new Error(`Editor version ${editorSourceManifest.version} differs from CLI version ${sourceManifest.version}`);
+}
+const editorManifest = {
+  name: editorSourceManifest.name,
+  version: editorSourceManifest.version,
+  description: editorSourceManifest.description,
+  license: editorSourceManifest.license,
+  repository: editorSourceManifest.repository,
+  homepage: editorSourceManifest.homepage,
+  bugs: editorSourceManifest.bugs,
+  keywords: editorSourceManifest.keywords,
+  publishConfig: editorSourceManifest.publishConfig,
+  engines: { node: ">=22.13" },
+  files: ["runtime", "README.md", "LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"],
+};
+await writeFile(join(editorPackageRoot, "package.json"), `${JSON.stringify(editorManifest, null, 2)}\n`);
+await cp(join(editorRoot, "README.md"), join(editorPackageRoot, "README.md"));
+await cp(join(repoRoot, "LICENSE"), join(editorPackageRoot, "LICENSE"));
+await cp(join(repoRoot, "NOTICE"), join(editorPackageRoot, "NOTICE"));

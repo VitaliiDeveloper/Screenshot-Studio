@@ -47,13 +47,13 @@ maintaining a second file list.
 |---|---|---|
 | `test:e2e:parity:foundation` | base renderer, fonts, screenshots, frames, RTL, connected crops | shared renderer, schema, fonts, core media |
 | `test:e2e:parity:elements` | groups, images/crop, icons, badges, consolidated element rendering, styled template packs (long text, RTL, previews), project pack export/apply round trip | one of those element contracts, a built-in pack, or project packs change |
-| `test:e2e:export` | CLI/UI bundles, dimensions, alpha, safe paths, `screenshots check --render` issues | export, check, or render-host orchestration |
+| `test:e2e:export` | CLI/UI bundles, dimensions, alpha, safe paths, `screenshots check --render` issues, CLI render host pixel parity with the editor host | export, check, or render-host orchestration |
 | `test:e2e:editor:interaction` | canvas editing, panels, inspector, history, snapping | direct interaction behavior |
 | `test:e2e:editor:workspace` | launcher/import/archive round trip, isolated/connected workspace, locale scope, responsive state, status bar and keyboard shortcuts, Agent panel run and Undo run with a fake CLI, an agent rendering through the editor with the real client | launcher, workspace, locale, or Agent panel ownership |
 | `test:e2e:editor:authoring` | fonts, themes, templates, assets, selection, groups, icons, badges, styling/frame controls | authoring entry points |
 | `test:e2e:accessibility` | serious/critical Axe findings at desktop and compact widths | semantics, dialogs, menus, responsive UI |
 | `test:e2e:browsers` | Chromium, Firefox, and WebKit author/persist/reload smoke | browser-sensitive code or release readiness |
-| `test:e2e:package` | packed install, CLI management/export, recovery | packaging/runtime host or release readiness |
+| `test:e2e:package` | packed CLI-only install, CLI management/export, recovery, editor package start | packaging/runtime host or release readiness |
 | `test:e2e:skill` | optional skill install and bootstrap failures | skill/package integration |
 | `test:e2e:examples` | current-schema example validation and exact export | examples, schema, renderer, release readiness |
 
@@ -64,7 +64,9 @@ assertions remain explicit.
 Parity files compare a headed render with a headless one. A headed window on macOS always lands on
 screen and takes focus, so local macOS runs fill the headed slot with full Chrome in new headless
 mode, which shows no window. Truly headed parity comes from Linux CI under `xvfb-run`. Set
-`SCREENSHOTS_E2E_HEADED=1` for a truly headed run on macOS.
+`SCREENSHOTS_E2E_HEADED=1` for a truly headed run on macOS. `screenshots setup` installs only the
+headless shell that product renders use, so install full Chromium for local parity runs with
+`pnpm exec playwright install chromium`.
 
 Launcher 3 browser ownership is intentionally one exact file. It proves compact Projects boundaries,
 configured-local compatibility, Folder import into a managed copy, project-details archive download,
@@ -215,8 +217,10 @@ shared renderer, or size-variant reflow changes.
 
 ## CI policy
 
-Feature pull requests into `dev` run only lint, typecheck, and unit tests (about two job-minutes per
-push), plus the golden gallery when they change its own files. Browser E2E, coverage, and the release gates stay off them; use the cheapest exact local check
+Feature pull requests into `dev` run only lint, typecheck, and unit tests on Linux and Windows,
+plus the golden gallery when they change its own files. Unit tests that depend on POSIX permission
+bits, `O_NOFOLLOW`, or agent runs skip on Windows; build expected paths with `node:path` instead
+of writing `/` separators. Browser E2E, coverage, and the release gates stay off them; use the cheapest exact local check
 for the changed behavior. The web `typecheck` runs `next typegen` first, so it sees the same Next
 global types as `next build` (for example a required `NODE_ENV` on `ProcessEnv`) without a build. The full integration gate runs for a pull request whose head is `dev` and
 base is `main`: lint, typecheck, unit tests, coverage, the path-scoped package matrix and

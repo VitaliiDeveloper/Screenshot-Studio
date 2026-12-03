@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { resolveManagedProjectStorageConfig } from "./managed-project-config.server.js";
 import { acquireManagedProjectLifecycleLock } from "./managed-project-lifecycle-lock.server.js";
@@ -87,7 +87,7 @@ afterEach(async () => {
 
 describe("resolveManagedProjectStorageConfig", () => {
   it("uses the invocation directory for the default managed data root", () => {
-    const root = "/workspace/invocation";
+    const root = resolve("/workspace/invocation");
 
     expect(resolveManagedProjectStorageConfig({ INIT_CWD: root })).toMatchObject({
       root: join(root, ".screenshot-studio"),
@@ -106,14 +106,14 @@ describe("resolveManagedProjectStorageConfig", () => {
     expect(resolveManagedProjectStorageConfig({
       INIT_CWD: "/workspace/invocation",
       SCREENSHOT_STUDIO_DATA_ROOT: "runtime-data",
-    }).root).toBe("/workspace/invocation/runtime-data");
+    }).root).toBe(resolve("/workspace/invocation/runtime-data"));
   });
 
   it("keeps an absolute data root absolute", () => {
     expect(resolveManagedProjectStorageConfig({
       INIT_CWD: "/workspace/invocation",
       SCREENSHOT_STUDIO_DATA_ROOT: "/var/lib/screenshot-studio",
-    }).root).toBe("/var/lib/screenshot-studio");
+    }).root).toBe(resolve("/var/lib/screenshot-studio"));
   });
 
   it.each([

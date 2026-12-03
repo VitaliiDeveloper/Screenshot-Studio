@@ -111,6 +111,68 @@ describe("bundlePreflightWarnings", () => {
   });
 });
 
+describe("size set warnings", () => {
+  function family(): Project {
+    const source = project();
+    const exact = (id: string, root: string | undefined, target: string, w: number, h: number) => ({
+      ...screen(id, id, "apple", "iphone", "en", w, h), storeTargetId: target, ...(root ? { variantOf: root } : {}),
+    });
+    source.layouts[0]!.screens = [
+      screen("one", "One", "apple", "iphone", "en", 1206, 2622),
+      screen("two", "Two", "apple", "iphone", "en", 1206, 2622),
+      exact("two-65", "two", "6.5", 1284, 2778),
+      exact("one-65", "one", "6.5", 1284, 2778),
+      exact("one-69", "one", "6.9", 1320, 2868),
+    ] as DesignLayout["screens"];
+    return source;
+  }
+
+  it("warns about an exact size with fewer screens or another order than the primary size", () => {
+    const warnings = bundlePreflightWarnings(buildBundleEntries(family(), "default", specs));
+    expect(warnings.map(({ code, sizeId, screenCount }) => [code, sizeId, screenCount])).toEqual([
+      ["size-set-mismatch", "6.5", 2],
+      ["size-set-mismatch", "6.9", 1],
+    ]);
+    expect(warnings[0]!.message).toMatch(/size 6\.5 lists its screens in a different order/);
+    expect(warnings[1]!.message).toMatch(/size 6\.9 has 1 screen and the primary size has 2/);
+  });
+
+  it("leaves rotated sizes and Google Play rows alone, which the store adds to the same set", () => {
+    const source = family();
+    source.layouts[0]!.screens = source.layouts[0]!.screens.filter(({ storeTargetId }) => !storeTargetId);
+    source.layouts[0]!.screens.push({
+      ...screen("one-land", "one-land", "apple", "iphone", "en", 2868, 1320), storeTargetId: "6.9-landscape", variantOf: "one",
+    } as DesignLayout["screens"][number]);
+    expect(bundlePreflightWarnings(buildBundleEntries(source, "default", specs))).toEqual([]);
+
+    const android = project();
+    android.layouts[0]!.screens = [
+      screen("a", "A", "android", "phone", "uk", 1080, 1920),
+      screen("b", "B", "android", "phone", "uk", 1080, 1920),
+      { ...screen("a-land", "a-land", "android", "phone", "uk", 1920, 1080), storeTargetId: "phone-landscape", variantOf: "a" },
+    ] as DesignLayout["screens"];
+    expect(bundlePreflightWarnings(buildBundleEntries(android, "default", specs))).toEqual([]);
+  });
+
+  it("warns once about a Feature Graphic repeated across slots", () => {
+    const source = project();
+    const graphic = (id: string, root: string) => ({
+      ...screen(id, id, "android", "phone", "uk", 1024, 500), storeTargetId: "play-feature-graphic", variantOf: root,
+    });
+    source.layouts[0]!.screens = [
+      screen("a", "A", "android", "phone", "uk", 1080, 1920),
+      screen("b", "B", "android", "phone", "uk", 1080, 1920),
+      graphic("a-fg", "a"),
+      graphic("b-fg", "b"),
+    ] as DesignLayout["screens"];
+    expect(bundlePreflightWarnings(buildBundleEntries(source, "default", specs))).toEqual([expect.objectContaining({
+      code: "duplicate-promotion", sizeId: "play-feature-graphic", screenCount: 2,
+    })]);
+    source.layouts[0]!.screens.pop();
+    expect(bundlePreflightWarnings(buildBundleEntries(source, "default", specs))).toEqual([]);
+  });
+});
+
 describe("selectBundleScreens", () => {
   it("keeps project screen order and filters by platform/device/locale", () => {
     expect(selectBundleScreens(project(), "default", { platform: "apple" }).map((s) => s.id)).toEqual(["hero", "ipad"]);
