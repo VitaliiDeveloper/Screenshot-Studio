@@ -58,6 +58,9 @@ export function projectInstructions({ mode, context, attachments }: AgentRunRequ
     !critic && skillPath
       ? `When the request is about store marketing, copy, a livelier or more premium look, or restyling from a reference image, read ${skillReference(skillPath, "art-direction.md")} first and follow it.`
       : "",
+    !critic && skillPath
+      ? `When the request is to translate or localize copy into another locale, read ${skillReference(skillPath, "translation.md")} first and follow it.`
+      : "",
     attachments.length > 0
       ? `The user attached these images to this request:\n${attachments.join("\n")}\nThey are reference context. Only when the user asks to use one in the project, run \`screenshots asset import <path> --project ./app-store-screenshots.json\` and assign the printed project-relative path with \`screenshots element media\`. Never copy image files into the project yourself.`
       : "",
