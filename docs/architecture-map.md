@@ -48,6 +48,7 @@ flowchart TB
         HOST["server · packaged-render-host<br/>render-driver · browser-setup"]
         EXP["export · check · web-share<br/>fastlane-*"]
         UPL["upload · store-upload-plan<br/>Play + ASC clients"]
+        MCP["mcp-*<br/>stdio MCP server"]
         CIMP["import-command<br/>capture-import-*"]
         PUB["safe-file/ · *-publisher<br/>managed-resource-file"]
     end
@@ -130,6 +131,7 @@ CLI package.
 | Render host | `server.ts`, `packaged-render-host.ts`, `render-driver.ts`, `render-host-readiness.ts`, `browser-setup.ts`, `render-through-editor.ts`, `launch-command.ts`, `dev-command.ts` | Starting the web host and driving `/render` with Playwright |
 | Export | `export-command.ts`, `export.ts`, `check-command.ts`, `web-share.ts`, `fastlane-*.ts`, `stale-bundle-files.ts`, `store-ready-png.ts`, `native-pixel-check.ts` | Bundles, profiles, `check --render`, 1:1 pixel verification |
 | Store upload | `upload-command.ts`, `app-store-upload-command.ts`, `store-upload-plan.ts`, `google-play-client.ts`, `app-store-connect-client.ts`, `store-credential-env.ts`, `store-key-command.ts`, `store-credentials.ts`, `store-key-files.ts`, `saved-store-keys.ts` | Human-only upload to Google Play and App Store Connect |
+| MCP server | `mcp-command.ts`, `mcp-server.ts`, `mcp-edit-tools.ts`, `mcp-tool-support.ts` | `screenshots mcp`: stdio [MCP server](mcp.md) whose tools call the CLI runners; no upload or store keys |
 | Capture import | `import-command.ts`, `capture-import-transaction.ts`, `capture-import-recovery.ts` | Import transaction and crash recovery |
 | File publication | `safe-file/`, `safe-file-publisher.ts`, `bundle-publisher.ts`, `managed-resource-file.ts`, `read-capped-body.ts` | [Safe file publication](safe-file-publication.md) |
 

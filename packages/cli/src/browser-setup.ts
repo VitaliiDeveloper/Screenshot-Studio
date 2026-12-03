@@ -174,6 +174,14 @@ function defaultDependencies(): BrowserSetupDependencies {
   };
 }
 
+/**
+ * Setup for a caller with no person to ask, such as `screenshots mcp`, whose stdin and stdout carry
+ * the protocol: it never prompts or downloads, so missing browsers fail with the install help.
+ */
+export function nonInteractiveBrowserSetup(log: (message: string) => void = (message) => console.error(message)): BrowserSetupDependencies {
+  return { ...defaultDependencies(), interactive: false, log };
+}
+
 export async function askLine(question: string): Promise<string> {
   const rl = createInterface({ input: process.stdin, output: process.stdout });
   try {

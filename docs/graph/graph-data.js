@@ -503,6 +503,17 @@ window.ARCH_GRAPH = {
       "doc": "https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/architecture.md#3-rendering-and-export-parity"
     },
     {
+      "id": "cli-mcp",
+      "label": "MCP server",
+      "kind": "area",
+      "parent": "cli",
+      "description": "`screenshots mcp`: stdio MCP tools over the CLI runners; no upload or store keys.",
+      "paths": [
+        "packages/cli/src/mcp-*.ts"
+      ],
+      "doc": "https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/mcp.md"
+    },
+    {
       "id": "cli-import",
       "label": "Capture import",
       "kind": "area",
@@ -798,6 +809,13 @@ window.ARCH_GRAPH = {
       "weight": 3
     },
     {
+      "id": "import:cli-entry->cli-mcp",
+      "source": "cli-entry",
+      "target": "cli-mcp",
+      "kind": "import",
+      "weight": 1
+    },
+    {
       "id": "import:cli-entry->cli-services",
       "source": "cli-entry",
       "target": "cli-services",
@@ -1001,6 +1019,62 @@ window.ARCH_GRAPH = {
       "weight": 3
     },
     {
+      "id": "import:cli-mcp->cli-commands",
+      "source": "cli-mcp",
+      "target": "cli-commands",
+      "kind": "import",
+      "weight": 2
+    },
+    {
+      "id": "import:cli-mcp->cli-entry",
+      "source": "cli-mcp",
+      "target": "cli-entry",
+      "kind": "import",
+      "weight": 1
+    },
+    {
+      "id": "import:cli-mcp->cli-export",
+      "source": "cli-mcp",
+      "target": "cli-export",
+      "kind": "import",
+      "weight": 1
+    },
+    {
+      "id": "import:cli-mcp->cli-host",
+      "source": "cli-mcp",
+      "target": "cli-host",
+      "kind": "import",
+      "weight": 1
+    },
+    {
+      "id": "import:cli-mcp->cli-services",
+      "source": "cli-mcp",
+      "target": "cli-services",
+      "kind": "import",
+      "weight": 1
+    },
+    {
+      "id": "import:cli-mcp->cli-upload",
+      "source": "cli-mcp",
+      "target": "cli-upload",
+      "kind": "import",
+      "weight": 1
+    },
+    {
+      "id": "import:cli-mcp->core-export",
+      "source": "cli-mcp",
+      "target": "core-export",
+      "kind": "import",
+      "weight": 1
+    },
+    {
+      "id": "import:cli-mcp->core-model",
+      "source": "cli-mcp",
+      "target": "core-model",
+      "kind": "import",
+      "weight": 2
+    },
+    {
       "id": "import:cli-publish->core-export",
       "source": "cli-publish",
       "target": "core-export",
@@ -1138,7 +1212,7 @@ window.ARCH_GRAPH = {
       "source": "cli-upload",
       "target": "cli-entry",
       "kind": "import",
-      "weight": 1
+      "weight": 2
     },
     {
       "id": "import:cli-upload->cli-export",

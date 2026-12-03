@@ -416,6 +416,14 @@ export const AREAS = [
     doc: `${DOC}#3-rendering-and-export-parity`,
   },
   {
+    id: "cli-mcp",
+    group: "cli",
+    label: "MCP server",
+    description: "`screenshots mcp`: stdio MCP tools over the CLI runners; no upload or store keys.",
+    paths: ["packages/cli/src/mcp-*.ts"],
+    doc: "docs/mcp.md",
+  },
+  {
     id: "cli-import",
     group: "cli",
     label: "Capture import",
