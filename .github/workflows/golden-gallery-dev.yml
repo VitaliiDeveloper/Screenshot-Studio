@@ -19,4 +19,5 @@ permissions:
 
 jobs:
   golden-gallery:
+    # A job that calls a reusable workflow cannot set timeout-minutes; the called job sets its own.
     uses: ./.github/workflows/golden-gallery.yml

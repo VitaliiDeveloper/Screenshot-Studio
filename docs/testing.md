@@ -218,10 +218,38 @@ shared renderer, or size-variant reflow changes.
 ## CI policy
 
 Feature pull requests into `dev` run only lint, typecheck, and unit tests on Linux and Windows,
-plus the golden gallery when they change its own files. Unit tests that depend on POSIX permission
-bits, `O_NOFOLLOW`, or agent runs skip on Windows; build expected paths with `node:path` instead
-of writing `/` separators. Browser E2E, coverage, and the release gates stay off them; use the cheapest exact local check
-for the changed behavior. The web `typecheck` runs `next typegen` first, so it sees the same Next
+the production dependency audit, plus the golden gallery when they change its own files and the
+`test:e2e:parity:foundation` leaf group when they change a render path (below). Unit tests that
+depend on POSIX permission bits, `O_NOFOLLOW`, or agent runs skip on Windows; build expected paths
+with `node:path` instead of writing `/` separators. The rest of browser E2E, coverage, and the
+release gates stay off them; use the cheapest exact local check for the changed behavior.
+
+The `audit` job in `ci.yml` runs `pnpm check:vulnerabilities` (`pnpm audit --prod --audit-level
+high`) on every pull request into `dev` or `main`. It reads only the lockfile, so it needs no
+install, but it queries the npm registry: a newly published advisory can fail a pull request that
+changed no dependency. Resolving one (upgrade or override) is an owner decision.
+
+The `Parity (dev)` workflow (`parity-dev.yml`) runs `pnpm test:e2e:parity:foundation` under
+`xvfb-run` on pull requests into `dev` that change `packages/core/src` (unit tests excluded), the CLI
+render host files (`render-*`, `server.ts`, `packaged-render-host.ts`, `loopback-host.ts`,
+`project-asset.ts`, `browser-setup.ts`), the web render routes, the bundled web fonts, the
+foundation parity tests, their `e2e/support/` helpers and fixtures, `store-specs.json`,
+`vitest.e2e.config.ts`, `package.json`, `pnpm-lock.yaml`, or the workflow itself. A failure uploads
+`test-results/parity/output.log` as `parity-foundation-results-<sha>`. Element parity, export, and
+editor groups still wait for the nightly run or the `dev` to `main` gate.
+
+Every job sets `timeout-minutes`, sized well above its usual runtime so it only stops a hang: 5 for
+the audit and nightly bookkeeping jobs, 10 to 20 for lint, unit, coverage, and action smoke jobs, 30
+for the parity, golden gallery, and package matrix jobs, and 60 for the full browser suite (about 35
+minutes on `ubuntu-latest`). A job that calls a reusable workflow cannot set one; the called job
+does. Every `actions/checkout` step sets `persist-credentials: false`, because no job pushes with
+the checkout's token.
+
+`pnpm test:coverage` enforces per-package floors from `coverage.thresholds` in `vitest.config.ts`
+for `packages/core/src`, `packages/cli/src`, and `apps/web`. The floors sit just below the measured
+coverage, taken on Windows, which skips POSIX-only tests and measures lower than Linux CI, so the
+same command passes locally and in the `coverage` job. Raise a floor when coverage grows; lowering
+one needs a stated reason in the pull request. The web `typecheck` runs `next typegen` first, so it sees the same Next
 global types as `next build` (for example a required `NODE_ENV` on `ProcessEnv`) without a build. The full integration gate runs for a pull request whose head is `dev` and
 base is `main`: lint, typecheck, unit tests, coverage, the path-scoped package matrix and
 release-candidate checks, plus the complete `pnpm test:e2e` browser suite. The separate
@@ -255,6 +283,9 @@ The dedicated `Release candidate` workflow runs `pnpm check:community`, `pnpm ch
 builder, lockfile, or package manifests change. It can also be dispatched manually for an exact
 candidate head. These checks build and inspect the packed CLI archive but do not publish it:
 publication remains a separate, owner-authorized action under [`docs/releasing.md`](releasing.md).
+The `Release` workflow (`release.yml`) is that action's npm step: it has only a `workflow_dispatch`
+trigger, reruns the release gate on an existing tag, and publishes with provenance after a reviewer
+of the `npm-publish` environment approves.
 
 The `Action smoke` workflow runs the root GitHub Action as a consumer would, except that it installs
 a CLI tarball packed from the tested commit instead of the npm release, so a version bump can pass
