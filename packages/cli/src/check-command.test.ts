@@ -8,6 +8,8 @@ import { createImageElement, createTextElement } from "@screenshot-studio/core/m
 import type { ProjectIssue } from "@screenshot-studio/core/validation";
 import { runCheckCommand, type CheckCommandDependencies, type CheckReport } from "./check-command.js";
 import { dispatchCommand } from "./command-dispatch.js";
+import { runElementCommand } from "./element-commands.js";
+import { runScreenCommand } from "./screen-commands.js";
 
 const storeSpecsPath = fileURLToPath(new URL("../../../store-specs.json", import.meta.url));
 const temporaryRoots: string[] = [];
@@ -155,6 +157,48 @@ describe("screenshots check", () => {
     ]);
     expect(strict.exitCode).toBe(1);
     expect(parse(strict.output)).toMatchObject({ ok: false, strict: true, counts: { blockers: 0, warnings: 1 } });
+  });
+
+  it("warns when a re-added Sync sizes screen gets layers on its primary size only", async () => {
+    const title = { ...createTextElement({}), id: "title" };
+    const slot = (id: string) => [
+      screen(id, id, "en", [{ ...title, id: `${id}-title` }]),
+      screen(`${id}-69`, id, "en", [{ ...title, id: `${id}-69-title` }], {
+        variantOf: id, storeTargetId: "6.9", artboard: { width: 1320, height: 2868 },
+      }),
+    ];
+    const project = await projectWith([], {
+      layouts: [{
+        id: "default",
+        name: "Default",
+        mode: "isolated",
+        screenSetPolicies: [{ platform: "apple", device: "iphone", locale: "en", mode: "synchronized" }],
+        screens: [...slot("one"), ...slot("two")],
+      }],
+    });
+    const runScreen = (args: string[], flags: Record<string, string> = {}) =>
+      runScreenCommand(project, storeSpecsPath, args, flags);
+
+    await runScreen(["rm", "two"], { cascade: "true" });
+    await runScreen(["add"], { platform: "apple", device: "iphone", locale: "en", id: "two", name: "Two" });
+    await runElementCommand(project, ["add", "two"], { type: "text", json: "{\"content\":\"Hi\"}" });
+    const result = await runCheckCommand({ project, json: "true", strict: "true" }, storeSpecsPath, noBrowser());
+
+    expect(result.exitCode).toBe(1);
+    expect(parse(result.output).issues).toEqual([expect.objectContaining({
+      kind: "empty-variant",
+      level: "warning",
+      message: "Screen has no visible layers, but its primary screen \"Two\" (two) does; fill it with screenshots screen fill-sizes two",
+      size: "6.9",
+      locale: "en",
+      elementId: null,
+    })]);
+
+    const variantId = parse(result.output).issues[0]!.screenId!;
+    await expect(runScreen(["fill-sizes", "two"])).resolves.toBe(`Filled ${variantId} (6.9) from two`);
+    await expect(runScreen(["fill-sizes", "two"])).resolves.toBe(`Skipped ${variantId} (6.9): it already has layers`);
+    const fixed = await runCheckCommand({ project, json: "true", strict: "true" }, storeSpecsPath, noBrowser());
+    expect(parse(fixed.output)).toMatchObject({ ok: true, issues: [] });
   });
 
   it("reports export preflight per screen: unknown sizes, unscalable artboards, fonts", async () => {

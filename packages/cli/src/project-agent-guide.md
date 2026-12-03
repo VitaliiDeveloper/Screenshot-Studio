@@ -198,6 +198,7 @@ screenshots element get <screen-id> <element-id> --project ./app-store-screensho
 | Add every screen of a built-in or project screen pack | `template add <pack-id> --pack --locale <locale>` |
 | Restyle with a theme or Design pack | `theme set <id> [--built-in\|--pack]` |
 | Save a layout as a reusable project pack | `template export-pack <layout-id> --out packs/<name> [--locale <locale>] [--force]` |
+| Fill the blank exact sizes of a screen | `screen fill-sizes <screen-id>` |
 | Reorder or remove screens | `screen reorder <id> --to <n>`, `screen rm <id> [--cascade]` |
 | Register a font | `font add <file> --family <family> [--weight <100..900>]` |
 | Import raw captures | `import <dir>` |
@@ -230,6 +231,13 @@ write. `element set --all-sizes` accepts only `x`, `y`, `width`, `height`, `rota
 pixel values scale with the artboard while rotation and opacity copy. Both report each size they
 skip: a size whose layer structure has diverged, whose matching layer or its group is locked, or
 (for `element set`) whose fitted layer would leave a schema range. Edit those individually.
+`screen set`, `element add`, and `element rm` write one screen only. In a `synchronized` family
+`screen add` also creates a blank screen for every exact size the family has. Finish the primary
+screen first, then run `screen fill-sizes <screen-id>`: it copies the background and the layers,
+fitted to each artboard, into every size of that slot that has no layers. It never overwrites a size
+that has any layer, so a layer added to the primary screen later must be added to each size, with
+its pixel values scaled to that artboard. `check` warns about a size left without visible layers
+(`empty-variant`, which fails only under `--strict`), but not about a single layer missed on it.
 
 `element set` writes only the fields in the patch; the other fields keep their values. Values are
 artboard pixels and degrees, and a group child's `x`/`y` are relative to its group. With
@@ -262,7 +270,7 @@ text overflow. The JSON report is:
 ```
 
 `kind` is one of `missing-locale-screen`, `missing-image`, `text-overflow`,
-`unequal-connected-artboard`, `invalid-project`,
+`unequal-connected-artboard`, `empty-variant`, `invalid-project`,
 `unresolved-font`, `missing-font-file`, `unknown-size`, `artboard-size`, `export-path`, or
 `android-tablet-screen-count`; fields that do not apply are `null`. For `missing-locale-screen`,
 `screenId` is the first-locale screen to copy and `locale` is the locale that lacks it. Fix each

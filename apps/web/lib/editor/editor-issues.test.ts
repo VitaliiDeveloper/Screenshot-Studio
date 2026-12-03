@@ -87,6 +87,22 @@ describe("editor issues copy", () => {
     });
   });
 
+  it("names an exact size without visible layers and offers only Go to", () => {
+    expect(issueRowCopy(project, {
+      kind: "empty-variant",
+      id: "empty-variant:hero",
+      level: "warning",
+      layoutId: "default",
+      screenId: "hero",
+      elementId: null,
+      rootScreenId: "hero",
+    })).toEqual({
+      title: "Screen has no visible layers on this size",
+      detail: expect.stringMatching(/^Hero · iPhone/),
+      fixLabel: null,
+    });
+  });
+
   it("explains a 1:1 screenshot issue and offers only Go to", () => {
     expect(issueRowCopy(project, {
       kind: "native-placement",

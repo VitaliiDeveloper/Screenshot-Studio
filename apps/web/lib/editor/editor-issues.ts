@@ -165,6 +165,19 @@ export function issueRowCopy(
       fixLabel: "Match strip",
     };
   }
+  if (issue.kind === "empty-variant") {
+    const screen = layout.screens.find((candidate) => candidate.id === issue.screenId);
+    if (!screen) return null;
+    return {
+      title: "Screen has no visible layers on this size",
+      detail: [
+        screen.name,
+        screenSizeLabel(screen, specs),
+        ...(multipleLocales ? [screen.locale] : []),
+      ].join(" · "),
+      fixLabel: null,
+    };
+  }
   if (issue.kind === "native-placement") {
     const found = findLeaf(project, issue.layoutId, issue.screenId, issue.elementId);
     if (!found?.element) return null;

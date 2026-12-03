@@ -294,6 +294,10 @@ size and offers **Go to** and a fix:
   differs from the first screen of its exact strip, because seams would then mix scales and heights.
   **Match strip** resizes every screen of that strip that differs and fits its composition, as one
   undo step.
+- *Screen has no visible layers on this size* (warning) flags an exact-size screen without visible
+  layers whose primary screen has some, for example when layers were added to the primary size only.
+  A slot that is blank on every size is not reported. The CLI fills such sizes with
+  `screen fill-sizes`.
 
 Export folders apply only to the CLI (`--out`, or `export/` next to the project); UI export renders
 into a private staging folder and hands the bundle to the browser as a download, so Issues has no

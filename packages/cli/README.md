@@ -243,7 +243,9 @@ target is skipped with a reason.
 a former lead onto the current lead, keeping each original as a `<previous-size>` variant; it refuses
 ambiguous families and is a no-op once nothing is left to move. `screen rm <id>` protects the last locale
 primary. Under the default independent policy it preserves paired exact-size screens as standalone;
-add `--cascade` to explicitly remove a primary together with its paired variants. Screen mutations
+add `--cascade` to explicitly remove a primary together with its paired variants. `screen fill-sizes
+<id>` copies a primary screen's background and fitted layers into the paired exact sizes that have no
+layers, and never overwrites a size that has any. Screen mutations
 use the core persisted slot policy: independent exact-size rows remain
 independent, while **Sync sizes** mirrors logical add/delete/order across created sizes without sharing
 screen content.

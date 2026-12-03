@@ -146,7 +146,9 @@ function fromEngine(issue: ProjectIssue, project: Project, specs: StoreSpecs): C
         ? `Artboard differs from its connected strip (${issue.stripArtboard.width}×${issue.stripArtboard.height}), so seams mix scales`
         : issue.kind === "native-placement"
           ? nativePlacementMessage(issue.reasons)
-          : "Text overflows its layer box",
+          : issue.kind === "empty-variant"
+            ? `Screen has no visible layers, but its primary screen "${findScreen(issue.rootScreenId).name}" (${issue.rootScreenId}) does${screen.elements.length === 0 ? `; fill it with screenshots screen fill-sizes ${issue.rootScreenId}` : ""}`
+            : "Text overflows its layer box",
     layoutId: issue.layoutId,
     screenId: screen.id,
     size: screenSizeId(screen, specs),

@@ -56,6 +56,16 @@ export type ProjectIssue =
     stripArtboard: { width: number; height: number };
   }
   | {
+    kind: "empty-variant";
+    id: string;
+    level: "warning";
+    layoutId: string;
+    screenId: string;
+    elementId: null;
+    /** The primary screen of the slot, which does have visible layers. */
+    rootScreenId: string;
+  }
+  | {
     kind: "native-placement";
     id: string;
     level: "blocker";
@@ -208,6 +218,22 @@ export function collectLayoutIssues(
         }];
     })
     : [];
+  // A slot that is blank on every size can be intentional, so only a difference from the root counts.
+  const emptyVariants = layout.screens.flatMap((screen): ProjectIssue[] => {
+    if (!screen.variantOf || visibleLeaves(screen).length > 0) return [];
+    const root = layout.screens.find((candidate) => candidate.id === screen.variantOf);
+    return root && visibleLeaves(root).length > 0
+      ? [{
+        kind: "empty-variant",
+        id: `empty-variant:${screen.id}`,
+        level: "warning",
+        layoutId: layout.id,
+        screenId: screen.id,
+        elementId: null,
+        rootScreenId: root.id,
+      }]
+      : [];
+  });
   const nativeIssues = layout.screens.flatMap((screen) => nativePlacementReasons(screen, checks)
     .map(({ elementId, reasons }): ProjectIssue => ({
       kind: "native-placement",
@@ -218,5 +244,5 @@ export function collectLayoutIssues(
       elementId,
       reasons,
     })));
-  return [...missing, ...missingImages, ...nativeIssues, ...overflows, ...unequalArtboards];
+  return [...missing, ...missingImages, ...nativeIssues, ...overflows, ...unequalArtboards, ...emptyVariants];
 }

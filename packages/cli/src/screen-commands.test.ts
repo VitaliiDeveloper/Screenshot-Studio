@@ -115,6 +115,7 @@ describe("screen commands", () => {
   it("rejects malformed screen subcommands", () => {
     expect(() => resolveScreenAction([], {})).toThrow(/Usage: screenshots screen/);
     expect(() => resolveScreenAction(["rm"], {})).toThrow(/screen rm <id>/);
+    expect(() => resolveScreenAction(["fill-sizes"], {})).toThrow(/screen fill-sizes <id>/);
     expect(() => resolveScreenAction(["reorder", "hero"], {})).toThrow(/--to/);
     expect(() => resolveScreenAction(["migrate-lead"], { platform: "apple", device: "iphone" }))
       .toThrow("screen migrate-lead requires --from");
