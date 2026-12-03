@@ -5,11 +5,12 @@ import { elementToNodeConfig } from "./node-config.js";
 import type { ImageCache, NodeConfig } from "./node-types.js";
 
 /**
- * Locks the exact node configs of every preset that shipped before the realistic phone and tablet
- * presets were added. The shared renderer turns node configs into pixels deterministically, so an
- * unchanged config tree is the unit-level proof that existing frames (and the golden images that
- * contain them) keep their pixels while the recipe vocabulary grows. Regenerating this snapshot is
- * a deliberate visual change to shipped presets, never routine maintenance.
+ * Locks the exact node configs of every shipped preset except the landscape realistic variants,
+ * which are authored on top of them. The shared renderer turns node configs into pixels
+ * deterministically, so an unchanged config tree is the unit-level proof that existing frames (and
+ * the golden images that contain them) keep their pixels while the recipe vocabulary and catalog
+ * grow. Regenerating this snapshot is a deliberate visual change to shipped presets, never routine
+ * maintenance.
  */
 const BASELINE_PRESET_IDS = [
   "iphone", "android-phone", "tablet", "desktop", "laptop", "browser", "tv", "watch",
@@ -18,7 +19,9 @@ const BASELINE_PRESET_IDS = [
   "frameless-tablet", "browser-light", "browser-dark", "browser-minimal", "frameless-browser",
   "laptop-silver", "laptop-dark", "display-stand", "display-minimal", "tv-flat",
   "watch-rounded", "watch-square", "frameless-watch", "foldable", "foldable-tall", "phone-flip",
-  "automotive-display", "xr-viewport",
+  "automotive-display", "xr-viewport", "phone-island-dark", "phone-island-silver",
+  "phone-pinhole-dark", "phone-pinhole-silver", "tablet-slim-dark", "tablet-slim-silver",
+  "tablet-widescreen-dark",
 ] as const satisfies readonly DeviceFrameId[];
 
 const stub = { width: 1206, height: 2622 } as unknown as HTMLImageElement;
