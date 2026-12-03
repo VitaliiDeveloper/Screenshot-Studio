@@ -23,8 +23,11 @@ jobs:
   lint:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && (github.base_ref == 'dev' || github.head_ref == 'dev'))
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -36,8 +39,11 @@ jobs:
   test:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && (github.base_ref == 'dev' || github.head_ref == 'dev'))
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -51,8 +57,11 @@ jobs:
   test-windows:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && (github.base_ref == 'dev' || github.head_ref == 'dev'))
     runs-on: windows-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -65,8 +74,11 @@ jobs:
     # Coverage is collected at the dev-to-main integration boundary or on demand.
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.base_ref == 'main' && github.head_ref == 'dev')
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -86,6 +98,7 @@ jobs:
     # nightly already passed for that commit.
     if: github.event_name == 'schedule'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       actions: read # lists the nightly-passed-<sha> marker artifacts
       contents: read # resolves refs/heads/dev
@@ -122,9 +135,11 @@ jobs:
       || (github.event_name == 'pull_request' && github.base_ref == 'main' && github.head_ref == 'dev')
       || (github.event_name == 'schedule' && needs.resolve-dev.result == 'success' && needs.resolve-dev.outputs.tested != 'true'))
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           # Empty outside schedule, which keeps the event's own commit.
           ref: ${{ needs.resolve-dev.outputs.sha }}
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -148,6 +163,7 @@ jobs:
           retention-days: 14
 
   nightly-golden-gallery:
+    # A job that calls a reusable workflow cannot set timeout-minutes; the called job sets its own.
     needs: resolve-dev
     if: github.event_name == 'schedule' && needs.resolve-dev.outputs.tested != 'true'
     uses: ./.github/workflows/golden-gallery.yml
@@ -159,6 +175,7 @@ jobs:
     needs: [resolve-dev, e2e-full, nightly-golden-gallery]
     if: github.event_name == 'schedule' && needs.resolve-dev.outputs.tested != 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - env:
           SHA: ${{ needs.resolve-dev.outputs.sha }}
