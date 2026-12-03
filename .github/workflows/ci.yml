@@ -78,6 +78,38 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # Parse only: running these scripts would install dependencies, start the editor, or delete
+      # caches. Both engines parse them, because Windows PowerShell 5.1 is what a fresh machine has.
+      - name: Parse the PowerShell entry points
+        shell: pwsh
+        run: |
+          $check = @'
+          $ProgressPreference = 'SilentlyContinue'
+          $failed = 0
+          foreach ($name in 'run.ps1', 'install.ps1', 'clean.ps1') {
+            $path = Join-Path (Get-Location) $name
+            $errors = $null
+            $ast = [System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$null, [ref]$errors)
+            foreach ($parseError in $errors) {
+              Write-Output "::error file=$name,line=$($parseError.Extent.StartLineNumber),col=$($parseError.Extent.StartColumnNumber)::$($parseError.Message)"
+              $failed++
+            }
+            # The comment-based help that Get-Help shows, read from the syntax tree without loading the script.
+            $help = $ast.GetHelpContent()
+            if (-not $help -or -not $help.Synopsis -or -not $help.Description) {
+              Write-Output "::error file=$name::Missing comment-based .SYNOPSIS or .DESCRIPTION help"
+              $failed++
+            } else {
+              Write-Output "$name parses under PowerShell $($PSVersionTable.PSVersion): $($help.Synopsis.Trim())"
+            }
+          }
+          exit $failed
+          '@
+          $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($check))
+          foreach ($engine in 'pwsh', 'powershell') {
+            & $engine -NoLogo -NoProfile -NonInteractive -EncodedCommand $encoded
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
