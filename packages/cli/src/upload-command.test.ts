@@ -7,7 +7,10 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import sharp from "sharp";
+import { exportBundle } from "./export.js";
 import type { ExportCommandDependencies } from "./export-command.js";
+import type { RenderOptions } from "./render-driver.js";
 import { runUploadCommand, type UploadCommandDependencies } from "./upload-command.js";
 
 const storeSpecsPath = fileURLToPath(new URL("../../../store-specs.json", import.meta.url));
@@ -144,6 +147,24 @@ function dependencies(env: NodeJS.ProcessEnv = {}) {
   } satisfies UploadCommandDependencies;
 }
 
+/** The real bundle export over a render session in which one screen fails and every other one renders. */
+async function oneScreenFails(projectPath: string, failingId: string) {
+  const project = JSON.parse(await readFile(projectPath, "utf8"));
+  const renderScreenToPng = vi.fn(async ({ screenId, pixelRatio }: RenderOptions) => {
+    if (screenId === failingId) throw new Error("Image missing or unreadable: assets/a.png");
+    const { artboard } = project.layouts[0].screens.find(({ id }: { id: string }) => id === screenId);
+    return sharp({
+      create: {
+        width: Math.round(artboard.width * pixelRatio), height: Math.round(artboard.height * pixelRatio), channels: 3, background: "#000000",
+      },
+    }).png().toBuffer();
+  });
+  return {
+    exportBundle: vi.fn(exportBundle),
+    createRenderBrowserSession: vi.fn(async () => ({ renderScreenToPng, close: vi.fn(async () => undefined) })) as never,
+  };
+}
+
 function expectNoSecrets(text: string) {
   expect(text).not.toContain(ACCESS_TOKEN);
   expect(text).not.toContain(privatePem.split("\n")[1]!);
@@ -178,6 +199,20 @@ describe("runUploadCommand --store google", () => {
       replace: [{ id: "old-a" }, { id: "old-b" }],
     });
     expectNoSecrets(output);
+  });
+
+  it("uploads nothing when one screen fails to render", async () => {
+    const { projectPath, accountPath, androidId } = await fixture();
+    const rendering = await oneScreenFails(projectPath, `${androidId}-two`);
+
+    await expect(runUploadCommand(
+      { project: projectPath, store: "google", "service-account": accountPath },
+      storeSpecsPath,
+      { ...dependencies(), ...rendering },
+    )).rejects.toThrow(`Failed to export screen "${androidId}-two"`);
+
+    expect(rendering.exportBundle).toHaveBeenCalledOnce();
+    expect(play.calls).toEqual(["token"]);
   });
 
   it("abandons the edit when an upload fails mid-plan and reports that nothing changed", async () => {

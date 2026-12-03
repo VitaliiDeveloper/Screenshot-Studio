@@ -112,14 +112,14 @@ describe("rendering through the editor", () => {
       ["check", "--render", "--json"],
     ]);
     expect(results[0]!.status).toBe(0);
-    const file = join(dir, "export", "apple-iphone-6.3-locale-en.png");
+    const file = join(dir, "export", "apple-iphone-6.3-locale-en.hero.png");
     expect(results[0]!.stdout).toContain(file);
     const png = readFileSync(file);
     expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1206, 2622]);
     const report = JSON.parse(results[1]!.stdout) as { textMeasured: boolean; ok: boolean };
     expect(report.textMeasured).toBe(true);
     expect(report.ok).toBe(true);
-    expect(events).toContain("export/apple-iphone-6.3-locale-en.png");
+    expect(events).toContain("export/apple-iphone-6.3-locale-en.hero.png");
     expect(events).toContain('"status":"accepted"');
   }, 120_000);
 
@@ -147,15 +147,15 @@ describe("rendering through the editor", () => {
         ["export", "--screen", "hero"],
         ["check", "--render", "--json"],
       ]);
+      expect(results[0]!.status).toBe(1);
+      expect(results[0]!.stderr).toContain(`Image missing or unreadable: ${linked}`);
       const asset = await fetch(`${server.url}/api/asset?project=${encodeURIComponent(projectFile)}&path=${encodeURIComponent(linked)}`);
       expect(asset.status).toBe(400);
       expect(await asset.text()).not.toContain(SECRET);
       const report = JSON.parse(results[1]!.stdout) as { issues: Array<{ kind: string; message: string }> };
       expect(report.issues.map(({ kind }) => kind)).toContain("missing-image");
       expect(JSON.stringify(results) + events).not.toContain(SECRET);
-      for (const name of readdirSync(join(dir, "export"))) {
-        expect(readFileSync(join(dir, "export", name)).includes(SECRET)).toBe(false);
-      }
+      expect(existsSync(join(dir, "export"))).toBe(false);
     } finally {
       writeFileSync(projectFile, original);
       rmSync(join(dir, linked));
@@ -216,7 +216,7 @@ describe("rendering through the editor", () => {
     const folder = join(dataRoot, "projects", headers["x-project-id"]!);
     const { results } = await runAgent([["screen", "add", "--platform", "apple", "--device", "iphone", "--locale", "en", "--id", "one", "--name", "One"], ["export", "--screen", "one"]], cookie);
     expect(results[1]!.status, results[1]!.stderr).toBe(0);
-    const png = readFileSync(join(folder, "export", "apple-iphone-6.3-locale-en.png"));
+    const png = readFileSync(join(folder, "export", "apple-iphone-6.3-locale-en.one.png"));
     expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1206, 2622]);
 
     rmSync(join(binDir, "exports.log"), { force: true });

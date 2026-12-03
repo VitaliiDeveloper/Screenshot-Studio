@@ -13,6 +13,7 @@ import {
   collectRenderedLayoutIssues,
   createRenderBrowserSession,
   MISSING_CHROMIUM_MESSAGE,
+  MissingImagesError,
 } from "@screenshot-studio/cli/render-driver";
 import { publishFileSafely } from "@screenshot-studio/cli/safe-file-publisher";
 import { resolveStoreSpecsPath } from "@web/lib/store-specs-path.js";
@@ -58,11 +59,17 @@ function agentMessage(error: unknown): string {
 }
 
 /** The render host's error page repeats the project read error, so its text never travels. */
+function renderMessage(error: unknown): string {
+  return error instanceof MissingImagesError || (error instanceof Error && error.message === MISSING_CHROMIUM_MESSAGE)
+    ? error.message
+    : RENDER_FAILURE;
+}
+
 async function withFixedRenderFailure<T>(render: () => Promise<T>): Promise<T> {
   try {
     return await render();
   } catch (error) {
-    throw new Error(error instanceof Error && error.message === MISSING_CHROMIUM_MESSAGE ? error.message : RENDER_FAILURE, { cause: error });
+    throw new Error(renderMessage(error), { cause: error });
   }
 }
 
@@ -82,6 +89,7 @@ export async function runRenderJob(request: AgentRenderRequest, context: RenderJ
     if (root !== exportDir) throw new Error(RENDER_FAILURE);
   };
 
+  const lines: string[] = [];
   const run = async (): Promise<AgentRenderResponse> => {
     if (request.command === "check") {
       const { render, json, strict, layout } = request.flags;
@@ -104,8 +112,7 @@ export async function runRenderJob(request: AgentRenderRequest, context: RenderJ
       );
       return { ok: true, output, exitCode };
     }
-    const lines: string[] = [];
-    await runExportCommand(
+    const { exitCode } = await runExportCommand(
       // `--browser` beats the editor's SCREENSHOTS_BROWSER, so a single screen renders with the same
       // pinned Chromium as `/api/export`. No `out`: an explicit one follows links, the default never does.
       { ...request.flags, project: projectFile, browser: "chromium" },
@@ -118,6 +125,8 @@ export async function runRenderJob(request: AgentRenderRequest, context: RenderJ
         exportBundle: (options) => withFixedRenderFailure(() => (context.exportBundle ?? exportBundle)({
           ...options,
           shouldStop: context.isCancelled,
+          onEntryError: options.onEntryError
+            && ((entry, _message, error) => options.onEntryError!(entry, renderMessage(error), error)),
           publicationGuard: async (publish) => {
             await assertPublishable(options.outDir);
             return options.publicationGuard(publish);
@@ -128,8 +137,9 @@ export async function runRenderJob(request: AgentRenderRequest, context: RenderJ
           return publishFileSafely(options);
         },
       },
+      { skipFailedScreens: true },
     );
-    return { ok: true, output: lines.join("\n"), exitCode: 0 };
+    return { ok: true, output: lines.join("\n"), exitCode };
   };
 
   let response: AgentRenderResponse;
@@ -141,7 +151,8 @@ export async function runRenderJob(request: AgentRenderRequest, context: RenderJ
       return run();
     });
   } catch (error) {
-    return { ok: false, message: agentMessage(error) };
+    // The lines name the slides that failed, which the error of a bundle with no good slide does not.
+    response = { ok: false, message: [...lines, agentMessage(error)].join("\n") };
   }
   return Buffer.byteLength(JSON.stringify(response)) > MAX_RENDER_RESPONSE_BYTES ? { ok: false, message: TOO_LARGE } : response;
 }
