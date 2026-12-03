@@ -70,9 +70,9 @@ function scopedRequest(
   });
 }
 
-function explicitRequest(path: string, host = "127.0.0.1:3000"): Request {
+function explicitRequest(path: string, host = "127.0.0.1:3000", headers: HeadersInit = {}): Request {
   const query = new URLSearchParams({ project: projectFile, path });
-  return new Request(`http://${host}/api/asset?${query}`);
+  return new Request(`http://${host}/api/asset?${query}`, { headers });
 }
 
 async function activeRequest(path: string | null): Promise<Request> {
@@ -148,6 +148,38 @@ describe("GET /api/asset", () => {
     expect(response.headers.get("content-type")).toBe("image/png");
     expect(response.headers.get("cache-control")).toBe("private, no-store");
     expect(new Uint8Array(await response.arrayBuffer())[0]).toBe(0x89);
+  });
+
+  it.each([
+    ["no Sec-Fetch-Site header", {}],
+    ["a same-origin fetch", { "sec-fetch-site": "same-origin" }],
+    ["a user-initiated fetch", { "sec-fetch-site": "none" }],
+  ])("serves the headless renderer's explicit project request with %s", async (_name, headers) => {
+    const response = await GET(explicitRequest("assets/shot.png", "127.0.0.1:3000", headers));
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cross-origin-resource-policy")).toBe("same-origin");
+    expect(new Uint8Array(await response.arrayBuffer())[0]).toBe(0x89);
+  });
+
+  it.each(["cross-site", "same-site"])("refuses a %s fetch of an existing and a missing asset alike", async (site) => {
+    const headers = { "sec-fetch-site": site };
+    const existing = await GET(explicitRequest("assets/shot.png", "127.0.0.1:3000", headers));
+    const missing = await GET(explicitRequest("assets/nope.png", "127.0.0.1:3000", headers));
+    const interactive = await GET(new Request("http://x/api/asset?path=assets/shot.png", { headers }));
+
+    for (const response of [existing, missing, interactive]) {
+      expect(response.status).toBe(403);
+      expect(response.headers.get("cross-origin-resource-policy")).toBe("same-origin");
+      expect(response.headers.get("cache-control")).toBe("private, no-store");
+    }
+  });
+
+  it("marks interactive responses same-origin only", async () => {
+    const response = await GET(await activeRequest("assets/shot.png"));
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cross-origin-resource-policy")).toBe("same-origin");
   });
 
   it("rejects the explicit project override from a non-loopback Host", async () => {
