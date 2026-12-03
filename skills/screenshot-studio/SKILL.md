@@ -12,19 +12,23 @@ Use the packaged `screenshots` CLI to create the project, then treat the generat
 
 1. Check the target folder for `app-store-screenshots.json`.
 2. If it exists, do not initialize again. Read that folder's `AGENTS.md` completely and follow it.
-3. If it does not exist, run the bundled bootstrap script with an explicit target:
+3. If it does not exist, initialize it with the installed CLI and an explicit target:
 
    ```bash
-   node <skill-directory>/scripts/init-project.mjs --dir <target-folder> --name "<project name>"
+   screenshots init --dir <target-folder> --name "<project name>"
    ```
+
+   `init` refuses to overwrite an existing `app-store-screenshots.json`, `AGENTS.md`, or `CLAUDE.md`.
 
 4. Read the newly generated `<target-folder>/AGENTS.md` completely before editing project files or
    running another command.
 
-The script resolves the CLI from `--cli <executable>`, then `SCREENSHOT_STUDIO_CLI`, then
-`screenshots` on `PATH`; on Windows, pass the CLI's `dist/index.js` instead. If none is available,
-stop and ask the user to make the built `@screenshot-studio/cli` artifact available. Do not fetch
-packages, invent project JSON, or replace the CLI initialization path.
+If `screenshots --version` fails, stop and ask the user to install the CLI
+(`npm install --global @screenshot-studio/cli`) or to name the CLI they use. Do not fetch packages
+yourself, invent project JSON, or replace the CLI initialization path. A copy of this skill taken
+from the repository also carries `scripts/init-project.mjs`, an optional wrapper around the same
+`init` for a CLI that is not on `PATH` (`--help` prints its usage); the copy shipped in the npm
+package leaves it out and does not need it.
 
 ## Choose a style
 
