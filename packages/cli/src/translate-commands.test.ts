@@ -355,6 +355,41 @@ describe("translate import", () => {
     await expect(importFile(projectPath, file("de.csv"), { render: "true", "dry-run": "true" }, measure)).rejects.toThrow(/without --dry-run/);
     await expect(importFile(projectPath, file("de.csv"), { render: "true" })).rejects.toThrow(/no renderer/);
   });
+
+  it("--render reports a measurement failure after the write as not-measured, not as a failed import", async () => {
+    const { projectPath, file } = await fixture();
+    await exportFile(projectPath, file("de.csv"));
+    await fillCsv(file("de.csv"), { "hero/title": "Verfolge jeden Lauf" });
+    const measure = vi.fn(async (): Promise<CheckReport> => { throw new Error("The editor could not render this project"); });
+    const { report, exitCode } = await importFile(projectPath, file("de.csv"), { render: "true" }, measure);
+    expect(exitCode).toBe(1);
+    expect(report).toMatchObject({ written: 1, measured: false, ok: false });
+    expect(report.fit[0]).toMatchObject({ kind: "not-measured", level: "error", screen: null, element: null });
+    expect(report.fit[0]!.message).toContain("The editor could not render this project");
+    expect(await textOf(projectPath, "hero-de", "de-title")).toBe("Verfolge jeden Lauf");
+  });
+
+  it("--render readies the renderer before writing, so a setup failure leaves the project unchanged", async () => {
+    const { projectPath, file } = await fixture();
+    await exportFile(projectPath, file("de.csv"));
+    await fillCsv(file("de.csv"), { "hero/title": "Verfolge jeden Lauf" });
+    const before = await read(projectPath);
+    const measure = vi.fn(async () => checkReport([]));
+    const prepareMeasure = vi.fn(async (): Promise<void> => { throw new Error("Chromium is not installed"); });
+    await expect(runTranslateCommand(projectPath, ["import", file("de.csv")], { render: "true" }, { measure, prepareMeasure }))
+      .rejects.toThrow("Chromium is not installed");
+    expect(await read(projectPath)).toBe(before);
+    expect(measure).not.toHaveBeenCalled();
+
+    // Without --render nothing needs a renderer, and with it setup runs once before measuring.
+    prepareMeasure.mockReset().mockResolvedValue(undefined);
+    await runTranslateCommand(projectPath, ["import", file("de.csv")], { "dry-run": "true" }, { measure, prepareMeasure });
+    expect(prepareMeasure).not.toHaveBeenCalled();
+    const result = await runTranslateCommand(projectPath, ["import", file("de.csv")], { render: "true" }, { measure, prepareMeasure });
+    expect(result.exitCode).toBe(0);
+    expect(prepareMeasure).toHaveBeenCalledOnce();
+    expect(prepareMeasure.mock.invocationCallOrder[0]).toBeLessThan(measure.mock.invocationCallOrder[0]!);
+  });
 });
 
 describe("translate command surface", () => {
@@ -386,7 +421,8 @@ describe("createTextMeasure", () => {
   it("routes the measurement through the editor's render inbox inside an editor run", async () => {
     mocks.renderThroughEditor.mockResolvedValue({ output: JSON.stringify(checkReport([])), exitCode: 0 });
     const prepareRender = vi.fn(async () => {});
-    const measure = createTextMeasure({ projectPath: "/p/app-store-screenshots.json", storeSpecsPath: "/specs.json", inbox: "/inbox", prepareRender });
+    const { prepare, measure } = createTextMeasure({ projectPath: "/p/app-store-screenshots.json", storeSpecsPath: "/specs.json", inbox: "/inbox", prepareRender });
+    await prepare();
     expect(await measure("default")).toMatchObject({ textMeasured: true, issues: [] });
     expect(mocks.renderThroughEditor).toHaveBeenCalledWith("check", { render: "true", json: "true", layout: "default" }, "/inbox");
     expect(prepareRender).not.toHaveBeenCalled();
@@ -395,7 +431,7 @@ describe("createTextMeasure", () => {
 
   it("surfaces an editor error instead of a parse failure", async () => {
     mocks.renderThroughEditor.mockResolvedValue({ output: "The editor could not render this project", exitCode: 2 });
-    const measure = createTextMeasure({ projectPath: "/p", storeSpecsPath: "/s", inbox: "/inbox" });
+    const { measure } = createTextMeasure({ projectPath: "/p", storeSpecsPath: "/s", inbox: "/inbox" });
     await expect(measure("default")).rejects.toThrow("The editor could not render this project");
     mocks.renderThroughEditor.mockResolvedValue({ output: "{\"ok\":true}", exitCode: 0 });
     await expect(measure("default")).rejects.toThrow(/unexpected check report/);
@@ -404,7 +440,10 @@ describe("createTextMeasure", () => {
   it("runs check --render with the CLI's own render host in a terminal", async () => {
     mocks.collectCheckReport.mockResolvedValue({ report: checkReport([]), notes: [] });
     const prepareRender = vi.fn(async () => {});
-    const measure = createTextMeasure({ projectPath: "/p/app-store-screenshots.json", storeSpecsPath: "/specs.json", prepareRender });
+    const { prepare, measure } = createTextMeasure({ projectPath: "/p/app-store-screenshots.json", storeSpecsPath: "/specs.json", prepareRender });
+    await prepare();
+    expect(prepareRender).toHaveBeenCalledOnce();
+    expect(mocks.collectCheckReport).not.toHaveBeenCalled();
     expect(await measure("main")).toMatchObject({ textMeasured: true });
     expect(prepareRender).toHaveBeenCalledOnce();
     expect(mocks.collectCheckReport).toHaveBeenCalledWith(

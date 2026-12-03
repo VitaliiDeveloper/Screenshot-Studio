@@ -273,13 +273,13 @@ async function runCommand(
     case "translate": {
       const projectPath = resolveProjectPath(flags);
       // Inside an editor run the editor measures; in a terminal the CLI's own render host does.
-      const measure = createTextMeasure({
+      const { prepare, measure } = createTextMeasure({
         projectPath,
         storeSpecsPath: defaults.storeSpecsPath,
         inbox,
         prepareRender: async () => { await ensureRenderBrowsers("required", defaults.browserSetup); },
       });
-      const result = await runTranslateCommand(projectPath, args, flags, { measure });
+      const result = await runTranslateCommand(projectPath, args, flags, { measure, prepareMeasure: prepare });
       console.log(result.output);
       if (result.exitCode !== 0) process.exitCode = result.exitCode;
       break;

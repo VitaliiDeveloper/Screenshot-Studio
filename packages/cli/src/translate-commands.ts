@@ -140,6 +140,11 @@ export type MeasureLayoutText = (layoutId: string) => Promise<CheckReport>;
 export interface TranslateCommandDependencies {
   /** Required for `import --render`; the CLI builds it with `createTextMeasure`. */
   measure?: MeasureLayoutText;
+  /**
+   * Readies the renderer for `measure`. `import --render` runs it before writing, so a missing or
+   * broken browser fails the import (exit 2) while the project is still unchanged.
+   */
+  prepareMeasure?: () => Promise<void>;
   lockOptions?: ProjectLockOptions;
 }
 
@@ -485,12 +490,11 @@ function measuredFitIssues(report: CheckReport, targets: FitTarget[], locale: st
   return { issues, others };
 }
 
-function notMeasured(report: CheckReport): FitIssue {
-  const blockers = report.issues.filter((issue) => issue.level === "blocker").map((issue) => issue.message);
+function notMeasured(reasons: string[]): FitIssue {
   return {
     kind: "not-measured",
     level: "error",
-    message: `Text overflow was not measured${blockers.length > 0 ? `: ${blockers.join("; ")}` : ""}. Fix the blockers, then run screenshots check --render`,
+    message: `Text overflow was not measured${reasons.length > 0 ? `: ${reasons.join("; ")}` : ""}. Fix the cause, then run screenshots check --render`,
     screen: null,
     element: null,
     targetScreen: null,
@@ -516,6 +520,8 @@ async function runImport(
   const file = parseTranslationFile(await readFile(path, "utf8"), formatOf(path));
   const table = translationCopyTable(file);
   const force = flags.force === "true";
+  // Exit 2 promises an unchanged project, so renderer setup must fail before the write, not after.
+  if (render) await dependencies.prepareMeasure?.();
   const apply = (project: Project) => {
     const layout = resolveMutationLayout(project, flags.layout ?? file.layout);
     assertTargetLocale(layout, file.locale);
@@ -532,14 +538,20 @@ async function runImport(
   let measured = false;
   let otherOverflows = 0;
   if (render) {
-    const report = await dependencies.measure!(layout.id);
-    if (report.textMeasured) {
+    // The text is already written here: a measurement failure is a fit error (exit 1), never exit 2.
+    let report: CheckReport | null = null;
+    try {
+      report = await dependencies.measure!(layout.id);
+    } catch (error) {
+      fit.unshift(notMeasured([error instanceof Error ? error.message : String(error)]));
+    }
+    if (report?.textMeasured) {
       measured = true;
       const result = measuredFitIssues(report, targets, file.locale);
       fit.unshift(...result.issues);
       otherOverflows = result.others;
-    } else {
-      fit.unshift(notMeasured(report));
+    } else if (report) {
+      fit.unshift(notMeasured(report.issues.filter((issue) => issue.level === "blocker").map((issue) => issue.message)));
     }
   }
   fit.sort((a, b) => Number(a.level === "warning") - Number(b.level === "warning"));
@@ -663,14 +675,23 @@ export function createTextMeasure(options: {
   storeSpecsPath: string;
   inbox?: string;
   prepareRender?: () => Promise<void>;
-}): MeasureLayoutText {
-  return async (layoutId) => {
-    if (options.inbox) {
-      const { output } = await renderThroughEditor("check", { render: "true", json: "true", layout: layoutId }, options.inbox);
-      return parseCheckReport(output);
-    }
-    await options.prepareRender?.();
-    const { report } = await collectCheckReport({ project: options.projectPath, layout: layoutId, render: "true" }, options.storeSpecsPath);
-    return report;
+}): { prepare: () => Promise<void>; measure: MeasureLayoutText } {
+  const inbox = options.inbox;
+  if (inbox) {
+    // The editor owns its renderer; there is nothing to set up on this side.
+    return {
+      prepare: async () => {},
+      measure: async (layoutId) => {
+        const { output } = await renderThroughEditor("check", { render: "true", json: "true", layout: layoutId }, inbox);
+        return parseCheckReport(output);
+      },
+    };
+  }
+  return {
+    prepare: async () => { await options.prepareRender?.(); },
+    measure: async (layoutId) => {
+      const { report } = await collectCheckReport({ project: options.projectPath, layout: layoutId, render: "true" }, options.storeSpecsPath);
+      return report;
+    },
   };
 }
