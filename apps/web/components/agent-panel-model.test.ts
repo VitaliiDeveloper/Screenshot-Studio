@@ -152,6 +152,13 @@ describe("agent notices and picker", () => {
     expect(agentStateLabel(windows)).toBe("Not supported on Windows yet");
   });
 
+  it("says an agent could not be checked, even when it is the only one installed", () => {
+    const unchecked = agentStatus({ version: null, state: "check-failed", authMode: null });
+    expect(agentNotice([unchecked, gemini], unchecked)).toEqual({ kind: "check-failed", agent: unchecked });
+    expect(agentCanRun(unchecked)).toBe(false);
+    expect(agentStateLabel(unchecked)).toBe("Could not be checked");
+  });
+
   it("labels each agent's state and prefers a ready agent", () => {
     expect(agentStateLabel(agentStatus())).toBe("Signed in · subscription · v2.1.296");
     expect(agentStateLabel(agentStatus({ state: "unsupported-version" }))).toBe("Needs v2.1.268 or later");

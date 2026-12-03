@@ -151,6 +151,17 @@ export function AgentNoticeView({ notice, chat }: { notice: AgentNotice; chat: E
           <CheckAgain chat={chat} />
         </NoticeCard>
       );
+    case "check-failed":
+      return (
+        <NoticeCard label="Could not be checked">
+          <p className={text}>
+            {agent.name} did not start or did not answer in time, so its version and sign-in are unknown. Check
+            again; if that does not help, run it in Terminal to see what is wrong.
+          </p>
+          <SetupLink agent={agent} />
+          <CheckAgain chat={chat} />
+        </NoticeCard>
+      );
     case "not-installed":
       return (
         <NoticeCard label="Not installed">

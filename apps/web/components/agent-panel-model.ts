@@ -170,8 +170,8 @@ export type AgentNotice =
   | { kind: "no-agent" }
   | { kind: "unsupported-platform" }
   | {
-    kind: "not-signed-in" | "wrong-auth-mode" | "unsupported-version" | "not-installed" | "unavailable" | "no-adapter"
-      | "consent-required";
+    kind: "not-signed-in" | "wrong-auth-mode" | "unsupported-version" | "check-failed" | "not-installed" | "unavailable"
+      | "no-adapter" | "consent-required";
     agent: AgentStatus;
   };
 
@@ -220,6 +220,8 @@ export function agentStateLabel(agent: AgentStatus): string {
       return "Signed in with an API key";
     case "unsupported-version":
       return agent.minVersion ? `Needs v${agent.minVersion} or later` : "Unsupported version";
+    case "check-failed":
+      return "Could not be checked";
     case "unavailable":
       return "Unavailable";
     case "no-adapter":

@@ -553,7 +553,9 @@ verified version range, models, effort levels, official setup page, Terminal sig
 (`supported`, `at-own-risk`, or `unavailable`, with reason, consequences, source, and check date);
 there is no remote configuration. Detection runs only
 the CLI's own `--version`, `--help`, and auth-status commands under a timeout that kills the process
-tree, shares one probe round between reads for a few seconds, and answers loopback Hosts only. It
+tree, shares one probe round between reads for a few seconds, and answers loopback Hosts only. A probe
+that times out, is killed, or cannot start reports `check-failed`, never an old version or a missing
+sign-in, and that round is not kept, so the next read probes again. Detection
 never reads credential files and returns states, never account identity. Every agent process receives
 an allowlisted environment, so API keys and provider switches in the server environment cannot move a
 CLI off the subscription. The same allowlist keeps store credential variables away from agents, and
