@@ -2,10 +2,21 @@
 import { createPrivateKey } from "node:crypto";
 import { lstat, mkdir, open, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import { parseMicrosoftStoreCredentials } from "./microsoft-store-client.js";
 import { writePrivateJsonDocument } from "./private-json-document.js";
-import { APPLE_IDS_FILE, APPLE_KEY_FILE, GOOGLE_KEY_FILE as GOOGLE_FILE, realPathOf, storeKeyFolder } from "./store-key-files.js";
+import {
+  APPLE_IDS_FILE,
+  APPLE_KEY_FILE,
+  GOOGLE_KEY_FILE as GOOGLE_FILE,
+  MICROSOFT_KEY_FILE as MICROSOFT_FILE,
+  realPathOf,
+  storeKeyFolder,
+} from "./store-key-files.js";
 
+/** Stores whose key the editor's Stores dialog manages. */
 export type CredentialStoreId = "google" | "apple";
+/** Every store with a saved upload key; the Microsoft Store key is saved with `screenshots store-key` only. */
+export type StoreKeyId = CredentialStoreId | "microsoft";
 
 export interface StoreCredentialStatus {
   configured: boolean;
@@ -38,15 +49,20 @@ export interface AppleUploadCredentials {
  */
 export interface StoreCredentialStore {
   readonly directory: string;
+  /** The editor-managed stores only; the browser has no use for the Microsoft Store key's state. */
   status(): Promise<Record<CredentialStoreId, StoreCredentialStatus>>;
   /** `json` is the service-account key file as downloaded from Google Cloud. */
   setGoogle(json: string): Promise<void>;
   setApple(credentials: AppleStoreCredentials): Promise<void>;
-  clear(store: CredentialStoreId): Promise<void>;
+  /** `json` is the `{ tenantId, clientId, clientSecret }` file `screenshots upload --credentials` reads. */
+  setMicrosoft(json: string): Promise<void>;
+  clear(store: StoreKeyId): Promise<void>;
   /** The key file `screenshots upload --service-account` reads, when one is configured. */
   googleServiceAccountPath(): Promise<string | undefined>;
   /** The key ids and the `.p8` path `screenshots upload --store apple` reads, when configured. */
   appleCredentials(): Promise<AppleUploadCredentials | undefined>;
+  /** The credentials file `screenshots upload --store microsoft --credentials` reads, when one is configured. */
+  microsoftCredentialsPath(): Promise<string | undefined>;
 }
 
 /** Messages are fixed text: a parser message would quote the input, which holds the private key. */
@@ -74,6 +90,15 @@ export function validateGoogleServiceAccount(json: string): void {
   }
   if (!isPrivateKey(raw.private_key)) {
     throw new StoreCredentialError("The Google Play service account private_key is not a valid PEM key");
+  }
+}
+
+/** The same check `screenshots upload --store microsoft` applies, so a saved key is one the upload can read. */
+export function validateMicrosoftStoreCredentials(json: string): void {
+  try {
+    parseMicrosoftStoreCredentials(json);
+  } catch (error) {
+    throw new StoreCredentialError((error as Error).message);
   }
 }
 
@@ -151,6 +176,10 @@ export function createStoreCredentialStore(root: string): StoreCredentialStore {
     validateGoogleServiceAccount(await read(GOOGLE_FILE));
     return true;
   })) === true;
+  const microsoftConfigured = async () => (await readValid(async () => {
+    validateMicrosoftStoreCredentials(await read(MICROSOFT_FILE));
+    return true;
+  })) === true;
   const statusOf = async (file: string, configured: boolean): Promise<StoreCredentialStatus> => {
     if (!configured) return { configured: false, updatedAt: null };
     const { mtime } = await stat(pathOf(file));
@@ -174,8 +203,13 @@ export function createStoreCredentialStore(root: string): StoreCredentialStore {
       // The key first: ids without a readable key still read as "not configured".
       return write([[APPLE_KEY_FILE, privateKey], [APPLE_IDS_FILE, `${JSON.stringify({ keyId, issuerId })}\n`]]);
     },
+    async setMicrosoft(json) {
+      validateMicrosoftStoreCredentials(json);
+      return write([[MICROSOFT_FILE, json]]);
+    },
     clear: (store) => serialized(async () => {
-      for (const file of store === "google" ? [GOOGLE_FILE] : [APPLE_IDS_FILE, APPLE_KEY_FILE]) {
+      const files = { google: [GOOGLE_FILE], apple: [APPLE_IDS_FILE, APPLE_KEY_FILE], microsoft: [MICROSOFT_FILE] }[store];
+      for (const file of files) {
         await rm(pathOf(file), { force: true });
       }
     }),
@@ -183,5 +217,8 @@ export function createStoreCredentialStore(root: string): StoreCredentialStore {
       return (await googleConfigured()) ? pathOf(GOOGLE_FILE) : undefined;
     },
     appleCredentials: readApple,
+    async microsoftCredentialsPath() {
+      return (await microsoftConfigured()) ? pathOf(MICROSOFT_FILE) : undefined;
+    },
   };
 }
