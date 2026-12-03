@@ -110,6 +110,27 @@ describe("Codex adapter", () => {
     expect(args.at(-1)).toBe("-");
   });
 
+  it("pins the MXC sandbox on Windows, which enforces the closed folders or refuses to start", () => {
+    const windows = codexAdapter.args(REQUEST, "win32");
+    const overrides = windows.filter((_, index) => windows[index - 1] === "-c");
+    expect(overrides).toContain('windows.sandbox="mxc"');
+    expect(overrides).toEqual(expect.arrayContaining([
+      'default_permissions="studio"', 'permissions.studio.extends=":workspace"', 'approval_policy="never"',
+    ]));
+    expect(windows).not.toContain("--sandbox");
+    expect(windows.at(-1)).toBe("-");
+    // Elsewhere the setting would be meaningless, so it is not passed.
+    expect(codexAdapter.args(REQUEST, "linux").join(" ")).not.toContain("windows.sandbox");
+    expect(codexAdapter.args(REQUEST, "darwin").join(" ")).not.toContain("windows.sandbox");
+  });
+
+  it("closes Windows store-key folders by their drive paths as TOML strings", () => {
+    const args = codexAdapter.args({
+      ...REQUEST, context: { ...REQUEST.context, storeCredentialsDirs: ["C:\\Users\\Ann\\.screenshot-studio\\store-keys"] },
+    }, "win32");
+    expect(args).toContain('permissions.studio.filesystem={"C:\\\\Users\\\\Ann\\\\.screenshot-studio\\\\store-keys"="none"}');
+  });
+
   it("attaches each image with its own --image flag and keeps the stdin marker last", () => {
     const files = ["/tmp/runs/1/run-a/1.png", "/tmp/runs/1/run-a/2.webp"];
     const args = codexAdapter.args({ ...REQUEST, attachments: files });

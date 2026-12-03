@@ -11,6 +11,8 @@ import {
 } from "./agents.server.js";
 import { agentAdapter } from "./agent-adapters.server.js";
 import { codexAuthStoreOverride, readCodexAuthStore, type CodexAuthStore } from "./codex-auth-store.server.js";
+import { checkCodexWindowsSandbox } from "./codex-windows-sandbox.server.js";
+import { windowsEnvValue, type CommandFileSystem } from "./agent-command.server.js";
 
 /** Usage limits are not a registry state: only a real run can observe them (VTL-31). */
 export type AgentState =
@@ -25,8 +27,10 @@ export type AgentState =
   | "unavailable"
   /** Listed with its policy, but the editor has no adapter to run it, so its binary is never probed. */
   | "no-adapter"
-  /** The editor cannot start agent CLIs on this operating system yet, so no binary is probed. */
+  /** The editor cannot start this CLI safely on this operating system, so its binary is never probed. */
   | "unsupported-platform"
+  /** The CLI's sandbox, which keeps it out of the store-key folders, failed its check on this computer. */
+  | "sandbox-unavailable"
   | "ready";
 
 export type AgentAuthMode = "subscription" | "api-key";
@@ -48,6 +52,8 @@ export interface AgentStatus {
   defaultEffort: string | null;
   setupUrl: string | null;
   signInCommand: string | null;
+  /** Why the agent cannot run on this OS or computer; set for `unsupported-platform` and `sandbox-unavailable`. */
+  platformReason: string | null;
 }
 
 export interface AgentRegistryOptions {
@@ -57,9 +63,17 @@ export interface AgentRegistryOptions {
   /** The store a Codex run will use; read from the probe environment when omitted. */
   codexAuthStore?: CodexAuthStore | null;
   platform?: NodeJS.Platform;
+  /** Replaces the Codex Windows sandbox check; tests use it. */
+  codexSandboxCheck?: typeof checkCodexWindowsSandbox;
+  /** File access for Windows command resolution; tests model a Windows disk with it. */
+  commandFs?: CommandFileSystem;
 }
 
 const DEFAULT_PROBE_TIMEOUT_MS = 5_000;
+// Starting a Windows sandbox takes longer than printing a version.
+const SANDBOX_CHECK_TIMEOUT_MS = 15_000;
+const CODEX_SANDBOX_UNAVAILABLE =
+  "Codex runs from the editor only inside its Windows sandbox (MXC), which keeps it out of your store upload keys, and that sandbox did not start or did not hold on this computer. It needs Windows 11 24H2 (build 26100.9278) or 25H2 (build 26200.9278) or later, and an organization policy that allows it.";
 const STATUS_TTL_MS = 5_000;
 
 type AuthReading = Pick<AgentStatus, "state" | "authMode">;
@@ -170,12 +184,17 @@ export async function detectAgent(
     defaultEffort: definition.defaultEffort ?? null,
     setupUrl: definition.setupUrl ?? null,
     signInCommand: definition.signInCommand ?? null,
+    platformReason: null,
   };
   if (definition.policy.level === "unavailable") return status;
   if (!agentAdapter(definition.id)) return { ...status, state: "no-adapter" };
-  if ((options.platform ?? process.platform) === "win32") return { ...status, state: "unsupported-platform" };
+  const platform = options.platform ?? process.platform;
+  const platformReason = definition.unsupportedPlatforms?.[platform];
+  if (platformReason !== undefined) return { ...status, state: "unsupported-platform", platformReason };
 
-  const probe = { env: agentEnv(options.env), timeoutMs: options.timeoutMs ?? DEFAULT_PROBE_TIMEOUT_MS };
+  const probe = {
+    env: agentEnv(options.env), timeoutMs: options.timeoutMs ?? DEFAULT_PROBE_TIMEOUT_MS, platform, fs: options.commandFs,
+  };
   const versionResult = await runAgentProbe(definition.binary, ["--version"], probe);
   if (versionResult.kind === "missing") return { ...status, installed: false, state: "not-installed" };
 
@@ -195,7 +214,22 @@ export async function detectAgent(
     if (help.kind !== "exited") return { ...status, installed: true, version, ...CHECK_FAILED };
     if (help.code !== 0 || !isOptInFlag(help.stdout, optInFlag)) return unsupported;
   }
-  return { ...status, installed: true, version, ...readAuth(definition, authResult) };
+  const auth = readAuth(definition, authResult);
+  if (auth.state !== "ready" || platform !== "win32" || definition.id !== "codex") {
+    return { ...status, installed: true, version, ...auth };
+  }
+  // Checked last and only once the CLI is otherwise ready: it starts the sandbox twice.
+  const check = options.codexSandboxCheck ?? checkCodexWindowsSandbox;
+  const sandbox = await check(definition.binary, {
+    env: probe.env,
+    timeoutMs: options.timeoutMs ?? SANDBOX_CHECK_TIMEOUT_MS,
+    cacheKey: JSON.stringify([version, windowsEnvValue(probe.env, "PATH") ?? ""]),
+  });
+  if (sandbox === "check-failed") return { ...status, installed: true, version, ...CHECK_FAILED };
+  if (sandbox === "unavailable") {
+    return { ...status, installed: true, version, state: "sandbox-unavailable", platformReason: CODEX_SANDBOX_UNAVAILABLE };
+  }
+  return { ...status, installed: true, version, ...auth };
 }
 
 let statusCache: { key: string; promise: Promise<AgentStatus[]>; expiresAt: number } | undefined;

@@ -116,7 +116,8 @@ export interface AgentOutputNormalizer {
 
 export interface AgentAdapter {
   agentId: string;
-  args(request: AgentRunRequest): string[];
+  /** `platform` defaults to the server's; an adapter may need OS-specific sandbox settings. */
+  args(request: AgentRunRequest, platform?: NodeJS.Platform): string[];
   normalizer(): AgentOutputNormalizer;
 }
 

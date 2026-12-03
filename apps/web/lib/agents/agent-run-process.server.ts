@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
+import type { ChildProcess } from "node:child_process";
 import { errorText } from "@screenshot-studio/core/storage";
 import {
   killProcessTree,
   spawnAgentProcess,
   type AgentDefinition,
 } from "./agents.server.js";
+import { AgentCommandError } from "./agent-command.server.js";
 import { boundedEvent, readBoundedLines } from "./agent-output-limits.server.js";
 import type { SettledRun } from "./agent-run-verdict.server.js";
 import type {
@@ -47,11 +49,19 @@ export function launchRun(
       cancel();
     },
   });
-  const child = spawnAgentProcess(definition.binary, adapter.args(request), {
-    cwd: options.projectDir,
-    env: options.env,
-    input: request.message,
-  });
+  let child: ChildProcess;
+  try {
+    child = spawnAgentProcess(definition.binary, adapter.args(request), {
+      cwd: options.projectDir,
+      env: options.env,
+      input: request.message,
+    });
+  } catch (error) {
+    // Missing since the readiness probe, or a launcher that cannot start without a shell. The
+    // reason may name local paths, so the client gets a fixed message.
+    if (!(error instanceof AgentCommandError)) throw error;
+    throw new AgentLaunchError(`${definition.name} could not be started`);
+  }
   if (child.pid === undefined) {
     // Node reports the failed spawn in a later `error` event, which must not go unhandled.
     child.once("error", () => undefined);
@@ -90,9 +100,9 @@ export function launchRun(
       ended = true;
       clearTimeout(timer);
       // Also reaps anything the agent left running: no background work outlives a run, and the
-      // verdict below reads a file nothing is still writing.
-      killProcessTree(child);
-      void finish(event);
+      // verdict below reads a file nothing is still writing. On Windows the kill completes only when
+      // taskkill exits, so the verdict waits for it.
+      void killProcessTree(child).then(() => finish(event));
     }
   }
   function cancel(): void {

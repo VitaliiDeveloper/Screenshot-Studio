@@ -100,25 +100,13 @@ export function AgentNoticeView({ notice, chat }: { notice: AgentNotice; chat: E
               <span className="flex-1">{agent.name}</span>
               {agent.state === "unavailable" || agent.state === "no-adapter"
                 ? <span className={hint} title={agent.policy.reason}>{agentStateLabel(agent)}</span>
-                : <SetupLink agent={agent} />}
+                : agent.state === "unsupported-platform"
+                  ? <span className={hint} title={agent.platformReason ?? undefined}>{agentStateLabel(agent)}</span>
+                  : <SetupLink agent={agent} />}
             </li>
           ))}
         </ul>
         <CheckAgain chat={chat} />
-      </NoticeCard>
-    );
-  }
-  if (notice.kind === "unsupported-platform") {
-    return (
-      <NoticeCard label="Not supported on Windows yet">
-        <p className={text}>
-          Running an agent from the editor is not supported on Windows yet. The editor and the screenshots CLI
-          work as usual.
-        </p>
-        <p className={text}>
-          You can still run your own agent in the project folder: it changes the project with the screenshots
-          CLI and the agent skill while the editor is open.
-        </p>
       </NoticeCard>
     );
   }
@@ -186,6 +174,24 @@ export function AgentNoticeView({ notice, chat }: { notice: AgentNotice; chat: E
       return (
         <NoticeCard label="Unavailable">
           <p className={text}>{agent.policy.reason} {agent.policy.consequences}</p>
+        </NoticeCard>
+      );
+    case "unsupported-platform":
+      return (
+        <NoticeCard label="Not supported on this system">
+          <p className={text}>{agent.platformReason ?? `The editor cannot start ${agent.name} on this operating system.`}</p>
+          <p className={text}>
+            Pick another agent above, or run {agent.name} yourself in the project folder: it changes the project with
+            the screenshots CLI and the agent skill while the editor is open.
+          </p>
+        </NoticeCard>
+      );
+    case "sandbox-unavailable":
+      return (
+        <NoticeCard label="Sandbox unavailable">
+          <p className={text}>{agent.platformReason ?? `${agent.name}'s sandbox could not be verified on this computer.`}</p>
+          <p className={text}>The editor does not run {agent.name} outside its sandbox. The editor and the screenshots CLI work as usual.</p>
+          <CheckAgain chat={chat} />
         </NoticeCard>
       );
     case "no-adapter":
