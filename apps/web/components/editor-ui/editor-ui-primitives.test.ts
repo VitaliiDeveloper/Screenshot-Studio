@@ -105,6 +105,20 @@ describe("editor UI primitives", () => {
     expect(menuSelectSource).not.toContain("fontSize");
   });
 
+  it("renders a disabled menu trigger that cannot open", () => {
+    const trigger = (disabled?: boolean) => renderToStaticMarkup(createElement(MenuSelect, {
+      ariaLabel: "Store",
+      value: "apple",
+      options: [{ value: "apple", label: "App Store" }, { value: "google", label: "Google Play" }],
+      onChange: () => undefined,
+      disabled,
+    }));
+
+    expect(trigger(true)).toMatch(/<button[^>]*aria-label="Store"[^>]*disabled=""/);
+    expect(trigger(false)).not.toContain("disabled=\"\"");
+    expect(trigger()).not.toContain("disabled=\"\"");
+  });
+
   it("wraps long labels between parts only when asked", () => {
     const trigger = (wrapLabels: boolean) => renderToStaticMarkup(createElement(MenuSelect, {
       ariaLabel: "Apply to",

@@ -8,6 +8,7 @@ import {
 } from "@web/lib/project-asset.server.js";
 import { withActiveProjectSession } from "@web/lib/session/project-session.server.js";
 import { jsonError } from "@web/lib/api-error-response.server.js";
+import { isForeignFetchSite } from "@web/lib/api-request-guard.server.js";
 import { rejectNonLoopbackRequest } from "@web/lib/agents/loopback-request.server.js";
 
 /**
@@ -24,7 +25,12 @@ export async function GET(req: Request): Promise<Response> {
   const rel = url.searchParams.get("path");
   const explicitProjectPath = url.searchParams.get("project");
   const interactive = !explicitProjectPath;
-  const finish = (response: Response) => withPrivateAssetPolicy(response, interactive);
+  const finish = (response: Response) => {
+    // Browsers withhold a response with this policy from a foreign page's <img>, even from a client that sends no Sec-Fetch-Site.
+    response.headers.set("cross-origin-resource-policy", "same-origin");
+    return withPrivateAssetPolicy(response, interactive);
+  };
+  if (isForeignFetchSite(req)) return finish(jsonError(403, "Cross-site requests to project assets are refused"));
   if (!rel) return finish(jsonError(400, "missing path"));
 
   if (isAbsolute(rel)) {
