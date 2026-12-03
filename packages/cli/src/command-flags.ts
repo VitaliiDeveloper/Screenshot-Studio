@@ -57,8 +57,13 @@ const MAX_POSITIONALS: Partial<Record<CliCommand, number>> = {
   screen: 2,
 };
 
+/** Subcommands that take fewer positionals than their command's cap. */
+const SUBCOMMAND_POSITIONALS: Partial<Record<CliCommand, Record<string, number>>> = {
+  screen: { list: 1, add: 1, "migrate-lead": 1 },
+};
+
 export function rejectUnexpectedPositionals(command: CliCommand, args: readonly string[]): void {
-  const max = MAX_POSITIONALS[command];
+  const max = SUBCOMMAND_POSITIONALS[command]?.[args[0] ?? ""] ?? MAX_POSITIONALS[command];
   if (max !== undefined) rejectExtraArguments(args, max);
 }
 

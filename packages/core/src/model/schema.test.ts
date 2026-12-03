@@ -757,7 +757,7 @@ describe("readableProjectError", () => {
 
     expect(readable).toBeInstanceOf(ProjectValidationError);
     expect(readable.issues).toBe(expected.issues);
-    expect(readable.message).toBe(`The change makes the project invalid:\n${expected.issues}`);
+    expect(readable.message).toBe(`Schema validation failed:\n${expected.issues}`);
   });
 
   it("returns any other error unchanged", () => {

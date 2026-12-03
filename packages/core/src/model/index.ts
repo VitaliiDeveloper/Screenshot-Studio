@@ -41,13 +41,13 @@ function formatProjectIssues(issues: readonly { path: readonly PropertyKey[]; me
 }
 
 /**
- * Turns a schema failure that escaped a project mutation into the same report `parseProject`
- * gives; any other error is returned as it came.
+ * Turns a schema failure that escaped an operation (a project mutation, a theme or template
+ * parse) into the issue list `parseProject` reports; any other error is returned as it came.
  */
 export function readableProjectError(error: unknown): unknown {
   if (!(error instanceof ZodError)) return error;
   const issues = formatProjectIssues(error.issues);
-  return new ProjectValidationError(`The change makes the project invalid:\n${issues}`, issues);
+  return new ProjectValidationError(`Schema validation failed:\n${issues}`, issues);
 }
 
 /**

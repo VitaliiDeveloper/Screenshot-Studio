@@ -189,7 +189,8 @@ async function runCommand(
     return;
   }
   if (!isCliCommand(command)) throw unknownCommand(command);
-  if (command !== "schema" && asksForHelp(argv)) {
+  // schema prints its own help, and upload keeps its existing handling of every argument.
+  if (command !== "schema" && command !== "upload" && asksForHelp(argv)) {
     console.log(COMMAND_USAGE[command]?.() ?? USAGE);
     return;
   }

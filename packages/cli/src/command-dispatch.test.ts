@@ -147,7 +147,7 @@ describe("command dispatch", () => {
       expect(String(log.mock.calls[0]![0])).toContain(expected);
     });
 
-    it.each(["init", "export", "check", "dev", "setup", "upload"])(
+    it.each(["init", "export", "check", "dev", "setup"])(
       "prints the general usage for %s, which has no usage line of its own",
       async (command) => {
         const log = vi.spyOn(console, "log").mockImplementation(() => {});
@@ -166,6 +166,10 @@ describe("command dispatch", () => {
 
     it("keeps a -h that follows other arguments as content", async () => {
       await expect(dispatchCommand("locale", ["add", "-h"], options)).rejects.toThrow("locale add requires --from");
+    });
+
+    it("leaves upload --help to upload, whose handling this change does not touch", async () => {
+      await expect(dispatchCommand("upload", ["--help"], options)).rejects.toThrow("Unknown option --help");
     });
 
     it("leaves schema --help to the schema command", async () => {
@@ -227,6 +231,10 @@ describe("command dispatch", () => {
       ["setup", ["x"]],
       ["import", ["a", "b"]],
       ["screen", ["rm", "hero", "extra"]],
+      ["screen", ["show", "hero", "extra"]],
+      ["screen", ["list", "extra"]],
+      ["screen", ["add", "hero"]],
+      ["screen", ["migrate-lead", "hero"]],
     ])("rejects %s %j instead of dropping the argument", async (command, argv) => {
       const extra = argv.at(-1)!;
       await expect(dispatchCommand(command, argv, { storeSpecsPath: "/store-specs.json" }))
