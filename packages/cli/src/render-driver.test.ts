@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it, vi } from "vitest";
-import { createRenderBrowserSession, MISSING_CHROMIUM_MESSAGE, renderScreenToPng } from "./render-driver.js";
+import { collectRenderedLayoutIssues, createRenderBrowserSession, MISSING_CHROMIUM_MESSAGE, renderScreenToPng } from "./render-driver.js";
 
 describe("RenderBrowserSession", () => {
   it("retains a one-shot render failure when session cleanup also fails", async () => {
@@ -137,6 +137,48 @@ describe("RenderBrowserSession", () => {
       await (await createRenderBrowserSession({ launch, log })).close();
       expect(launchedChannels(launch)).toEqual([undefined, undefined]);
       expect(log).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("a cancelled layout check", () => {
+    const layout = { baseUrl: "http://localhost:4000", projectPath: "fixtures/project.json", layoutId: "default" };
+
+    it("closes the browser while the page is still loading", async () => {
+      const run = new AbortController();
+      let failLoad!: (error: Error) => void;
+      const page = {
+        goto: vi.fn(() => new Promise<never>((_resolve, reject) => {
+          failLoad = reject;
+          run.abort();
+        })),
+      };
+      const browser = {
+        newPage: vi.fn(async () => page),
+        close: vi.fn(async () => failLoad(new Error("browser has been closed"))),
+      };
+
+      await expect(collectRenderedLayoutIssues(layout, { launch: vi.fn(async () => browser as never), signal: run.signal }))
+        .rejects.toThrow("browser has been closed");
+      expect(browser.close).toHaveBeenCalled();
+    });
+
+    it("launches no browser for a check that is already cancelled", async () => {
+      const launch = vi.fn();
+      await expect(collectRenderedLayoutIssues(layout, { launch, signal: AbortSignal.abort() })).rejects.toThrow(/abort/i);
+      expect(launch).not.toHaveBeenCalled();
+    });
+
+    it("opens no page when the cancel lands during the browser launch", async () => {
+      const run = new AbortController();
+      const browser = { newPage: vi.fn(), close: vi.fn(async () => undefined) };
+      const launch = vi.fn(async () => {
+        run.abort();
+        return browser as never;
+      });
+
+      await expect(collectRenderedLayoutIssues(layout, { launch, signal: run.signal })).rejects.toThrow(/abort/i);
+      expect(browser.newPage).not.toHaveBeenCalled();
+      expect(browser.close).toHaveBeenCalledOnce();
     });
   });
 

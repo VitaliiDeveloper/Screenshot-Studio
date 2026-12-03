@@ -553,7 +553,9 @@ verified version range, models, effort levels, official setup page, Terminal sig
 (`supported`, `at-own-risk`, or `unavailable`, with reason, consequences, source, and check date);
 there is no remote configuration. Detection runs only
 the CLI's own `--version`, `--help`, and auth-status commands under a timeout that kills the process
-tree, shares one probe round between reads for a few seconds, and answers loopback Hosts only. It
+tree, shares one probe round between reads for a few seconds, and answers loopback Hosts only. A probe
+that times out, is killed, or cannot start reports `check-failed`, never an old version or a missing
+sign-in, and that round is not kept, so the next read probes again. Detection
 never reads credential files and returns states, never account identity. Every agent process receives
 an allowlisted environment, so API keys and provider switches in the server environment cannot move a
 CLI off the subscription. The same allowlist keeps store credential variables away from agents, and
@@ -637,7 +639,7 @@ floor reports `unsupported-version`, because the profile was only verified from 
 and the execpolicy rules, whose `allow` decisions bypass the sandbox. Web search and the connector,
 plugin, browser, computer-use, memory, hook, and sub-agent features are off. The server reads only
 `cli_auth_credentials_store` from that file (`file` when absent) and passes it to both the readiness
-probe and the run; an `ephemeral` store reports not signed in. Unlike Claude Code's restricted tools,
+probe and the run; an `ephemeral` store reports `ephemeral-sign-in`, since another `codex login` would not help. Unlike Claude Code's restricted tools,
 Codex has no command allowlist and can read the whole disk except `<data root>/store-credentials/`, the
 one folder its profile closes. Claude Code gets the same folder as a `Read` deny rule, which also binds
 Glob and Grep, and as `sandbox.filesystem` entries for Bash. `allowUnsandboxedCommands` is off, so no
@@ -757,7 +759,8 @@ The agent is untrusted and the broker runs with the user's rights, so:
   holds the guard, and removes the inbox. Undo run and project deletion wait for the same verdict, so
   nothing publishes after the snapshot is judged or the folder moves. A job still waiting for the guard
   is not awaited, because deletion holds that lock while it stops the run; it sees the cancel when it
-  gets the lock. A cancelled job finishes its current render at most, and publishes nothing.
+  gets the lock. A cancelled export finishes its current render at most, a cancelled `check --render` closes its
+  browser, and neither publishes anything.
 
 Broker output goes to `<project>/export`, like an export a run made itself: `otherFiles` lists it,
 Undo run and a rejected verdict leave it in place, and a critic run stays accepted because the project

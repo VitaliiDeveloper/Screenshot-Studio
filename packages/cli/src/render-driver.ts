@@ -250,16 +250,22 @@ export type LayoutIssuesOptions = Omit<RenderOptions, "screenId" | "pixelRatio" 
 
 /**
  * The core Issues engine for a whole layout, run inside the `/render` host once its fonts and images
- * have loaded, so text overflow is measured with the export's own text layout.
+ * have loaded, so text overflow is measured with the export's own text layout. It is one page load, so
+ * aborting `signal` closes the browser instead of waiting for a next step.
  */
 export async function collectRenderedLayoutIssues(
   { baseUrl, projectPath, projectRevision, layoutId, exportScales, timeoutMs = 30_000 }: LayoutIssuesOptions,
-  options: Pick<BrowserSessionOptions, "launch"> = {},
+  { signal, ...options }: Pick<BrowserSessionOptions, "launch"> & { signal?: AbortSignal } = {},
 ): Promise<ProjectIssue[]> {
   const search = new URLSearchParams({ project: resolve(projectPath), layout: layoutId });
   if (projectRevision !== undefined) search.set("revision", projectRevision);
+  signal?.throwIfAborted();
   const browser = await launchRenderBrowser(options);
+  // The pending page call rejects once the browser is gone; the cleanup below reports a failed close.
+  const abort = () => void browser.close().catch(() => undefined);
+  signal?.addEventListener("abort", abort, { once: true });
   return runWithCleanup(async () => {
+    signal?.throwIfAborted();
     const page = await browser.newPage();
     await page.goto(`${baseUrl}/render?${search}`, { waitUntil: "load", timeout: timeoutMs });
     const renderHostError = page.locator("[data-render-error]");
@@ -273,5 +279,8 @@ export async function collectRenderedLayoutIssues(
     const renderError = await page.evaluate(() => window.__renderError);
     if (renderError) throw new Error(`Check failed for layout "${layoutId}": ${renderError}`);
     return page.evaluate((scales) => window.__collectIssues!(scales), exportScales);
-  }, () => browser.close());
+  }, () => {
+    signal?.removeEventListener("abort", abort);
+    return browser.close();
+  });
 }

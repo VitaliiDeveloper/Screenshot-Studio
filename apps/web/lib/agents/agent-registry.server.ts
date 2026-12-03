@@ -16,7 +16,11 @@ import { codexAuthStoreOverride, readCodexAuthStore, type CodexAuthStore } from 
 export type AgentState =
   | "not-installed"
   | "unsupported-version"
+  /** A probe timed out, was killed, or could not start, so the version or sign-in is unknown. */
+  | "check-failed"
   | "not-signed-in"
+  /** Codex is set to keep its sign-in in memory, where no editor run can read it. */
+  | "ephemeral-sign-in"
   | "wrong-auth-mode"
   | "unavailable"
   /** Listed with its policy, but the editor has no adapter to run it, so its binary is never probed. */
@@ -63,6 +67,10 @@ type AuthReading = Pick<AgentStatus, "state" | "authMode">;
 const READY: AuthReading = { state: "ready", authMode: "subscription" };
 const WRONG_AUTH_MODE: AuthReading = { state: "wrong-auth-mode", authMode: "api-key" };
 const NOT_SIGNED_IN: AuthReading = { state: "not-signed-in", authMode: null };
+const EPHEMERAL_SIGN_IN: AuthReading = { state: "ephemeral-sign-in", authMode: null };
+const CHECK_FAILED: AuthReading = { state: "check-failed", authMode: null };
+
+type ExitedProbe = Extract<AgentProbeResult, { kind: "exited" }>;
 
 export function parseVersion(output: string): string | null {
   return /\d+\.\d+\.\d+/.exec(output)?.[0] ?? null;
@@ -103,8 +111,7 @@ export function isOptInFlag(help: string, flag: string): boolean {
 }
 
 // Reads only `loggedIn` and `authMethod`; the JSON also carries email and orgId, which must never leave.
-function readClaudeAuth(result: AgentProbeResult): AuthReading {
-  if (result.kind !== "exited") return NOT_SIGNED_IN;
+function readClaudeAuth(result: ExitedProbe): AuthReading {
   let status: unknown;
   try {
     status = JSON.parse(result.stdout);
@@ -116,14 +123,16 @@ function readClaudeAuth(result: AgentProbeResult): AuthReading {
 }
 
 // The API-key status line includes a masked key, so only the matched mode is returned.
-function readCodexAuth(result: AgentProbeResult): AuthReading {
-  if (result.kind !== "exited") return NOT_SIGNED_IN;
+function readCodexAuth(result: ExitedProbe): AuthReading {
   const output = `${result.stdout}\n${result.stderr}`;
   if (result.code !== 0 || /not logged in/i.test(output)) return NOT_SIGNED_IN;
   return /logged in using chatgpt/i.test(output) ? READY : WRONG_AUTH_MODE;
 }
 
-function readAuth(definition: AgentDefinition, result: AgentProbeResult): AuthReading {
+/** `result` is null when there was no auth status to ask for. */
+function readAuth(definition: AgentDefinition, result: AgentProbeResult | null): AuthReading {
+  if (result === null) return definition.id === "codex" ? EPHEMERAL_SIGN_IN : NOT_SIGNED_IN;
+  if (result.kind !== "exited") return CHECK_FAILED;
   if (definition.id === "claude-code") return readClaudeAuth(result);
   if (definition.id === "codex") return readCodexAuth(result);
   return NOT_SIGNED_IN;
@@ -170,21 +179,22 @@ export async function detectAgent(
   const versionResult = await runAgentProbe(definition.binary, ["--version"], probe);
   if (versionResult.kind === "missing") return { ...status, installed: false, state: "not-installed" };
 
-  const version = versionResult.kind === "exited" && versionResult.code === 0
-    ? parseVersion(versionResult.stdout)
-    : null;
+  if (versionResult.kind !== "exited") return { ...status, installed: true, ...CHECK_FAILED };
+
+  const version = versionResult.code === 0 ? parseVersion(versionResult.stdout) : null;
   const unsupported: AgentStatus = { ...status, installed: true, version, state: "unsupported-version" };
   if (version === null || !isSupportedVersion(version, definition)) return unsupported;
 
   const { optInFlag } = definition;
   const authArgs = await authProbeArgs(definition, probe.env, options);
-  const [flagStaysOptIn, authResult] = await Promise.all([
-    optInFlag === undefined || runAgentProbe(definition.binary, ["--help"], probe).then((help) => (
-      help.kind === "exited" && help.code === 0 && isOptInFlag(help.stdout, optInFlag)
-    )),
-    authArgs === null ? { kind: "failed" as const } : runAgentProbe(definition.binary, authArgs, probe),
+  const [help, authResult] = await Promise.all([
+    optInFlag === undefined ? null : runAgentProbe(definition.binary, ["--help"], probe),
+    authArgs === null ? null : runAgentProbe(definition.binary, authArgs, probe),
   ]);
-  if (!flagStaysOptIn) return unsupported;
+  if (optInFlag !== undefined && help !== null) {
+    if (help.kind !== "exited") return { ...status, installed: true, version, ...CHECK_FAILED };
+    if (help.code !== 0 || !isOptInFlag(help.stdout, optInFlag)) return unsupported;
+  }
   return { ...status, installed: true, version, ...readAuth(definition, authResult) };
 }
 
@@ -192,7 +202,8 @@ let statusCache: { key: string; promise: Promise<AgentStatus[]>; expiresAt: numb
 
 /**
  * Concurrent and repeated reads within a few seconds share one round of probes, so a polling
- * client cannot respawn the CLIs on every request. Runs re-check with `detectAgent` directly.
+ * client cannot respawn the CLIs on every request. A round with a failed check is shared only while
+ * it runs, so "Check again" probes anew. Runs re-check with `detectAgent` directly.
  */
 export function listAgentStatuses(options: AgentRegistryOptions = {}): Promise<AgentStatus[]> {
   const key = JSON.stringify([
@@ -204,10 +215,10 @@ export function listAgentStatuses(options: AgentRegistryOptions = {}): Promise<A
     promise: Promise.all(AGENT_DEFINITIONS.map((definition) => detectAgent(definition, options))),
     expiresAt: Number.POSITIVE_INFINITY,
   };
-  const expire = () => {
-    entry.expiresAt = Date.now() + STATUS_TTL_MS;
+  const expire = (statuses: AgentStatus[] = []) => {
+    entry.expiresAt = statuses.some(({ state }) => state === "check-failed") ? 0 : Date.now() + STATUS_TTL_MS;
   };
-  entry.promise.then(expire, expire);
+  entry.promise.then(expire, () => expire());
   statusCache = entry;
   return entry.promise;
 }
