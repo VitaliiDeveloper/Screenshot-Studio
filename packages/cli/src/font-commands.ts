@@ -11,6 +11,7 @@ import { loadProjectFile } from "./project-io.js";
 import {
   addGoogleFont,
   addUploadedFontFile,
+  applyFontToProjectLocale,
   fontWeight,
   removeFont,
   type FontServiceDependencies,
@@ -20,7 +21,8 @@ export type FontAction =
   | { kind: "list" }
   | { kind: "add"; source: "uploaded"; file: string; family: string; weight: number }
   | { kind: "add"; source: "google"; family: string; weight: number }
-  | { kind: "rm"; family: string; weight: number };
+  | { kind: "rm"; family: string; weight: number }
+  | { kind: "apply"; family: string; locale: string };
 
 export type FontCommandDependencies = FontServiceDependencies;
 
@@ -39,6 +41,7 @@ export function resolveFontAction(args: string[], flags: Record<string, string>)
     google: ["add"],
     family: ["add"],
     weight: ["add", "rm"],
+    locale: ["apply"],
   });
   switch (subcommand) {
     case "list":
@@ -57,8 +60,11 @@ export function resolveFontAction(args: string[], flags: Record<string, string>)
     case "rm":
       if (!value) throw new Error("Usage: screenshots font rm <family> [--weight <100..900>]");
       return { kind: "rm", family: value, weight: flagWeight(flags) };
+    case "apply":
+      if (!value || !flags.locale?.trim()) throw new Error("Usage: screenshots font apply <family> --locale <locale>");
+      return { kind: "apply", family: value, locale: flags.locale.trim() };
     default:
-      throw new Error("Usage: screenshots font <add|list|rm>");
+      throw new Error("Usage: screenshots font <add|apply|list|rm>");
   }
 }
 
@@ -74,6 +80,13 @@ export async function runFontCommand(
 ): Promise<string> {
   const action = resolveFontAction(args, flags);
   if (action.kind === "list") return formatFontList(await loadProjectFile(projectPath));
+
+  if (action.kind === "apply") {
+    const { changed } = await applyFontToProjectLocale(projectPath, action, dependencies);
+    return changed === 0
+      ? `No built-in-font text in locale ${action.locale}; nothing changed`
+      : `Set ${changed} text ${changed === 1 ? "layer" : "layers"} in locale ${action.locale} in "${action.family}"`;
+  }
 
   if (action.kind === "rm") {
     const nextProject = await removeFont(projectPath, action);

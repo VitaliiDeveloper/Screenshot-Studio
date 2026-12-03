@@ -223,6 +223,7 @@ screenshots element get <screen-id> <element-id> --project ./app-store-screensho
 | Mirror screens across sizes, or stop | `screen sync-sizes <screen-id> --mode <synchronized\|independent>` |
 | Reorder or remove screens | `screen reorder <id> --to <n>` (`n` counts every screen of the layout, or only the family's primary screens when `synchronized`), `screen rm <id> [--cascade]` |
 | Register a font | `font add <file> --family <family> [--weight <100..900>]` |
+| Set CJK copy in a bundled-byte font | `font add --google "Noto Sans JP" --weight 800` (SC, TC, HK, KR likewise; one per weight the text uses), then `font apply "Noto Sans JP" --locale ja` (fixes `missing-glyphs`) |
 | Import raw captures | `import <dir>` |
 | Refresh re-captured screens | `import <dir> --refresh` |
 | Capture a booted iOS Simulator (macOS) or an adb device or emulator | `capture devices`, then `capture <ios\|android> --locale <l> --name <name> [--udid <udid>\|--serial <serial>] [--device <d>] [--refresh]` |

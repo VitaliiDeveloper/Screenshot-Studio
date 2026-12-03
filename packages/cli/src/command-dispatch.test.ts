@@ -133,7 +133,7 @@ describe("command dispatch", () => {
       ["layout", "Usage: screenshots layout <list|add|duplicate|rename|mode|prefer|rm>"],
       ["theme", "Usage: screenshots theme <list|set <id> [--built-in|--pack]>"],
       ["screen", "Usage: screenshots screen <list|show|set|add|copy|rm|reorder|add-size|rm-size|sync-sizes|fill-sizes|migrate-lead>"],
-      ["font", "Usage: screenshots font <add|list|rm>"],
+      ["font", "Usage: screenshots font <add|apply|list|rm>"],
       ["import", "Usage: screenshots import <dir>"],
       ["capture", "Usage: screenshots capture devices [--json]\n       screenshots capture ios --locale <locale> --name <name>"],
       ["element", "Usage: screenshots element <command>\n  list [--screen <id>] [--locale <locale>]"],

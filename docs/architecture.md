@@ -497,7 +497,20 @@ default text font, so existing documents and new text keep their metrics. Studio
 Inter Display 4.1 at 400, 600, and 800, covering Latin Extended-A, Cyrillic, and Greek) gives built-in
 Design Packs and screen packs headline weights and those scripts. Built-in packs and templates cannot
 carry font files, and registering a font at apply time would need the network and copy files into the
-project, so the renderer ships these bytes instead. Hebrew, Arabic, and CJK still need a project font.
+project, so the renderer ships these bytes instead. Each built-in identity is a composite family:
+`built-in-fonts.css` adds Noto Sans Arabic and Noto Sans Hebrew faces of the same weight under the
+same family name, limited by `unicode-range` to those scripts, so the browser draws Arabic and Hebrew
+from bundled bytes while every other character keeps its primary-face pixels. `BUILT_IN_FONT_FACES`
+in core mirrors those rules, and `registerProjectFonts` loads each identity with a sample that reaches
+every face, because `FontFaceSet.load` fetches only faces whose range meets its text. CJK is not
+bundled (one weight of one CJK locale is several megabytes against the CLI's 4 MB package budget): a
+CJK locale registers its Noto Sans SC/TC/HK/JP/KR font through the ordinary font flow, template and
+Design pack materialization set that locale's built-in text in it when it is registered, and
+`screenshots font apply <family> --locale <l>` moves existing text. The core Issues engine warns
+(`missing-glyphs`) when visible text in a built-in identity has characters that identity's bundled
+faces cannot draw, using code point coverage generated from the font files
+(`built-in-font-cmaps.ts`), because those characters would fall back to a machine-dependent system
+font. Project fonts are not checked; core cannot read their files. See `docs/typography.md`.
 Importing an installed font copies the chosen file into the project as an ordinary `uploaded` font,
 so it does not make the operating system a dependency of the project.
 
@@ -524,7 +537,9 @@ screen, while `source: "built-in-pack"` / `--pack` still append the whole pack. 
 reuse those six screens for the four styles whose background has no horizontal component, and add
 shape art drawn once across the pack's strip. Each shape belongs to the screen holding its left edge
 and leads that screen's elements, so connected rendering draws it behind every later screen's copy
-and device. A panorama pack is added only whole and only to a connected layout; its screens are not
+and device. In an RTL locale each screen mirrors in its own artboard and the strip runs right to left,
+so the art mirrors as one strip: each shape then holds its owner by its right edge and still reaches
+only screens drawn after it. A panorama pack is added only whole and only to a connected layout; its screens are not
 single templates, because each carries just its share of the art. Showcase packs (Midnight and Poster on both phones)
 reuse the same six-screen stack but stage each slot differently through `SHOWCASE_SLOTS`: text above
 or below, a device tilted about its centre (stored as a literal `rotation` with the top-left `x`/`y`

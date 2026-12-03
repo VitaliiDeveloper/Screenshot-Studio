@@ -22,7 +22,13 @@ import {
   type Screen,
 } from "@screenshot-studio/core/model";
 import { readIdentifiedProjectSnapshot, resolveExistingProjectPath } from "@screenshot-studio/core/storage";
-import { collectLayoutIssues, nativePlacementMessage, type IssueLevel, type ProjectIssue } from "@screenshot-studio/core/validation";
+import {
+  collectLayoutIssues,
+  missingGlyphsMessage,
+  nativePlacementMessage,
+  type IssueLevel,
+  type ProjectIssue,
+} from "@screenshot-studio/core/validation";
 import { assertInside } from "./asset-service.js";
 import { failWhenServerExits, runWithCleanup } from "./cli-runtime.js";
 import { resolveProjectPath } from "./project-io.js";
@@ -118,6 +124,14 @@ async function nodeImageMissing(project: Project, layoutId: string, root: string
   return (assetUrl) => missing.has(assetUrl);
 }
 
+/** The shared sentence plus the CLI commands that register and apply the recommended font. */
+function missingGlyphsCheckMessage(issue: Extract<ProjectIssue, { kind: "missing-glyphs" }>, locale: string): string {
+  const message = missingGlyphsMessage(issue);
+  if (!issue.recommendedFamily) return message;
+  const family = JSON.stringify(issue.recommendedFamily);
+  return `${message}: screenshots font add --google ${family} --weight ${issue.weight}, then screenshots font apply ${family} --locale ${locale}`;
+}
+
 function fromEngine(issue: ProjectIssue, project: Project, specs: StoreSpecs): CheckIssue {
   const screens = getLayout(project, issue.layoutId).screens;
   const findScreen = (id: string) => {
@@ -150,7 +164,9 @@ function fromEngine(issue: ProjectIssue, project: Project, specs: StoreSpecs): C
         ? `Artboard differs from its connected strip (${issue.stripArtboard.width}×${issue.stripArtboard.height}), so seams mix scales`
         : issue.kind === "native-placement"
           ? nativePlacementMessage(issue.reasons)
-          : issue.kind === "empty-variant"
+          : issue.kind === "missing-glyphs"
+            ? missingGlyphsCheckMessage(issue, screen.locale)
+            : issue.kind === "empty-variant"
             ? `Screen has no visible layers, but its primary screen "${findScreen(issue.rootScreenId).name}" (${issue.rootScreenId}) does${screen.elements.length === 0 ? `; fill it with screenshots screen fill-sizes ${issue.rootScreenId}` : ""}`
             : "Text overflows its layer box",
     layoutId: issue.layoutId,
