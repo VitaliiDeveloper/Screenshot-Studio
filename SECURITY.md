@@ -29,3 +29,33 @@ Reports about project-file path traversal, packaged-host extraction, local asset
 output integrity, dependency or archive substitution, and renderer process isolation are in scope.
 Ordinary product bugs without a confidentiality, integrity, or availability impact belong in the
 public issue tracker.
+
+## Store key storage
+
+Upload keys saved with `screenshots store-key save` or the editor's **Stores** are plain, unencrypted
+files in `store-credentials/` under the editor data folder: `SCREENSHOT_STUDIO_DATA_ROOT` when set,
+otherwise the per-user data folder for the installed editor, or `.screenshot-studio/` under the launch
+folder for an editor run from a repository checkout. The folder holds a `*` `.gitignore`, and saving
+is refused when it would be inside the active project. Every save first makes the folder private to
+your account and saves nothing when it cannot:
+
+- **Linux and macOS.** The data folder and every folder above it must belong to you or root and must
+  not be writable by other users, except with the sticky bit (as `/tmp`); group write is accepted only
+  on your own folders. The key folder must be a real folder, not a symbolic link, owned by you; one
+  that already exists with a looser mode is tightened to `0700`. Key files are written as `0600`.
+- **Windows.** POSIX modes do not apply, so the key folder's ACL is replaced with a single full-control
+  entry for your account's SID, with inheritance from the parent removed, using the system `whoami`
+  and `icacls` without a shell. Files inside then inherit only that entry. A save is refused when the
+  folder is a symbolic link or junction, or when another entry remains afterwards. SYSTEM and
+  Administrators lose their entries, although an administrator can still take ownership, and the
+  folder's owner is not checked, so keep the data folder in your own profile (the installed editor's
+  default is under `%LOCALAPPDATA%`).
+
+On every system, any program running as your user, and any administrator or root, can read the keys.
+Delete a saved key with `screenshots store-key remove` when you no longer need it, and revoke it in the
+store console if it may have been exposed.
+
+`SCREENSHOT_STUDIO_AGENT` is advisory. The editor sets it for agents it starts, and `screenshots
+upload` and `screenshots store-key` refuse to run under it, but it only prevents an accidental run: a
+process can unset it, and an agent started outside the editor does not carry it. It is not a security
+boundary and does not stop a program running as your user from reading the key files.
