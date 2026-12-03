@@ -15,7 +15,8 @@ ss-studio
 
 The editor is the separate `@screenshot-studio/editor` package at the same version. Export, check,
 and the project commands work with this package alone, which suits CI and agents; without the
-editor, `ss-studio`, `screenshots launch`, and `screenshots dev` print the command that installs it.
+editor, `screenshots` or `ss-studio` without a command and `screenshots dev` print the command
+that installs it.
 
 To try it without a global install, run
 `npx -p @screenshot-studio/cli -p @screenshot-studio/editor screenshots` (the editor), then

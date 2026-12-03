@@ -282,6 +282,8 @@ describe("keyboard focus never drops to the page behind a selection", () => {
     const openMenu = async (layer: string) => {
       await page.getByRole("button", { name: `More actions for ${layer}`, exact: true }).focus();
       await page.keyboard.press("Enter");
+      // The menu focuses its first item one frame after opening, which would pull focus off an item focused sooner.
+      await expect.poll(() => focusedLabel(page)).toBe("Rename layer");
     };
 
     for (const item of ["Lock layer", "Hide layer"]) {

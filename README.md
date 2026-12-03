@@ -102,8 +102,8 @@ ss-studio
 
 The editor is its own package, `@screenshot-studio/editor`, kept at the CLI's version. A machine that
 only exports or checks projects (CI, an agent) can install `@screenshot-studio/cli` alone: every
-command renders without the editor, and only `ss-studio`, `screenshots launch`, and `screenshots dev`
-print the command that installs it.
+command renders without the editor, and only `screenshots` or `ss-studio` without a command and
+`screenshots dev` print the command that installs it.
 
 On macOS with Homebrew, which installs Node.js 24 for the CLI, replace the first line with:
 

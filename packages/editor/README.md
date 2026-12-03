@@ -10,8 +10,8 @@ ss-studio
 ```
 
 `screenshots export`, `check`, and the other project commands render through the CLI alone, so
-machines that only export (CI, agents) can skip this package. Without it, `screenshots`,
-`screenshots launch`, and `screenshots dev` print the install command instead of starting the editor,
+machines that only export (CI, agents) can skip this package. Without it, `screenshots` without a
+command and `screenshots dev` print the install command instead of starting the editor,
 and they refuse an editor whose version differs from the CLI's.
 
 The package holds the editor's prebuilt standalone web host (`runtime/web.zip`), which the CLI unpacks
