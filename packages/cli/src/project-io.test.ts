@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { access, lstat, mkdtemp, readFile, rename, rm, symlink, writeFile } from "node:fs/promises";
+import { access, lstat, mkdir, mkdtemp, readFile, rename, rm, symlink, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -82,6 +82,20 @@ describe("project IO", () => {
   it("resolves the canonical project filename by default", () => {
     expect(DEFAULT_PROJECT_FILENAME).toBe("app-store-screenshots.json");
     expect(resolveProjectPath({})).toBe(resolve(DEFAULT_PROJECT_FILENAME));
+  });
+
+  it("accepts the project folder as --project", async () => {
+    const dir = await temporaryDirectory();
+    expect(() => resolveProjectPath({ project: dir })).toThrow(/^No app-store-screenshots\.json in .+ or its screenshot-studio subfolder$/);
+    expect(resolveProjectPath({ project: join(dir, "other.json") })).toBe(join(dir, "other.json"));
+
+    const nested = join(dir, "screenshot-studio", DEFAULT_PROJECT_FILENAME);
+    await mkdir(join(dir, "screenshot-studio"));
+    await writeFile(nested, "{}");
+    expect(resolveProjectPath({ project: dir })).toBe(nested);
+
+    await writeFile(join(dir, DEFAULT_PROJECT_FILENAME), "{}");
+    expect(resolveProjectPath({ project: dir })).toBe(join(dir, DEFAULT_PROJECT_FILENAME));
   });
 
   it("loads a strict project JSON file", async () => {
