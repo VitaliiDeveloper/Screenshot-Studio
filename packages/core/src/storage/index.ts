@@ -20,6 +20,11 @@ export {
   type ProjectSnapshot,
 } from "./project-file.js";
 export {
+  acquireLockDirectory,
+  StorageLockTimeoutError,
+  type LockDirectoryOptions,
+} from "./lock-directory.js";
+export {
   acquireProjectMutationLock,
   projectMutationLockPath,
   withProjectMutation,
