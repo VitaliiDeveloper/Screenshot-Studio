@@ -12,7 +12,7 @@ import { exportBundle } from "./export.js";
 import type { ExportCommandDependencies } from "./export-command.js";
 import type { RenderOptions } from "./render-driver.js";
 import { createStoreCredentialStore } from "./store-credentials.js";
-import { runUploadCommand, type UploadCommandDependencies } from "./upload-command.js";
+import { rejectOtherStoreFlags, runUploadCommand, type UploadCommandDependencies } from "./upload-command.js";
 
 const storeSpecsPath = fileURLToPath(new URL("../../../store-specs.json", import.meta.url));
 const PACKAGE = "com.example.launch";
@@ -254,6 +254,15 @@ describe("runUploadCommand --store google", () => {
     expect(play.calls).not.toContain("DELETE /edits/edit-1");
   });
 
+  it("rejects a key flag of the other store instead of falling back to a saved key", async () => {
+    const { projectPath } = await fixture();
+    await expect(runUploadCommand({ project: projectPath, store: "google", "key-id": "K" }, storeSpecsPath, dependencies()))
+      .rejects.toThrow("--key-id applies only to upload --store apple");
+    expect(() => rejectOtherStoreFlags({ store: "apple", "service-account": "a.json" }))
+      .toThrow("--service-account applies only to upload --store google");
+    expect(() => rejectOtherStoreFlags({ store: "apple", "key-id": "K", version: "2.0" })).not.toThrow();
+  });
+
   it("prints the plan for --dry-run without credentials, rendering or network", async () => {
     const { projectPath } = await fixture();
     const deps = dependencies();
@@ -355,7 +364,7 @@ describe("runUploadCommand --store google", () => {
       .rejects.toThrow(/Screen ".*" \(tablet\) cannot scale to target "tablet-portrait"/);
   });
 
-  it("uses the key saved in Stores only after a confirmation, and changes nothing without one", async () => {
+  it("reads the key saved in Stores but changes the store only after a confirmation", async () => {
     const { projectPath, accountPath, root } = await fixture();
     const folder = join(root, "store-credentials");
     await mkdir(folder);

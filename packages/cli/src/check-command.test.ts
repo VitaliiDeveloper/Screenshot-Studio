@@ -80,6 +80,7 @@ describe("screenshots check", () => {
 
     expect(result.exitCode).toBe(1);
     expect(result.output.split("\n")).toEqual([
+      "Layout default \"Default\"",
       "blocker  missing-locale-screen  Screen \"Details\" missing in locale de  [screen=details size=6.3 locale=de]",
       "blocker  missing-image  Image missing from the project folder: assets/lost.png  [screen=details size=6.3 locale=en element=lost]",
       "2 blockers (text overflow not measured; run with --render)",
@@ -122,6 +123,7 @@ describe("screenshots check", () => {
           },
         ],
         "layoutId": "default",
+        "layoutName": "Default",
         "ok": false,
         "strict": false,
         "textMeasured": false,

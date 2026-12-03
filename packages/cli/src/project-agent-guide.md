@@ -217,6 +217,7 @@ screenshots element get <screen-id> <element-id> --project ./app-store-screensho
 | Restyle with a theme or Design pack | `theme set <id> [--built-in\|--pack]` |
 | Save a layout as a reusable project pack | `template export-pack <layout-id> --out packs/<name> [--locale <locale>] [--force]` |
 | Fill the blank exact sizes of a screen | `screen fill-sizes <screen-id>` |
+| Copy one screen into another locale | `screen copy <screen-id> --locale <locale>` (fixes `missing-locale-screen`) |
 | Add an exact size to a slot (every slot when `synchronized`) | `screen add-size <screen-id> --size <target-id>` |
 | Remove an exact size from the whole platform/device/locale family | `screen rm-size <screen-id> --size <target-id>` (deletes every screen of that size, with its edits; `independent` slots that share it need `--cascade`, and `screen rm <id>` removes one) |
 | Mirror screens across sizes, or stop | `screen sync-sizes <screen-id> --mode <synchronized\|independent>` |
@@ -285,6 +286,7 @@ text overflow. The JSON report is:
 ```json
 {
   "layoutId": "default",
+  "layoutName": "Default",
   "textMeasured": true,
   "strict": false,
   "ok": false,
@@ -299,9 +301,10 @@ text overflow. The JSON report is:
 
 `kind` is one of `missing-locale-screen`, `missing-image`, `text-overflow`,
 `unequal-connected-artboard`, `empty-variant`, `native-placement`, `invalid-project`,
-`unresolved-font`, `missing-font-file`, `unknown-size`, `artboard-size`, `export-path`, or
-`android-tablet-screen-count`; fields that do not apply are `null`. For `missing-locale-screen`,
-`screenId` is the first-locale screen to copy and `locale` is the locale that lacks it. Fix each
+`unresolved-font`, `missing-font-file`, `unknown-size`, `artboard-size`, `export-path`,
+`android-tablet-screen-count`, `size-set-mismatch`, or `duplicate-promotion`; fields that do not apply
+are `null`. For `missing-locale-screen`, `screenId` is the first-locale screen to copy and `locale` is
+the locale that lacks it (`screen copy <screenId> --locale <locale>`). Fix each
 issue with the commands above, then run `check` again.
 
 Even with `--render`, `textMeasured` is `false` while a font blocker remains: text is never measured

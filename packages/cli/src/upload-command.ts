@@ -20,6 +20,7 @@ import {
   type GooglePlayEndpoints,
 } from "./google-play-client.js";
 import { loadProjectFile, resolveProjectPath } from "./project-io.js";
+import { rejectFlagsOutsideSubcommand } from "./command-flags.js";
 import {
   googlePlaySlotKey,
   googlePlayUploadPlan,
@@ -57,6 +58,18 @@ export interface UploadCommandDependencies extends ExportCommandDependencies {
   requestTimeoutMs?: number;
   /** Used only when no key flag or variable is given, and only after a person confirms the plan. */
   savedKeys?: SavedStoreKeys;
+}
+
+/** A key flag of the other store would otherwise be ignored, and the saved key used in its place. */
+export function rejectOtherStoreFlags(flags: Record<string, string>): void {
+  rejectFlagsOutsideSubcommand("upload --store", flags.store, flags, {
+    "service-account": ["google"],
+    "changes-not-sent-for-review": ["google"],
+    "key-id": ["apple"],
+    "issuer-id": ["apple"],
+    "key-path": ["apple"],
+    version: ["apple"],
+  });
 }
 
 export function refuseAgentUpload(env: NodeJS.ProcessEnv = process.env, command = "upload"): void {
@@ -156,6 +169,7 @@ export async function runUploadCommand(
   if (flags.store !== "google") {
     throw new Error(flags.store ? `Unsupported store "${flags.store}"; use --store google or --store apple` : "upload requires --store google or --store apple");
   }
+  rejectOtherStoreFlags(flags);
   const projectPath = resolveProjectPath(flags);
   const storeSpecsPath = flags["store-specs"] ? resolve(flags["store-specs"]) : defaultStoreSpecsPath;
   const project = await loadProjectFile(projectPath);

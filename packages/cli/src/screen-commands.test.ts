@@ -475,6 +475,16 @@ describe("screen commands", () => {
       await expect(run(["sync-sizes", "hero"], { mode: "synchronized" })).resolves.toMatch(/Added \S+ \(9\.9\) Details/);
     });
 
+    it("copies one screen into another locale", async () => {
+      const { run, edit } = await project();
+      await edit((document) => {
+        document.layouts[0]!.screens.push({ ...structuredClone(document.layouts[0]!.screens[0]!), id: "hero-de", locale: "de" });
+      });
+      await expect(run(["copy", "details"], { locale: "de" })).resolves.toMatch(/^Added \S+ \(primary\) Details$/);
+      await expect(run(["copy", "details"], { locale: "fr" })).rejects.toThrow(/Unknown locale "fr"/);
+      await expect(run(["copy", "details"])).rejects.toThrow("screen copy requires --locale");
+    });
+
     it("says which screens rm removed and which it kept as standalone sizes", async () => {
       const { run } = await project();
       await run(["add-size", "details"], { size: "6.5" });

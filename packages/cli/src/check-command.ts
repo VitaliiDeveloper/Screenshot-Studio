@@ -38,7 +38,9 @@ export type CheckIssueKind =
   | "unknown-size"
   | "artboard-size"
   | "export-path"
-  | "android-tablet-screen-count";
+  | "android-tablet-screen-count"
+  | "size-set-mismatch"
+  | "duplicate-promotion";
 
 /** One `screenshots check` finding; `--json` emits these unchanged, with null for fields that do not apply. */
 export interface CheckIssue {
@@ -56,6 +58,7 @@ export interface CheckIssue {
 
 export interface CheckReport {
   layoutId: string | null;
+  layoutName: string | null;
   /** True only when `--render` measured text in the render host. */
   textMeasured: boolean;
   strict: boolean;
@@ -190,13 +193,13 @@ function exportPreflightIssues(project: Project, layoutId: string, specs: StoreS
   }
   for (const warning of bundlePreflightWarnings(entries, specs)) {
     issues.push({
-      id: `${warning.code}:${warning.device}:${warning.locale}`,
+      id: `${warning.code}:${warning.device}:${warning.locale}${warning.sizeId ? `:${warning.sizeId}` : ""}`,
       kind: warning.code,
       level: "warning",
       message: warning.message,
       layoutId,
       screenId: null,
-      size: null,
+      size: warning.sizeId ?? null,
       locale: warning.locale,
       elementId: null,
     });
@@ -226,12 +229,18 @@ async function fontIssues(project: Project, layoutId: string, root: string): Pro
   return [...unresolved, ...missingFiles.flat()];
 }
 
-function report(layoutId: string | null, issues: CheckIssue[], textMeasured: boolean, strict: boolean): CheckReport {
+function report(
+  layout: { id: string; name: string } | null,
+  issues: CheckIssue[],
+  textMeasured: boolean,
+  strict: boolean,
+): CheckReport {
   const sorted = [...issues].sort((a, b) => Number(a.level === "warning") - Number(b.level === "warning"));
   const blockers = sorted.filter((issue) => issue.level === "blocker").length;
   const warnings = sorted.length - blockers;
   return {
-    layoutId,
+    layoutId: layout?.id ?? null,
+    layoutName: layout?.name ?? null,
     textMeasured,
     strict,
     ok: blockers === 0 && (!strict || warnings === 0),
@@ -303,7 +312,7 @@ export async function collectCheckReport(
   }
 
   const issues = [...fonts, ...engine.map((issue) => fromEngine(issue, project, specs)), ...preflight];
-  return { report: report(layoutId, issues, textMeasured, strict), notes };
+  return { report: report(getLayout(project, layoutId), issues, textMeasured, strict), notes };
 }
 
 function issueLine(issue: CheckIssue): string {
@@ -334,6 +343,11 @@ export async function runCheckCommand(
   const { report: result, notes } = await collectCheckReport(flags, defaultStoreSpecsPath, dependencies);
   const output = flags.json === "true"
     ? JSON.stringify(result, null, 2)
-    : [...result.issues.map(issueLine), ...notes, summary(result, flags.render === "true")].join("\n");
+    : [
+      ...(result.layoutId ? [`Layout ${result.layoutId} "${result.layoutName}"`] : []),
+      ...result.issues.map(issueLine),
+      ...notes,
+      summary(result, flags.render === "true"),
+    ].join("\n");
   return { output, exitCode: result.ok ? 0 : 1 };
 }

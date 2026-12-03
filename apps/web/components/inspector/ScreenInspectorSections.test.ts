@@ -351,3 +351,24 @@ describe("Text placement", () => {
     expect(markup).toContain("This screen has no visible, unlocked text layer to place.");
   });
 });
+
+describe("ScreenInspectorSections screen structure", () => {
+  it("keeps Sync sizes off while the family has a Feature graphic", () => {
+    const root = {
+      id: "droid", name: "Droid", platform: "android", device: "phone", locale: "en", direction: "ltr",
+      artboard: { width: 1080, height: 1920 }, background: { type: "solid", color: "#000000" }, elements: [],
+    } as unknown as Project["layouts"][number]["screens"][number];
+    const graphic = { ...root, id: "droid-fg", variantOf: "droid", storeTargetId: "play-feature-graphic", artboard: { width: 1024, height: 500 } };
+    const project = (screens: unknown[]) => ({
+      meta: { name: "P", schemaVersion: 1 }, fonts: [], preferredExportLayoutId: "default",
+      layouts: [{ id: "default", name: "Default", mode: "isolated", screens }],
+    }) as unknown as Project;
+
+    const syncButton = /<button[^>]*>(?:(?!<\/button>).)*Sync sizes(?:(?!<\/button>).)*<\/button>/;
+    const locked = renderInspector(project([root, graphic]), root, DEFAULT_STORE_SPECS);
+    expect(locked.match(syncButton)?.[0]).toContain('disabled=""');
+    expect(locked).toContain("Sync sizes is off");
+    const free = renderInspector(project([root]), root, DEFAULT_STORE_SPECS);
+    expect(free.match(syncButton)?.[0]).not.toContain('disabled=""');
+  });
+});
