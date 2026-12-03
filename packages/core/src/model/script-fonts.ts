@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { isBuiltInFontIdentity } from "./built-in-fonts.js";
-import { mapElementLeaves } from "./element-tree.js";
-import type { Element, FontAsset } from "./schema.js";
+import { elementLeaves, mapElementLeaves } from "./element-tree.js";
+import type { Element, FontAsset, Project } from "./schema.js";
 
 /**
  * CJK is not bundled: one Noto Sans CJK weight is several megabytes, more than the whole CLI
@@ -82,3 +82,36 @@ export function localizeBuiltInText(elements: readonly Element[], fonts: readonl
   return retargetBuiltInText(elements, fonts, recommendation.family);
 }
 
+
+/**
+ * Set every built-in-family text layer in `locale`, across all layouts and sizes, in a registered
+ * `family`. Returns the project unchanged (same object) when nothing needed to move.
+ */
+export function applyFontToLocale(
+  project: Project,
+  family: string,
+  locale: string,
+): { project: Project; changed: number } {
+  if (!project.fonts.some((font) => font.family === family)) {
+    throw new Error(`Font "${family}" is not registered in the project; add it with screenshots font add first`);
+  }
+  if (!project.layouts.some((layout) => layout.screens.some((screen) => screen.locale === locale))) {
+    throw new Error(`No screen uses locale "${locale}"`);
+  }
+  let changed = 0;
+  const layouts = project.layouts.map((layout) => {
+    let layoutChanged = false;
+    const screens = layout.screens.map((screen) => {
+      if (screen.locale !== locale) return screen;
+      const elements = retargetBuiltInText(screen.elements, project.fonts, family);
+      const before = screen.elements.flatMap(elementLeaves);
+      const moved = elements.flatMap(elementLeaves).filter((leaf, index) => leaf !== before[index]).length;
+      if (moved === 0) return screen;
+      changed += moved;
+      layoutChanged = true;
+      return { ...screen, elements };
+    });
+    return layoutChanged ? { ...layout, screens } : layout;
+  });
+  return changed === 0 ? { project, changed } : { project: { ...project, layouts }, changed };
+}

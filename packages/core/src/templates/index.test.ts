@@ -24,7 +24,7 @@ import {
   type Project,
   type Screen,
 } from "@screenshot-studio/core/model";
-import { findBuiltInDesignPack } from "@screenshot-studio/core/themes";
+import { applyDesignPack, findBuiltInDesignPack } from "@screenshot-studio/core/themes";
 import {
   createScreenFromTemplate,
   createScreensFromTemplatePack,
@@ -614,6 +614,36 @@ describe("styled template packs", () => {
       expect(screens.every((screen) => screen.direction === "rtl"), pack.id).toBe(true);
       expect(parseProject(next)).toEqual(next);
     }
+  });
+});
+
+describe("template packs in a CJK locale", () => {
+  const jp = (weight: number) => ({ family: "Noto Sans JP", source: "google" as const, path: `assets/fonts/noto-sans-jp-${weight}.ttf`, weight });
+  const textFonts = (screens: Screen[]) => [...new Set(screens.flatMap((screen) => screen.elements.flatMap(elementLeaves))
+    .flatMap((leaf) => leaf.type === "text" ? [`${leaf.fontFamily} ${leaf.weight}`] : []))].sort();
+  const pack = () => listBuiltInTemplatePacks(storeSpecs).find((candidate) => candidate.id === "clean-iphone")!;
+
+  it("sets built-in type in the locale's registered script font at the closest weights", () => {
+    const source = { ...project(), fonts: [jp(400), jp(800)] };
+    source.layouts[0]!.mode = "isolated";
+    const { project: next, screens } = createScreensFromTemplatePack(source, "default", pack(), "ja", storeSpecs);
+
+    expect(textFonts(screens)).toEqual(["Noto Sans JP 400", "Noto Sans JP 800"]);
+    expect(parseProject(next)).toEqual(next);
+    // Re-applying the Design pack bakes Studio Display again, then keeps the locale's script font.
+    const reapplied = applyDesignPack(next, "default", findBuiltInDesignPack("clean")!);
+    const jaScreens = reapplied.layouts[0]!.screens.filter((screen) => screen.locale === "ja");
+    expect(textFonts(jaScreens)).toEqual(["Noto Sans JP 400", "Noto Sans JP 800"]);
+  });
+
+  it("keeps the built-in families when the script font is not registered or the locale needs none", () => {
+    const source = project();
+    source.layouts[0]!.mode = "isolated";
+    const display = textFonts(createScreensFromTemplatePack(source, "default", pack(), "en", storeSpecs).screens);
+    expect(display.every((font) => font.startsWith("Screenshot Studio Display "))).toBe(true);
+    expect(textFonts(createScreensFromTemplatePack(source, "default", pack(), "ja", storeSpecs).screens)).toEqual(display);
+    const withJp = { ...source, fonts: [...source.fonts, jp(400)] };
+    expect(textFonts(createScreensFromTemplatePack(withJp, "default", pack(), "ko", storeSpecs).screens)).toEqual(display);
   });
 });
 
