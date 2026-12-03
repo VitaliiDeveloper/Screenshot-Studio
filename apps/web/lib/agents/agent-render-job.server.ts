@@ -35,6 +35,8 @@ export interface RenderJobContext extends RenderHost {
   /** The run's real project folder. */
   projectDir: string;
   isCancelled: () => boolean;
+  /** Aborts with the same cancel, for a check, which has no step to poll between. */
+  signal: AbortSignal;
   /** Called once the guard is held: from then on the job can publish, so a stop must wait for it. */
   onGuardHeld?: () => void;
   storeSpecsPath?: string;
@@ -96,7 +98,7 @@ export async function runRenderJob(request: AgentRenderRequest, context: RenderJ
           startWebServer,
           invalidProjectMessage: PROJECT_FAILURE,
           collectRenderedLayoutIssues: (options) => withFixedRenderFailure(
-            () => (context.collectRenderedLayoutIssues ?? collectRenderedLayoutIssues)(options),
+            () => (context.collectRenderedLayoutIssues ?? collectRenderedLayoutIssues)(options, { signal: context.signal }),
           ),
         },
       );

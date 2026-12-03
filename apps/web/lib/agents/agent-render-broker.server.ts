@@ -64,26 +64,28 @@ export async function startRenderBroker({
   const seen = new Set<string>();
   const markers = new Set<FileHandle>();
   const queue: QueuedJob[] = [];
-  let cancelled = false;
+  const cancellation = new AbortController();
+  const { signal } = cancellation;
   let listening = true;
   let running: { done: Promise<void>; guardHeld: boolean } | null = null;
 
   const answer = async (id: string, response: AgentRenderResponse, marker: FileHandle) => {
     // Sent from the job's own failure path too; a file the agent planted costs it only this answer.
-    if (!cancelled) await inbox.writeResponse(id, JSON.stringify(response)).catch(() => undefined);
+    if (!signal.aborted) await inbox.writeResponse(id, JSON.stringify(response)).catch(() => undefined);
     markers.delete(marker);
     await marker.close().catch(() => undefined);
   };
 
   const pump = () => {
-    if (running || cancelled) return;
+    if (running || signal.aborted) return;
     const next = queue.shift();
     if (!next) return;
     const job = { guardHeld: false, done: Promise.resolve() };
     job.done = runJob(next.request, {
       ...host,
       projectDir,
-      isCancelled: () => cancelled,
+      isCancelled: () => signal.aborted,
+      signal,
       onGuardHeld: () => { job.guardHeld = true; },
     }).then((response) => answer(next.id, response, next.marker)).catch(() => undefined).finally(() => {
       running = null;
@@ -118,7 +120,7 @@ export async function startRenderBroker({
 
   const stopListening = () => {
     listening = false;
-    cancelled = true;
+    cancellation.abort();
     clearInterval(heartbeat);
   };
 

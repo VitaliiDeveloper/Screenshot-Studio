@@ -759,7 +759,8 @@ The agent is untrusted and the broker runs with the user's rights, so:
   holds the guard, and removes the inbox. Undo run and project deletion wait for the same verdict, so
   nothing publishes after the snapshot is judged or the folder moves. A job still waiting for the guard
   is not awaited, because deletion holds that lock while it stops the run; it sees the cancel when it
-  gets the lock. A cancelled job finishes its current render at most, and publishes nothing.
+  gets the lock. A cancelled export finishes its current render at most, a cancelled `check --render` closes its
+  browser, and neither publishes anything.
 
 Broker output goes to `<project>/export`, like an export a run made itself: `otherFiles` lists it,
 Undo run and a rejected verdict leave it in place, and a critic run stays accepted because the project

@@ -57,6 +57,7 @@ function context(overrides: Partial<RenderJobContext> = {}): RenderJobContext {
     guard: (operation) => operation(),
     projectDir,
     isCancelled: () => false,
+    signal: new AbortController().signal,
     storeSpecsPath: STORE_SPECS,
     exportScreenToPng: vi.fn(async () => png),
     createRenderBrowserSession: vi.fn(async () => ({
@@ -92,7 +93,10 @@ describe.skipIf(process.platform === "win32")("runRenderJob", () => {
     const response = await runRenderJob(CHECK, context({ collectRenderedLayoutIssues: collect }));
     expect(response).toMatchObject({ ok: true, exitCode: 0 });
     expect(JSON.parse((response as { output: string }).output)).toMatchObject({ textMeasured: true, ok: true });
-    expect(collect).toHaveBeenCalledWith(expect.objectContaining({ baseUrl: "http://127.0.0.1:1", projectPath: projectFile }));
+    expect(collect).toHaveBeenCalledWith(
+      expect.objectContaining({ baseUrl: "http://127.0.0.1:1", projectPath: projectFile }),
+      { signal: expect.any(AbortSignal) },
+    );
   });
 
   it("holds the guard for the whole job", async () => {
@@ -260,6 +264,22 @@ describe.skipIf(process.platform === "win32")("runRenderJob", () => {
       }));
       expect(response.ok).toBe(false);
       expect(existsSync(join(projectDir, "export"))).toBe(false);
+    });
+
+    it("interrupts a check that is rendering", async () => {
+      const run = new AbortController();
+      const interrupted = vi.fn();
+      const collect = (_options: unknown, options?: { signal?: AbortSignal }) => new Promise<never>((_resolve, reject) => {
+        options?.signal?.addEventListener("abort", () => {
+          interrupted();
+          reject(new Error("browser closed"));
+        });
+        run.abort();
+        if (!options?.signal) reject(new Error("no signal"));
+      });
+      await expect(runRenderJob(CHECK, context({ signal: run.signal, collectRenderedLayoutIssues: collect })))
+        .resolves.toMatchObject({ ok: false });
+      expect(interrupted).toHaveBeenCalledOnce();
     });
 
     it("publishes no partial bundle after a cancel", async () => {
