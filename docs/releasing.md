@@ -1,6 +1,6 @@
 # Release and publication
 
-Version `0.1.2` is published on npm as two packages at one version: `@screenshot-studio/cli`
+Version `0.1.2` ships on npm as two packages at one version: `@screenshot-studio/cli`
 (commands, render host, render page, fonts) and `@screenshot-studio/editor` (the prebuilt editor web
 host the CLI starts for `launch` and `dev`). Versions up to `0.1.1` were the CLI package alone.
 No npm publication, Git tag, GitHub release, or announcement is implied by a successful local build

@@ -6,6 +6,8 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-03
+
 ### Added
 
 - `screenshots upload --store apple` takes `--key-id` and `--issuer-id`, so an upload needs no
@@ -24,6 +26,13 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Feature Graphic appears more than once (`duplicate-promotion`). `check` names the layout it checked, and its JSON report adds `layoutName`.
 - The Agent panel says **Could not be checked** when an agent CLI hangs or cannot start, and **Sign-in is
   not saved** for Codex with an `ephemeral` credential store.
+- A `1:1` content mode for Screenshot layers (`fit: "native"`, with optional `nativeInsets`)
+  places the screenshot at its source size with no resampling and crops only its edges. Export
+  fails a file unless the shot's pixels arrive unchanged, and `screenshots check` reports what
+  would break that before export. Projects that use it need 0.1.2 or later.
+- On the first `screenshots export` in a terminal without the pinned Chromium, an installed Chrome
+  or Edge is offered as an alternative to the download. The editor's missing-Chromium message
+  shows both options.
 
 ### Changed
 
@@ -35,6 +44,14 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The CLI rejects flags that the subcommand ignored and extra positional arguments. Scripts that passed
   them now fail with exit 1 (2 for `check`).
 - An unfiltered default bundle warns about generated PNGs that it did not write.
+- The editor is a separate package, `@screenshot-studio/editor`, installed beside the CLI at the same
+  version: `npm install --global @screenshot-studio/cli @screenshot-studio/editor`. The CLI alone
+  (about 2 MB packed instead of about 16 MB) runs export, check, and every project command;
+  `ss-studio`, `screenshots launch`, and `screenshots dev` print the editor's install command when it
+  is missing or at another version.
+- `screenshots export` and `check --render` render through a small loopback host inside the CLI
+  instead of starting the editor's web server, and `screenshots setup` downloads only the Chromium
+  headless shell (about 300 MB instead of about 550 MB).
 
 ### Fixed
 
@@ -51,32 +68,6 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `upload` rejects the other store's key flags instead of ignoring them and using a saved key, and
   `store-key` without arguments prints its usage.
 - Exact sizes of a newly added screen get their own layer ids.
-
-## [0.1.2] - 2026-11-30
-
-### Added
-
-- A `1:1` content mode for Screenshot layers (`fit: "native"`, with optional `nativeInsets`)
-  places the screenshot at its source size with no resampling and crops only its edges. Export
-  fails a file unless the shot's pixels arrive unchanged, and `screenshots check` reports what
-  would break that before export. Projects that use it need 0.1.2 or later.
-- On the first `screenshots export` in a terminal without the pinned Chromium, an installed Chrome
-  or Edge is offered as an alternative to the download. The editor's missing-Chromium message
-  shows both options.
-
-### Changed
-
-- The editor is a separate package, `@screenshot-studio/editor`, installed beside the CLI at the same
-  version: `npm install --global @screenshot-studio/cli @screenshot-studio/editor`. The CLI alone
-  (about 2 MB packed instead of about 16 MB) runs export, check, and every project command;
-  `ss-studio`, `screenshots launch`, and `screenshots dev` print the editor's install command when it
-  is missing or at another version.
-- `screenshots export` and `check --render` render through a small loopback host inside the CLI
-  instead of starting the editor's web server, and `screenshots setup` downloads only the Chromium
-  headless shell (about 300 MB instead of about 550 MB).
-
-### Fixed
-
 - On Windows, `screenshots import` and `screenshots asset import` no longer fail with `EPERM`
   after copying the files.
 
