@@ -651,6 +651,19 @@ never prompts (missing browsers fail with the install help), and renders one job
 `SCREENSHOT_STUDIO_AGENT=1` unless already set and deletes the store credential variables from its own
 environment, so its render host and Chromium never inherit them.
 
+`screenshots translate` is a one-locale translation job over the `copy` exchange, with no provider,
+network, or key. `export --locale <code>` lists the base-locale text layers whose counterpart still
+equals its source (or is empty), with read-only fit context taken from the target layer: box size,
+font size, line height, the lines the box holds, and an advisory length hint. Unmatched and locked
+counterparts stay out and `status` counts them. `import` converts the file to a one-locale copy table
+and writes it through `applyCopyTable` under the project mutation lock, so stale sources, unknown
+rows, pairing, and locks follow `copy import` exactly. It then reports fit for every layer that now
+holds a translation from the file: a hard line count above the box's capacity is an error, and length
+and padding are warnings. Node has no glyph metrics, so only `--render` measures overflow, by running
+the same `check --render` (local render host, or the editor's inbox inside a run) and keeping the
+`text-overflow` issues of those layers. The context columns are never read back and nothing is added
+to the project document. User workflow: [Localization](localization.md).
+
 `screenshots template add <pack-id> --pack` appends a built-in screen pack through the shared
 `createBuiltInTemplatePackScreens`, the same function the editor API uses.
 
@@ -659,7 +672,8 @@ That guide teaches literal layout, copy, localization, local asset processing, a
 "choose a style" flow over built-in packs, and schema guardrails without adding provider state or an
 AI dependency. The optional repository skill only discovers or initializes such a project, then defers to its generated guide.
 Its `references/` hold the art-direction guide (slide story, copy rules, and a pattern catalog limited
-to existing schema fields, with an export-and-look loop) and the read-only critic rubric; both are
+to existing schema fields, with an export-and-look loop), the read-only critic rubric, and the
+translation workflow over `screenshots translate` (see [localization.md](localization.md)); all are
 instructions, never project state.
 
 The editor may run an official agent CLI that the user installed and signed in to with their own
@@ -847,7 +861,8 @@ Agent sandboxes cannot render: `listen` is denied, and with local binding allowe
 denied Mach port. So the editor renders for its run, outside the sandbox, through one inbox folder per
 run, whose path reaches only that run's process as `SCREENSHOT_STUDIO_RENDER_INBOX` (never `agentEnv`, so
 neither the probes nor the server's own environment can set it). With that variable set, `screenshots
-export` and `check --render` write a request file and print the answer; every other command, and every
+export` and `check --render` write a request file and print the answer, and `translate import --render`
+sends the same `check --render --json` request after its write; every other command, and every
 command without the variable, behaves as in a terminal. The protocol is `@screenshot-studio/core/agent-render`,
 the broker `apps/web/lib/agents/agent-render-*.server.ts`. The inbox lives under `/tmp/claude-<uid>/`
 because that is the one temp folder both sandboxes can already write: Claude Code's sandbox cannot write

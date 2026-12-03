@@ -729,7 +729,21 @@ window.ARCH_GRAPH = {
       "source": "cli-commands",
       "target": "cli-entry",
       "kind": "import",
-      "weight": 8
+      "weight": 9
+    },
+    {
+      "id": "import:cli-commands->cli-export",
+      "source": "cli-commands",
+      "target": "cli-export",
+      "kind": "import",
+      "weight": 1
+    },
+    {
+      "id": "import:cli-commands->cli-host",
+      "source": "cli-commands",
+      "target": "cli-host",
+      "kind": "import",
+      "weight": 1
     },
     {
       "id": "import:cli-commands->cli-publish",
@@ -743,7 +757,7 @@ window.ARCH_GRAPH = {
       "source": "cli-commands",
       "target": "cli-services",
       "kind": "import",
-      "weight": 13
+      "weight": 14
     },
     {
       "id": "import:cli-commands->core-export",
@@ -757,7 +771,7 @@ window.ARCH_GRAPH = {
       "source": "cli-commands",
       "target": "core-model",
       "kind": "import",
-      "weight": 10
+      "weight": 11
     },
     {
       "id": "import:cli-commands->core-packs",
@@ -778,7 +792,7 @@ window.ARCH_GRAPH = {
       "source": "cli-commands",
       "target": "core-storage",
       "kind": "import",
-      "weight": 7
+      "weight": 8
     },
     {
       "id": "import:cli-commands->core-templates",

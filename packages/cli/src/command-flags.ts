@@ -45,6 +45,7 @@ export const COMMAND_FLAG_SPECS = {
     boolean: ["all-sizes"],
   },
   copy: { value: ["project", "layout", "locale", "out"], boolean: ["force", "json"] },
+  translate: { value: ["project", "layout", "locale", "out"], boolean: ["all", "dry-run", "render", "strict", "force", "json"] },
   upload: { value: ["project", "store-specs", "store", "layout", "service-account", "version", "key-id", "issuer-id", "key-path", "credentials"], boolean: ["dry-run", "json", "changes-not-sent-for-review"] },
   "store-key": { value: ["store", "service-account", "key-id", "issuer-id", "key-path", "credentials"], boolean: [] },
   publishing: { value: ["project", "google-package", "apple-app-id", "microsoft-store-id"], boolean: ["json"] },

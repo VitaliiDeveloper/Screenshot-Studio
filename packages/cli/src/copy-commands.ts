@@ -88,7 +88,11 @@ function pairedScreen(layout: DesignLayout, base: Screen, locale: string): Scree
   return target?.name === base.name ? target : undefined;
 }
 
-function counterpartText(layout: DesignLayout, base: Screen, elementId: string, locale: string) {
+/**
+ * The target-locale text layer paired with a base-locale layer, or undefined when the pairing is
+ * ambiguous; `locked` names what keeps an import from writing it.
+ */
+export function counterpartText(layout: DesignLayout, base: Screen, elementId: string, locale: string) {
   const screen = pairedScreen(layout, base, locale);
   const element = screen && slotCounterpart(base, elementId, screen);
   if (!screen || element?.type !== "text") return undefined;
@@ -96,7 +100,7 @@ function counterpartText(layout: DesignLayout, base: Screen, elementId: string, 
   return { screen, element, locked: element.locked ? "layer" : parent?.locked ? "group" : undefined };
 }
 
-function layoutLocalesSplit(layout: DesignLayout): { base: string; others: string[] } {
+export function layoutLocalesSplit(layout: DesignLayout): { base: string; others: string[] } {
   const [base, ...others] = layoutLocales(layout);
   if (!base) throw new Error("Layout has no screens");
   return { base, others };
@@ -257,7 +261,7 @@ export function applyCopyTable(
   return { project: report.written === 0 ? project : parseProject(next), report };
 }
 
-/** The exchange file must never replace the project document, its lock file, or project assets. */
+/** Resolves links in the longest existing prefix, so a not-yet-created file compares canonically. */
 async function canonicalPath(path: string): Promise<string> {
   try {
     return await realpath(path);
@@ -279,6 +283,28 @@ async function assertOutsideProject(projectPath: string, out: string): Promise<v
   }
 }
 
+/**
+ * Refuses an exchange-file target that is the project document, its lock file, or under `assets/`,
+ * and an existing file unless `force` is set. Run before reading the project, so a refusal is cheap.
+ */
+export async function assertExchangeTarget(projectPath: string, out: string, force: boolean): Promise<void> {
+  await assertOutsideProject(projectPath, out);
+  if (!force && await lstat(out).then(() => true, () => false)) {
+    throw new Error(`${out} already exists; pass --force to replace it`);
+  }
+}
+
+/** Publishes an exchange file through the safe publisher; returns the published path. */
+export async function publishExchangeFile(out: string, text: string): Promise<string> {
+  const publication = await publishFileSafely({
+    root: dirname(out),
+    relativePath: basename(out),
+    bytes: new TextEncoder().encode(text),
+    replace: true,
+  });
+  return publication.path;
+}
+
 function formatReport(report: CopyImportReport): string {
   return [...report.warnings, `Written ${report.written}, skipped ${report.skipped}, unchanged ${report.unchanged}`].join("\n");
 }
@@ -295,21 +321,13 @@ export async function runCopyCommand(
     if (!flags.out) throw new Error("copy export requires --out <file.csv|file.json>");
     const out = resolve(flags.out);
     const format = formatOf(out);
-    await assertOutsideProject(projectPath, out);
-    if (flags.force !== "true" && await lstat(out).then(() => true, () => false)) {
-      throw new Error(`${out} already exists; pass --force to replace it`);
-    }
+    await assertExchangeTarget(projectPath, out, flags.force === "true");
     const layout = resolveMutationLayout(await loadProjectFile(projectPath), flags.layout);
     const requested = flags.locale?.split(",").map((locale) => locale.trim()).filter(Boolean);
     const table = buildCopyTable(layout, requested);
-    const publication = await publishFileSafely({
-      root: dirname(out),
-      relativePath: basename(out),
-      bytes: new TextEncoder().encode(serializeCopyTable(table, format)),
-      replace: true,
-    });
-    if (json) return JSON.stringify({ file: publication.path, layout: layout.id, base: table.base, locales: table.locales, rows: table.rows.length });
-    return `Exported ${table.rows.length} text layers x ${table.locales.length} locales to ${publication.path}`;
+    const published = await publishExchangeFile(out, serializeCopyTable(table, format));
+    if (json) return JSON.stringify({ file: published, layout: layout.id, base: table.base, locales: table.locales, rows: table.rows.length });
+    return `Exported ${table.rows.length} text layers x ${table.locales.length} locales to ${published}`;
   }
   if (subcommand === "import" && file && extra === undefined) {
     if (flags.out !== undefined || flags.locale !== undefined) throw new Error("--out and --locale apply only to copy export");
