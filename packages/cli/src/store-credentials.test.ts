@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { execFileSync } from "node:child_process";
 import { generateKeyPairSync } from "node:crypto";
-import { chmod, mkdir, mkdtemp, rm, stat, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, win32 } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -45,8 +45,13 @@ describe("key folder ancestor trust", () => {
       { uid: 0, mode: 0o41777 },
       { uid: me, mode: 0o41777 },
     ]) {
-      expect(() => assertTrustedKeyFolderAncestor(stats, me)).not.toThrow();
+      expect(() => assertTrustedKeyFolderAncestor(stats, me, true)).not.toThrow();
     }
+  });
+
+  it("refuses group write on the user's own folders where users share a group, as on macOS", () => {
+    expect(() => assertTrustedKeyFolderAncestor({ uid: me, mode: 0o40775 }, me, false)).toThrow("writable by other users");
+    expect(() => assertTrustedKeyFolderAncestor({ uid: me, mode: 0o40755 }, me, false)).not.toThrow();
   });
 
   it("refuses folders another user owns or can change", () => {
@@ -72,12 +77,13 @@ describe("Windows key folder restriction", () => {
     return { calls, run };
   }
 
-  it("grants only the current user's SID, with inheritance removed, as argument arrays", async () => {
+  it("grants only the current user's SID, with inheritance removed, then takes ownership, as argument arrays", async () => {
     const { calls, run } = fakeTools(`${folder} HOST\\user:(OI)(CI)(F)\r\n\r\nSuccessfully processed 1 files; Failed processing 0 files\r\n`);
     await restrictWindowsKeyFolder(folder, run);
     expect(calls).toEqual([
       ["whoami.exe", ["/user", "/fo", "csv", "/nh"]],
       ["icacls.exe", [folder, "/inheritance:r", "/grant:r", `*${sid}:(OI)(CI)F`, "/q"]],
+      ["icacls.exe", [folder, "/setowner", `*${sid}`, "/q"]],
       ["icacls.exe", [folder]],
     ]);
   });
@@ -95,9 +101,27 @@ describe("Windows key folder restriction", () => {
       const error = await restrictWindowsKeyFolder(folder, run).catch((caught: unknown) => caught);
       expect(error).toBeInstanceOf(StoreCredentialError);
       expect((error as Error).message).toBe(
-        "The store key folder could not be restricted to your Windows account; keys were not saved",
+        "The store key folder could not be restricted to your Windows account (a drive without file permissions, such as FAT32 or exFAT, cannot hold keys); keys were not saved",
       );
     }
+  });
+});
+
+describe("clearing store keys", () => {
+  it("refuses a symlink or junction planted as the key folder and leaves its target alone", async () => {
+    const elsewhere = join(root, "elsewhere");
+    await mkdir(elsewhere);
+    const victim = join(elsewhere, "google-play-service-account.json");
+    await writeFile(victim, "keep\n");
+    const store = createStoreCredentialStore(join(root, "data"));
+    await mkdir(join(root, "data"), { recursive: true });
+    await symlink(elsewhere, store.directory, windows ? "junction" : "dir");
+    await expect(store.clear("google")).rejects.toThrow("symbolic link");
+    expect(await readFile(victim, "utf8")).toBe("keep\n");
+  });
+
+  it("does nothing when no key folder exists yet", async () => {
+    await expect(createStoreCredentialStore(join(root, "data")).clear("apple")).resolves.toBeUndefined();
   });
 });
 
@@ -107,6 +131,11 @@ describe.skipIf(!windows)("store key folder on Windows", () => {
     [path],
     { encoding: "utf8", windowsHide: true },
   );
+  const ownerSidOf = (path: string) => execFileSync(
+    win32.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe"),
+    ["-NoProfile", "-NonInteractive", "-Command", "(Get-Acl -LiteralPath $env:KEY_FOLDER).GetOwner([System.Security.Principal.SecurityIdentifier]).Value"],
+    { encoding: "utf8", windowsHide: true, env: { ...process.env, KEY_FOLDER: path } },
+  ).trim();
   const entries = (path: string) => icacls(path).split(/\r?\n\r?\n/)[0]!.split(/\r?\n/).filter((line) => line.includes(":("));
 
   it("leaves the folder and the saved key readable by the current user only", async () => {
@@ -117,6 +146,11 @@ describe.skipIf(!windows)("store key folder on Windows", () => {
     const keyPath = await store.googleServiceAccountPath();
     expect(keyPath).toBeDefined();
     expect(entries(keyPath!)).toHaveLength(1);
+    expect(execFileSync(
+      win32.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "whoami.exe"),
+      ["/user", "/fo", "csv", "/nh"],
+      { encoding: "utf8", windowsHide: true },
+    )).toContain(ownerSidOf(store.directory));
   });
 
   it("repairs a key folder that already exists with the parent's ACL", async () => {

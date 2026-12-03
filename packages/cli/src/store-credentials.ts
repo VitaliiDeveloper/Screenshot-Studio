@@ -36,8 +36,8 @@ export interface AppleUploadCredentials {
 /**
  * Store keys for uploads, as `0600` files in `<data root>/store-credentials/` (`0700`, with a `*`
  * .gitignore because the default data root sits under the launch directory). Every save first makes
- * the folder private to the current user (see `prepareStoreKeyFolder`) and refuses when it cannot. Only `status` answers
- * the browser; key paths and ids are for upload execution only, here and in `screenshots upload`. A
+ * the folder private to the current user (see `prepareStoreKeyFolder`) and refuses when it cannot.
+ * Only `status` answers the browser; key paths and ids are for upload execution only, here and in `screenshots upload`. A
  * missing, unreadable, or malformed file means "not configured".
  */
 export interface StoreCredentialStore {
@@ -112,9 +112,14 @@ const SYMLINK_FOLDER_MESSAGE = "The store key folder is a symbolic link; remove 
 /**
  * A folder on the way to the key folder is trusted only when no other user can rename or replace its
  * entries: owned by the current user or root, and writable by others only with the sticky bit (as
- * `/tmp`). Group write is allowed on the user's own folders, where a user-private group is the norm.
+ * `/tmp`). Group write is allowed on the user's own folders only where each user has a private group,
+ * the Linux norm; macOS puts every local user in the shared `staff` group, so it is refused there.
  */
-export function assertTrustedKeyFolderAncestor(stats: Pick<Stats, "mode" | "uid">, currentUid: number): void {
+export function assertTrustedKeyFolderAncestor(
+  stats: Pick<Stats, "mode" | "uid">,
+  currentUid: number,
+  userPrivateGroups = process.platform !== "darwin",
+): void {
   const ownedByUser = stats.uid === currentUid;
   if (!ownedByUser && stats.uid !== 0) {
     throw new StoreCredentialError(
@@ -122,7 +127,7 @@ export function assertTrustedKeyFolderAncestor(stats: Pick<Stats, "mode" | "uid"
     );
   }
   const sticky = (stats.mode & 0o1000) !== 0;
-  const writableByOthers = (stats.mode & 0o002) !== 0 || (!ownedByUser && (stats.mode & 0o020) !== 0);
+  const writableByOthers = (stats.mode & 0o002) !== 0 || ((!ownedByUser || !userPrivateGroups) && (stats.mode & 0o020) !== 0);
   if (writableByOthers && !sticky) {
     throw new StoreCredentialError(
       "A folder above the store key folder is writable by other users; set SCREENSHOT_STUDIO_DATA_ROOT to a private folder",
@@ -181,6 +186,9 @@ const runWindowsTool: RunWindowsTool = async (tool, args) => {
   return stdout;
 };
 
+const WINDOWS_RESTRICT_FAILED_MESSAGE =
+  "The store key folder could not be restricted to your Windows account (a drive without file permissions, such as FAT32 or exFAT, cannot hold keys); keys were not saved";
+
 /** Access entries `icacls <path>` lists: the lines before its summary that hold `account:(rights)`. */
 function countAccessEntries(icaclsOutput: string): number {
   const lines = icaclsOutput.split(/\r?\n/);
@@ -192,9 +200,11 @@ function countAccessEntries(icaclsOutput: string): number {
  * Windows ignores POSIX modes, so a new folder inherits its parent's ACL (often readable by every local
  * user). This replaces the folder's ACL with one full-control entry for the current user's SID, with
  * inheritance from the parent removed; Windows re-derives the inherited entries of the files inside.
- * It then requires that exactly one entry remains, so an entry someone added by hand is refused rather
- * than kept. SYSTEM and Administrators lose their entries too; an administrator can still take
- * ownership. Folder ownership is not checked.
+ * The user then takes ownership, which the new entry permits without a privilege, because an owner
+ * can always rewrite the ACL: another account that created or owned the folder could otherwise grant
+ * itself access again. Finally exactly one entry must remain, so an entry added by hand, or in the gap
+ * before ownership changed, is refused rather than kept. SYSTEM and Administrators lose their entries
+ * too; an administrator can still take ownership. A drive without ACLs (FAT32, exFAT) fails here.
  */
 export async function restrictWindowsKeyFolder(folder: string, run: RunWindowsTool = runWindowsTool): Promise<void> {
   let entries: number;
@@ -202,9 +212,10 @@ export async function restrictWindowsKeyFolder(folder: string, run: RunWindowsTo
     const sid = /"(S-1-[0-9-]+)"\s*$/.exec((await run("whoami.exe", ["/user", "/fo", "csv", "/nh"])).trim())?.[1];
     if (!sid) throw new Error("no user SID");
     await run("icacls.exe", [folder, "/inheritance:r", "/grant:r", `*${sid}:(OI)(CI)F`, "/q"]);
+    await run("icacls.exe", [folder, "/setowner", `*${sid}`, "/q"]);
     entries = countAccessEntries(await run("icacls.exe", [folder]));
   } catch {
-    throw new StoreCredentialError("The store key folder could not be restricted to your Windows account; keys were not saved");
+    throw new StoreCredentialError(WINDOWS_RESTRICT_FAILED_MESSAGE);
   }
   if (entries !== 1) {
     throw new StoreCredentialError(
@@ -213,12 +224,21 @@ export async function restrictWindowsKeyFolder(folder: string, run: RunWindowsTo
   }
 }
 
+/** Refuses a symlink or junction planted as the key folder, so removing keys never follows one. */
+async function assertKeyFolderNotLink(directory: string): Promise<void> {
+  const stats = await lstat(directory).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === "ENOENT") return undefined;
+    throw error;
+  });
+  if (stats?.isSymbolicLink()) throw new StoreCredentialError(SYMLINK_FOLDER_MESSAGE);
+}
+
 /** Makes the key folder private to the current user before a key is written, and returns the path to write in. */
 async function prepareStoreKeyFolder(directory: string): Promise<string> {
   if (process.platform !== "win32") return preparePosixKeyFolder(directory);
   await mkdir(directory, { recursive: true });
   // A planted symlink or junction would send keys wherever it points, past the inside-project check.
-  if ((await lstat(directory)).isSymbolicLink()) throw new StoreCredentialError(SYMLINK_FOLDER_MESSAGE);
+  await assertKeyFolderNotLink(directory);
   await restrictWindowsKeyFolder(directory);
   return directory;
 }
@@ -291,6 +311,7 @@ export function createStoreCredentialStore(root: string): StoreCredentialStore {
       return write([[APPLE_KEY_FILE, privateKey], [APPLE_IDS_FILE, `${JSON.stringify({ keyId, issuerId })}\n`]]);
     },
     clear: (store) => serialized(async () => {
+      await assertKeyFolderNotLink(directory);
       for (const file of store === "google" ? [GOOGLE_FILE] : [APPLE_IDS_FILE, APPLE_KEY_FILE]) {
         await rm(pathOf(file), { force: true });
       }
