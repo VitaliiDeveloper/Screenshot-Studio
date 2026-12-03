@@ -140,7 +140,8 @@ export async function dispatchCommand(
       const browser = await ensureRenderBrowsers("required", defaults.browserSetup, resolveBrowserChoice(flags.browser), {
         offerSystemBrowser: true,
       });
-      await runExportCommand({ ...flags, browser }, defaults.storeSpecsPath);
+      const { exitCode } = await runExportCommand({ ...flags, browser }, defaults.storeSpecsPath, {}, { skipFailedScreens: true });
+      if (exitCode !== 0) process.exitCode = exitCode;
       break;
     }
     case "check": {
