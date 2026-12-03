@@ -2,7 +2,8 @@
 
 Version `0.1.2` is published on npm as two packages at one version: `@screenshot-studio/cli`
 (commands, render host, render page, fonts) and `@screenshot-studio/editor` (the prebuilt editor web
-host the CLI starts for `launch` and `dev`). Versions up to `0.1.1` were the CLI package alone.
+host the CLI starts for `screenshots` without a command and for `dev`). Versions up to `0.1.1` were
+the CLI package alone.
 No npm publication, Git tag, GitHub release, or announcement is implied by a successful local build
 or CI run.
 
@@ -51,8 +52,8 @@ that project in the running editor, and with no editor running it must start one
 project. In a non-empty folder without a project, `ss-studio .` must offer to create one in
 `./screenshot-studio`, and a second `ss-studio .` there must open it without asking.
 
-With only the CLI tarball installed, `screenshots export` must still work, and `screenshots`,
-`screenshots launch`, and `screenshots dev` must exit printing
+With only the CLI tarball installed, `screenshots export` must still work, and `screenshots`
+without a command and `screenshots dev` must exit printing
 `npm install --global @screenshot-studio/editor@<version>` instead of starting an editor.
 
 `screenshots setup` installs the Chromium headless shell with the exact Playwright version in the
