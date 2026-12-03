@@ -1,54 +1,89 @@
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 
-import { useLayoutEffect, useRef, type Key } from "react";
-import Konva from "konva";
+import { useLayoutEffect, useRef, type Key, type ReactElement } from "react";
+import type Konva from "konva";
 import { Text, Rect, Ellipse, Image as KonvaImage, Group, Path } from "react-konva";
-import { assertNever } from "@screenshot-studio/core/model";
-import { applyNodeFilter, type NodeConfig } from "@screenshot-studio/core/engine";
+import {
+  applyNodeFilter,
+  realizeNodeConfig,
+  type NodeConfig,
+  type NodeFactory,
+} from "@screenshot-studio/core/engine";
+
+/** Editor-only props (interaction handlers, refs, hit-testing) layered over a node's config. */
+export type StageNodeProps = Record<string, unknown> & { ref?: (node: Konva.Node | null) => void };
+
+type ImageNode = Extract<NodeConfig, { konva: "Image" }>;
+
+/**
+ * Render a NodeConfig through the core traversal the export renderer also uses, so the editor and
+ * export realize the same tree. `rootProps` go on the root node only; `childProps` on every nested
+ * node. Editor props are spread after the config and may only add interaction, never change pixels.
+ */
+export function renderKonvaNode(
+  nodeConfig: NodeConfig,
+  key: Key,
+  rootProps: StageNodeProps,
+  childProps: StageNodeProps,
+): ReactElement {
+  const props = (slot: number | undefined) => (slot === undefined ? rootProps : childProps);
+  const keyOf = (slot: number | undefined) => slot ?? key;
+  const factory: NodeFactory<ReactElement> = {
+    Text: (node, slot) => <Text key={keyOf(slot)} {...node.config} {...props(slot)} />,
+    Rect: (node, slot) => <Rect key={keyOf(slot)} {...node.config} {...props(slot)} />,
+    Ellipse: (node, slot) => <Ellipse key={keyOf(slot)} {...node.config} {...props(slot)} />,
+    Path: (node, slot) => <Path key={keyOf(slot)} {...node.config} {...props(slot)} />,
+    Image: (node, slot) => (
+      <FilteredKonvaImage key={keyOf(slot)} {...node.config} {...props(slot)} filter={node.filter} />
+    ),
+    Group: (node, children, slot) => (
+      <Group key={keyOf(slot)} {...node.config} {...props(slot)}>
+        {children}
+      </Group>
+    ),
+  };
+  return realizeNodeConfig(nodeConfig, factory);
+}
+
+/** Component form of `renderKonvaNode`, so editor refs and handlers travel as props. */
+export function StageNode({
+  nodeConfig,
+  rootProps,
+  childProps,
+}: {
+  nodeConfig: NodeConfig;
+  rootProps: StageNodeProps;
+  childProps: StageNodeProps;
+}) {
+  return renderKonvaNode(nodeConfig, "root", rootProps, childProps);
+}
 
 export function renderNodeConfigChild(child: NodeConfig, key: Key, listening: boolean, name?: string) {
-  switch (child.konva) {
-    case "Image":
-      return <FilteredKonvaImage key={key} nodeConfig={child} name={name} listening={listening} />;
-    case "Ellipse":
-      return <Ellipse key={key} {...child.config} name={name} listening={listening} />;
-    case "Path":
-      return <Path key={key} {...child.config} name={name} listening={listening} />;
-    case "Rect":
-      return <Rect key={key} {...child.config} name={name} listening={listening} />;
-    case "Text":
-      return <Text key={key} {...child.config} name={name} listening={listening} />;
-    case "Group":
-      return (
-        <Group key={key} {...child.config} name={name} listening={listening}>
-          {child.children.map((nested, index) => renderNodeConfigChild(nested, index, listening, name))}
-        </Group>
-      );
-    default:
-      return assertNever(child);
-  }
+  const props = { name, listening };
+  return renderKonvaNode(child, key, props, props);
 }
 
 function FilteredKonvaImage({
-  nodeConfig,
-  listening,
-  name,
-}: {
-  nodeConfig: Extract<NodeConfig, { konva: "Image" }>;
-  listening: boolean;
-  name?: string;
-}) {
-  const imageRef = useRef<Konva.Image>(null);
+  filter,
+  ref,
+  ...props
+}: Konva.ImageConfig & StageNodeProps & { filter: ImageNode["filter"] }) {
+  const imageRef = useRef<Konva.Image | null>(null);
   useLayoutEffect(() => {
     const node = imageRef.current;
     if (!node) return;
-    applyNodeFilter(node, nodeConfig.filter);
+    applyNodeFilter(node, filter);
     node.getLayer()?.batchDraw();
     return () => {
       node.clearCache();
     };
-  }, [nodeConfig.filter]);
+  }, [filter]);
 
-  return <KonvaImage ref={imageRef} {...nodeConfig.config} name={name} listening={listening} />;
+  const setRef = (node: Konva.Image | null) => {
+    imageRef.current = node;
+    ref?.(node);
+  };
+
+  return <KonvaImage ref={setRef} {...props} />;
 }

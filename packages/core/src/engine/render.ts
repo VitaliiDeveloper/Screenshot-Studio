@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import Konva from "konva";
 import {
-  assertNever,
   getLayout,
   getScreen,
   projectScreenGroup,
@@ -13,6 +12,7 @@ import {
 import type { ImageCache, NodeConfig } from "./node-types.js";
 import { backgroundToNodeConfig, elementToNodeConfig } from "./node-config.js";
 import { applyNodeFilter } from "./node-filter.js";
+import { realizeNodeConfig, type NodeFactory } from "./node-dispatch.js";
 
 /**
  * The single rendering path (docs/architecture.md). Both the web /render route and the CLI
@@ -73,7 +73,7 @@ function drawBackground(
   const { width, height } = screen.artboard;
   layer.add(buildNode(
     backgroundToNodeConfig(screen.background, { x, y, width, height }, images),
-  ) as Konva.Group | Konva.Shape);
+  ));
 }
 
 function drawElement(
@@ -83,7 +83,7 @@ function drawElement(
   direction: LayoutDirection,
   offset?: { x: number; y: number },
 ): void {
-  const node = buildNode(elementToNodeConfig(element, { images, direction })) as Konva.Group | Konva.Shape;
+  const node = buildNode(elementToNodeConfig(element, { images, direction }));
   if (!offset || (offset.x === 0 && offset.y === 0)) {
     layer.add(node);
     return;
@@ -93,28 +93,24 @@ function drawElement(
   layer.add(owner);
 }
 
-/** Realise a NodeConfig as Konva nodes, recursing into composite screenshot/device-frame Groups. */
-function buildNode(nc: NodeConfig): Konva.Node {
-  switch (nc.konva) {
-    case "Text":
-      return new Konva.Text(nc.config);
-    case "Image": {
-      const image = new Konva.Image(nc.config);
-      applyNodeFilter(image, nc.filter);
-      return image;
-    }
-    case "Ellipse":
-      return new Konva.Ellipse(nc.config);
-    case "Path":
-      return new Konva.Path(nc.config);
-    case "Rect":
-      return new Konva.Rect(nc.config);
-    case "Group": {
-      const group = new Konva.Group(nc.config);
-      for (const child of nc.children) group.add(buildNode(child) as Konva.Group | Konva.Shape);
-      return group;
-    }
-    default:
-      return assertNever(nc);
-  }
+const konvaNodeFactory: NodeFactory<Konva.Group | Konva.Shape> = {
+  Text: (node) => new Konva.Text(node.config),
+  Rect: (node) => new Konva.Rect(node.config),
+  Ellipse: (node) => new Konva.Ellipse(node.config),
+  Path: (node) => new Konva.Path(node.config),
+  Image: (node) => {
+    const image = new Konva.Image(node.config);
+    applyNodeFilter(image, node.filter);
+    return image;
+  },
+  Group: (node, children) => {
+    const group = new Konva.Group(node.config);
+    for (const child of children) group.add(child);
+    return group;
+  },
+};
+
+/** Realise a NodeConfig as Konva nodes through the traversal the editor stage also uses. */
+function buildNode(nc: NodeConfig): Konva.Group | Konva.Shape {
+  return realizeNodeConfig(nc, konvaNodeFactory);
 }

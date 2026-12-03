@@ -3,12 +3,9 @@
 
 import { useMemo, useRef, useState } from "react";
 import Konva from "konva";
-import { Stage, Layer, Text, Rect, Ellipse, Image as KonvaImage, Group, Line, Path, Transformer } from "react-konva";
+import { Stage, Layer, Rect, Group, Line, Transformer } from "react-konva";
 import { useStore } from "zustand";
-import {
-  assertNever,
-  type Element,
-} from "@screenshot-studio/core/model";
+import type { Element } from "@screenshot-studio/core/model";
 import {
   backgroundToNodeConfig,
   elementToNodeConfig,
@@ -33,7 +30,7 @@ import { nodeSelectionKey, useTransformerSelection } from "./editor-stage/use-tr
 import { deriveTextOverflowMarks } from "./editor-stage/text-overflow-model";
 import { deriveSelectionOverlay } from "./editor-stage/selection-overlay-model";
 import { SelectionToolbar } from "./editor-stage/SelectionToolbar";
-import { renderNodeConfigChild } from "./editor-stage/render-node-config-child";
+import { renderNodeConfigChild, StageNode } from "./editor-stage/render-node-config-child";
 import { TextOverflowFitHints, TextOverflowLayer } from "./editor-stage/TextOverflowMarks";
 
 const NO_ISSUES: readonly ProjectIssue[] = [];
@@ -301,41 +298,23 @@ export function EditorStage({
                     onDragEnd: onDragEnd(screen.id, element.id),
                     onTransformEnd: onTransformEnd(screen.id, element.id),
                   } : { listening: false };
-                  switch (nc.konva) {
-                    case "Text":
-                      if (element.type !== "text") return null;
-                      return (
-                        <Text
-                          key={element.id}
-                          {...nc.config}
-                          {...interaction}
-                          visible={!(editing?.screenId === screen.id && editing.id === element.id)}
-                          onClick={(event) => {
-                            finishElementClick(event, screen.id, element.id);
-                            if (event.evt.detail >= 2) {
-                              beginTextEditing(screen.id, element, nc.config.text ?? "");
-                            }
-                          }}
-                          onDblClick={() => beginTextEditing(screen.id, element, nc.config.text ?? "")}
-                        />
-                      );
-                    case "Image":
-                      return <KonvaImage key={element.id} {...nc.config} {...interaction} />;
-                    case "Ellipse":
-                      return <Ellipse key={element.id} {...nc.config} {...interaction} />;
-                    case "Path":
-                      return <Path key={element.id} {...nc.config} {...interaction} />;
-                    case "Group":
-                      return (
-                        <Group key={element.id} {...nc.config} {...interaction}>
-                          {nc.children.map((child, index) => renderNodeConfigChild(child, index, canEdit))}
-                        </Group>
-                      );
-                    case "Rect":
-                      return <Rect key={element.id} {...nc.config} {...interaction} />;
-                    default:
-                      return assertNever(nc);
-                  }
+                  const text = nc.konva === "Text" ? nc.config.text ?? "" : "";
+                  const textEditing = nc.konva === "Text" && element.type === "text" ? {
+                    visible: !(editing?.screenId === screen.id && editing.id === element.id),
+                    onClick: (event: Konva.KonvaEventObject<MouseEvent>) => {
+                      finishElementClick(event, screen.id, element.id);
+                      if (event.evt.detail >= 2) beginTextEditing(screen.id, element, text);
+                    },
+                    onDblClick: () => beginTextEditing(screen.id, element, text),
+                  } : {};
+                  return (
+                    <StageNode
+                      key={element.id}
+                      nodeConfig={nc}
+                      rootProps={{ ...interaction, ...textEditing }}
+                      childProps={{ listening: canEdit }}
+                    />
+                  );
                 })}
               </Group>
             ))}
