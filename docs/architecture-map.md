@@ -109,7 +109,7 @@ CLI package.
 
 | Area | Owns | Contract |
 |---|---|---|
-| `model/` | Strict Zod schema (`schema.ts`), Project ops, device frames, built-in font identities | [§2](architecture.md#2-project-model-and-ownership) |
+| `model/` | Strict Zod schema (`schema.ts`), Project ops, device frames and custom-bezel composition ([device frames](device-frames.md)), built-in font identities | [§2](architecture.md#2-project-model-and-ownership) |
 | `validation/` | Issues engine shared by editor and `screenshots check` | [§3](architecture.md#3-rendering-and-export-parity) |
 | `engine/` | `elementToNodeConfig`, `renderScreen`, text fit: the one Konva mapping | [§3](architecture.md#3-rendering-and-export-parity) |
 | `fonts/`, `assets/` | Browser `FontFace` registration and image preloading before render | [§5](architecture.md#5-resources-and-trust-boundaries) |
@@ -124,7 +124,7 @@ CLI package.
 | Area | Files | Owns |
 |---|---|---|
 | Entry | `index.ts`, `command-dispatch.ts`, `command-flags.ts`, `cli-runtime.ts`, `update-check.ts` | Parsing and routing `screenshots` commands |
-| Project commands | `init.ts`, `*-commands.ts`, `schema-command.ts`, `csv.ts`, `direction.ts` | Structural edits: layouts, screens, elements, locales, copy, assets, fonts, templates, themes, publishing ids; printing the project JSON Schema |
+| Project commands | `init.ts`, `*-commands.ts`, `bezel-command.ts`, `svg-rasterize.ts`, `schema-command.ts`, `csv.ts`, `direction.ts` | Structural edits: layouts, screens, elements, locales, copy, assets, fonts, templates, themes, publishing ids; printing the project JSON Schema |
 | Resource services | `*-service.ts`, `project-io.ts`, `font-validation.ts`, `system-fonts.ts`, `managed-definition-store.ts` | Resource files and locked project writes |
 | Shared render page | `render-host.ts`, `render-host-server.ts`, `project-asset.ts`, `loopback-host.ts`, `render-page.ts`, `render-page-build.mjs`, `render-page-bundle.ts`, `render-page-loader.mjs` | The framework-free `/render` document, the one browser render page bundle every host serves, and the CLI's loopback host for it |
 | Render host | `server.ts`, `packaged-render-host.ts`, `render-driver.ts`, `render-host-readiness.ts`, `browser-setup.ts`, `render-through-editor.ts`, `launch-command.ts`, `dev-command.ts` | Starting the web host and driving `/render` with Playwright |

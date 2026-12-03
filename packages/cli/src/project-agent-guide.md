@@ -162,6 +162,14 @@ tablet-widescreen-dark
 ```
 <!-- DEVICE_FRAME_IDS:END -->
 
+The `phone-island-*`, `phone-pinhole-*`, `tablet-slim-*`, and `tablet-widescreen-dark` presets are
+realistic, brand-neutral drawings whose screens match native phone and tablet captures. When the user
+supplies official bezel artwork, never download or invent it; import their file (`screenshots asset
+import <file>`, adding `--width <px>` for an SVG) and run `screenshots element bezel <screen-id>
+<bezel-path> --screenshot <screenshot-path>`, which adds a group with the screenshot under the bezel's
+detected transparent screen area. Pass `--screen-area x,y,width,height` in bezel pixels when
+detection explains that it cannot find the screen.
+
 Background literals are strict. `solid` stores `color`; `linear-gradient` stores `from`, `to`, and
 an `angle` from 0 to 360; `image` stores a project-relative `assetUrl`, `cover | contain` fit, and
 an RGB or alpha-bearing RGBA fallback/letterbox `color`. Keep background assets inside the project and use the same

@@ -165,7 +165,19 @@ Device frames are presentation elements only: they neither select a destination/
 determine an export size. Bundled presets use renderer-owned, brand-neutral vector geometry; official
 Apple device artwork and other vendor frame assets are not bundled. A persisted frame preset id
 therefore selects visual treatment inside the artboard, not a claim about the exported target or a
-specific hardware model. Non-device targets such as the Android Play Feature Graphic live alongside
+specific hardware model. Realistic phone and tablet presets (`phone-island-*`, `phone-pinhole-*`,
+`tablet-slim-*`, `tablet-widescreen-dark`) are authored in millimetres for a generic device class
+(`packages/core/src/model/device-frame-realistic.ts`) and normalized into the same box-relative
+recipe; their screen slots match the native capture proportions of that class. Their side buttons
+sit in an optional recipe `bodyInset` gap between the element box and the body, so every painted
+pixel stays inside the element box. Recipe additions are additive: a recipe without `bodyInset` or
+`buttons` produces exactly the node configs it produced before, which
+`packages/core/src/engine/device-frame-baseline.test.ts` locks for every earlier preset. Official
+vendor bezels are user-supplied project images composed with a screenshot in an ordinary group, not a
+frame preset or a new schema field ([device frames](device-frames.md)). `screenshots element bezel`
+detects the bezel's enclosed transparent screen area in core (`custom-bezel.ts`) and adds that group;
+`screenshots asset import --width` rasterizes SVG artwork to PNG because the renderer draws only
+raster project images. Non-device targets such as the Android Play Feature Graphic live alongside
 device sizes in their owning family's `targets` list and are identified by target metadata rather
 than by a fake device or frame. Play Feature Graphic is an exact `kind: "promotion"` target in the Android phone output
 family. The creation starter materializes it as a standalone exact-target screen in an independent
