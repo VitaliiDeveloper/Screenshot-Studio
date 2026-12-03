@@ -18,7 +18,10 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `screenshots screen fill-sizes <id>` fills the blank exact sizes of a screen from its primary screen, and
   `check` and Issues warn about a size left without visible layers.
 - `screenshots screen add-size`, `rm-size`, and `sync-sizes` add or remove an exact size and change the Sync
-  sizes policy.
+  sizes policy. `screen copy <id> --locale <locale>` copies one screen into another locale.
+- `check` and export preflight warn when an exact size holds a different number of screens than the
+  primary size or another order (`size-set-mismatch`), and when a Feature Graphic appears more than once
+  (`duplicate-promotion`). `check` names the layout it checked, and its JSON report adds `layoutName`.
 - The Agent panel says **Could not be checked** when an agent CLI hangs or cannot start, and **Sign-in is
   not saved** for Codex with an `ephemeral` credential store.
 
@@ -42,6 +45,11 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The previous agent run's Undo survives a new run that cannot start.
 - The store and version pickers are disabled while an upload runs.
 - `/api/asset` refuses requests from other sites.
+- A Feature Graphic is no longer copied into every screen of a Sync sizes family: the editor offers it,
+  and the CLI and templates add it, only to a family with Separate sizes, and Sync sizes stays off while
+  the family has one.
+- `upload` rejects the other store's key flags instead of ignoring them and using a saved key, and
+  `store-key` without arguments prints its usage.
 - Exact sizes of a newly added screen get their own layer ids.
 
 ## [0.1.2] - 2026-11-30

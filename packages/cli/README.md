@@ -295,7 +295,7 @@ ambiguous families and is a no-op once nothing is left to move. `screen rm <id>`
 primary. Under the default independent policy it preserves paired exact-size screens as standalone;
 add `--cascade` to explicitly remove a primary together with its paired variants. `screen fill-sizes
 <id>` copies a primary screen's background and fitted layers into the paired exact sizes that have no
-layers, and never overwrites a size that has any. `screen add-size <id> --size <target-id>` adds an exact
+layers, and never overwrites a size that has any. `screen copy <id> --locale <locale>` copies one screen into another locale. `screen add-size <id> --size <target-id>` adds an exact
 size to a slot (to every slot under **Sync sizes**), `screen rm-size <id> --size <target-id>` removes that
 size from the whole platform, device, and locale family (independent slots that also have it need
 `--cascade`), and `screen sync-sizes <id> --mode

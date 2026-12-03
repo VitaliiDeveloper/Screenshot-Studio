@@ -2,6 +2,7 @@
 import { readFile } from "node:fs/promises";
 import {
   addScreenToProject as addScreenToProjectCore,
+  copyScreenToLocale,
   ensureStoreTargetVariant,
   fillEmptyStoreTargetVariants,
   parseScreenPlacement,
@@ -52,6 +53,7 @@ export type ScreenAction =
   | { kind: "rm"; id: string; cascadeVariants?: boolean }
   | { kind: "reorder"; id: string; to: number }
   | { kind: "fill-sizes"; id: string }
+  | { kind: "copy"; id: string; locale: string }
   | { kind: "add-size"; id: string; sizeId: string }
   | { kind: "rm-size"; id: string; sizeId: string; cascade: boolean }
   | { kind: "sync-sizes"; id: string; mode: ScreenSetMode }
@@ -69,7 +71,7 @@ export function resolveScreenAction(args: string[], flags: Record<string, string
     json: ["show"],
     platform: ["add", "migrate-lead"],
     device: ["add", "migrate-lead"],
-    locale: ["add"],
+    locale: ["add", "copy"],
     id: ["add"],
     name: ["add"],
     direction: ["add"],
@@ -128,6 +130,9 @@ export function resolveScreenAction(args: string[], flags: Record<string, string
     case "fill-sizes":
       if (!id) throw new Error("Usage: screenshots screen fill-sizes <id>");
       return { kind: "fill-sizes", id };
+    case "copy":
+      if (!id) throw new Error("Usage: screenshots screen copy <id> --locale <locale>");
+      return { kind: "copy", id, locale: requireFlag(flags, "locale", subcommand) };
     case "add-size":
       if (!id) throw new Error("Usage: screenshots screen add-size <id> --size <target-id>");
       return { kind: "add-size", id, sizeId: requireFlag(flags, "size", subcommand) };
@@ -149,7 +154,7 @@ export function resolveScreenAction(args: string[], flags: Record<string, string
       return { kind: "migrate-lead", platform, device, from: requireFlag(flags, "from", subcommand) };
     }
     default:
-      throw new Error("Usage: screenshots screen <list|show|set|add|rm|reorder|add-size|rm-size|sync-sizes|fill-sizes|migrate-lead>");
+      throw new Error("Usage: screenshots screen <list|show|set|add|copy|rm|reorder|add-size|rm-size|sync-sizes|fill-sizes|migrate-lead>");
   }
 }
 
@@ -270,6 +275,14 @@ export async function runScreenCommand(
       };
     }, lockOptions);
     return value.length > 0 ? value.join("\n") : `${action.id} has no other exact sizes`;
+  }
+  if (action.kind === "copy") {
+    const { value } = await updateProjectFile(projectPath, (project) => {
+      const layout = resolveMutationLayout(project, flags.layout);
+      const next = copyScreenToLocale(project, layout.id, action.id, action.locale).project;
+      return { project: next, value: describeScreenChanges(layout.screens, getLayout(next, layout.id).screens) };
+    }, lockOptions);
+    return value.join("\n");
   }
   if (action.kind === "add-size" || action.kind === "rm-size" || action.kind === "sync-sizes") {
     const { value } = await updateProjectFile(projectPath, async (project) => {
