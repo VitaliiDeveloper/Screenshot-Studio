@@ -99,14 +99,17 @@ export function addScreenToProject(
       .filter((candidate) => sameOutputFamily(candidate, screen) && candidate.storeTargetId)
       .map((candidate) => [candidate.storeTargetId!, candidate])).values())
     : [];
-  const variants = targetScreens.map((targetScreen) => ScreenSchema.parse({
-    ...cloneScreenWithFreshIds(screen),
-    name: screen.name,
-    variantOf: screen.id,
-    storeTargetId: targetScreen.storeTargetId,
-    artboard: { ...targetScreen.artboard },
-    elements: fitElementsToArtboard(screen.elements, screen.artboard, targetScreen.artboard),
-  }));
+  const variants = targetScreens.map((targetScreen) => {
+    const copy = cloneScreenWithFreshIds(screen);
+    return ScreenSchema.parse({
+      ...copy,
+      name: screen.name,
+      variantOf: screen.id,
+      storeTargetId: targetScreen.storeTargetId,
+      artboard: { ...targetScreen.artboard },
+      elements: fitElementsToArtboard(copy.elements, screen.artboard, targetScreen.artboard),
+    });
+  });
   const screens = synchronized
     ? alignSynchronizedScreenSets([...layout.screens, screen, ...variants], screen)
     : [...layout.screens, screen];
