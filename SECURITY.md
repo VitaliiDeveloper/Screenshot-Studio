@@ -40,16 +40,22 @@ is refused when it would be inside the active project. Every save first makes th
 your account and saves nothing when it cannot:
 
 - **Linux and macOS.** The data folder and every folder above it must belong to you or root and must
-  not be writable by other users, except with the sticky bit (as `/tmp`); group write is accepted only
-  on your own folders. The key folder must be a real folder, not a symbolic link, owned by you; one
+  not be writable by other users, except with the sticky bit (as `/tmp`). Group write is accepted on
+  your own folders only on Linux, where each user normally has a private group; on macOS, where every
+  local user shares the `staff` group, it is refused. The key folder must be a real folder, not a symbolic link, owned by you; one
   that already exists with a looser mode is tightened to `0700`. Key files are written as `0600`.
 - **Windows.** POSIX modes do not apply, so the key folder's ACL is replaced with a single full-control
   entry for your account's SID, with inheritance from the parent removed, using the system `whoami`
-  and `icacls` without a shell. Files inside then inherit only that entry. A save is refused when the
-  folder is a symbolic link or junction, or when another entry remains afterwards. SYSTEM and
-  Administrators lose their entries, although an administrator can still take ownership, and the
-  folder's owner is not checked, so keep the data folder in your own profile (the installed editor's
-  default is under `%LOCALAPPDATA%`).
+  and `icacls` without a shell. Your account then becomes the folder's owner, so an account that
+  created the folder earlier cannot grant itself access again. Files inside inherit only that entry.
+  A save is refused when the folder is a symbolic link or junction, or when another entry remains
+  afterwards. SYSTEM and Administrators lose their entries, although an administrator can still take
+  ownership. A data folder on a drive without file permissions, such as a FAT32 or exFAT USB drive or
+  some network shares, cannot be restricted, so saving there is refused.
+- **Every system.** Removing a key is refused when the key folder is a symbolic link or junction, so
+  a planted link never makes the editor delete files elsewhere. On Linux and macOS a data folder on a
+  file system that reports every file as writable by everyone (such as FAT, or `/mnt/c` under WSL) is
+  refused by the check above.
 
 On every system, any program running as your user, and any administrator or root, can read the keys.
 Delete a saved key with `screenshots store-key remove` when you no longer need it, and revoke it in the
