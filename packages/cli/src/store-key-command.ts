@@ -10,7 +10,7 @@ import type { SavedStoreKeys } from "./saved-store-keys.js";
 import { realPathOf } from "./store-key-files.js";
 import { refuseAgentUpload } from "./upload-command.js";
 
-const USAGE = [
+export const STORE_KEY_USAGE = [
   "Usage: screenshots store-key save --store apple --key-id <id> --issuer-id <id> --key-path <path>",
   "       screenshots store-key save --store google --service-account <path>",
   "       screenshots store-key remove --store <google|apple>",
@@ -39,7 +39,7 @@ export async function runStoreKeyCommand(
   if (!confirm) throw new Error("screenshots store-key is a human-only action and needs an interactive terminal");
   const [subcommand, extra] = args;
   const { store } = flags;
-  if ((subcommand !== "save" && subcommand !== "remove") || extra || (store !== "apple" && store !== "google")) throw new Error(USAGE);
+  if ((subcommand !== "save" && subcommand !== "remove") || extra || (store !== "apple" && store !== "google")) throw new Error(STORE_KEY_USAGE);
   rejectFlagsOutsideSubcommand("store-key", subcommand, flags, {
     "key-id": ["save"], "issuer-id": ["save"], "key-path": ["save"], "service-account": ["save"],
   });
@@ -50,13 +50,13 @@ export async function runStoreKeyCommand(
 
   if (store === "apple") {
     const { "key-id": keyId, "issuer-id": issuerId, "key-path": keyPath } = flags;
-    if (!keyId || !issuerId || !keyPath || flags["service-account"]) throw new Error(USAGE);
+    if (!keyId || !issuerId || !keyPath || flags["service-account"]) throw new Error(STORE_KEY_USAGE);
     await assertOutsideProjects(keys.directory);
     await readAppStoreConnectKey(resolve(keyPath), keyId, issuerId);
     await keys.setApple({ keyId, issuerId, privateKey: await readFile(resolve(keyPath), "utf8") });
   } else {
     const accountPath = flags["service-account"];
-    if (!accountPath || flags["key-id"] || flags["issuer-id"] || flags["key-path"]) throw new Error(USAGE);
+    if (!accountPath || flags["key-id"] || flags["issuer-id"] || flags["key-path"]) throw new Error(STORE_KEY_USAGE);
     await assertOutsideProjects(keys.directory);
     await readGooglePlayServiceAccount(resolve(accountPath));
     await keys.setGoogle(await readFile(resolve(accountPath), "utf8"));

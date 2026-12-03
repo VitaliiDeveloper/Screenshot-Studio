@@ -32,6 +32,17 @@ import { GOOGLE_PLAY_SERVICE_ACCOUNT_ENV } from "./store-credential-env.js";
 
 export { GOOGLE_PLAY_SERVICE_ACCOUNT_ENV };
 
+export const UPLOAD_USAGE = [
+  "Usage: screenshots upload --store apple [--key-id <id> --issuer-id <id> --key-path <path>] [--version <string>] [options]",
+  "       screenshots upload --store google [--service-account <path>] [--changes-not-sent-for-review] [options]",
+  "Options: [--project <path>] [--layout <id>] [--store-specs <path>] [--dry-run] [--json]",
+  "Human-only: agents never run it. It replaces the current screenshots of every slot it touches.",
+  "--dry-run prints the plan offline and needs no key.",
+  "Key flags also come from APP_STORE_CONNECT_KEY_ID, APP_STORE_CONNECT_ISSUER_ID and APP_STORE_CONNECT_KEY_PATH,",
+  `or ${GOOGLE_PLAY_SERVICE_ACCOUNT_ENV}. Without any of them it uses the key saved by store-key or the`,
+  "editor, after you confirm the plan in the terminal.",
+].join("\n");
+
 /** Set by the editor for every agent it spawns; `screenshots upload` and `store-key` refuse to run under it. */
 export const AGENT_MARKER_ENV = "SCREENSHOT_STUDIO_AGENT";
 

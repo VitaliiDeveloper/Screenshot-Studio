@@ -1,30 +1,38 @@
 // SPDX-License-Identifier: Apache-2.0
 import { isAbsolute, resolve } from "node:path";
 import { runAppStoreUploadCommand } from "./app-store-upload-command.js";
-import { runAssetCommand } from "./asset-commands.js";
+import { ASSET_USAGE, runAssetCommand } from "./asset-commands.js";
 import { ensureRenderBrowsers, resolveBrowserChoice, runSetupCommand, type BrowserSetupDependencies } from "./browser-setup.js";
 import { runCheckCommand } from "./check-command.js";
-import { COMMAND_FLAG_SPECS, LAUNCH_FLAG_SPEC, asksForHelp, commandUsage, isCliCommand, parseCommandFlags } from "./command-flags.js";
-import { runCopyCommand } from "./copy-commands.js";
-import { runDevCommand, runImportCommand } from "./dev-command.js";
-import { runElementCommand } from "./element-commands.js";
+import {
+  LAUNCH_FLAG_SPEC,
+  isCliCommand,
+  parseCliCommandFlags,
+  parseCommandFlags,
+  rejectUnexpectedPositionals,
+  type CliCommand,
+} from "./command-flags.js";
+import { COPY_USAGE, runCopyCommand } from "./copy-commands.js";
+import { resolveImportOptions, runDevCommand, runImportCommand } from "./dev-command.js";
+import { resolveElementAction, runElementCommand } from "./element-commands.js";
 import { runExportCommand } from "./export-command.js";
-import { runFontCommand } from "./font-commands.js";
+import { resolveFontAction, runFontCommand } from "./font-commands.js";
 import { initProjectFolder } from "./init.js";
 import { defaultLaunchDependencies, runLaunchCommand, type LaunchDependencies } from "./launch-command.js";
-import { runLayoutCommand } from "./layout-commands.js";
-import { runLocaleCommand } from "./locale-commands.js";
+import { resolveLayoutAction, runLayoutCommand } from "./layout-commands.js";
+import { resolveLocaleAction, runLocaleCommand } from "./locale-commands.js";
 import { resolveProjectPath } from "./project-io.js";
-import { runPublishingCommand } from "./publishing-commands.js";
+import { PUBLISHING_USAGE, runPublishingCommand } from "./publishing-commands.js";
 import { terminalSavedStoreKeys } from "./saved-store-keys.js";
 import { runSchemaCommand } from "./schema-command.js";
-import { runScreenCommand } from "./screen-commands.js";
-import { runTemplateCommand } from "./template-commands.js";
-import { runThemeCommand } from "./theme-commands.js";
+import { resolveScreenAction, runScreenCommand } from "./screen-commands.js";
+import { resolveTemplateAction, runTemplateCommand } from "./template-commands.js";
+import { resolveThemeAction, runThemeCommand } from "./theme-commands.js";
 import { readOwnVersion } from "./update-check.js";
+import { readableProjectError } from "@screenshot-studio/core/model";
 import { editorRenderInbox, renderThroughEditor, type EditorRenderCommand } from "./render-through-editor.js";
-import { runStoreKeyCommand } from "./store-key-command.js";
-import { runUploadCommand } from "./upload-command.js";
+import { STORE_KEY_USAGE, runStoreKeyCommand } from "./store-key-command.js";
+import { UPLOAD_USAGE, runUploadCommand } from "./upload-command.js";
 
 const HELP_FLAGS: ReadonlySet<string> = new Set(["--help", "-h"]);
 const VERSION_FLAGS: ReadonlySet<string> = new Set(["--version", "-v"]);
@@ -87,15 +95,29 @@ function isPathArgument(arg: string): boolean {
   return /^\.\.?(?:[\\/]|$)/.test(arg) || isAbsolute(arg);
 }
 
+function commandFirstExample(argv: string[]): string {
+  const at = argv.findIndex((arg) => isCliCommand(arg));
+  if (at === -1) return "";
+  const rest = argv.filter((_, index) => index !== at).map((arg) => (/\s/.test(arg) ? JSON.stringify(arg) : arg));
+  return ` Put the command first: ${["screenshots", argv[at], ...rest].join(" ")}`;
+}
+
 function launchArgs(argv: string[]): { flags: Record<string, string>; target?: string } {
   let parsed;
   try {
     parsed = parseCommandFlags(argv, LAUNCH_FLAG_SPEC);
   } catch (error) {
-    throw new Error(`${error instanceof Error ? error.message : String(error)}\n${USAGE}`, { cause: error });
+    const message = error instanceof Error ? error.message : String(error);
+    const hint = message.startsWith("Unknown option") ? commandFirstExample(argv) : "";
+    throw new Error(`${message}${hint ? `.${hint}` : ""}\n${USAGE}`, { cause: error });
   }
   const [target, extra] = parsed.args;
-  if (target !== undefined && !isPathArgument(target)) throw unknownCommand(target);
+  if (target !== undefined && !isPathArgument(target)) {
+    if (isCliCommand(target)) {
+      throw new Error(`${target} is a command, so it comes first: screenshots ${target} [flags]\n${USAGE}`);
+    }
+    throw unknownCommand(target);
+  }
   if (extra !== undefined) throw new Error(`Open one project folder at a time, not ${extra}\n${USAGE}`);
   return { flags: parsed.flags, target };
 }
@@ -104,7 +126,52 @@ function unknownCommand(command: string): Error {
   return new Error(`Unknown command: ${command}. To open a folder, write ./${command}\n${USAGE}`);
 }
 
+/** The usage line a resolver throws for an empty call, so help repeats it instead of keeping a copy. */
+function thrownUsage(resolve: () => unknown): string {
+  try {
+    resolve();
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith("Usage:")) return error.message;
+  }
+  return USAGE;
+}
+
+const COMMAND_USAGE: Partial<Record<CliCommand, () => string>> = {
+  screen: () => thrownUsage(() => resolveScreenAction([], {})),
+  import: () => thrownUsage(() => resolveImportOptions([], {})),
+  font: () => thrownUsage(() => resolveFontAction([], {})),
+  theme: () => thrownUsage(() => resolveThemeAction([])),
+  locale: () => thrownUsage(() => resolveLocaleAction([], {})),
+  asset: () => ASSET_USAGE,
+  layout: () => thrownUsage(() => resolveLayoutAction([], {})),
+  template: () => thrownUsage(() => resolveTemplateAction([], {})),
+  element: () => thrownUsage(() => resolveElementAction([], {})),
+  copy: () => COPY_USAGE,
+  publishing: () => PUBLISHING_USAGE,
+  upload: () => UPLOAD_USAGE,
+  "store-key": () => STORE_KEY_USAGE,
+};
+
+/** `-h` counts only alone, because after a subcommand it can be text, such as `element text`'s content. */
+function asksForHelp(argv: string[]): boolean {
+  const end = argv.indexOf("--");
+  return (end === -1 ? argv : argv.slice(0, end)).includes("--help") || (argv.length === 1 && argv[0] === "-h");
+}
+
 export async function dispatchCommand(
+  command: string | undefined,
+  argv: string[],
+  defaults: { storeSpecsPath: string; browserSetup?: BrowserSetupDependencies; launch?: LaunchDependencies },
+): Promise<void> {
+  try {
+    await runCommand(command, argv, defaults);
+  } catch (error) {
+    // A mutation can fail the strict schema deep in core; report it like a failed project load.
+    throw readableProjectError(error);
+  }
+}
+
+async function runCommand(
   command: string | undefined,
   argv: string[],
   defaults: { storeSpecsPath: string; browserSetup?: BrowserSetupDependencies; launch?: LaunchDependencies },
@@ -126,13 +193,14 @@ export async function dispatchCommand(
     return;
   }
   if (!isCliCommand(command)) throw unknownCommand(command);
-  // `schema` prints its own help.
+  // schema prints its own help.
   if (command !== "schema" && asksForHelp(argv)) {
-    console.log(commandUsage(command));
+    console.log(COMMAND_USAGE[command]?.() ?? USAGE);
     return;
   }
 
-  const { flags, args } = parseCommandFlags(argv, COMMAND_FLAG_SPECS[command]);
+  const { flags, args } = parseCliCommandFlags(command, argv);
+  rejectUnexpectedPositionals(command, args);
   // Before the browser checks below: a sandboxed run neither renders nor needs a local Chromium.
   const inbox = editorRenderInbox();
   if (inbox && (command === "export" || (command === "check" && flags.render))) {
@@ -147,7 +215,8 @@ export async function dispatchCommand(
       const browser = await ensureRenderBrowsers("required", defaults.browserSetup, resolveBrowserChoice(flags.browser), {
         offerSystemBrowser: true,
       });
-      await runExportCommand({ ...flags, browser }, defaults.storeSpecsPath);
+      const { exitCode } = await runExportCommand({ ...flags, browser }, defaults.storeSpecsPath, {}, { skipFailedScreens: true });
+      if (exitCode !== 0) process.exitCode = exitCode;
       break;
     }
     case "check": {

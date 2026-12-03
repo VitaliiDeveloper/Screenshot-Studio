@@ -13,6 +13,7 @@ import {
   type Project,
 } from "@screenshot-studio/core/model";
 import type { ProjectLockOptions } from "@screenshot-studio/core/storage";
+import { rejectExtraArguments, rejectFlagsOutsideSubcommand } from "./command-flags.js";
 import { loadProjectFile, updateProjectFile } from "./project-io.js";
 
 export type LayoutAction =
@@ -26,6 +27,11 @@ export type LayoutAction =
 
 export function resolveLayoutAction(args: string[], flags: Record<string, string>): LayoutAction {
   const [subcommand, reference, extra] = args;
+  rejectFlagsOutsideSubcommand("layout", subcommand, flags, {
+    mode: ["add", "mode"],
+    name: ["duplicate"],
+  });
+  rejectExtraArguments(args, subcommand === "rename" ? 3 : 2);
   switch (subcommand) {
     case "list":
       if (reference) throw new Error("Usage: screenshots layout list");

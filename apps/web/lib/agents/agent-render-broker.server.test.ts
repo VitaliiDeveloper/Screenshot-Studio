@@ -357,6 +357,7 @@ describe.skipIf(process.platform === "win32")("render broker", () => {
       await new Promise((resolve) => setTimeout(resolve, 40));
       expect(stopped).toBe(false);
       expect(jobs[0]!.context.isCancelled()).toBe(true);
+      expect(jobs[0]!.context.signal.aborted).toBe(true);
       release.open();
       await stopping;
       expect(existsSync(responsePath(id))).toBe(false);

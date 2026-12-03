@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import { ZodError } from "zod";
 import { Project, SCHEMA_VERSION, type Project as ProjectType } from "./schema.js";
 import { getLayout } from "./project-layout.js";
 
@@ -33,6 +34,22 @@ export class ProjectValidationError extends Error {
   }
 }
 
+function formatProjectIssues(issues: readonly { path: readonly PropertyKey[]; message: string }[]): string {
+  return issues
+    .map((i) => `  • ${i.path.map(String).join(".") || "(root)"}: ${i.message}`)
+    .join("\n");
+}
+
+/**
+ * Turns a schema failure that escaped an operation (a project mutation, a theme or template
+ * parse) into the issue list `parseProject` reports; any other error is returned as it came.
+ */
+export function readableProjectError(error: unknown): unknown {
+  if (!(error instanceof ZodError)) return error;
+  const issues = formatProjectIssues(error.issues);
+  return new ProjectValidationError(`Schema validation failed:\n${issues}`, issues);
+}
+
 /**
  * Strictly validate a raw project object into a typed `Project`.
  * The single load path for both UI and CLI — invalid input throws loudly (docs/editor.md),
@@ -54,9 +71,7 @@ export function parseProject(raw: unknown): ProjectType {
 
   const result = Project.safeParse(raw);
   if (!result.success) {
-    const issues = result.error.issues
-      .map((i) => `  • ${i.path.join(".") || "(root)"}: ${i.message}`)
-      .join("\n");
+    const issues = formatProjectIssues(result.error.issues);
     throw new ProjectValidationError(`Invalid project JSON:\n${issues}`, issues);
   }
   return result.data;

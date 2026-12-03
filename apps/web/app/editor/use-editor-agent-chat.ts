@@ -27,7 +27,7 @@ export type AgentChatPhase = "idle" | "running" | "syncing";
 
 const AGENT_STATES = new Set([
   "not-installed", "unsupported-version", "not-signed-in", "wrong-auth-mode", "unavailable", "no-adapter", "consent-required",
-  "unsupported-platform",
+  "unsupported-platform", "check-failed", "ephemeral-sign-in",
 ]);
 
 function attachmentsOf(files: readonly File[]): AgentTurnAttachment[] {
@@ -258,7 +258,8 @@ export function useEditorAgentChat(
       setOutcomeError((error as Error).message);
     }
     if (result?.status === "rejected" || result?.changed || (launched && !finished)) await reloadFromDisk();
-    if (launched && !finished) await loadOutcome();
+    // Without a result the run may never have launched (an early Stop), so the server can still hold the previous Undo.
+    if (launched && (!finished || !result)) await loadOutcome();
     setPhase("idle");
     return true;
   }, [loadOutcome, phase, refreshAgents, reloadFromDisk, selected, selectedEffort, selectedModel]);

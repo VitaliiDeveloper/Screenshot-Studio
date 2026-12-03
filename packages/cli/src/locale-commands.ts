@@ -9,6 +9,7 @@ import {
   type Project,
 } from "@screenshot-studio/core/model";
 import type { ProjectLockOptions } from "@screenshot-studio/core/storage";
+import { rejectExtraArguments, rejectFlagsOutsideSubcommand } from "./command-flags.js";
 import { parseLayoutDirection } from "./direction.js";
 import { loadProjectFile, updateProjectFile } from "./project-io.js";
 import { resolveMutationLayout } from "./layout-commands.js";
@@ -24,6 +25,12 @@ export function resolveLocaleAction(
   flags: Record<string, string>,
 ): LocaleAction {
   const [subcommand, locale] = args;
+  rejectFlagsOutsideSubcommand("locale", subcommand, flags, {
+    from: ["add"],
+    direction: ["add"],
+    to: ["direction"],
+  });
+  rejectExtraArguments(args, subcommand === "list" ? 1 : 2);
   switch (subcommand) {
     case "list":
       return { kind: "list" };

@@ -231,7 +231,7 @@ describe.skipIf(process.platform === "win32")("agent session runner", () => {
     await writeFile(join(codexHome, "config.toml"), 'cli_auth_credentials_store = "ephemeral"\n');
     await rm(join(root, "login-argv"));
     await rm(join(root, "argv"));
-    expect(await rejection(start({ agentId: "codex", model: null, env }))).toMatchObject({ status: 409, code: "not-signed-in" });
+    expect(await rejection(start({ agentId: "codex", model: null, env }))).toMatchObject({ status: 409, code: "ephemeral-sign-in" });
     expect(await exists(join(root, "login-argv"))).toBe(false);
     expect(await exists(join(root, "argv"))).toBe(false);
   });

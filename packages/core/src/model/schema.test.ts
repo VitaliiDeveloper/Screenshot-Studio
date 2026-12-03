@@ -10,6 +10,7 @@ import {
   parseProject,
   Project,
   ProjectValidationError,
+  readableProjectError,
   SCHEMA_VERSION,
   Screen,
   setPublishing,
@@ -740,5 +741,27 @@ describe("publishing identifiers", () => {
     expect(cleared).toEqual(base);
     expect("publishing" in cleared).toBe(false);
     expect(() => setPublishing(base, { google: { packageName: "bad" } })).toThrow();
+  });
+});
+
+describe("readableProjectError", () => {
+  it("formats a raw schema failure with the issue list parseProject reports", () => {
+    const invalid = { ...validProject(), preferredExportLayoutId: 42 };
+    const raw = Project.safeParse(invalid).error!;
+    const expected = (() => {
+      try { parseProject(invalid); } catch (error) { return error as ProjectValidationError; }
+      throw new Error("expected parseProject to throw");
+    })();
+
+    const readable = readableProjectError(raw) as ProjectValidationError;
+
+    expect(readable).toBeInstanceOf(ProjectValidationError);
+    expect(readable.issues).toBe(expected.issues);
+    expect(readable.message).toBe(`Schema validation failed:\n${expected.issues}`);
+  });
+
+  it("returns any other error unchanged", () => {
+    const other = new Error("not a schema failure");
+    expect(readableProjectError(other)).toBe(other);
   });
 });

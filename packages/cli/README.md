@@ -57,7 +57,6 @@ port.
 
 Project commands use the `app-store-screenshots.json` in the current folder, or the one `--project`
 names: the file itself, or a folder that holds it directly or in a `screenshot-studio` subfolder.
-`screenshots <command> --help` lists a command's flags.
 
 `screenshots setup` downloads the Chromium headless shell (about 300 MB, in Playwright's shared per-user
 cache) with the Playwright version this CLI depends on, and is safe to re-run. `export` offers the
@@ -102,6 +101,22 @@ a `$schema` key to the project document: the strict schema rejects it as an unkn
 explicit persisted variants. A single-screen export resolves an explicit `--size` first, then the
 screen’s persisted `storeTargetId`, then its device lead target.
 
+A default or `web-share` bundle publishes every slide that renders. Each other slide gets a `Failed:` line
+with its reason, screen id, size, and locale, and the command exits 1. A missing image, an unknown size, and
+an artboard that cannot scale each fail only their own slide; in a connected layout, a missing image also
+fails each slide its layer reaches. A file whose header is valid but whose pixel data is damaged can still
+load and is not detected. Unresolved fonts and missing font files stop the whole bundle. If no slide can be
+written, nothing is. The fastlane profile and store uploads are all-or-nothing.
+
+`export --screen <id>` writes `<platform>-<device>-<size>-locale-<locale>.<screen id>.png`. If the screen
+cannot scale to `--size` and has a variant of that size, the error names the variant's screen id. An
+unfiltered default bundle also lists up to 20 generated PNGs in the output folder that it did not write; it
+never deletes them.
+
+`screenshots <command> --help` prints that command's usage (the general usage for `init`, `export`, `check`,
+`dev`, and `setup`). Flags go after the command. A flag the subcommand does not read, or an extra positional
+argument, is an error.
+
 `screenshots export --profile web-share` packages the same rendered PNGs into a portable local-only
 static review/campaign directory and ZIP. Web Share is independent of the Web platform.
 
@@ -134,6 +149,9 @@ screenshots with your own store credentials. Run from the `--out` folder, they r
 `--screenshots_path` / `--metadata_path`. fastlane uploads
 every image it finds there, so export into a clean folder, and add `--overwrite_screenshots` to
 deliver to replace the screenshots already in App Store Connect instead of appending to them.
+
+The tree is all-or-nothing, because fastlane uploads whatever it holds. If any selected slide fails, the
+export lists every failed one, writes and removes nothing, and exits 1.
 
 ### Upload to Google Play
 

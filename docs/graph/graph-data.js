@@ -474,6 +474,7 @@ window.ARCH_GRAPH = {
         "packages/cli/src/check-command.ts",
         "packages/cli/src/web-share.ts",
         "packages/cli/src/fastlane-*.ts",
+        "packages/cli/src/stale-bundle-files.ts",
         "packages/cli/src/store-ready-png.ts",
         "packages/cli/src/native-pixel-check.ts"
       ],
@@ -710,7 +711,7 @@ window.ARCH_GRAPH = {
       "source": "cli-commands",
       "target": "cli-entry",
       "kind": "import",
-      "weight": 5
+      "weight": 8
     },
     {
       "id": "import:cli-commands->cli-publish",
@@ -811,6 +812,13 @@ window.ARCH_GRAPH = {
       "weight": 1
     },
     {
+      "id": "import:cli-entry->core-model",
+      "source": "cli-entry",
+      "target": "core-model",
+      "kind": "import",
+      "weight": 1
+    },
+    {
       "id": "import:cli-export->cli-entry",
       "source": "cli-export",
       "target": "cli-entry",
@@ -864,7 +872,7 @@ window.ARCH_GRAPH = {
       "source": "cli-export",
       "target": "core-model",
       "kind": "import",
-      "weight": 7
+      "weight": 8
     },
     {
       "id": "import:cli-export->core-storage",
@@ -1326,7 +1334,7 @@ window.ARCH_GRAPH = {
       "source": "core-validation",
       "target": "core-model",
       "kind": "import",
-      "weight": 1
+      "weight": 2
     },
     {
       "id": "import:web-agents->cli-export",

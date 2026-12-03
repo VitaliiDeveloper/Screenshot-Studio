@@ -28,7 +28,7 @@ import { createRunFolder, removeRunFolder } from "./agent-attachment-store.serve
 import { RENDER_INBOX_ENV } from "@screenshot-studio/core/agent-render";
 import { startRenderBroker, type RenderBroker } from "./agent-render-broker.server.js";
 import type { RenderHost } from "./agent-render-job.server.js";
-import { launchRun } from "./agent-run-process.server.js";
+import { AgentLaunchError, launchRun } from "./agent-run-process.server.js";
 import { activeRuns, editorWrites, pendingOutcomes } from "./agent-run-state.server.js";
 import { folderManifest, PROJECT_FILE_NAME, settleRun } from "./agent-run-verdict.server.js";
 import { sharedAgentConsentStore, type AgentConsentStore } from "./agent-consent.server.js";
@@ -348,15 +348,6 @@ export async function startAgentRun(options: AgentRunOptions): Promise<AgentRun>
     // Rendering is one part of a run, so a temp folder that cannot be used costs only that: the CLI
     // then fails to render exactly as it does without a broker.
     if (options.renderHost) broker = await startRenderBroker({ projectDir, host: options.renderHost }).catch(() => null);
-    // Stop can arrive during any await above; DELETE already answered it, so the run must not launch.
-    if (cancelledBeforeLaunch) {
-      runs.delete(projectDir);
-      if (folder.dir) await removeRunFolder(folder.dir);
-      await broker?.stop();
-      return finishedRun({ type: "done", status: "cancelled", summary: null, durationMs: null });
-    }
-    // A new edit run supersedes the previous Undo: its snapshot is the state the user chose to go on from.
-    if (mode === "edit") pendingOutcomes().delete(projectDir);
     const request: AgentRunRequest = {
       message: options.message,
       mode,
@@ -365,6 +356,14 @@ export async function startAgentRun(options: AgentRunOptions): Promise<AgentRun>
       context: await runContext(codexAuthStore),
       attachments: folder.files,
     };
+    // Stop can arrive during any await above; DELETE already answered it, so the run must not launch.
+    // Nothing may await between this check and the launch.
+    if (cancelledBeforeLaunch) {
+      runs.delete(projectDir);
+      if (folder.dir) await removeRunFolder(folder.dir);
+      await broker?.stop();
+      return finishedRun({ type: "done", status: "cancelled", summary: null, durationMs: null });
+    }
     const run = launchRun(definition, adapter, request, {
       projectDir,
       env: broker ? { ...agentEnv(options.env), [RENDER_INBOX_ENV]: broker.inboxDir } : agentEnv(options.env),
@@ -380,12 +379,15 @@ export async function startAgentRun(options: AgentRunOptions): Promise<AgentRun>
       },
     });
     runs.set(projectDir, run.cancel);
+    // A new edit run supersedes the previous Undo: its snapshot is the state the user chose to go on from.
+    // Dropped only once the run exists, and in the same step, so its verdict cannot have landed yet.
+    if (mode === "edit") pendingOutcomes().delete(projectDir);
     return run;
   } catch (error) {
     runs.delete(projectDir);
     if (runFolder) await removeRunFolder(runFolder);
     await broker?.stop();
-    throw error;
+    throw error instanceof AgentLaunchError ? new AgentRunError(409, "check-failed", error.message) : error;
   }
 }
 

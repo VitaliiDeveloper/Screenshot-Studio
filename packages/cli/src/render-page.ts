@@ -2,8 +2,8 @@
 import { renderScreen, textOverflows } from "@screenshot-studio/core/engine";
 import { registerProjectFonts } from "@screenshot-studio/core/fonts";
 import { loadProjectImages } from "@screenshot-studio/core/assets";
-import type { ProjectIssue } from "@screenshot-studio/core/validation";
-import { collectLayoutIssues } from "@screenshot-studio/core/validation";
+import type { MissingImageIssue, ProjectIssue } from "@screenshot-studio/core/validation";
+import { collectLayoutIssues, missingImagesOnScreen } from "@screenshot-studio/core/validation";
 import builtInFontFaces from "@screenshot-studio/core/fonts/built-in-fonts.css";
 import type { RenderInput } from "./render-host.js";
 
@@ -25,6 +25,8 @@ declare global {
     __exportPng?: (pixelRatio: number) => string;
     /** The core Issues engine for the layout, measured with the fonts and images this stage loaded. */
     __collectIssues?: (exportScales?: Record<string, number>) => ProjectIssue[];
+    /** The missing-image issues that show in the rendered screen, for the images this stage loaded. */
+    __missingImages?: () => MissingImageIssue[];
   }
 }
 
@@ -60,6 +62,7 @@ async function render(container: HTMLDivElement): Promise<void> {
     exportScale: exportScales ? (screen) => exportScales[screen.id] : undefined,
     textOverflows: (element, screen) => textOverflows(element, screen.direction),
   });
+  window.__missingImages = () => missingImagesOnScreen(project, layoutId, screenId, (assetUrl) => !images.has(assetUrl));
   window.__stageReady = true;
 }
 

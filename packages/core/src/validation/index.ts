@@ -8,3 +8,4 @@ export {
   type NativePlacementReason,
   type ProjectIssue,
 } from "./issues.js";
+export { missingImagesOnScreen, type MissingImageIssue } from "./screen-images.js";

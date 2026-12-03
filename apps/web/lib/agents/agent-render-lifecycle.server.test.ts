@@ -12,6 +12,7 @@ import type { RenderHost, RenderJobContext } from "./agent-render-job.server.js"
 import { stopAgentRun } from "./agent-run-guard.server.js";
 import {
   cancelAgentRun,
+  pendingAgentOutcome,
   startAgentRun,
   undoAgentOutcome,
   type AgentEvent,
@@ -31,6 +32,18 @@ vi.mock("./agent-run-process.server.js", async (original) => {
     launchRun: (...args: Parameters<typeof actual.launchRun>) => {
       if (launch.fail) throw new Error("spawn failed");
       return actual.launchRun(...args);
+    },
+  };
+});
+
+const runContext = vi.hoisted(() => ({ onResolve: null as null | (() => Promise<unknown>) }));
+vi.mock("@web/lib/store-key-folder.server.js", async (original) => {
+  const actual = await original<typeof import("@web/lib/store-key-folder.server.js")>();
+  return {
+    ...actual,
+    realPathOf: async (path: string) => {
+      await runContext.onResolve?.();
+      return actual.realPathOf(path);
     },
   };
 });
@@ -159,6 +172,7 @@ beforeEach(async () => {
     return { ok: true, output: "Exported", exitCode: 0 };
   };
   launch.fail = false;
+  runContext.onResolve = null;
   inboxFailure.fail = false;
   inboxFailure.onCreate = null;
 });
@@ -187,6 +201,20 @@ describe.skipIf(process.platform === "win32")("a run's render broker", () => {
       env: { NODE_ENV: "test", PATH: binDir, HOME: root, SCREENSHOT_STUDIO_RENDER_INBOX: "/planted" },
     }));
     expect(await readFile(join(root, "env"), "utf8")).not.toContain("/planted");
+  });
+
+  it("never launches when Stop lands while the run's context is being resolved", async () => {
+    await fakeClaude(`/bin/cat '${SUCCESS_FIXTURE}'`);
+    let stopped = false;
+    runContext.onResolve = async () => { stopped = await cancelAgentRun(projectDir); };
+
+    const events = await collect(await start());
+
+    expect(stopped).toBe(true);
+    expect(events).toEqual([{ type: "done", status: "cancelled", summary: null, durationMs: null }]);
+    expect(existsSync(join(root, "env"))).toBe(false);
+    expect(await liveInboxes()).toEqual([]);
+    expect(await cancelAgentRun(projectDir)).toBe(false);
   });
 
   it("still runs without the variable when the inbox cannot be created", async () => {
@@ -241,6 +269,23 @@ describe.skipIf(process.platform === "win32")("a run's render broker", () => {
       await expect(start()).rejects.toThrow("spawn failed");
       expect(await liveInboxes()).toEqual([]);
     });
+  });
+
+  it.each([
+    ["the launch throws", { message: "spawn failed" }, async () => { launch.fail = true; }],
+    ["the CLI can no longer be started", { status: 409, code: "check-failed", message: "Claude Code could not be started" }, () => chmod(join(binDir, "claude"), 0o644)],
+  ])("keeps the previous run's Undo when %s", async (_case, failure, breakLaunch) => {
+    await fakeClaude(`/bin/cp '${root}/changed.json' app-store-screenshots.json; /bin/cat '${SUCCESS_FIXTURE}'`);
+    await collect(await start());
+    const outcome = await pendingAgentOutcome(projectDir);
+    expect(outcome).not.toBeNull();
+
+    runContext.onResolve = breakLaunch;
+    await expect(start()).rejects.toMatchObject(failure);
+
+    expect(await pendingAgentOutcome(projectDir)).toEqual(outcome);
+    await undoAgentOutcome(projectDir);
+    expect(JSON.parse(await readFile(join(projectDir, "app-store-screenshots.json"), "utf8")).meta.name).toBe("Agents");
   });
 
   describe("broker output in the run's verdict", () => {

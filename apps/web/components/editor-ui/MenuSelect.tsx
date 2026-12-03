@@ -29,6 +29,7 @@ export function MenuSelect<T extends string>({
   density = "default",
   appearance = "field",
   wrapLabels = false,
+  disabled = false,
 }: {
   ariaLabel: string;
   menuLabel?: string;
@@ -44,6 +45,7 @@ export function MenuSelect<T extends string>({
   appearance?: "field" | "breadcrumb";
   /** Wrap long labels between ` · ` parts instead of truncating them, in the trigger and the menu. */
   wrapLabels?: boolean;
+  disabled?: boolean;
 }) {
   const menuId = useId();
   const controlRef = useRef<HTMLDivElement>(null);
@@ -107,11 +109,12 @@ export function MenuSelect<T extends string>({
         ref={triggerRef}
         type="button"
         aria-label={ariaLabel}
+        disabled={disabled}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         className={cx(
-          "group flex w-full items-center gap-2 transition-all",
+          "group flex w-full items-center gap-2 transition-all disabled:pointer-events-none disabled:opacity-45",
           breadcrumb
             ? "rounded-md border-0 bg-transparent text-[color:var(--editor-color-text-secondary)] shadow-none hover:text-[color:var(--editor-color-text-muted)]"
             : "rounded-[var(--editor-radius-control)] border border-[var(--editor-color-border)] bg-[var(--editor-color-surface)] shadow-[var(--editor-shadow-control)] hover:border-[var(--editor-color-border-strong)] hover:text-[color:var(--editor-color-text-strong)]",
