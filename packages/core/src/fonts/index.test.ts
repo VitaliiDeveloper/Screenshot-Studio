@@ -131,8 +131,8 @@ describe("registerProjectFonts", () => {
     expect(fetch).toHaveBeenCalledWith("/api/asset?path=assets%2Ffonts%2Finter-400.ttf");
     expect(document.fonts.add).toHaveBeenCalledTimes(1);
     // Latin, Arabic, and Hebrew sample characters load every face of each built-in identity.
-    expect(load).toHaveBeenCalledWith('400 16px "Screenshot Studio Sans"', "Aاא");
-    expect(load).toHaveBeenCalledWith('800 16px "Screenshot Studio Display"', "Aاא");
+    expect(load).toHaveBeenCalledWith('400 16px "Screenshot Studio Sans"', "A\u0627\u05D0");
+    expect(load).toHaveBeenCalledWith('800 16px "Screenshot Studio Display"', "A\u0627\u05D0");
   });
 
   it("attempts every font and reports all failed identities together", async () => {

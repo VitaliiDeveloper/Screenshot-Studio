@@ -1,0 +1,118 @@
+// SPDX-License-Identifier: Apache-2.0
+import { readFile, writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { create, type Font } from "fontkit";
+import { describe, expect, it } from "vitest";
+import {
+  BUILT_IN_FONT_CMAPS,
+  BUILT_IN_FONT_FACES,
+  BUILT_IN_FONT_IDENTITIES,
+  BUILT_IN_SCRIPT_UNICODE_RANGES,
+  builtInFontCovers,
+  uncoveredBuiltInCharacters,
+} from "@screenshot-studio/core/model";
+
+const fontRoot = new URL("../../../apps/web/public/fonts/", import.meta.url);
+const cmapModule = new URL("../../core/src/model/built-in-font-cmaps.ts", import.meta.url);
+
+function parseUnicodeRange(value: string): [number, number][] {
+  return value.split(",").map((part) => {
+    const [start, end = start] = part.trim().replace(/^U\+/i, "").split("-");
+    return [Number.parseInt(start!, 16), Number.parseInt(end!, 16)];
+  });
+}
+
+function compress(codePoints: Iterable<number>): string {
+  const ranges: [number, number][] = [];
+  for (const codePoint of [...new Set(codePoints)].sort((first, second) => first - second)) {
+    const last = ranges.at(-1);
+    if (last && last[1] === codePoint - 1) last[1] = codePoint;
+    else ranges.push([codePoint, codePoint]);
+  }
+  return ranges.map(([start, end]) => (start === end ? start.toString(16) : `${start.toString(16)}-${end.toString(16)}`)).join(",");
+}
+
+/** Recompute every identity's coverage from the checked-in font files and the CSS ranges. */
+async function measuredCmaps(): Promise<{ identities: [string, number][]; ranges: string }[]> {
+  const fonts = new Map<string, Font>();
+  const fontOf = async (file: string) => {
+    if (!fonts.has(file)) fonts.set(file, create(await readFile(new URL(file, fontRoot))) as Font);
+    return fonts.get(file)!;
+  };
+  const entries: { identities: [string, number][]; ranges: string }[] = [];
+  for (const identity of BUILT_IN_FONT_IDENTITIES) {
+    const codePoints: number[] = [];
+    for (const face of BUILT_IN_FONT_FACES) {
+      if (face.family !== identity.family || face.weight !== identity.weight) continue;
+      const characters = (await fontOf(face.file)).characterSet;
+      const ranges = face.script ? parseUnicodeRange(BUILT_IN_SCRIPT_UNICODE_RANGES[face.script]) : null;
+      codePoints.push(...characters.filter((codePoint) => (
+        !ranges || ranges.some(([start, end]) => codePoint >= start && codePoint <= end)
+      )));
+    }
+    const ranges = compress(codePoints);
+    const shared = entries.find((entry) => entry.ranges === ranges);
+    if (shared) shared.identities.push([identity.family, identity.weight]);
+    else entries.push({ identities: [[identity.family, identity.weight]], ranges });
+  }
+  return entries;
+}
+
+function cmapSource(entries: { identities: [string, number][]; ranges: string }[]): string {
+  const body = entries.map((entry) => [
+    "  {",
+    `    identities: [${entry.identities.map(([family, weight]) => `["${family}", ${weight}]`).join(", ")}],`,
+    `    ranges: "${entry.ranges}",`,
+    "  },",
+  ].join("\n")).join("\n");
+  return `// SPDX-License-Identifier: Apache-2.0
+// Generated from apps/web/public/fonts by packages/cli/src/built-in-font-cmaps.test.ts; do not edit.
+// Regenerate with: UPDATE_BUILT_IN_FONT_CMAPS=1 pnpm vitest run packages/cli/src/built-in-font-cmaps.test.ts
+
+/** Hexadecimal code point ranges each built-in identity draws from bundled bytes. */
+export const BUILT_IN_FONT_CMAPS: readonly {
+  identities: readonly (readonly [string, number])[];
+  ranges: string;
+}[] = [
+${body}
+];
+`;
+}
+
+describe("built-in font coverage", () => {
+  it("matches the checked-in font files and unicode ranges", async () => {
+    const measured = await measuredCmaps();
+    if (process.env.UPDATE_BUILT_IN_FONT_CMAPS === "1") {
+      await writeFile(fileURLToPath(cmapModule), cmapSource(measured));
+    }
+    expect(BUILT_IN_FONT_CMAPS).toEqual(measured);
+    expect(await readFile(cmapModule, "utf8")).toBe(cmapSource(measured));
+  });
+
+  it("draws Arabic and Hebrew from bundled faces for every built-in identity", () => {
+    for (const identity of BUILT_IN_FONT_IDENTITIES) {
+      const label = `${identity.family} ${identity.weight}`;
+      expect(uncoveredBuiltInCharacters(identity, "مرحبا بالعالم ١٢٣ — شكراً"), label).toEqual([]);
+      expect(uncoveredBuiltInCharacters(identity, "שלום עולם, תודה רבה"), label).toEqual([]);
+      expect(uncoveredBuiltInCharacters(identity, "Plan your day in seconds"), label).toEqual([]);
+    }
+  });
+
+  it("keeps script faces off characters the primary faces draw", () => {
+    // Hyphens and combining marks stay with Inter Display, so LTR copy keeps its pixels.
+    for (const codePoint of [0x2010, 0x2011, 0x0307, 0x0308]) {
+      expect(builtInFontCovers({ family: "Screenshot Studio Display", weight: 800 }, codePoint)).toBe(true);
+      expect(parseUnicodeRange(BUILT_IN_SCRIPT_UNICODE_RANGES.arabic).some(([start, end]) => codePoint >= start && codePoint <= end)).toBe(false);
+      expect(parseUnicodeRange(BUILT_IN_SCRIPT_UNICODE_RANGES.hebrew).some(([start, end]) => codePoint >= start && codePoint <= end)).toBe(false);
+    }
+  });
+
+  it("reports CJK and other uncovered characters once each, ignoring whitespace and format marks", () => {
+    expect(uncoveredBuiltInCharacters({ family: "Screenshot Studio Display", weight: 800 }, "今日の予定\n今日 ‍한국어"))
+      .toEqual(["今", "日", "の", "予", "定", "한", "국", "어"]);
+    // Studio Sans is a Latin-1 cut, so Cyrillic copy falls back there but not in Studio Display.
+    expect(uncoveredBuiltInCharacters({ family: "Screenshot Studio Sans", weight: 400 }, "Привет")).toHaveLength(6);
+    expect(uncoveredBuiltInCharacters({ family: "Screenshot Studio Display", weight: 400 }, "Привіт, Ελλάδα")).toEqual([]);
+    expect(uncoveredBuiltInCharacters({ family: "Inter", weight: 400 }, "今日")).toEqual([]);
+  });
+});

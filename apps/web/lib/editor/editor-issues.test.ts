@@ -119,6 +119,27 @@ describe("editor issues copy", () => {
     });
   });
 
+  it("explains glyphs a built-in font lacks and offers only Go to", () => {
+    expect(issueRowCopy(project, {
+      kind: "missing-glyphs",
+      id: "missing-glyphs:hero:title",
+      level: "warning",
+      layoutId: "default",
+      screenId: "hero",
+      elementId: "title",
+      fontFamily: "Screenshot Studio Sans",
+      weight: 400,
+      characters: ["한", "국"],
+      missingCount: 2,
+      scripts: ["Korean Hangul"],
+      recommendedFamily: "Noto Sans KR",
+    })).toEqual({
+      title: "Studio Sans · Regular has no glyphs for \"한국\" (Korean Hangul), which would render in a machine-dependent system font; register Noto Sans KR for this locale",
+      detail: expect.stringMatching(/^Headline · Hero · iPhone/),
+      fixLabel: null,
+    });
+  });
+
   it("names an unnamed text layer by its text, as the layers tree does", () => {
     const overflow = issues.find((issue): issue is Extract<ProjectIssue, { kind: "text-overflow" }> =>
       issue.kind === "text-overflow"

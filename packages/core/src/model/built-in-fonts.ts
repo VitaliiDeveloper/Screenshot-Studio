@@ -77,16 +77,12 @@ export const BUILT_IN_FONT_FACES: readonly BuiltInFontFace[] = [
  * Text that touches every face of a built-in identity. `FontFaceSet.load` fetches only the faces
  * whose `unicode-range` meets its text, so render readiness loads with this sample.
  */
-export const BUILT_IN_FONT_LOAD_SAMPLE = "Aاא";
+export const BUILT_IN_FONT_LOAD_SAMPLE = "A\u0627\u05D0";
 
 const builtInFontKeys = new Set<string>(BUILT_IN_FONT_IDENTITIES.map(fontIdentityKey));
 
 export function isBuiltInFontIdentity(identity: FontIdentity): boolean {
   return builtInFontKeys.has(fontIdentityKey(identity));
-}
-
-export function isBuiltInFontFamily(family: string): boolean {
-  return BUILT_IN_FONT_IDENTITIES.some((identity) => identity.family === family);
 }
 
 /** Prefer the project's first custom font while keeping empty projects immediately authorable. */

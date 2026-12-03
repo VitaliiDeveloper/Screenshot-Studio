@@ -15,7 +15,13 @@ import {
   type StoreSpecs,
 } from "@screenshot-studio/core/export";
 import type { ImageCache } from "@screenshot-studio/core/assets";
-import { collectLayoutIssues, nativePlacementMessage, visibleLeaves, type ProjectIssue } from "@screenshot-studio/core/validation";
+import {
+  collectLayoutIssues,
+  missingGlyphsMessage,
+  nativePlacementMessage,
+  visibleLeaves,
+  type ProjectIssue,
+} from "@screenshot-studio/core/validation";
 import {
   conciseStoreTargetLabel,
   distinctSizeLabels,
@@ -183,6 +189,20 @@ export function issueRowCopy(
     if (!found?.element) return null;
     return {
       title: nativePlacementMessage(issue.reasons),
+      detail: [
+        elementLabel(found.element),
+        found.screen.name,
+        screenSizeLabel(found.screen, specs),
+        ...(multipleLocales ? [found.screen.locale] : []),
+      ].join(" · "),
+      fixLabel: null,
+    };
+  }
+  if (issue.kind === "missing-glyphs") {
+    const found = findLeaf(project, issue.layoutId, issue.screenId, issue.elementId);
+    if (!found?.element) return null;
+    return {
+      title: missingGlyphsMessage(issue),
       detail: [
         elementLabel(found.element),
         found.screen.name,

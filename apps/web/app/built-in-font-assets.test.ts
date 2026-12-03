@@ -109,23 +109,26 @@ describe("built-in renderer font assets", () => {
   });
 
   it("ships the license of each built-in family", async () => {
-    const [noto, inter, arabic, hebrew] = await Promise.all(
-      ["OFL.txt", "OFL-Inter.txt", "OFL-NotoSansArabic.txt", "OFL-NotoSansHebrew.txt"]
-        .map((name) => readFile(resolve(fontRoot, name), "utf8")),
-    );
+    const license = (name: string) => readFile(resolve(fontRoot, name), "utf8");
+    const [noto, inter, arabic, hebrew] = await Promise.all([
+      license("OFL.txt"),
+      license("OFL-Inter.txt"),
+      license("OFL-NotoSansArabic.txt"),
+      license("OFL-NotoSansHebrew.txt"),
+    ]);
 
     expect(noto).toContain("Copyright 2015-2021 Google LLC. All Rights Reserved.");
     expect(noto).toContain("SIL OPEN FONT LICENSE Version 1.1");
     expect(inter).toContain("Copyright (c) 2016 The Inter Project Authors");
     expect(inter).toContain("SIL OPEN FONT LICENSE Version 1.1");
-    const firstLine = (text: string) => text.split(/\r?\n/, 1)[0];
+    const firstLine = (text: string) => text.split(/\r?\n/, 1)[0] ?? "";
     expect(firstLine(inter)).not.toMatch(/Reserved Font Name/i);
     expect(firstLine(arabic)).toBe("Copyright 2022 The Noto Project Authors (https://github.com/notofonts/arabic)");
     expect(firstLine(hebrew)).toBe("Copyright 2024 The Noto Project Authors (https://github.com/notofonts/hebrew)");
-    for (const license of [arabic, hebrew]) {
-      expect(license).toContain("SIL OPEN FONT LICENSE Version 1.1");
+    for (const text of [arabic, hebrew]) {
+      expect(text).toContain("SIL OPEN FONT LICENSE Version 1.1");
       // No Reserved Font Name in the header, so the renderer may expose the faces under its own names.
-      expect(firstLine(license)).not.toMatch(/Reserved Font Name/i);
+      expect(firstLine(text)).not.toMatch(/Reserved Font Name/i);
     }
   });
 

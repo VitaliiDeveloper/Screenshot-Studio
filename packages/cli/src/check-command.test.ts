@@ -161,6 +161,25 @@ describe("screenshots check", () => {
     expect(parse(strict.output)).toMatchObject({ ok: false, strict: true, counts: { blockers: 0, warnings: 1 } });
   });
 
+  it("warns about CJK copy in a built-in font with the commands that register a script font", async () => {
+    const headline = { ...createTextElement({}), id: "headline", content: "今日の予定", fontFamily: "Screenshot Studio Display", weight: 800 };
+    const project = await projectWith([screen("hero-ja", "Hero", "ja", [headline])]);
+
+    const result = await runCheckCommand({ project, json: "true" }, storeSpecsPath, noBrowser());
+
+    expect(result.exitCode).toBe(0);
+    expect(parse(result.output).issues).toEqual([expect.objectContaining({
+      kind: "missing-glyphs",
+      level: "warning",
+      message: "Studio Display · ExtraBold has no glyphs for \"今日の予定\" (CJK ideographs, Japanese kana), which would render in a "
+        + "machine-dependent system font; register Noto Sans JP for this locale: screenshots font add --google \"Noto Sans JP\" "
+        + "--weight 800, then screenshots font apply \"Noto Sans JP\" --locale ja",
+      screenId: "hero-ja",
+      locale: "ja",
+      elementId: "headline",
+    })]);
+  });
+
   it("warns when a re-added Sync sizes screen gets layers on its primary size only", async () => {
     const title = { ...createTextElement({}), id: "title" };
     const slot = (id: string) => [
