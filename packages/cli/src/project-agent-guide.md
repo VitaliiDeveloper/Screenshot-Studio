@@ -285,6 +285,7 @@ text overflow. The JSON report is:
 ```json
 {
   "layoutId": "default",
+  "layoutName": "Default",
   "textMeasured": true,
   "strict": false,
   "ok": false,
