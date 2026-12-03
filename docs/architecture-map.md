@@ -125,7 +125,7 @@ CLI package.
 |---|---|---|
 | Entry | `index.ts`, `command-dispatch.ts`, `command-flags.ts`, `cli-runtime.ts`, `update-check.ts` | Parsing and routing `screenshots` commands |
 | Project commands | `init.ts`, `*-commands.ts`, `bezel-command.ts`, `svg-rasterize.ts`, `schema-command.ts`, `csv.ts`, `direction.ts` | Structural edits: layouts, screens, elements, locales, copy, assets, fonts, templates, themes, publishing ids; printing the project JSON Schema |
-| Resource services | `*-service.ts`, `project-io.ts`, `font-validation.ts`, `system-fonts.ts`, `managed-definition-store.ts` | Resource files and locked project writes |
+| Resource services | `*-service.ts`, `project-io.ts`, `project-media-file.ts`, `font-validation.ts`, `system-fonts.ts`, `managed-definition-store.ts` | Resource files and locked project writes |
 | Shared render page | `render-host.ts`, `render-host-server.ts`, `project-asset.ts`, `loopback-host.ts`, `render-page.ts`, `render-page-build.mjs`, `render-page-bundle.ts`, `render-page-loader.mjs` | The framework-free `/render` document, the one browser render page bundle every host serves, and the CLI's loopback host for it |
 | Render host | `server.ts`, `packaged-render-host.ts`, `render-driver.ts`, `render-host-readiness.ts`, `browser-setup.ts`, `render-through-editor.ts`, `launch-command.ts`, `dev-command.ts` | Starting the web host and driving `/render` with Playwright |
 | Export | `export-command.ts`, `export.ts`, `check-command.ts`, `web-share.ts`, `fastlane-*.ts`, `stale-bundle-files.ts`, `store-ready-png.ts`, `native-pixel-check.ts` | Bundles, profiles, `check --render`, 1:1 pixel verification |

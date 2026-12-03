@@ -403,6 +403,8 @@ window.ARCH_GRAPH = {
       "paths": [
         "packages/cli/src/init.ts",
         "packages/cli/src/*-commands.ts",
+        "packages/cli/src/bezel-command.ts",
+        "packages/cli/src/svg-rasterize.ts",
         "packages/cli/src/schema-command.ts",
         "packages/cli/src/csv.ts",
         "packages/cli/src/direction.ts"
@@ -418,6 +420,7 @@ window.ARCH_GRAPH = {
       "paths": [
         "packages/cli/src/*-service.ts",
         "packages/cli/src/project-io.ts",
+        "packages/cli/src/project-media-file.ts",
         "packages/cli/src/font-validation.ts",
         "packages/cli/src/system-fonts.ts",
         "packages/cli/src/managed-definition-store.ts"
@@ -725,21 +728,21 @@ window.ARCH_GRAPH = {
       "source": "cli-commands",
       "target": "cli-services",
       "kind": "import",
-      "weight": 11
+      "weight": 13
     },
     {
       "id": "import:cli-commands->core-export",
       "source": "cli-commands",
       "target": "core-export",
       "kind": "import",
-      "weight": 3
+      "weight": 5
     },
     {
       "id": "import:cli-commands->core-model",
       "source": "cli-commands",
       "target": "core-model",
       "kind": "import",
-      "weight": 9
+      "weight": 10
     },
     {
       "id": "import:cli-commands->core-packs",
@@ -760,7 +763,7 @@ window.ARCH_GRAPH = {
       "source": "cli-commands",
       "target": "core-storage",
       "kind": "import",
-      "weight": 6
+      "weight": 7
     },
     {
       "id": "import:cli-commands->core-templates",
@@ -1103,7 +1106,7 @@ window.ARCH_GRAPH = {
       "source": "cli-services",
       "target": "core-model",
       "kind": "import",
-      "weight": 6
+      "weight": 7
     },
     {
       "id": "import:cli-services->core-packs",
@@ -1117,7 +1120,7 @@ window.ARCH_GRAPH = {
       "source": "cli-services",
       "target": "core-storage",
       "kind": "import",
-      "weight": 7
+      "weight": 8
     },
     {
       "id": "import:cli-services->core-templates",
@@ -1138,7 +1141,7 @@ window.ARCH_GRAPH = {
       "source": "cli-upload",
       "target": "cli-entry",
       "kind": "import",
-      "weight": 1
+      "weight": 2
     },
     {
       "id": "import:cli-upload->cli-export",
