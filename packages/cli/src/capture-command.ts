@@ -171,7 +171,16 @@ async function listDevices(context: CaptureContext): Promise<DeviceListing> {
         listing.android.devices.push(device);
         continue;
       }
-      const inference = inferAndroidDevice(await adb.characteristics(device.serial));
+      let characteristics: string;
+      try {
+        characteristics = await adb.characteristics(device.serial);
+      } catch (error) {
+        // One device that stops answering must not hide the others; it lists without a hint.
+        if (!(error instanceof DeviceCaptureError)) throw error;
+        listing.android.devices.push(device);
+        continue;
+      }
+      const inference = inferAndroidDevice(characteristics);
       listing.android.devices.push(inference.kind === "inferred"
         ? { ...device, device: inference.device }
         : { ...device, deviceCandidates: inference.candidates });

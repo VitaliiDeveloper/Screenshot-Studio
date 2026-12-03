@@ -285,6 +285,16 @@ describe("capture devices", () => {
     expect(run.mock.calls.some(([, args]) => args[1] === "R58")).toBe(false);
   });
 
+  it("keeps listing the other devices when one stops answering", async () => {
+    const run = vi.fn<RunProcess>(async (_command, args) => {
+      if (args[0] === "devices") return ok("List of devices attached\ngone device\nemulator-5554 device\n");
+      if (args[1] === "gone") return { code: 1, signal: null, stdout: Buffer.alloc(0), stderr: "error: device 'gone' not found" };
+      return ok("emulator\n");
+    });
+    const { output } = await runCaptureCommand(["devices"], {}, STORE_SPECS_PATH, context(run, "linux"));
+    expect(output.split("\n").slice(2)).toEqual(["Android (adb):", "  gone  device", "  emulator-5554  --device phone"]);
+  });
+
   it("prints JSON and reports a missing adb without failing", async () => {
     const run = vi.fn<RunProcess>(async (command, args) => {
       if (command === "adb") throw new CaptureToolMissingError("adb");
