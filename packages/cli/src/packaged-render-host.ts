@@ -3,9 +3,10 @@ import { existsSync, readFileSync } from "node:fs";
 import { copyFile, cp, lstat, mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { homedir, tmpdir } from "node:os";
-import { dirname, isAbsolute, join, posix, relative, resolve, sep, win32 } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import JSZip from "jszip";
+import { packagedDataRoot } from "./data-root.js";
 
 export interface PreparedRenderHost {
   command: string;
@@ -229,22 +230,6 @@ export async function extractWebArchive(archivePath: string, destination: string
       );
     }
   }
-}
-
-/**
- * The packaged host runs from a temporary copy that `cleanup()` deletes, and a global install sets no
- * INIT_CWD, so the editor's default `.screenshot-studio` would land inside that copy. Managed projects,
- * recent projects, and store keys go to a per-user folder instead.
- */
-export function packagedDataRoot(env: NodeJS.ProcessEnv, platform: NodeJS.Platform, home: string): string {
-  if (env.SCREENSHOT_STUDIO_DATA_ROOT) return resolve(env.SCREENSHOT_STUDIO_DATA_ROOT);
-  const path = platform === "win32" ? win32 : posix;
-  const base = platform === "win32"
-    ? env.LOCALAPPDATA ?? path.join(home, "AppData", "Local")
-    : platform === "darwin"
-      ? path.join(home, "Library", "Application Support")
-      : env.XDG_DATA_HOME ?? path.join(home, ".local", "share");
-  return path.join(base, "screenshot-studio");
 }
 
 export async function preparePackagedRenderHost(

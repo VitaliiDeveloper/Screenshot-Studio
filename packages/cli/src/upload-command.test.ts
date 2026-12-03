@@ -8,6 +8,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ExportCommandDependencies } from "./export-command.js";
+import { createStoreCredentialStore } from "./store-credentials.js";
 import { runUploadCommand, type UploadCommandDependencies } from "./upload-command.js";
 
 const storeSpecsPath = fileURLToPath(new URL("../../../store-specs.json", import.meta.url));
@@ -317,5 +318,32 @@ describe("runUploadCommand --store google", () => {
     await writeFile(projectPath, JSON.stringify(project));
     await expect(runUploadCommand({ project: projectPath, store: "google", "dry-run": "true" }, storeSpecsPath, dependencies()))
       .rejects.toThrow(/Screen ".*" \(tablet\) cannot scale to target "tablet-portrait"/);
+  });
+
+  it("uses the key saved in Stores only after a confirmation, and changes nothing without one", async () => {
+    const { projectPath, accountPath, root } = await fixture();
+    const folder = join(root, "store-credentials");
+    await mkdir(folder);
+    await writeFile(join(folder, "google-play-service-account.json"), await readFile(accountPath));
+    const store = createStoreCredentialStore(root);
+    const flags = { project: projectPath, store: "google" };
+    const confirm = vi.fn<(plan: string) => Promise<boolean>>(async () => false);
+
+    await expect(runUploadCommand(flags, storeSpecsPath, { ...dependencies(), savedKeys: { store } }))
+      .rejects.toThrow(/interactive terminal.*pass --service-account/);
+    expect(play.calls).toEqual([]);
+
+    await expect(runUploadCommand(flags, storeSpecsPath, { ...dependencies(), savedKeys: { store, confirm } }))
+      .rejects.toThrow("Upload cancelled; nothing was changed on Google Play.");
+    expect(confirm.mock.calls[0]![0]).toMatch(/^Google Play com\.example\.launch .*\nen-US phoneScreenshots: upload /);
+    expect(play.calls).toEqual(["token"]);
+
+    confirm.mockResolvedValue(true);
+    await expect(runUploadCommand(flags, storeSpecsPath, { ...dependencies(), savedKeys: { store, confirm } }))
+      .resolves.toMatch(/Committed one edit/);
+
+    confirm.mockClear();
+    await runUploadCommand({ ...flags, "service-account": accountPath }, storeSpecsPath, { ...dependencies(), savedKeys: { store, confirm } });
+    expect(confirm).not.toHaveBeenCalled();
   });
 });

@@ -307,7 +307,8 @@ and a PNG it did not generate stays with a warning. `upload --store google` repl
 screenshots directly from a service-account key named by `GOOGLE_PLAY_SERVICE_ACCOUNT_PATH`, and
 `upload --store apple` replaces the App Store Connect screenshot sets of the app's editable version
 from an API key named by `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID`, and
-`APP_STORE_CONNECT_KEY_PATH`; both are human-only commands. `screen rm <id> --cascade` explicitly removes a primary screen together with
+`APP_STORE_CONNECT_KEY_PATH`; both are human-only commands, and
+[Upload to a store](#upload-to-a-store) shows both ways to run them. `screen rm <id> --cascade` explicitly removes a primary screen together with
 paired variants. After a device lead change, `screen migrate-lead --platform
 <platform> --device <device> --from <previous-size>` moves primary screens onto the current lead and
 keeps each original as a `<previous-size>` variant.
@@ -321,19 +322,60 @@ it exits 2 when the check itself cannot run. `--json` prints a stable report for
 The full command and export reference lives in
 [`packages/cli/README.md`](packages/cli/README.md).
 
-### Upload to a store from the editor
+### Upload to a store
 
-The editor runs the same upload. Open **Stores** in the tool rail, set the Google Play package name
-and choose the service-account `.json` key, or set the Apple ID and the App Store Connect key id,
-issuer id, and `.p8` key. The key is saved in the editor's data folder
-(`<data root>/store-credentials/`, mode `0600`), never in the project, and the dialog only shows
-whether a key is configured. If you start the editor from inside your project folder, set
-`SCREENSHOT_STUDIO_DATA_ROOT` to a folder outside it; the editor refuses to save keys inside the
-project. After an export, **Upload to store** shows what will be uploaded and replaced per language
-and image slot or display type; nothing changes in the store until you confirm, and a project edited
-after the review must be reviewed again. For App Store Connect the review also shows the editable
-version of each platform and asks you to pick one where there are several. Agents started from the
-editor cannot upload.
+Upload from a terminal or from the editor; both run the same upload. Both replace the current
+screenshots of every slot they touch, and an App Store Connect upload is not atomic: a failure can
+leave a set half filled until you upload again.
+
+#### From a terminal
+
+No editor is needed. Set the app id once, look at the plan, then upload:
+
+```bash
+screenshots publishing set --apple-app-id 1234567890 --project ./my-app-screenshots
+screenshots upload --store apple --project ./my-app-screenshots --dry-run
+screenshots upload --store apple --project ./my-app-screenshots \
+  --key-id KEY_ID --issuer-id ISSUER_ID --key-path ./AuthKey.p8
+```
+
+The dry run is offline and needs no key. For Google Play use `--google-package`, `--store google`, and
+`--service-account <path>`. In CI, set the environment variables above instead of the flags. Keep the
+key file outside the project, and do not export the variables in a shell profile: agents started from
+that shell would inherit them.
+
+To stop passing the key, save it once in the per-user data folder:
+
+```bash
+screenshots store-key save --store apple --key-id KEY_ID --issuer-id ISSUER_ID --key-path ./AuthKey.p8
+screenshots upload --store apple --project ./my-app-screenshots
+```
+
+With a saved key, also one saved in the installed editor's **Stores**, `upload` renders, shows the plan,
+and uploads only after you type `yes`. Without an interactive terminal it refuses the saved key.
+`screenshots store-key remove --store apple` deletes it. See the
+[CLI reference](packages/cli/README.md#saved-store-keys).
+
+#### From the editor
+
+The editor saves the store key for later uploads, its own and the command's.
+
+1. Open the project: `ss-studio ./my-app-screenshots`.
+2. Open **Stores** in the tool rail. Set the Google Play package name and choose the service-account
+   `.json` key, or set the Apple ID and the App Store Connect key id, issuer id, and `.p8` key.
+3. Export the store bundle, then choose **Upload to store** in the export dialog.
+4. Review what will be uploaded and replaced per language and image slot or display type, and confirm.
+
+Nothing changes in the store until you confirm, and a project edited after the review must be reviewed
+again. For App Store Connect the review also shows the editable version of each platform and asks you
+to pick one where there are several.
+
+The key is saved in the editor's data folder (`<data root>/store-credentials/`, mode `0600`), never in
+the project, and the dialog only shows whether a key is configured. The installed editor uses the
+per-user data folder. An editor run from a repository checkout keeps its data under the folder it
+starts in; if that is your project folder, set `SCREENSHOT_STUDIO_DATA_ROOT` to a folder outside it,
+because the editor refuses to save keys inside the project. Agents started from the editor cannot
+upload.
 
 ## In CI
 

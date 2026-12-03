@@ -6,6 +6,16 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `screenshots upload --store apple` takes `--key-id` and `--issuer-id`, so an upload needs no
+  exported variables, and an incomplete key error names only what is missing.
+- `screenshots store-key save|remove` saves a store key once from a terminal, without the editor.
+- `screenshots upload` without key flags or variables uses the saved key, also one saved in the
+  editor's Stores. It shows the plan and uploads only after you type `yes` in an interactive terminal.
+- `--project` accepts the project folder as well as its JSON file.
+- `screenshots <command> --help` lists the command's flags.
+
 ## [0.1.2] - 2026-11-30
 
 ### Added

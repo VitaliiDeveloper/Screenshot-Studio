@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { access, chmod, mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseProject } from "@screenshot-studio/core/model";
@@ -21,7 +21,8 @@ import {
   type AgentEvent,
   type AgentRun,
 } from "./agent-session.server.js";
-import { storeKeyFolder } from "@web/lib/store-key-folder.server.js";
+import { packagedDataRoot } from "@screenshot-studio/cli/data-root";
+import { realPathOf, storeKeyFolder } from "@web/lib/store-key-folder.server.js";
 import { stopAgentRun } from "./agent-run-guard.server.js";
 import { holdAgentRun } from "./agent-run-test-support.js";
 
@@ -318,7 +319,7 @@ describe.skipIf(process.platform === "win32")("agent session runner", () => {
     expect(JSON.parse(await readFile(join(projectDir, "app-store-screenshots.json"), "utf8"))).toEqual(parseProject(PROJECT));
   });
 
-  it("closes the store key folder of the app's data root to the run, by its real path", async () => {
+  it("closes the store key folders of the app's data root and of the CLI to the run, by their real paths", async () => {
     const originalRoot = process.env.SCREENSHOT_STUDIO_DATA_ROOT;
     process.env.SCREENSHOT_STUDIO_DATA_ROOT = join(root, "app-data");
     try {
@@ -329,8 +330,9 @@ describe.skipIf(process.platform === "win32")("agent session runner", () => {
       else process.env.SCREENSHOT_STUDIO_DATA_ROOT = originalRoot;
     }
     const denied = storeKeyFolder(join(await realpath(root), "app-data"));
+    const perUser = await realPathOf(storeKeyFolder(packagedDataRoot({ ...process.env, SCREENSHOT_STUDIO_DATA_ROOT: undefined }, process.platform, homedir())));
     expect((await readFile(join(root, "argv"), "utf8")).split("\n"))
-      .toContain(`permissions.studio.filesystem={${JSON.stringify(denied)}="none"}`);
+      .toContain(`permissions.studio.filesystem={${JSON.stringify(denied)}="none",${JSON.stringify(perUser)}="none"}`);
   });
 
   it("does not recreate a project folder removed during the run", async () => {

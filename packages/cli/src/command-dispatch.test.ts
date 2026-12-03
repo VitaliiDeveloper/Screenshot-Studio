@@ -5,11 +5,12 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { BrowserSetupDependencies } from "./browser-setup.js";
 import { dispatchCommand } from "./command-dispatch.js";
+import { asksForHelp } from "./command-flags.js";
 import type { LaunchDependencies } from "./launch-command.js";
 
 const USAGE = [
   "Usage: screenshots [./project-folder] [--port <port>] [--no-open] [--app]",
-  "       screenshots <init|export|check|screen|dev|import|font|theme|locale|asset|layout|setup|template|element|copy|publishing|schema|upload> [flags]",
+  "       screenshots <init|export|check|screen|dev|import|font|theme|locale|asset|layout|setup|template|element|copy|publishing|schema|upload|store-key> [flags]",
   "       screenshots -h, --help | -v, --version",
   "ss-studio is another name for screenshots.",
 ].join("\n");
@@ -62,6 +63,22 @@ describe("command dispatch", () => {
 
     expect(log).toHaveBeenCalledExactlyOnceWith(USAGE);
     expect(launch.probe).not.toHaveBeenCalled();
+  });
+
+  it("prints a command's flags for --help without running it", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+
+    await dispatchCommand("upload", ["--store", "apple", "--help"], { storeSpecsPath: "/does/not/exist.json" });
+
+    const help = String(log.mock.calls[0]![0]);
+    expect(help).toMatch(/^Usage: screenshots upload/);
+    expect(help).toContain("--issuer-id <value>");
+    expect(help).toContain("APP_STORE_CONNECT_KEY_PATH");
+  });
+
+  it("treats --help after -- as an argument", () => {
+    expect(asksForHelp(["text", "--help"])).toBe(true);
+    expect(asksForHelp(["text", "--", "--help"])).toBe(false);
   });
 
   it.each(["--version", "-v"])("prints the package version for %s without launching", async (flag) => {

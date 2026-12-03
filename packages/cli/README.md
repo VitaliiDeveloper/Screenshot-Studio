@@ -55,6 +55,10 @@ instead. A folder must be written as a path (`.`, `./name`, `../name`, or an abs
 never reads as a command. `screenshots dev` still starts an editor pinned to one project on a random
 port.
 
+Project commands use the `app-store-screenshots.json` in the current folder, or the one `--project`
+names: the file itself, or a folder that holds it directly or in a `screenshot-studio` subfolder.
+`screenshots <command> --help` lists a command's flags.
+
 `screenshots setup` downloads the Chromium headless shell (about 300 MB, in Playwright's shared per-user
 cache) with the Playwright version this CLI depends on, and is safe to re-run. `export` offers the
 same download on first use when run in a terminal and, when Chrome or Edge is installed, the choice
@@ -137,6 +141,9 @@ deliver to replace the screenshots already in App Store Connect instead of appen
 replaces the project's Google Play screenshots directly, with no fastlane or Ruby. It is a human-only
 action: run it yourself in a terminal or CI job.
 
+The editor runs the same upload (**Stores**, export, **Upload to store**). With a saved key this command
+needs no key flag or variable; see [Saved store keys](#saved-store-keys).
+
 1. Store the app's package name in the project (identifiers only, never keys):
    `screenshots publishing set --google-package com.example.app`. `publishing show` prints it and
    `publishing clear google` removes it; `--apple-app-id <id>` is stored the same way for the App
@@ -173,23 +180,48 @@ reviews nothing until you send them for review there.
 Agents the editor starts carry `SCREENSHOT_STUDIO_AGENT=1` and none of the credential variables;
 `upload` refuses to run when that variable is set, even with `--dry-run`. This guards against an
 accidental run, not a determined agent; agents you start yourself in a terminal carry no marker and
-are kept from uploading only by the project guide.
+are kept from uploading only by the project guide and, with a saved key, by the confirmation below.
 
 Inside a run the editor started, `export` and `check --render` ask that editor to render, because the
 agent's sandbox cannot start a browser. They take the same flags except `--project`, `--out`, and
 `--browser`: the editor fixes the project, writes to its `export/` folder, and uses the pinned Chromium.
 
+### Saved store keys
+
+`screenshots store-key save --store apple --key-id <id> --issuer-id <id> --key-path <path>` or
+`screenshots store-key save --store google --service-account <path>` checks the key file and copies it
+into `store-credentials/` in the per-user data folder (or `SCREENSHOT_STUDIO_DATA_ROOT`), mode `0600`,
+replacing the saved key of that store. The installed editor's **Stores** uses the same folder.
+`screenshots store-key remove --store <apple|google>` deletes the saved copy; your original file stays
+where it is. Both are human-only: they need an interactive terminal, refuse to run under
+`SCREENSHOT_STUDIO_AGENT`, and saving is refused when the folder would be inside a project.
+
+When no key flag or variable of the chosen store is given, `upload` uses the saved key.
+An editor run from a repository checkout saves keys under its launch folder instead, where the command
+does not look unless that variable names it. A partly given key is an error and is never completed from
+the saved one.
+
+A saved key always asks: after rendering and before the first change in the store, the command prints
+the plan on stderr and uploads only when you type `yes`; anything else, Ctrl+C included, cancels with
+nothing changed and exit code 1. No flag skips the question, and without an interactive terminal the
+saved key is refused, so CI passes its key explicitly. Uploads with an explicit key do not ask. The
+question guards against an accidental run; it does not stop a program of your user account that
+controls a terminal or reads the key file.
+
 ### Upload to App Store Connect
 
-`screenshots upload --store apple [--layout <id>] [--version <string>] [--dry-run] [--json] [--key-path <path>]`
+`screenshots upload --store apple [--layout <id>] [--version <string>] [--dry-run] [--json] [--key-id <id>] [--issuer-id <id>] [--key-path <path>]`
 replaces the project's App Store screenshots through the App Store Connect API, with no fastlane. It is
 human-only and refuses to run under `SCREENSHOT_STUDIO_AGENT`, even with `--dry-run`, like the Google
 command.
 
+The editor runs the same upload (**Stores**, export, **Upload to store**). With a saved key this command
+needs no key flag or variable; see [Saved store keys](#saved-store-keys).
+
 1. Store the numeric Apple ID of the app: `screenshots publishing set --apple-app-id 1234567890`.
-2. Create an App Store Connect API key with the App Manager role and set `APP_STORE_CONNECT_KEY_ID`,
-   `APP_STORE_CONNECT_ISSUER_ID`, and `APP_STORE_CONNECT_KEY_PATH` (or pass `--key-path <path>`) to the
-   downloaded `.p8` file. The key is read from that file only; the command signs a short-lived ES256
+2. Create an App Store Connect API key with the App Manager role. Pass `--key-id`, `--issuer-id`, and
+   `--key-path` (the downloaded `.p8` file), or set `APP_STORE_CONNECT_KEY_ID`,
+   `APP_STORE_CONNECT_ISSUER_ID`, and `APP_STORE_CONNECT_KEY_PATH`; a flag wins over its variable. The key is read from that file only; the command signs a short-lived ES256
    token from it and never writes the key or the token to the project, a flag value, or the output.
 3. Run `screenshots upload --store apple --dry-run` to see the plan, then without `--dry-run`.
 

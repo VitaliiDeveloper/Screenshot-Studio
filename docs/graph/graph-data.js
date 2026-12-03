@@ -491,7 +491,13 @@ window.ARCH_GRAPH = {
         "packages/cli/src/store-upload-plan.ts",
         "packages/cli/src/google-play-client.ts",
         "packages/cli/src/app-store-connect-client.ts",
-        "packages/cli/src/store-credential-env.ts"
+        "packages/cli/src/store-credential-env.ts",
+        "packages/cli/src/store-key-files.ts",
+        "packages/cli/src/data-root.ts",
+        "packages/cli/src/saved-store-keys.ts",
+        "packages/cli/src/store-credentials.ts",
+        "packages/cli/src/store-key-command.ts",
+        "packages/cli/src/private-json-document.ts"
       ],
       "doc": "https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/architecture.md#3-rendering-and-export-parity"
     },
@@ -907,7 +913,7 @@ window.ARCH_GRAPH = {
       "source": "cli-host",
       "target": "cli-upload",
       "kind": "import",
-      "weight": 2
+      "weight": 3
     },
     {
       "id": "import:cli-host->core-agent-render",
@@ -1120,6 +1126,13 @@ window.ARCH_GRAPH = {
       "weight": 1
     },
     {
+      "id": "import:cli-upload->cli-entry",
+      "source": "cli-upload",
+      "target": "cli-entry",
+      "kind": "import",
+      "weight": 1
+    },
+    {
       "id": "import:cli-upload->cli-export",
       "source": "cli-upload",
       "target": "cli-export",
@@ -1131,7 +1144,7 @@ window.ARCH_GRAPH = {
       "source": "cli-upload",
       "target": "cli-services",
       "kind": "import",
-      "weight": 2
+      "weight": 3
     },
     {
       "id": "import:cli-upload->core-export",
@@ -1146,6 +1159,13 @@ window.ARCH_GRAPH = {
       "target": "core-model",
       "kind": "import",
       "weight": 2
+    },
+    {
+      "id": "import:cli-upload->core-storage",
+      "source": "cli-upload",
+      "target": "core-storage",
+      "kind": "import",
+      "weight": 1
     },
     {
       "id": "import:core-assets->core-engine",
@@ -1333,6 +1353,13 @@ window.ARCH_GRAPH = {
       "id": "import:web-agents->cli-render-page",
       "source": "web-agents",
       "target": "cli-render-page",
+      "kind": "import",
+      "weight": 1
+    },
+    {
+      "id": "import:web-agents->cli-upload",
+      "source": "web-agents",
+      "target": "cli-upload",
       "kind": "import",
       "weight": 1
     },
@@ -1985,7 +2012,7 @@ window.ARCH_GRAPH = {
       "source": "web-output",
       "target": "cli-upload",
       "kind": "import",
-      "weight": 1
+      "weight": 3
     },
     {
       "id": "import:web-output->core-export",
@@ -2009,23 +2036,9 @@ window.ARCH_GRAPH = {
       "weight": 2
     },
     {
-      "id": "import:web-output->web-http",
-      "source": "web-output",
-      "target": "web-http",
-      "kind": "import",
-      "weight": 1
-    },
-    {
       "id": "import:web-output->web-managed",
       "source": "web-output",
       "target": "web-managed",
-      "kind": "import",
-      "weight": 1
-    },
-    {
-      "id": "import:web-output->web-server-resources",
-      "source": "web-output",
-      "target": "web-server-resources",
       "kind": "import",
       "weight": 1
     },
@@ -2034,7 +2047,7 @@ window.ARCH_GRAPH = {
       "source": "web-output",
       "target": "web-state",
       "kind": "import",
-      "weight": 3
+      "weight": 2
     },
     {
       "id": "import:web-render->cli-render-page",
@@ -2058,11 +2071,18 @@ window.ARCH_GRAPH = {
       "weight": 1
     },
     {
+      "id": "import:web-server-resources->cli-upload",
+      "source": "web-server-resources",
+      "target": "cli-upload",
+      "kind": "import",
+      "weight": 1
+    },
+    {
       "id": "import:web-server-resources->core-storage",
       "source": "web-server-resources",
       "target": "core-storage",
       "kind": "import",
-      "weight": 2
+      "weight": 1
     },
     {
       "id": "import:web-server-resources->web-http",
@@ -2124,6 +2144,13 @@ window.ARCH_GRAPH = {
       "id": "import:web-session->web-server-resources",
       "source": "web-session",
       "target": "web-server-resources",
+      "kind": "import",
+      "weight": 1
+    },
+    {
+      "id": "import:web-state->cli-upload",
+      "source": "web-state",
+      "target": "cli-upload",
       "kind": "import",
       "weight": 1
     },

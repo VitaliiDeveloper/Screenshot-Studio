@@ -35,7 +35,8 @@ export const COMMAND_FLAG_SPECS = {
   template: { value: ["project", "store-specs", "locale", "layout", "out"], boolean: ["built-in", "pack", "force", "json"] },
   element: { value: ["project", "layout", "screen", "locale", "json", "type"], boolean: ["all-sizes"] },
   copy: { value: ["project", "layout", "locale", "out"], boolean: ["force", "json"] },
-  upload: { value: ["project", "store-specs", "store", "layout", "service-account", "version", "key-path"], boolean: ["dry-run", "json", "changes-not-sent-for-review"] },
+  upload: { value: ["project", "store-specs", "store", "layout", "service-account", "version", "key-id", "issuer-id", "key-path"], boolean: ["dry-run", "json", "changes-not-sent-for-review"] },
+  "store-key": { value: ["store", "service-account", "key-id", "issuer-id", "key-path"], boolean: [] },
   publishing: { value: ["project", "google-package", "apple-app-id"], boolean: ["json"] },
   schema: { value: [], boolean: ["help"] },
 } as const satisfies Record<string, CommandFlagSpec>;
@@ -81,6 +82,30 @@ export function parseCommandFlags(argv: string[], spec: CommandFlagSpec): Parsed
   }
 
   return { args, flags };
+}
+
+export function asksForHelp(argv: string[]): boolean {
+  const end = argv.indexOf("--");
+  return (end === -1 ? argv : argv.slice(0, end)).includes("--help");
+}
+
+const UPLOAD_HELP = [
+  "Human-only: agents never run it. It replaces the current screenshots of every slot it touches.",
+  "--dry-run prints the plan offline and needs no key.",
+  "--store apple needs --key-id, --issuer-id and --key-path, or APP_STORE_CONNECT_KEY_ID,",
+  "APP_STORE_CONNECT_ISSUER_ID and APP_STORE_CONNECT_KEY_PATH.",
+  "--store google needs --service-account, or GOOGLE_PLAY_SERVICE_ACCOUNT_PATH.",
+  "Without any of these it uses the key saved by store-key or the editor, after you confirm the plan in the terminal.",
+];
+
+export function commandUsage(command: CliCommand): string {
+  const { value, boolean }: CommandFlagSpec = COMMAND_FLAG_SPECS[command];
+  const flags = [...value.map((flag) => `--${flag} <value>`), ...boolean.map((flag) => `--${flag}`)];
+  return [
+    `Usage: screenshots ${command} [arguments] [flags]`,
+    ...(flags.length > 0 ? ["Flags:", ...flags.map((flag) => `  ${flag}`)] : []),
+    ...(command === "upload" ? UPLOAD_HELP : []),
+  ].join("\n");
 }
 
 /**

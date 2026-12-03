@@ -27,11 +27,12 @@ import {
   type GooglePlayUploadPlan,
   type RemoteImage,
 } from "./store-upload-plan.js";
+import { requireConfirmation, type SavedStoreKeys } from "./saved-store-keys.js";
 import { GOOGLE_PLAY_SERVICE_ACCOUNT_ENV } from "./store-credential-env.js";
 
 export { GOOGLE_PLAY_SERVICE_ACCOUNT_ENV };
 
-/** Set by the editor for every agent it spawns; `screenshots upload` refuses to run under it. */
+/** Set by the editor for every agent it spawns; `screenshots upload` and `store-key` refuse to run under it. */
 export const AGENT_MARKER_ENV = "SCREENSHOT_STUDIO_AGENT";
 
 export interface UploadCommandDependencies extends ExportCommandDependencies {
@@ -43,12 +44,14 @@ export interface UploadCommandDependencies extends ExportCommandDependencies {
   /** Preflight warnings go here (stderr by default) so `--json` stdout stays one report. */
   warn?: (message: string) => void;
   requestTimeoutMs?: number;
+  /** Used only when no key flag or variable is given, and only after a person confirms the plan. */
+  savedKeys?: SavedStoreKeys;
 }
 
-export function refuseAgentUpload(env: NodeJS.ProcessEnv = process.env): void {
+export function refuseAgentUpload(env: NodeJS.ProcessEnv = process.env, command = "upload"): void {
   if (env[AGENT_MARKER_ENV] !== undefined) {
     throw new Error(
-      `screenshots upload is a human-only action and does not run in an agent session (${AGENT_MARKER_ENV} is set). Run it yourself in a terminal.`,
+      `screenshots ${command} is a human-only action and does not run in an agent session (${AGENT_MARKER_ENV} is set). Run it yourself in a terminal.`,
     );
   }
 }
@@ -60,6 +63,22 @@ interface UploadReport {
   dryRun: boolean;
   committed: boolean;
   plan: GooglePlayUploadPlan;
+}
+
+function planLines({ packageName, layoutId, plan }: Pick<UploadReport, "packageName" | "layoutId" | "plan">): string[] {
+  const lines = [`Google Play ${packageName} (layout ${layoutId})`];
+  for (const locale of plan.locales) {
+    for (const { imageType, upload, replace } of locale.slots) {
+      const replaced = replace === null ? "replaces every current image" : `replaces ${replace.length} current`;
+      lines.push(`${locale.locale} ${imageType}: upload ${upload.map(({ screenId }) => screenId).join(", ")} (${replaced})`);
+    }
+    lines.push(`${locale.locale} untouched: ${locale.untouchedSlots.join(", ")}`);
+  }
+  lines.push(plan.untouchedLocales === null
+    ? "Other store locales are untouched"
+    : `Untouched locales: ${plan.untouchedLocales.join(", ") || "(none)"}`);
+  if (plan.skipped.length > 0) lines.push(`Skipped, no Google Play slot: ${skippedFamilies(plan.skipped)}`);
+  return lines;
 }
 
 function formatReport(report: UploadReport, json: boolean): string {
@@ -85,18 +104,7 @@ function formatReport(report: UploadReport, json: boolean): string {
       })),
     }, null, 2);
   }
-  const lines = [`Google Play ${report.packageName} (layout ${report.layoutId})`];
-  for (const locale of plan.locales) {
-    for (const { imageType, upload, replace } of locale.slots) {
-      const replaced = replace === null ? "replaces every current image" : `replaces ${replace.length} current`;
-      lines.push(`${locale.locale} ${imageType}: upload ${upload.map(({ screenId }) => screenId).join(", ")} (${replaced})`);
-    }
-    lines.push(`${locale.locale} untouched: ${locale.untouchedSlots.join(", ")}`);
-  }
-  lines.push(plan.untouchedLocales === null
-    ? "Other store locales are untouched"
-    : `Untouched locales: ${plan.untouchedLocales.join(", ") || "(none)"}`);
-  if (plan.skipped.length > 0) lines.push(`Skipped, no Google Play slot: ${skippedFamilies(plan.skipped)}`);
+  const lines = planLines(report);
   const uploaded = plan.entries.length;
   lines.push(report.dryRun
     ? "Dry run: no edit was created"
@@ -156,9 +164,16 @@ export async function runUploadCommand(
     return formatReport({ store: "google", packageName, layoutId, dryRun: true, committed: false, plan: draft }, json);
   }
 
-  const accountPath = flags["service-account"] ?? env[GOOGLE_PLAY_SERVICE_ACCOUNT_ENV];
+  const explicitPath = flags["service-account"] ?? env[GOOGLE_PLAY_SERVICE_ACCOUNT_ENV];
+  const { savedKeys } = dependencies;
+  const savedPath = !explicitPath && savedKeys ? await savedKeys.store.googleServiceAccountPath() : undefined;
+  const confirm = savedKeys && savedPath
+    ? requireConfirmation(savedKeys, `--service-account or ${GOOGLE_PLAY_SERVICE_ACCOUNT_ENV}`)
+    : undefined;
+  const accountPath = explicitPath || savedPath;
   if (!accountPath) {
-    throw new Error(`Set ${GOOGLE_PLAY_SERVICE_ACCOUNT_ENV} to the service account JSON key path, or pass --service-account <path>`);
+    const saved = savedKeys ? `, or save the key with screenshots store-key save (no usable key in ${savedKeys.store.directory})` : "";
+    throw new Error(`Set ${GOOGLE_PLAY_SERVICE_ACCOUNT_ENV} to the service account JSON key path, or pass --service-account <path>${saved}`);
   }
   const account = await readGooglePlayServiceAccount(resolve(accountPath));
   const fetchImpl = dependencies.fetch ?? fetch;
@@ -183,6 +198,10 @@ export async function runUploadCommand(
     const pngs = new Map<string, Buffer>();
     for (const entry of local.entries) {
       pngs.set(entry.relativePath, await readFile(join(renderRoot, entry.relativePath)));
+    }
+
+    if (confirm && !(await confirm(planLines({ packageName, layoutId, plan: local }).join("\n")))) {
+      throw new Error("Upload cancelled; nothing was changed on Google Play.");
     }
 
     const client = createGooglePlayClient({ apiRoot: endpoints.apiRoot, packageName, token, fetch: fetchImpl, timeoutMs });
