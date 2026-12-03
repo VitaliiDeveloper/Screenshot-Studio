@@ -32,6 +32,7 @@ import { readOwnVersion } from "./update-check.js";
 import { readableProjectError } from "@screenshot-studio/core/model";
 import { editorRenderInbox, renderThroughEditor, type EditorRenderCommand } from "./render-through-editor.js";
 import { STORE_KEY_USAGE, runStoreKeyCommand } from "./store-key-command.js";
+import { TRANSLATE_USAGE, createTextMeasure, runTranslateCommand } from "./translate-commands.js";
 import { UPLOAD_USAGE, runUploadCommand } from "./upload-command.js";
 
 const HELP_FLAGS: ReadonlySet<string> = new Set(["--help", "-h"]);
@@ -86,7 +87,7 @@ async function runEditorRender(command: EditorRenderCommand, flags: Record<strin
 
 const USAGE = [
   "Usage: screenshots [./project-folder] [--port <port>] [--no-open] [--app]",
-  "       screenshots <init|export|check|screen|dev|import|font|theme|locale|asset|layout|setup|template|element|copy|publishing|schema|upload|store-key> [flags]",
+  "       screenshots <init|export|check|screen|dev|import|font|theme|locale|asset|layout|setup|template|element|copy|translate|publishing|schema|upload|store-key> [flags]",
   "       screenshots -h, --help | -v, --version",
   "ss-studio is another name for screenshots.",
 ].join("\n");
@@ -147,6 +148,7 @@ const COMMAND_USAGE: Partial<Record<CliCommand, () => string>> = {
   template: () => thrownUsage(() => resolveTemplateAction([], {})),
   element: () => thrownUsage(() => resolveElementAction([], {})),
   copy: () => COPY_USAGE,
+  translate: () => TRANSLATE_USAGE,
   publishing: () => PUBLISHING_USAGE,
   upload: () => UPLOAD_USAGE,
   "store-key": () => STORE_KEY_USAGE,
@@ -268,6 +270,20 @@ async function runCommand(
     case "copy":
       console.log(await runCopyCommand(resolveProjectPath(flags), args, flags));
       break;
+    case "translate": {
+      const projectPath = resolveProjectPath(flags);
+      // Inside an editor run the editor measures; in a terminal the CLI's own render host does.
+      const measure = createTextMeasure({
+        projectPath,
+        storeSpecsPath: defaults.storeSpecsPath,
+        inbox,
+        prepareRender: async () => { await ensureRenderBrowsers("required", defaults.browserSetup); },
+      });
+      const result = await runTranslateCommand(projectPath, args, flags, { measure });
+      console.log(result.output);
+      if (result.exitCode !== 0) process.exitCode = result.exitCode;
+      break;
+    }
     case "upload": {
       const prepareRender = async () => { await ensureRenderBrowsers("required", defaults.browserSetup, resolveBrowserChoice(undefined)); };
       const savedKeys = terminalSavedStoreKeys();
