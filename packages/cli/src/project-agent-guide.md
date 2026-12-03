@@ -39,7 +39,8 @@ source checkout, run the same command from this project folder as
   `height` values for each artboard.
 - Choose layout mode explicitly with `screenshots layout add "Name" --mode isolated|connected`.
   Change an existing layout without rewriting its content with
-  `screenshots layout mode "Name" --mode isolated|connected`.
+  `screenshots layout mode "Name" --mode isolated|connected`. `layout duplicate`, `layout rename`,
+  `layout prefer` (the layout `export` ships), and `layout rm` cover the rest.
 - RTL is explicit and baked. Never reflect screenshot or device media pixels.
 - Do not add prompt history, translation-pair ids, nested groups, clipping/scale state, new element
   types, or any other field outside the enforced schema.
@@ -164,8 +165,8 @@ Selecting a cross-screen element resolves to its owner screen, and transforms st
 
 The recipes below omit `--layout` only for a one-layout project. In a multi-layout project, first
 run `screenshots layout list`, choose the intended id or full name, and add
-`--layout <id-or-full-name>` to every screen, template, element, locale, theme, import, and export
-command.
+`--layout <id-or-full-name>` to every screen, template, element, locale, theme, import, check, and
+export command.
 
 ## Command map
 
@@ -199,7 +200,10 @@ screenshots element get <screen-id> <element-id> --project ./app-store-screensho
 | Restyle with a theme or Design pack | `theme set <id> [--built-in\|--pack]` |
 | Save a layout as a reusable project pack | `template export-pack <layout-id> --out packs/<name> [--locale <locale>] [--force]` |
 | Fill the blank exact sizes of a screen | `screen fill-sizes <screen-id>` |
-| Reorder or remove screens | `screen reorder <id> --to <n>`, `screen rm <id> [--cascade]` |
+| Add an exact size to a slot (every slot when `synchronized`) | `screen add-size <screen-id> --size <target-id>` |
+| Remove an exact size from the whole platform/device/locale family | `screen rm-size <screen-id> --size <target-id>` (deletes every screen of that size, with its edits; `independent` slots that share it need `--cascade`, and `screen rm <id>` removes one) |
+| Mirror screens across sizes, or stop | `screen sync-sizes <screen-id> --mode <synchronized\|independent>` |
+| Reorder or remove screens | `screen reorder <id> --to <n>` (`n` counts every screen of the layout, or only the family's primary screens when `synchronized`), `screen rm <id> [--cascade]` |
 | Register a font | `font add <file> --family <family> [--weight <100..900>]` |
 | Import raw captures | `import <dir>` |
 | Refresh re-captured screens | `import <dir> --refresh` |
@@ -276,7 +280,7 @@ text overflow. The JSON report is:
 ```
 
 `kind` is one of `missing-locale-screen`, `missing-image`, `text-overflow`,
-`unequal-connected-artboard`, `empty-variant`, `invalid-project`,
+`unequal-connected-artboard`, `empty-variant`, `native-placement`, `invalid-project`,
 `unresolved-font`, `missing-font-file`, `unknown-size`, `artboard-size`, `export-path`, or
 `android-tablet-screen-count`; fields that do not apply are `null`. For `missing-locale-screen`,
 `screenId` is the first-locale screen to copy and `locale` is the locale that lacks it. Fix each

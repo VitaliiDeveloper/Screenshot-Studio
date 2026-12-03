@@ -73,6 +73,38 @@ describe("project-ops", () => {
     expect(variants.map((screen) => screen.variantOf)).toEqual(roots.map((screen) => screen.id));
   });
 
+  it("gives the screens that synchronization adds their own layer ids", () => {
+    const source = sampleProject();
+    const text = { ...createTextElement({}), id: "headline" };
+    source.layouts[0]!.screens[0]!.elements = [text];
+    source.layouts[0]!.screens[1]!.elements = [{ ...text, id: "details-headline" }];
+    const sized = ensureStoreTargetVariant(source, "default", "hero", {
+      id: "6.5", width: 1284, height: 2778,
+    }).project;
+    // Two spare exact sizes force a new primary screen; "details" has no exact size yet.
+    sized.layouts[0]!.screens.push(...["spare-a", "spare-b"].map((id) => ({
+      ...structuredClone(sized.layouts[0]!.screens[0]!),
+      id,
+      storeTargetId: "6.3",
+      artboard: { width: 1206, height: 2622 },
+      elements: [{ ...text, id: `${id}-headline` }],
+    })), {
+      ...structuredClone(sized.layouts[0]!.screens[0]!),
+      id: "spare-c",
+      storeTargetId: "6.3",
+      artboard: { width: 1206, height: 2622 },
+      elements: [{ ...text, id: "spare-c-headline" }],
+    });
+
+    const synchronized = setOutputFamilyScreenSetMode(sized, "default", "hero", "synchronized");
+    const screens = synchronized.layouts[0]!.screens;
+    const ids = screens.flatMap((screen) => screen.elements.map((element) => element.id));
+
+    expect(screens.filter((screen) => screen.storeTargetId === undefined)).toHaveLength(3);
+    expect(ids).toHaveLength(9);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
   it("copies one synchronized logical slot through the core operation", () => {
     const independent = ensureStoreTargetVariant(sampleProject(), "default", "hero", {
       id: "6.5", width: 1284, height: 2778,

@@ -21,7 +21,7 @@ export const COMMAND_FLAG_SPECS = {
   },
   check: { value: ["project", "store-specs", "layout"], boolean: ["json", "strict", "render"] },
   screen: {
-    value: ["project", "store-specs", "platform", "device", "locale", "id", "name", "direction", "size", "to", "layout", "from", "background"],
+    value: ["project", "store-specs", "platform", "device", "locale", "id", "name", "direction", "size", "to", "layout", "from", "background", "mode"],
     boolean: ["cascade", "json"],
   },
   dev: { value: ["project", "store-specs", "port"], boolean: [] },

@@ -179,7 +179,7 @@ export function reorderScreenInProject(
       sameOutputFamily(candidate, screen) && isPrimaryScreen(candidate)
     );
     if (!Number.isInteger(position) || position < 1 || position > roots.length) {
-      throw new Error(`Position must be between 1 and ${roots.length}`);
+      throw new Error(`Position must be between 1 and ${roots.length}: with Sync sizes it counts only the primary screens of ${screen.platform}/${screen.device} ${screen.locale}`);
     }
     const fromRootId = screen.variantOf ?? screen.id;
     const toRootId = roots[position - 1]!.id;
@@ -189,7 +189,7 @@ export function reorderScreenInProject(
     });
   }
   if (!Number.isInteger(position) || position < 1 || position > layout.screens.length) {
-    throw new Error(`Position must be between 1 and ${layout.screens.length}`);
+    throw new Error(`Position must be between 1 and ${layout.screens.length}: it counts every screen of the layout, as screen list does`);
   }
   const screens = [...layout.screens];
   const [moved] = screens.splice(from, 1);
