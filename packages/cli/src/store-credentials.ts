@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
+import { execFile } from "node:child_process";
 import { createPrivateKey } from "node:crypto";
-import { lstat, mkdir, open, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
-import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import { constants, type Stats } from "node:fs";
+import { lstat, mkdir, open, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep, win32 } from "node:path";
+import { promisify } from "node:util";
 import { writePrivateJsonDocument } from "./private-json-document.js";
 import { APPLE_IDS_FILE, APPLE_KEY_FILE, GOOGLE_KEY_FILE as GOOGLE_FILE, realPathOf, storeKeyFolder } from "./store-key-files.js";
 
@@ -32,7 +35,8 @@ export interface AppleUploadCredentials {
 
 /**
  * Store keys for uploads, as `0600` files in `<data root>/store-credentials/` (`0700`, with a `*`
- * .gitignore because the default data root sits under the launch directory). Only `status` answers
+ * .gitignore because the default data root sits under the launch directory). Every save first makes
+ * the folder private to the current user (see `prepareStoreKeyFolder`) and refuses when it cannot. Only `status` answers
  * the browser; key paths and ids are for upload execution only, here and in `screenshots upload`. A
  * missing, unreadable, or malformed file means "not configured".
  */
@@ -103,6 +107,122 @@ export async function assertCredentialsOutsideProject(store: StoreCredentialStor
   }
 }
 
+const SYMLINK_FOLDER_MESSAGE = "The store key folder is a symbolic link; remove it and try again";
+
+/**
+ * A folder on the way to the key folder is trusted only when no other user can rename or replace its
+ * entries: owned by the current user or root, and writable by others only with the sticky bit (as
+ * `/tmp`). Group write is allowed on the user's own folders, where a user-private group is the norm.
+ */
+export function assertTrustedKeyFolderAncestor(stats: Pick<Stats, "mode" | "uid">, currentUid: number): void {
+  const ownedByUser = stats.uid === currentUid;
+  if (!ownedByUser && stats.uid !== 0) {
+    throw new StoreCredentialError(
+      "A folder above the store key folder belongs to another user; set SCREENSHOT_STUDIO_DATA_ROOT to a folder of your own",
+    );
+  }
+  const sticky = (stats.mode & 0o1000) !== 0;
+  const writableByOthers = (stats.mode & 0o002) !== 0 || (!ownedByUser && (stats.mode & 0o020) !== 0);
+  if (writableByOthers && !sticky) {
+    throw new StoreCredentialError(
+      "A folder above the store key folder is writable by other users; set SCREENSHOT_STUDIO_DATA_ROOT to a private folder",
+    );
+  }
+}
+
+/**
+ * POSIX: the real data root and every folder above it must pass `assertTrustedKeyFolderAncestor`;
+ * the key folder must be a real folder owned by the current user, and is tightened to `0700` through
+ * a no-follow handle, so a folder created earlier with a looser mode is repaired, not trusted.
+ * Returns the real key folder path, which writes use so the checked folder is the written one.
+ */
+async function preparePosixKeyFolder(directory: string): Promise<string> {
+  const uid = process.getuid!();
+  await mkdir(dirname(directory), { recursive: true, mode: 0o700 });
+  const realRoot = await realpath(dirname(directory));
+  for (let path = realRoot; ; path = dirname(path)) {
+    assertTrustedKeyFolderAncestor(await stat(path), uid);
+    if (dirname(path) === path) break;
+  }
+  const folder = join(realRoot, basename(directory));
+  await mkdir(folder, { mode: 0o700 }).catch((error: NodeJS.ErrnoException) => {
+    if (error.code !== "EEXIST") throw error;
+  });
+  if ((await lstat(folder)).isSymbolicLink()) throw new StoreCredentialError(SYMLINK_FOLDER_MESSAGE);
+  const handle = await open(folder, constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW).catch(
+    (error: NodeJS.ErrnoException) => {
+      if (error.code === "ELOOP") throw new StoreCredentialError(SYMLINK_FOLDER_MESSAGE);
+      if (error.code === "ENOTDIR") throw new StoreCredentialError("The store key folder is not a folder; remove it and try again");
+      throw error;
+    },
+  );
+  try {
+    const stats = await handle.stat();
+    if (stats.uid !== uid) {
+      throw new StoreCredentialError("The store key folder belongs to another user; remove it and try again");
+    }
+    if ((stats.mode & 0o777) !== 0o700) await handle.chmod(0o700);
+    if (((await handle.stat()).mode & 0o077) !== 0) {
+      throw new StoreCredentialError("The store key folder could not be made private to your user; keys were not saved");
+    }
+  } finally {
+    await handle.close();
+  }
+  return folder;
+}
+
+/** Runs a Windows system tool by its System32 path, never through a shell, and returns stdout. */
+export type RunWindowsTool = (tool: "whoami.exe" | "icacls.exe", args: string[]) => Promise<string>;
+
+const execFileAsync = promisify(execFile);
+const runWindowsTool: RunWindowsTool = async (tool, args) => {
+  const executable = win32.join(process.env.SystemRoot ?? "C:\\Windows", "System32", tool);
+  const { stdout } = await execFileAsync(executable, args, { encoding: "utf8", shell: false, windowsHide: true });
+  return stdout;
+};
+
+/** Access entries `icacls <path>` lists: the lines before its summary that hold `account:(rights)`. */
+function countAccessEntries(icaclsOutput: string): number {
+  const lines = icaclsOutput.split(/\r?\n/);
+  const end = lines.findIndex((line) => line.trim() === "");
+  return (end === -1 ? lines : lines.slice(0, end)).filter((line) => line.includes(":(")).length;
+}
+
+/**
+ * Windows ignores POSIX modes, so a new folder inherits its parent's ACL (often readable by every local
+ * user). This replaces the folder's ACL with one full-control entry for the current user's SID, with
+ * inheritance from the parent removed; Windows re-derives the inherited entries of the files inside.
+ * It then requires that exactly one entry remains, so an entry someone added by hand is refused rather
+ * than kept. SYSTEM and Administrators lose their entries too; an administrator can still take
+ * ownership. Folder ownership is not checked.
+ */
+export async function restrictWindowsKeyFolder(folder: string, run: RunWindowsTool = runWindowsTool): Promise<void> {
+  let entries: number;
+  try {
+    const sid = /"(S-1-[0-9-]+)"\s*$/.exec((await run("whoami.exe", ["/user", "/fo", "csv", "/nh"])).trim())?.[1];
+    if (!sid) throw new Error("no user SID");
+    await run("icacls.exe", [folder, "/inheritance:r", "/grant:r", `*${sid}:(OI)(CI)F`, "/q"]);
+    entries = countAccessEntries(await run("icacls.exe", [folder]));
+  } catch {
+    throw new StoreCredentialError("The store key folder could not be restricted to your Windows account; keys were not saved");
+  }
+  if (entries !== 1) {
+    throw new StoreCredentialError(
+      "The store key folder grants access to other accounts; remove the folder or those entries and try again",
+    );
+  }
+}
+
+/** Makes the key folder private to the current user before a key is written, and returns the path to write in. */
+async function prepareStoreKeyFolder(directory: string): Promise<string> {
+  if (process.platform !== "win32") return preparePosixKeyFolder(directory);
+  await mkdir(directory, { recursive: true });
+  // A planted symlink or junction would send keys wherever it points, past the inside-project check.
+  if ((await lstat(directory)).isSymbolicLink()) throw new StoreCredentialError(SYMLINK_FOLDER_MESSAGE);
+  await restrictWindowsKeyFolder(directory);
+  return directory;
+}
+
 export function createStoreCredentialStore(root: string): StoreCredentialStore {
   const directory = storeKeyFolder(root);
   const pathOf = (file: string) => join(directory, file);
@@ -114,18 +234,14 @@ export function createStoreCredentialStore(root: string): StoreCredentialStore {
     return run;
   };
   const write = (files: Array<[file: string, contents: string]>) => serialized(async () => {
-    await mkdir(directory, { recursive: true, mode: 0o700 });
-    // A planted symlink would send keys wherever it points, past the inside-project check.
-    if ((await lstat(directory)).isSymbolicLink()) {
-      throw new StoreCredentialError("The store key folder is a symbolic link; remove it and try again");
-    }
-    await writeFile(join(directory, ".gitignore"), "*\n", { flag: "wx" }).catch((error: NodeJS.ErrnoException) => {
+    const folder = await prepareStoreKeyFolder(directory);
+    await writeFile(join(folder, ".gitignore"), "*\n", { flag: "wx" }).catch((error: NodeJS.ErrnoException) => {
       if (error.code !== "EEXIST") throw error;
     });
     for (const [file, contents] of files) {
       await writePrivateJsonDocument({
-        root: directory,
-        targetPath: pathOf(file),
+        root: folder,
+        targetPath: join(folder, file),
         stagePrefix: `.${file}`,
         label: "Store credentials",
         contents,
