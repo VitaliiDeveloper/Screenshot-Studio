@@ -507,10 +507,12 @@ window.ARCH_GRAPH = {
       "label": "Capture import",
       "kind": "area",
       "parent": "cli",
-      "description": "Import transaction and crash recovery.",
+      "description": "Import transaction, crash recovery, and Simulator and adb capture.",
       "paths": [
         "packages/cli/src/import-command.ts",
-        "packages/cli/src/capture-import-*.ts"
+        "packages/cli/src/capture-import-*.ts",
+        "packages/cli/src/capture-command.ts",
+        "packages/cli/src/device-capture.ts"
       ],
       "doc": "https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/architecture.md#5-resources-and-trust-boundaries"
     },
@@ -798,6 +800,13 @@ window.ARCH_GRAPH = {
       "weight": 3
     },
     {
+      "id": "import:cli-entry->cli-import",
+      "source": "cli-entry",
+      "target": "cli-import",
+      "kind": "import",
+      "weight": 1
+    },
+    {
       "id": "import:cli-entry->cli-services",
       "source": "cli-entry",
       "target": "cli-services",
@@ -956,6 +965,13 @@ window.ARCH_GRAPH = {
       "source": "cli-import",
       "target": "cli-commands",
       "kind": "import",
+      "weight": 2
+    },
+    {
+      "id": "import:cli-import->cli-entry",
+      "source": "cli-import",
+      "target": "cli-entry",
+      "kind": "import",
       "weight": 1
     },
     {
@@ -970,7 +986,7 @@ window.ARCH_GRAPH = {
       "source": "cli-import",
       "target": "cli-services",
       "kind": "import",
-      "weight": 1
+      "weight": 2
     },
     {
       "id": "import:cli-import->core-capture-import",
@@ -984,21 +1000,21 @@ window.ARCH_GRAPH = {
       "source": "cli-import",
       "target": "core-export",
       "kind": "import",
-      "weight": 2
+      "weight": 4
     },
     {
       "id": "import:cli-import->core-model",
       "source": "cli-import",
       "target": "core-model",
       "kind": "import",
-      "weight": 2
+      "weight": 3
     },
     {
       "id": "import:cli-import->core-storage",
       "source": "cli-import",
       "target": "core-storage",
       "kind": "import",
-      "weight": 3
+      "weight": 4
     },
     {
       "id": "import:cli-publish->core-export",
@@ -1138,7 +1154,7 @@ window.ARCH_GRAPH = {
       "source": "cli-upload",
       "target": "cli-entry",
       "kind": "import",
-      "weight": 1
+      "weight": 2
     },
     {
       "id": "import:cli-upload->cli-export",
