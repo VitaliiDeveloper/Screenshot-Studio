@@ -416,6 +416,24 @@ of issues.
    root through `variantOf`. If any of that differs (reordered, renamed, added or removed screens),
    or the layer type sequence differs, the cell is skipped with a warning. The layer match compares
    only the type sequence, so swapping two same-type layers in one locale is not detected.
+
+   For one target locale, prefer the translation job, which uses the same pairing and import rules
+   and adds fit checks:
+
+   ```bash
+   screenshots translate status
+   screenshots translate export --locale es --out translations/es.json
+   screenshots translate import translations/es.json --dry-run
+   screenshots translate import translations/es.json --render
+   ```
+
+   Export lists only untranslated layers (`--all` adds translated ones). Each row's `context` gives
+   the target layer ids, the box size, the font size, `maxLines` (the renderer drops any further
+   line), and an advisory `lengthHint`. Fill only `translation` and leave a cell empty to skip it.
+   Import exits 1 when a translation has more lines than its box holds or, with `--render`,
+   overflows when measured by the export renderer. Without `--dry-run` the text is written anyway,
+   so shorten it and import again. Exit 2 means nothing was written. Without file-editing tools,
+   write each row with `screenshots element text <targetScreen> <targetElement> -- "<text>"` instead.
 4. Replace screenshots or other media only when a locale-specific asset exists (see the media
    recipe). Shared asset paths are intentional until then.
 5. Verify that every target glyph is covered by the registered file-backed font. If a different font
