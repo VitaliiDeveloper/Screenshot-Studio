@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 import { existsSync } from "node:fs";
 import { readFile, realpath } from "node:fs/promises";
+import { homedir } from "node:os";
 import { dirname, join } from "node:path";
+import { packagedDataRoot } from "@screenshot-studio/cli/data-root";
 import {
   errorText,
   projectRevision,
@@ -88,8 +90,8 @@ export interface AgentRunContext {
   skillPath: string | null;
   /** The Codex credentials store the readiness probe used; null for other agents. */
   codexAuthStore: CodexAuthStore | null;
-  /** The store key folder, closed to every agent; may not exist yet. */
-  storeCredentialsDir: string;
+  /** The store key folders, closed to every agent; may not exist yet. */
+  storeCredentialsDirs: string[];
 }
 
 /** `critic` reviews the exported set and must not change the project; a change it makes is rolled back. */
@@ -246,11 +248,16 @@ async function runContext(codexAuthStore: CodexAuthStore | null): Promise<AgentR
     join(appRoot, "packages", "cli", "src", "project-agent-guide.md"),
     join(appRoot, "..", "dist", "project-agent-guide.md"),
   ].find((path) => existsSync(path)) ?? null;
+  // `screenshots store-key` saves to the per-user folder, whichever data root this editor runs with.
+  const dataRoots = [
+    resolveManagedProjectStorageConfig().root,
+    packagedDataRoot({ ...process.env, SCREENSHOT_STUDIO_DATA_ROOT: undefined }, process.platform, homedir()),
+  ];
   return {
     bundledGuidePath,
     skillPath: existsSync(skillPath) ? skillPath : null,
     codexAuthStore,
-    storeCredentialsDir: await realPathOf(storeKeyFolder(resolveManagedProjectStorageConfig().root)),
+    storeCredentialsDirs: [...new Set(await Promise.all(dataRoots.map((root) => realPathOf(storeKeyFolder(root)))))],
   };
 }
 

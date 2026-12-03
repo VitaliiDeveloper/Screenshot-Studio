@@ -6,6 +6,7 @@ import { join, sep } from "node:path";
 import { PassThrough } from "node:stream";
 import { describe, expect, it, vi } from "vitest";
 import JSZip from "jszip";
+import { packagedDataRoot } from "./data-root.js";
 import {
   createServerController,
   extractWebArchive as extractWebArchiveFromServer,
@@ -17,7 +18,6 @@ import {
 import {
   extractWebArchive,
   materializeSharpRuntime,
-  packagedDataRoot,
   preparePackagedRenderHost,
 } from "./packaged-render-host.js";
 

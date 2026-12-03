@@ -17,7 +17,7 @@ const REQUEST: AgentRunRequest = {
   mode: "edit",
   model: null,
   effort: null,
-  context: { bundledGuidePath: "/app/cli/project-agent-guide.md", skillPath: "/app/skills/screenshot-studio/SKILL.md", codexAuthStore: "keyring", storeCredentialsDir: '/data dir/store"keys' },
+  context: { bundledGuidePath: "/app/cli/project-agent-guide.md", skillPath: "/app/skills/screenshot-studio/SKILL.md", codexAuthStore: "keyring", storeCredentialsDirs: ['/data dir/store"keys', "/user/store-keys"] },
   attachments: [],
 };
 
@@ -92,7 +92,7 @@ describe("Codex adapter", () => {
     expect(overrides).toEqual(expect.arrayContaining([
       'default_permissions="studio"',
       'permissions.studio.extends=":workspace"',
-      'permissions.studio.filesystem={"/data dir/store\\"keys"="none"}',
+      'permissions.studio.filesystem={"/data dir/store\\"keys"="none","/user/store-keys"="none"}',
     ]));
     // `--sandbox` would silently override the profile above.
     expect(args).not.toContain("--sandbox");

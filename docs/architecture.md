@@ -90,10 +90,17 @@ becomes a store API path segment. The renderer and export never read it, so it c
 block is dropped so a project without identifiers keeps its bytes.
 
 Store credentials never enter the project document, git, logs, CI artifacts, or the environment of
-agents. The CLI reads them only from environment variables that name key files
+agents. The CLI reads them from environment variables
 (`GOOGLE_PLAY_SERVICE_ACCOUNT_PATH`; `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID`, and
-`APP_STORE_CONNECT_KEY_PATH`) or from a `--service-account <path>` or `--key-path <path>` flag; key
-material itself is never a command-line argument. The repository GitHub Action does not
+`APP_STORE_CONNECT_KEY_PATH`) or the matching flags (`--service-account <path>`; `--key-id`,
+`--issuer-id`, and `--key-path <path>`), which carry key file paths and key identifiers; key material
+itself is never a command-line argument. When none of a store's are given, `screenshots upload` reads
+the per-user key store that the editor's Stores dialog and the human-only `screenshots store-key` write
+through one implementation (`packages/cli/src/store-credentials.ts`). `store-key` needs an interactive
+terminal, refuses the agent marker, and refuses a key folder inside a project. Only the CLI
+entry point supplies that fallback, so the editor's upload route never reaches it. A saved key uploads
+only after a person types `yes` to the plan in an interactive terminal, after rendering and before the
+first store change; no flag skips the question and a partial explicit key is never completed from it. The repository GitHub Action does not
 upload.
 Text elements persist horizontal alignment and an optional vertical alignment; the shared renderer
 treats an omitted vertical value as `top` so existing strict documents keep their pixels unchanged.
@@ -579,13 +586,14 @@ sign-in, and that round is not kept, so the next read probes again. Detection
 never reads credential files and returns states, never account identity. Every agent process receives
 an allowlisted environment, so API keys and provider switches in the server environment cannot move a
 CLI off the subscription. The same allowlist keeps store credential variables away from agents, and
-`agentEnv()` adds `SCREENSHOT_STUDIO_AGENT=1`; `screenshots upload` refuses to run when that variable
+`agentEnv()` adds `SCREENSHOT_STUDIO_AGENT=1`; `screenshots upload` and `store-key` refuse to run when that variable
 is set, even with `--dry-run`. The marker is an accident guard, not a security boundary: an agent can
 unset it, and `--service-account <path>` or `--key-path <path>` accepts any key file the agent process
 can read. An external
 agent the user starts in a terminal inherits the user's environment and carries no marker, so for
-external agents the protection is instruction-only: the project guide and skill describe `upload` as
-human-only. A future Claude Code release may default `-p` to `--bare`, which ignores the
+external agents the protection is instruction: the project guide and skill describe `upload` as
+human-only. A saved key adds the typed confirmation, which stops an agent without a terminal and an
+accidental run, but not one that drives a terminal itself or passes the saved key file by flag. A future Claude Code release may default `-p` to `--bare`, which ignores the
 subscription, so any release whose `--help` no longer lists `--bare` as opt-in reports
 `unsupported-version`; a flip the help check misses still cannot bill an API key, because the
 environment carries none. `models` lists exact model IDs with display labels, the default first, so the
@@ -612,8 +620,9 @@ folder, with symlinks resolved, is inside the active project folder, or when the
 symlink; the project archive never includes it. `/api/store-credentials` (loopback Host,
 `X-Project-Id`, bodies over 64 KiB refused before reading) sets, clears, and reports
 `{ configured, updatedAt }` per store and never returns key material; setting and clearing wait for an
-editor-started agent run (`423`) like edits do; only the upload routes use a key: the plan route
-reads the App Store versions with it and the upload route hands the file path to the CLI.
+editor-started agent run (`423`) like edits do; only the upload routes and the confirmed
+`screenshots upload` above use a key: the plan route reads the App Store versions with it and the
+upload route hands the file path to the CLI.
 The trust boundary is the
 user account: any process of the same user can read the data root and call the local API, so the plan
 hash stops an unconfirmed or stale upload from the editor, not a hostile local process. Agent routes
@@ -660,8 +669,9 @@ and the execpolicy rules, whose `allow` decisions bypass the sandbox. Web search
 plugin, browser, computer-use, memory, hook, and sub-agent features are off. The server reads only
 `cli_auth_credentials_store` from that file (`file` when absent) and passes it to both the readiness
 probe and the run; an `ephemeral` store reports `ephemeral-sign-in`, since another `codex login` would not help. Unlike Claude Code's restricted tools,
-Codex has no command allowlist and can read the whole disk except `<data root>/store-credentials/`, the
-one folder its profile closes. Claude Code gets the same folder as a `Read` deny rule, which also binds
+Codex has no command allowlist and can read the whole disk except the `store-credentials/` folders of the
+editor's data root and of the per-user data folder `store-key` writes to, which its profile closes.
+Claude Code gets the same folders as `Read` deny rules, which also bind
 Glob and Grep, and as `sandbox.filesystem` entries for Bash. `allowUnsandboxedCommands` is off, so no
 Bash command can leave Claude Code's sandbox; the editor renders for the run instead. `font add --google`
 needs network, so it fails inside both sandboxes and the user adds that font in the Fonts dialog. Codex may also edit project files directly;
