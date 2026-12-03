@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -28,7 +28,8 @@ describe("resolveEditorHost", () => {
   }
 
   beforeEach(() => {
-    directory = mkdtempSync(join(tmpdir(), "editor-host-"));
+    // Node resolution returns real paths; on macOS the temp folder is a symlink (/var -> /private/var).
+    directory = realpathSync(mkdtempSync(join(tmpdir(), "editor-host-")));
     cliPackageRoot = join(directory, "node_modules", "@screenshot-studio", "cli");
     editorRoot = join(directory, "node_modules", "@screenshot-studio", "editor");
     writeManifest(cliPackageRoot, "@screenshot-studio/cli", "1.2.3");
