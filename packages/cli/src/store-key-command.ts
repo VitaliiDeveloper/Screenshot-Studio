@@ -36,10 +36,10 @@ export async function runStoreKeyCommand(
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<string> {
   refuseAgentUpload(env, "store-key");
-  if (!confirm) throw new Error("screenshots store-key is a human-only action and needs an interactive terminal");
   const [subcommand, extra] = args;
   const { store } = flags;
   if ((subcommand !== "save" && subcommand !== "remove") || extra || (store !== "apple" && store !== "google")) throw new Error(STORE_KEY_USAGE);
+  if (!confirm) throw new Error("screenshots store-key is a human-only action and needs an interactive terminal");
   rejectFlagsOutsideSubcommand("store-key", subcommand, flags, {
     "key-id": ["save"], "issuer-id": ["save"], "key-path": ["save"], "service-account": ["save"],
   });

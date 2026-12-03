@@ -33,7 +33,7 @@ import {
   APP_STORE_CONNECT_KEY_ID_ENV,
   APP_STORE_CONNECT_KEY_PATH_ENV,
 } from "./store-credential-env.js";
-import { refuseAgentUpload, type UploadCommandDependencies } from "./upload-command.js";
+import { refuseAgentUpload, rejectOtherStoreFlags, type UploadCommandDependencies } from "./upload-command.js";
 
 export { APP_STORE_CONNECT_ISSUER_ID_ENV, APP_STORE_CONNECT_KEY_ID_ENV, APP_STORE_CONNECT_KEY_PATH_ENV };
 
@@ -137,6 +137,7 @@ export async function runAppStoreUploadCommand(
 ): Promise<{ output: string; exitCode: 0 | 1 }> {
   const env = dependencies.env ?? process.env;
   refuseAgentUpload(env);
+  rejectOtherStoreFlags(flags);
   const projectPath = resolveProjectPath(flags);
   const storeSpecsPath = flags["store-specs"] ? resolve(flags["store-specs"]) : defaultStoreSpecsPath;
   const project = await loadProjectFile(projectPath);

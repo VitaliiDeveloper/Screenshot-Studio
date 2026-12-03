@@ -57,6 +57,7 @@ describe("store-key", () => {
       .rejects.toThrow(/^screenshots store-key is a human-only action and does not run in an agent session/);
     await expect(runStoreKeyCommand(["save"], appleFlags, { store: savedKeys.store }, {}))
       .rejects.toThrow(/needs an interactive terminal/);
+    await expect(runStoreKeyCommand([], {}, { store: savedKeys.store }, {})).rejects.toThrow(/^Usage: screenshots store-key/);
     expect(await savedKeys.store.appleCredentials()).toBeUndefined();
   });
 
