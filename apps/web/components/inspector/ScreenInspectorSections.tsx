@@ -37,6 +37,7 @@ function promotionSizeIds(specs: StoreSpecs, screen: Screen): Set<string> {
     return new Set(listStoreTargets(specs, screen.platform, screen.device)
       .filter(({ kind }) => kind === "promotion").map(({ id }) => id));
   } catch {
+    // Store specs throw for a device or size they do not list; such a screen has no target to show.
     return new Set();
   }
 }

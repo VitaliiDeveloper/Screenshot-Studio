@@ -102,6 +102,7 @@ async function projectFileMissing(root: string, path: string): Promise<boolean> 
     if (!SERVED_ASSET_EXTENSIONS.has(extname(target).toLowerCase())) return true;
     return !(await stat(target)).isFile();
   } catch {
+    // An unresolvable, escaping, or unreadable path never loads at render time either.
     return true;
   }
 }

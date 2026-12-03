@@ -337,8 +337,10 @@ export async function assertProjectMediaFile(projectPath: string, assetPath: str
   let target: string;
   try {
     target = await realpath(resolve(projectRoot, assetPath));
-  } catch {
-    throw new Error(`Media file not found in project: ${assetPath}`);
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code !== "ENOENT" && code !== "ENOTDIR") throw error;
+    throw new Error(`Media file not found in project: ${assetPath}`, { cause: error });
   }
   assertInside(projectRoot, target, "Media file");
   const file = await stat(target);

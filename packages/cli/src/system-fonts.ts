@@ -128,6 +128,7 @@ function covers(font: Font, sample: string): boolean {
   try {
     return [...sample].every((char) => font.hasGlyphForCodePoint(char.codePointAt(0)!));
   } catch {
+    // The font parser can throw on a malformed character map; such a font cannot be trusted to cover text.
     return false;
   }
 }
@@ -366,6 +367,7 @@ function unchanged(entry: ScanEntry, bytes: Buffer, readMetadata: ReadSystemFont
       && current.family === entry.face.family
       && current.weight === entry.face.weight;
   } catch {
+    // A file that no longer parses has changed since the scan.
     return false;
   }
 }

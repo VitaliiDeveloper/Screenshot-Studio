@@ -82,6 +82,7 @@ export function screenStoreTarget(screen: Screen, specs: StoreSpecs = DEFAULT_ST
     const targetId = screen.storeTargetId ?? leadStoreSizeId(specs, screen.platform, screen.device);
     return findStoreTarget(specs, screen.platform, screen.device, targetId);
   } catch {
+    // Store specs throw for a device or size they do not list; such a screen has no target to show.
     return null;
   }
 }
