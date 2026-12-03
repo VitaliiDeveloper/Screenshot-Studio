@@ -259,6 +259,7 @@ export async function collectRenderedLayoutIssues(
 ): Promise<ProjectIssue[]> {
   const search = new URLSearchParams({ project: resolve(projectPath), layout: layoutId });
   if (projectRevision !== undefined) search.set("revision", projectRevision);
+  signal?.throwIfAborted();
   const browser = await launchRenderBrowser(options);
   // The pending page call rejects once the browser is gone; the cleanup below reports a failed close.
   const abort = () => void browser.close().catch(() => undefined);

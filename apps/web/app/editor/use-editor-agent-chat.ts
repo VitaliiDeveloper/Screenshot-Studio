@@ -258,7 +258,8 @@ export function useEditorAgentChat(
       setOutcomeError((error as Error).message);
     }
     if (result?.status === "rejected" || result?.changed || (launched && !finished)) await reloadFromDisk();
-    if (launched && !finished) await loadOutcome();
+    // Without a result the run may never have launched (an early Stop), so the server can still hold the previous Undo.
+    if (launched && (!finished || !result)) await loadOutcome();
     setPhase("idle");
     return true;
   }, [loadOutcome, phase, refreshAgents, reloadFromDisk, selected, selectedEffort, selectedModel]);

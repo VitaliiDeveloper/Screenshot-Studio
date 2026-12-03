@@ -272,16 +272,16 @@ describe.skipIf(process.platform === "win32")("a run's render broker", () => {
   });
 
   it.each([
-    ["the launch throws", "spawn failed", async () => { launch.fail = true; }],
-    ["the CLI can no longer be started", "Claude Code could not be started", () => chmod(join(binDir, "claude"), 0o644)],
-  ])("keeps the previous run's Undo when %s", async (_case, message, breakLaunch) => {
+    ["the launch throws", { message: "spawn failed" }, async () => { launch.fail = true; }],
+    ["the CLI can no longer be started", { status: 409, code: "check-failed", message: "Claude Code could not be started" }, () => chmod(join(binDir, "claude"), 0o644)],
+  ])("keeps the previous run's Undo when %s", async (_case, failure, breakLaunch) => {
     await fakeClaude(`/bin/cp '${root}/changed.json' app-store-screenshots.json; /bin/cat '${SUCCESS_FIXTURE}'`);
     await collect(await start());
     const outcome = await pendingAgentOutcome(projectDir);
     expect(outcome).not.toBeNull();
 
     runContext.onResolve = breakLaunch;
-    await expect(start()).rejects.toThrow(message);
+    await expect(start()).rejects.toMatchObject(failure);
 
     expect(await pendingAgentOutcome(projectDir)).toEqual(outcome);
     await undoAgentOutcome(projectDir);

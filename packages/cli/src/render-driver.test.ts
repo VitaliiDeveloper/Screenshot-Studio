@@ -162,6 +162,12 @@ describe("RenderBrowserSession", () => {
       expect(browser.close).toHaveBeenCalled();
     });
 
+    it("launches no browser for a check that is already cancelled", async () => {
+      const launch = vi.fn();
+      await expect(collectRenderedLayoutIssues(layout, { launch, signal: AbortSignal.abort() })).rejects.toThrow(/abort/i);
+      expect(launch).not.toHaveBeenCalled();
+    });
+
     it("opens no page when the cancel lands during the browser launch", async () => {
       const run = new AbortController();
       const browser = { newPage: vi.fn(), close: vi.fn(async () => undefined) };

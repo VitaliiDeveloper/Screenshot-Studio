@@ -26,7 +26,7 @@ import { createRunFolder, removeRunFolder } from "./agent-attachment-store.serve
 import { RENDER_INBOX_ENV } from "@screenshot-studio/core/agent-render";
 import { startRenderBroker, type RenderBroker } from "./agent-render-broker.server.js";
 import type { RenderHost } from "./agent-render-job.server.js";
-import { launchRun } from "./agent-run-process.server.js";
+import { AgentLaunchError, launchRun } from "./agent-run-process.server.js";
 import { activeRuns, editorWrites, pendingOutcomes } from "./agent-run-state.server.js";
 import { folderManifest, PROJECT_FILE_NAME, settleRun } from "./agent-run-verdict.server.js";
 import { sharedAgentConsentStore, type AgentConsentStore } from "./agent-consent.server.js";
@@ -380,7 +380,7 @@ export async function startAgentRun(options: AgentRunOptions): Promise<AgentRun>
     runs.delete(projectDir);
     if (runFolder) await removeRunFolder(runFolder);
     await broker?.stop();
-    throw error;
+    throw error instanceof AgentLaunchError ? new AgentRunError(409, "check-failed", error.message) : error;
   }
 }
 
