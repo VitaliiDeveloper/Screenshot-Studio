@@ -402,21 +402,39 @@ describe("runExportCommand with one broken slide", () => {
     await expect(readdir(fixture.outDir)).rejects.toMatchObject({ code: "ENOENT" });
   });
 
-  it("prunes no fastlane file after a failure and says so", async () => {
-    const fixture = await bundleFixture();
+  it.each<[string, Record<string, unknown>, string[], Record<string, string>]>([
+    ["a render", {}, ["hero"], {}],
+    ["a render in a filtered export", {}, ["hero"], { locale: "en" }],
+    ["an artboard that cannot scale", { artboard: { width: 500, height: 500 } }, [], {}],
+    ["an unknown store size", { storeTargetId: "nope" }, [], {}],
+  ])("leaves the fastlane tree as it was when %s fails", async (_name, patch, failing, flags) => {
+    const fixture = await bundleFixture(patch);
     const locale = join(fixture.outDir, "fastlane/screenshots/en-US");
-    const kept = ["01_hero_iphone-6.3.png", "09_settings_iphone-6.3.png"];
+    const earlier = ["01_hero_iphone-6.3.png", "09_settings_iphone-6.3.png"];
     await mkdir(locale, { recursive: true });
-    for (const name of kept) await writeFile(join(locale, name), "earlier export");
+    for (const name of earlier) await writeFile(join(locale, name), "earlier export");
+
+    const { done, lines } = run(fixture, { failing, flags: { profile: "fastlane", ...flags } });
+    await expect(done).rejects.toThrow("1 screenshot failed, so nothing was written or removed: a fastlane tree must be complete");
+
+    expect(lines().filter((line) => line.startsWith("Failed: "))).toHaveLength(1);
+    expect((await readdir(locale)).sort()).toEqual(earlier);
+    for (const name of earlier) expect(await readFile(join(locale, name), "utf8")).toBe("earlier export");
+    expect(await readdir(fixture.outDir)).toEqual(["fastlane"]);
+  });
+
+  it("names every slide that failed in a fastlane export", async () => {
+    const fixture = await bundleFixture({ artboard: { width: 500, height: 500 } });
+    const project = JSON.parse(await readFile(fixture.path, "utf8"));
+    project.layouts[0].screens.push({ ...project.layouts[0].screens[0], id: "good", name: "Good" });
+    await writeFile(fixture.path, JSON.stringify(project));
 
     const { done, lines } = run(fixture, { failing: ["hero"], flags: { profile: "fastlane" } });
-    await expect(done).resolves.toEqual({ exitCode: 1 });
+    await expect(done).rejects.toThrow("2 screenshots failed, so nothing was written or removed");
 
-    expect((await readdir(locale)).sort()).toEqual([kept[0], "02_details_iphone-6.3.png", kept[1]]);
-    for (const name of kept) expect(await readFile(join(locale, name), "utf8")).toBe("earlier export");
-    expect(lines()).toContain(
-      "Warning: the fastlane tree is incomplete. No earlier file was removed because a screenshot failed; do not run fastlane before an export succeeds",
-    );
+    expect(lines()).toContainEqual(expect.stringMatching(/^Failed: .*\[screen=details /));
+    expect(lines()).toContain(`Failed: ${REASON}  [screen=hero size=6.3 locale=en]`);
+    await expect(readdir(fixture.outDir)).rejects.toMatchObject({ code: "ENOENT" });
   });
 
   it("leaves a failed slide out of the web-share gallery", async () => {

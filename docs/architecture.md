@@ -258,15 +258,16 @@ the Issues engine's `missing-image` results for the images that stage loaded; in
 neighbour's layer counts where it reaches the exported artboard. `renderScreenToPng` alone still draws
 placeholders, for parity tests.
 
-`screenshots export` isolates a bad slide: a bundle reports each screen with an unknown size, an artboard
-that cannot scale, or a failed render, publishes the rest, and exits 1; it writes nothing when every
-screen failed. Unresolved fonts, a missing font file, and fastlane mapping errors still stop the whole
-bundle, because they are not one slide's problem. This is `runExportCommand`'s `skipFailedScreens` option,
-set only for `screenshots export` (terminal and editor run) and kept out of the dependencies that store
-uploads pass through, so an upload stays all-or-nothing. After a failure the `fastlane` profile removes no
-earlier file, and `web-share` lists only the files it holds. An unfiltered default bundle never deletes:
-it warns about generated-looking PNGs in the tree that it did not write
-(`packages/cli/src/stale-bundle-files.ts`). `export --screen` writes
+`screenshots export` isolates a bad slide: a default or `web-share` bundle reports each screen with an
+unknown size, an artboard that cannot scale, or a failed render, publishes the rest, and exits 1; it
+writes nothing when every screen failed. Unresolved fonts, a missing font file, and fastlane mapping
+errors still stop the whole bundle, because they are not one slide's problem. This is
+`runExportCommand`'s `skipFailedScreens` option, set only for `screenshots export` (terminal and editor
+run) and kept out of the dependencies that store uploads pass through, so an upload stays
+all-or-nothing. The `fastlane` profile reports every failed screen too, but then writes and removes
+nothing, because its tree exists to be uploaded. `web-share` lists only the files it holds. An
+unfiltered default bundle never deletes: it warns about generated-looking PNGs in the tree that it did
+not write (`packages/cli/src/stale-bundle-files.ts`). `export --screen` writes
 `<platform>-<device>-<size>-locale-<locale>.<screen id>.png`, so two screens never share a file.
 
 `screenshots upload --store google` renders through the same bundle export into a temporary folder,

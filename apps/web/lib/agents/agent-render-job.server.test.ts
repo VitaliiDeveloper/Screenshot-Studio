@@ -250,6 +250,12 @@ describe.skipIf(process.platform === "win32")("runRenderJob", () => {
       expect(existsSync(join(projectDir, "export"))).toBe(false);
     });
 
+    it("writes nothing for the fastlane profile and names the failed slide", async () => {
+      const response = await runRenderJob({ command: "export", flags: { profile: "fastlane" } }, failing(missingImage, ["broken"]));
+      expect(response).toEqual(failure(expect.stringContaining("assets/a.png (element shot of screen broken)  [screen=broken ")));
+      expect(existsSync(join(projectDir, "export"))).toBe(false);
+    });
+
     it("keeps the response cap when the list of failed slides is too long", async () => {
       const long = new MissingImagesError([{ screenId: "broken", elementId: "shot", assetUrl: `${"a".repeat(600 * 1024)}.png` }]);
       await expect(runRenderJob(BUNDLE, failing(long, ["hero", "broken"])))

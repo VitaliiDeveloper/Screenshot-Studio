@@ -63,7 +63,8 @@ export interface ExportCommandDependencies {
 export interface ExportCommandOptions {
   /**
    * Only `screenshots export` sets it: a bundle reports each screen that fails, publishes the rest, and
-   * returns exit code 1. Off, the first failure rejects and nothing is published, as a store upload needs.
+   * returns exit code 1; the fastlane profile reports them all, then rejects and publishes nothing. Off,
+   * the first failure rejects and nothing is published, as a store upload needs.
    */
   skipFailedScreens?: boolean;
 }
@@ -296,16 +297,21 @@ export async function runExportCommand(
         outDir,
         entries,
         renderSession: session!,
-        publicationGuard: prune
-          ? (publish) => context.publish(async () => {
+        publicationGuard: async (publish) => {
+          // deliver and supply upload whatever the tree holds, so a partial one could reach a store.
+          if (fastlane && failed.size > 0) {
+            throw new Error(`${failed.size} screenshot${failed.size === 1 ? "" : "s"} failed, so nothing was written or removed: `
+              + "a fastlane tree must be complete");
+          }
+          return context.publish(async () => {
             const zipPath = await publish();
-            // The earlier file of a screenshot that failed is not stale.
-            if (failed.size > 0) return zipPath;
-            const published = entries.map(({ relativePath }) => relativePath);
-            await pruneStaleFastlaneFiles({ outDir, published, specs, log });
+            if (prune) {
+              const published = entries.map(({ relativePath }) => relativePath);
+              await pruneStaleFastlaneFiles({ outDir, published, specs, log });
+            }
             return zipPath;
-          })
-          : context.publish,
+          });
+        },
         profile,
         project: context.project,
         ...(skipFailedScreens && { onEntryError: (entry, message) => onScreenError(entry.screen, message) }),
@@ -318,10 +324,6 @@ export async function runExportCommand(
         if (stale) log(stale);
       }
       if (failed.size === 0) return { exitCode: 0 };
-      if (fastlane) {
-        log("Warning: the fastlane tree is incomplete. No earlier file was removed because a screenshot failed; "
-          + "do not run fastlane before an export succeeds");
-      }
       log(`${failed.size} of ${written.length + failed.size} screenshots could not be exported`);
       return { exitCode: 1 };
     });
