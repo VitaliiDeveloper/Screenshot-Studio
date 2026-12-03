@@ -37,6 +37,8 @@ const recipeScreenIds = [
   "frameless-phone",
   "foldable-tall",
   "phone-flip",
+  "phone-island-dark",
+  "tablet-slim-silver",
 ] as const;
 const pixelRatio = 1;
 const target = { width: 660, height: 1434 };

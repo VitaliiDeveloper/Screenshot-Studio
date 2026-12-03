@@ -215,6 +215,50 @@
               "fit": "cover"
             }
           ]
+        },
+        {
+          "id": "phone-island-dark",
+          "name": "Island Phone",
+          "platform": "apple",
+          "device": "iphone",
+          "locale": "en",
+          "artboard": { "width": 660, "height": 1434 },
+          "background": { "type": "solid", "color": "#101010" },
+          "elements": [
+            {
+              "id": "island-phone-frame",
+              "type": "device-frame",
+              "x": 30,
+              "y": 97,
+              "width": 600,
+              "height": 1239.78,
+              "deviceType": "phone-island-dark",
+              "assetUrl": "assets/shot.png",
+              "fit": "cover"
+            }
+          ]
+        },
+        {
+          "id": "tablet-slim-silver",
+          "name": "Slim Tablet",
+          "platform": "apple",
+          "device": "iphone",
+          "locale": "en",
+          "artboard": { "width": 660, "height": 1434 },
+          "background": { "type": "solid", "color": "#101010" },
+          "elements": [
+            {
+              "id": "slim-tablet-frame",
+              "type": "device-frame",
+              "x": 30,
+              "y": 325,
+              "width": 600,
+              "height": 783.61,
+              "deviceType": "tablet-slim-silver",
+              "assetUrl": "assets/shot.png",
+              "fit": "cover"
+            }
+          ]
         }
       ]
     }

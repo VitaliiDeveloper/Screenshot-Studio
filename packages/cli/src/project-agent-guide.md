@@ -152,6 +152,13 @@ foldable-tall
 phone-flip
 automotive-display
 xr-viewport
+phone-island-dark
+phone-island-silver
+phone-pinhole-dark
+phone-pinhole-silver
+tablet-slim-dark
+tablet-slim-silver
+tablet-widescreen-dark
 ```
 <!-- DEVICE_FRAME_IDS:END -->
 
