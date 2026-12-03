@@ -338,7 +338,7 @@ describe("POST /api/export", () => {
     await writeFile(zipPath, "zip bytes");
     const exportBundle = vi.fn(async (options: Parameters<NonNullable<ExportRouteDependencies["exportBundle"]>>[0]) => {
       options.onProgress?.({ phase: "rendering", completed: 1, total: 2 });
-      options.onEntryError?.(options.entries[1]!, "font file could not be read");
+      options.onEntryError?.(options.entries[1]!, "font file could not be read", new Error("font file could not be read"));
       options.onProgress?.({ phase: "rendering", completed: 2, total: 2 });
       return zipPath;
     });
