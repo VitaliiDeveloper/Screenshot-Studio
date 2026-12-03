@@ -44,12 +44,14 @@ Design tools are strong for free-form visual work and real-time collaboration be
   your code.
 - Exporting every size and locale from a design file is done by hand or with plugins. Screenshot
   Studio exports the whole set at exact store sizes with one command, the same way locally and in CI,
-  and `screenshots check` blocks a release on missing screens, fonts, or overflowing text.
+  and `screenshots check` blocks a release on missing screens or fonts, and flags overflowing text (a
+  failure with `--strict`).
 - Screenshot Studio has no real-time multi-user editing. Teams collaborate through git, as with code.
 
 ## Hosted screenshot generators
 
-Hosted web apps offer templates, device frames, and an editor in the browser, with no install.
+Hosted web apps such as AppScreens and AppLaunchpad offer templates, device frames, and an editor in
+the browser, with no install.
 
 - Projects are stored in the vendor's account and automation is limited to what the vendor exposes.
   Screenshot Studio runs on your machine or CI runner, keeps files in your folder, and needs no
