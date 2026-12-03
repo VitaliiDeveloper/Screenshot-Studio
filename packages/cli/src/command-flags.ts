@@ -29,7 +29,7 @@ export const COMMAND_FLAG_SPECS = {
   font: { value: ["project", "weight", "google", "family"], boolean: [] },
   theme: { value: ["project", "layout"], boolean: ["built-in", "pack"] },
   locale: { value: ["project", "from", "direction", "to", "layout"], boolean: [] },
-  asset: { value: ["project", "threshold", "background", "tolerance"], boolean: [] },
+  asset: { value: ["project", "threshold", "background", "tolerance", "width"], boolean: [] },
   layout: { value: ["project", "name", "mode"], boolean: [] },
   setup: { value: [], boolean: [] },
   template: { value: ["project", "store-specs", "locale", "layout", "out"], boolean: ["built-in", "pack", "force", "json"] },
