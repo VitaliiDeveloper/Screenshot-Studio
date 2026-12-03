@@ -416,7 +416,8 @@ export type DesignLayout = z.infer<typeof DesignLayout>;
 
 /**
  * Store app identifiers `screenshots upload` targets. Identifiers only: credentials never enter the
- * project document. The renderer never reads this block. `packageName` becomes a store API path segment.
+ * project document. The renderer never reads this block. `packageName` and `storeId` become store API path
+ * segments.
  */
 export const Publishing = z
   .object({
@@ -427,6 +428,14 @@ export const Publishing = z
           .string()
           .max(255)
           .regex(/^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/, "Google Play package name must look like com.example.app"),
+      })
+      .strict()
+      .optional(),
+    microsoft: z
+      .object({
+        storeId: z
+          .string()
+          .regex(/^[0-9A-Z]{12}$/, "Microsoft Store ID must be the 12-character Store ID from Partner Center, such as 9NBLGGH4R315"),
       })
       .strict()
       .optional(),

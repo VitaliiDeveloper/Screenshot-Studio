@@ -23,6 +23,7 @@ import { initProjectFolder } from "./init.js";
 import { defaultLaunchDependencies, runLaunchCommand, type LaunchDependencies } from "./launch-command.js";
 import { resolveLayoutAction, runLayoutCommand } from "./layout-commands.js";
 import { resolveLocaleAction, runLocaleCommand } from "./locale-commands.js";
+import { runMicrosoftStoreUploadCommand } from "./microsoft-store-upload-command.js";
 import { resolveProjectPath } from "./project-io.js";
 import { PUBLISHING_USAGE, runPublishingCommand } from "./publishing-commands.js";
 import { terminalSavedStoreKeys } from "./saved-store-keys.js";
@@ -284,6 +285,8 @@ async function runCommand(
         const result = await runAppStoreUploadCommand(flags, defaults.storeSpecsPath, { prepareRender, savedKeys });
         console.log(result.output);
         if (result.exitCode !== 0) process.exitCode = result.exitCode;
+      } else if (flags.store === "microsoft") {
+        console.log(await runMicrosoftStoreUploadCommand(flags, defaults.storeSpecsPath, { prepareRender, savedKeys }));
       } else {
         console.log(await runUploadCommand(flags, defaults.storeSpecsPath, { prepareRender, savedKeys }));
       }

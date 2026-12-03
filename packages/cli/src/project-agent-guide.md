@@ -49,7 +49,7 @@ here. `--project` takes this project's JSON or its folder.
 - Keep each exported artboard useful by itself and preserve render/export parity.
 - Store upload is a human-only action. Never run `screenshots upload` or
   `screenshots store-key`, never ask for or handle store keys, and never set
-  `GOOGLE_PLAY_SERVICE_ACCOUNT_PATH` or `APP_STORE_CONNECT_*` variables. When the user wants to publish, do everything up to the upload: set the app identifiers with
+  `GOOGLE_PLAY_SERVICE_ACCOUNT_PATH`, `MICROSOFT_STORE_CREDENTIALS_PATH`, or `APP_STORE_CONNECT_*` variables. When the user wants to publish, do everything up to the upload: set the app identifiers with
   `screenshots publishing set`, run `screenshots check`, and hand over two commands for them to run in
   their own terminal, with the absolute project folder filled in and the key values left as
   placeholders:
@@ -59,7 +59,8 @@ here. `--project` takes this project's JSON or its folder.
   screenshots upload --store apple --project "/abs/project-folder" --key-id KEY_ID --issuer-id ISSUER_ID --key-path "/path/to/AuthKey.p8"
   ```
 
-  For Google Play use `--store google` and `--service-account "/path/to/key.json"`. The first command
+  For Google Play use `--store google` and `--service-account "/path/to/key.json"`; for the Microsoft
+  Store use `--store microsoft` and `--credentials "/path/to/msstore.json"`. The first command
   only prints the plan and needs no key. A user who saved the key, once, with
   `screenshots store-key save` (same key flags) or in the editor's **Stores** leaves the key flags out of
   the second: it then shows the plan and waits for a typed `yes`. That answer is the
@@ -78,7 +79,7 @@ Project
 ├── meta: { name, appIcon?, schemaVersion: 1 }
 ├── fonts: FontAsset[]                    # file-backed project fonts
 ├── preferredExportLayoutId: string
-├── publishing?: { apple?: { appId }, google?: { packageName } }  # store app ids only, never keys
+├── publishing?: { apple?: { appId }, google?: { packageName }, microsoft?: { storeId } }  # store app ids only, never keys
 └── layouts: DesignLayout[]
     ├── id, name, mode: isolated | connected
     ├── screenSetPolicies?: ScreenSetPolicy[] # per output family/locale; independent | synchronized

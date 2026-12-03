@@ -5,6 +5,7 @@ import { basename, dirname, join, resolve } from "node:path";
 export const GOOGLE_KEY_FILE = "google-play-service-account.json";
 export const APPLE_IDS_FILE = "app-store-connect.json";
 export const APPLE_KEY_FILE = "app-store-connect.p8";
+export const MICROSOFT_KEY_FILE = "microsoft-store.json";
 
 /**
  * Where store keys live under a data root. Apart from anything that reads keys, so agent code can close

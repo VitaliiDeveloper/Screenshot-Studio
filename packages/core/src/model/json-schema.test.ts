@@ -104,6 +104,7 @@ describe("projectJsonSchema", () => {
     }],
     ["a non-numeric Apple app id", "publishing", (project) => { Object.assign(project.publishing!.apple!, { appId: "app-123" }); }],
     ["an unknown publishing store", "publishing", (project) => { Object.assign(project.publishing!, { amazon: { appId: "1" } }); }],
+    ["a malformed Microsoft Store ID", "publishing", (project) => { Object.assign(project.publishing!.microsoft!, { storeId: "9nblggh4r315" }); }],
   ])("rejects %s (%s), as the zod schema does", async (_name, fixture, mutate) => {
     const project = await sampleProject(fixture);
     mutate(project);

@@ -78,6 +78,29 @@ describe("store credential store", () => {
     expect(status.apple.configured).toBe(true);
   });
 
+  it("saves the Microsoft Store key privately, outside the editor status, and validates it", async () => {
+    const store = createStoreCredentialStore(root);
+    const secret = "fake-sentinel-client-secret";
+    const valid = JSON.stringify({ tenantId: "11111111-2222-4333-8444-555555555555", clientId: "66666666-7777-4888-9999-000000000000", clientSecret: secret });
+    await expect(store.setMicrosoft(`{"clientSecret":"${secret}`)).rejects.toThrow(StoreCredentialError);
+    const invalid = await store.setMicrosoft(JSON.stringify({ tenantId: "x/y", clientId: "a", clientSecret: secret })).catch((error: Error) => error);
+    expect(invalid).toBeInstanceOf(StoreCredentialError);
+    expect((invalid as Error).message).not.toContain(secret);
+    expect(await store.microsoftCredentialsPath()).toBeUndefined();
+
+    await store.setMicrosoft(valid);
+    const path = await store.microsoftCredentialsPath();
+    expect(path).toBe(join(root, "store-credentials", "microsoft-store.json"));
+    expect(await readFile(path!, "utf8")).toBe(valid);
+    await expectMode(path!, 0o600);
+    expect(Object.keys(await store.status())).toEqual(["google", "apple"]);
+
+    await writeFile(path!, "{not json");
+    expect(await store.microsoftCredentialsPath()).toBeUndefined();
+    await store.clear("microsoft");
+    await expect(stat(path!)).rejects.toThrow();
+  });
+
   it("treats a malformed or unreadable file as not configured", async () => {
     const store = createStoreCredentialStore(root);
     await mkdir(join(root, "store-credentials"), { recursive: true });

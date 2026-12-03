@@ -6,6 +6,14 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `screenshots upload --store microsoft` replaces the Windows desktop, Xbox, and HoloLens screenshots
+  of a Microsoft Store listing through the Partner Center submission API, in one committed submission.
+  Set the app with `screenshots publishing set --microsoft-store-id <id>` and the key with
+  `--credentials <path>`, `MICROSOFT_STORE_CREDENTIALS_PATH`, or
+  `screenshots store-key save --store microsoft`. See `docs/microsoft-store-upload.md`.
+
 ## [0.1.2] - 2026-12-03
 
 ### Added
