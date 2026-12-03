@@ -345,6 +345,7 @@ export function StoreUploadDialog({ layoutId, onClose, onOpenStores }: {
             value={store}
             options={UPLOADABLE.map(({ id, label }) => ({ value: id, label }))}
             onChange={(next) => review(next)}
+            disabled={uploading}
             className="w-48"
           />
         </div>
