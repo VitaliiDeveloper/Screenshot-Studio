@@ -35,12 +35,17 @@ Where each folder sits inside these packages is in the [Architecture map](archit
 The layers point one way. `core` imports neither surface. `cli` is the Node services and command
 layer: the editor's server routes import its public `@screenshot-studio/cli/<service>` subpaths
 (export, check, upload, capture import, fonts, themes, templates, safe file publication), and `cli`
-never imports `apps/web`. The only edge back is the process that `dev` and `launch` start, and
-`packaged-render-host.ts` alone decides where that host comes from: an installed CLI finds the
-version-matched `@screenshot-studio/editor` package through Node resolution; a source checkout runs
+never imports `apps/web`. Two non-import edges point back. The first is the process that `dev` and
+`launch` start, and `packaged-render-host.ts` alone decides where that host comes from: an
+installed CLI finds the version-matched `@screenshot-studio/editor` package through Node
+resolution; a source checkout runs
 the workspace's `@screenshot-studio/web` app, accepted by its manifest name at `apps/web` beside
 `packages/cli`, because a dependency cannot resolve the package that depends on it. A packaged CLI,
-which carries `runtime/render-page.js`, never takes the source-checkout branch.
+which carries `runtime/render-page.js`, never takes the source-checkout branch. The second is a file
+edge: in a source checkout the CLI's own render host (`render-host-server.ts`) serves the built-in
+font files from `apps/web/public/fonts`, while a packaged CLI serves the copies that
+`pnpm build:cli-package` stages in its `runtime/fonts`. Those font files are a known edge waiting to
+move into a package that both surfaces depend on.
 
 `core` is framework-agnostic and does not depend on Next.js, HTTP, or a particular project picker.
 The web shell owns selection and UI; the CLI owns command parsing and process orchestration. Both
