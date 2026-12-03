@@ -126,9 +126,9 @@ describe("Codex adapter", () => {
 
   it("closes Windows store-key folders by their drive paths as TOML strings", () => {
     const args = codexAdapter.args({
-      ...REQUEST, context: { ...REQUEST.context, storeCredentialsDirs: ["C:\\Users\\Ann\\.screenshot-studio\\store-credentials"] },
+      ...REQUEST, context: { ...REQUEST.context, storeCredentialsDirs: ["C:\\Users\\Ann\\.screenshot-studio\\store-keys"] },
     }, "win32");
-    expect(args).toContain('permissions.studio.filesystem={"C:\\\\Users\\\\Ann\\\\.screenshot-studio\\\\store-credentials"="none"}');
+    expect(args).toContain('permissions.studio.filesystem={"C:\\\\Users\\\\Ann\\\\.screenshot-studio\\\\store-keys"="none"}');
   });
 
   it("attaches each image with its own --image flag and keeps the stdin marker last", () => {
