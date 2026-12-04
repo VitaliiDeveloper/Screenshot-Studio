@@ -312,11 +312,11 @@ size and offers **Go to** and a fix:
   that font cannot draw (see `docs/typography.md`); the row names the characters, their scripts, and
   the font to register. Its fix reads the live layer: **Use {font}** sets the locale's recommended
   script font (for example Noto Sans JP) once the project registers it, at the registered weight
-  closest to the layer's with a tie going to the heavier weight, as `screenshots font apply` does;
-  otherwise it sets a bundled built-in identity that draws every character, for example Studio
-  Display for Cyrillic set in Studio Sans, at the closest weight. It changes only that layer on that
-  screen, as one undo step. When neither exists, for example a CJK locale before its font is
-  registered in Fonts, or emoji, Go to is the only action; the fix never registers a font itself.
+  closest to the layer's with a tie going to the heavier weight, as `screenshots font apply` does.
+  It changes only that layer on that screen, as one undo step. Every built-in font draws the same
+  scripts (Latin, Cyrillic, Greek, Arabic, Hebrew), so switching between built-ins never helps: when
+  no recommended font is registered, for example a CJK locale before its font is added in Fonts, or
+  for emoji, Go to is the only action. The fix never registers a font itself.
 - *Screen missing in a locale* (blocker) compares each locale with the layout's first locale. Locale
   screens have no persisted link and may be named per locale, so a locale lacks screens only where
   one of its size rows is shorter than the first locale's row. Names then pick which screens are

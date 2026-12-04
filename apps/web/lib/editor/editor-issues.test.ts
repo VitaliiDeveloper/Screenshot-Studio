@@ -337,27 +337,15 @@ describe("missing-glyphs fix", () => {
     expect(issueRowCopy(target, issue)?.fixLabel).toBeNull();
   });
 
-  it("moves text to the bundled identity that draws every character, at the closest weight", () => {
-    const target = glyphProject("uk", { content: "Привіт", fontFamily: "Screenshot Studio Sans", weight: 400 });
-    const issue = glyphIssue(target);
-    expect(issue.recommendedFamily).toBeNull();
-    expect(missingGlyphsFix(target, issue)).toEqual({
-      family: "Screenshot Studio Display",
-      weight: 400,
-      label: "Use Studio Display · Regular",
-    });
-    expect(issueRowCopy(target, issue)?.fixLabel).toBe("Use Studio Display · Regular");
-  });
-
   it("offers no fix for characters no bundled identity draws", () => {
     const target = glyphProject("en", { content: "Plan ✈️ trips", fontFamily: "Screenshot Studio Display", weight: 800 });
     expect(missingGlyphsFix(target, glyphIssue(target))).toBeNull();
   });
 
   it("reads the live layer, so a stale issue offers no fix", () => {
-    const before = glyphProject("uk", { content: "Привіт", fontFamily: "Screenshot Studio Sans", weight: 400 });
+    const before = glyphProject("ja", { content: "今日の予定", fontFamily: "Screenshot Studio Sans", weight: 400 }, [jp(400)]);
     const issue = glyphIssue(before);
-    const covered = glyphProject("uk", { content: "Привіт", fontFamily: "Screenshot Studio Display", weight: 400 });
+    const covered = glyphProject("ja", { content: "Plan", fontFamily: "Screenshot Studio Sans", weight: 400 }, [jp(400)]);
     expect(missingGlyphsFix(covered, issue)).toBeNull();
     const shape = parseProject({
       ...before,
@@ -371,9 +359,9 @@ describe("missing-glyphs fix", () => {
   });
 
   it("clears the issue once the fix is applied", () => {
-    const target = glyphProject("uk", { content: "Привіт", fontFamily: "Screenshot Studio Sans", weight: 400 });
+    const target = glyphProject("ja", { content: "今日の予定", fontFamily: "Screenshot Studio Sans", weight: 400 }, [jp(400)]);
     const fix = missingGlyphsFix(target, glyphIssue(target))!;
-    const fixed = glyphProject("uk", { content: "Привіт", fontFamily: fix.family, weight: fix.weight });
+    const fixed = glyphProject("ja", { content: "今日の予定", fontFamily: fix.family, weight: fix.weight }, [jp(400)]);
     expect(collectLayoutIssues(fixed, "default").filter((issue) => issue.kind === "missing-glyphs")).toEqual([]);
   });
 });

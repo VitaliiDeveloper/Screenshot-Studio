@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 import {
-  BUILT_IN_FONT_IDENTITIES,
   elementLeaves,
   getLayout,
   layoutLocales,
@@ -142,18 +141,9 @@ export function missingGlyphsFix(
     ? project.fonts.filter((font) => font.family === recommended).map((font) => font.weight)
     : [];
   const registeredWeight = nearestFontWeight(registeredWeights, element.weight);
-  if (recommended && registeredWeight !== undefined) {
-    return { family: recommended, weight: registeredWeight, label: `Use ${recommended}` };
-  }
-  const covering = BUILT_IN_FONT_IDENTITIES.filter((identity) =>
-    uncoveredBuiltInCharacters(identity, element.content).length === 0
-  );
-  const weight = nearestFontWeight(covering.map((identity) => identity.weight), element.weight);
-  if (weight === undefined) return null;
-  // Several families can share the closest weight; the layer's own family wins, then catalog order.
-  const atWeight = covering.filter((identity) => identity.weight === weight);
-  const identity = atWeight.find((candidate) => candidate.family === element.fontFamily) ?? atWeight[0]!;
-  return { family: identity.family, weight: identity.weight, label: `Use ${identity.label}` };
+  // Every built-in identity draws the same scripts, so only a registered script font can help.
+  if (!recommended || registeredWeight === undefined) return null;
+  return { family: recommended, weight: registeredWeight, label: `Use ${recommended}` };
 }
 
 /** Project-folder images that visible layers of any layout still reference but failed to load. */

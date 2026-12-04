@@ -1017,7 +1017,7 @@ window.ARCH_GRAPH = {
       "source": "cli-import",
       "target": "cli-publish",
       "kind": "import",
-      "weight": 2
+      "weight": 3
     },
     {
       "id": "import:cli-import->cli-services",
@@ -1059,7 +1059,7 @@ window.ARCH_GRAPH = {
       "source": "cli-mcp",
       "target": "cli-commands",
       "kind": "import",
-      "weight": 2
+      "weight": 4
     },
     {
       "id": "import:cli-mcp->cli-entry",
@@ -1073,12 +1073,26 @@ window.ARCH_GRAPH = {
       "source": "cli-mcp",
       "target": "cli-export",
       "kind": "import",
-      "weight": 1
+      "weight": 2
     },
     {
       "id": "import:cli-mcp->cli-host",
       "source": "cli-mcp",
       "target": "cli-host",
+      "kind": "import",
+      "weight": 2
+    },
+    {
+      "id": "import:cli-mcp->cli-publish",
+      "source": "cli-mcp",
+      "target": "cli-publish",
+      "kind": "import",
+      "weight": 1
+    },
+    {
+      "id": "import:cli-mcp->cli-render-page",
+      "source": "cli-mcp",
+      "target": "cli-render-page",
       "kind": "import",
       "weight": 1
     },
@@ -1087,14 +1101,14 @@ window.ARCH_GRAPH = {
       "source": "cli-mcp",
       "target": "cli-services",
       "kind": "import",
-      "weight": 1
+      "weight": 2
     },
     {
       "id": "import:cli-mcp->cli-upload",
       "source": "cli-mcp",
       "target": "cli-upload",
       "kind": "import",
-      "weight": 1
+      "weight": 3
     },
     {
       "id": "import:cli-mcp->core-export",
@@ -1108,7 +1122,14 @@ window.ARCH_GRAPH = {
       "source": "cli-mcp",
       "target": "core-model",
       "kind": "import",
-      "weight": 2
+      "weight": 4
+    },
+    {
+      "id": "import:cli-mcp->core-storage",
+      "source": "cli-mcp",
+      "target": "core-storage",
+      "kind": "import",
+      "weight": 1
     },
     {
       "id": "import:cli-publish->core-export",
@@ -2116,7 +2137,7 @@ window.ARCH_GRAPH = {
       "source": "web-managed",
       "target": "web-server-resources",
       "kind": "import",
-      "weight": 2
+      "weight": 1
     },
     {
       "id": "import:web-managed->web-session",
@@ -2172,7 +2193,7 @@ window.ARCH_GRAPH = {
       "source": "web-render",
       "target": "cli-render-page",
       "kind": "import",
-      "weight": 3
+      "weight": 2
     },
     {
       "id": "import:web-render->core-fonts",

@@ -26,34 +26,35 @@ describe("applyMissingGlyphsFix", () => {
   beforeEach(() => {
     const base = project();
     const [hero, second] = base.layouts[0]!.screens;
-    const text = { ...hero!.elements[0]!, fontFamily: "Screenshot Studio Sans", content: "Привіт" };
+    const text = { ...hero!.elements[0]!, fontFamily: "Screenshot Studio Sans", weight: 400, content: "今日の予定" };
     editorStore.setState({ project: null, activeScreenId: null, selectedItems: [], applyScopeChoice: null });
     editorStore.getState().load({
       ...base,
+      fonts: [{ family: "Noto Sans JP", source: "google", path: "assets/fonts/noto-sans-jp-400.ttf", weight: 400 }],
       layouts: [{
         ...base.layouts[0]!,
-        screens: [{ ...hero!, elements: [text] }, { ...second!, elements: [{ ...text }] }],
+        screens: [{ ...hero!, locale: "ja", elements: [text] }, { ...second!, locale: "ja", elements: [{ ...text }] }],
       }],
     });
   });
 
   it("sets the chosen font on that screen only, as one undo step separate from typing", () => {
-    patchText("headline", { content: "Привіт!" }, "hero");
-    patchText("headline", { content: "Привіт!!" }, "hero");
+    patchText("headline", { content: "今日の予定!" }, "hero");
+    patchText("headline", { content: "今日の予定!!" }, "hero");
     const issue = glyphIssue();
     const fix = missingGlyphsFix(editorStore.getState().project!, issue)!;
-    expect(fix).toMatchObject({ family: "Screenshot Studio Display", weight: 400 });
+    expect(fix).toMatchObject({ family: "Noto Sans JP", weight: 400 });
 
     applyMissingGlyphsFix(issue.screenId, issue.elementId, fix);
-    expect(headline()).toMatchObject({ fontFamily: "Screenshot Studio Display", weight: 400, content: "Привіт!!" });
+    expect(headline()).toMatchObject({ fontFamily: "Noto Sans JP", weight: 400, content: "今日の予定!!" });
     expect(headline(1)).toMatchObject({ fontFamily: "Screenshot Studio Sans" });
     expect(editorStore.getState().historyPast).toHaveLength(2);
     expect(collectLayoutIssues(editorStore.getState().project!, "default")
       .filter((candidate) => candidate.kind === "missing-glyphs" && candidate.screenId === "hero")).toEqual([]);
 
     editorStore.getState().undo();
-    expect(headline()).toMatchObject({ fontFamily: "Screenshot Studio Sans", content: "Привіт!!" });
+    expect(headline()).toMatchObject({ fontFamily: "Screenshot Studio Sans", content: "今日の予定!!" });
     editorStore.getState().redo();
-    expect(headline()).toMatchObject({ fontFamily: "Screenshot Studio Display", weight: 400 });
+    expect(headline()).toMatchObject({ fontFamily: "Noto Sans JP", weight: 400 });
   });
 });
