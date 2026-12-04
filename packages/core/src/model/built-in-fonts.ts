@@ -25,6 +25,14 @@ export type BuiltInFallbackScript = "arabic" | "hebrew" | "cyrillic" | "cyrillic
  * the Arabic joiners, and the stress accent, numero sign, and hryvnia sign Cyrillic copy uses), so
  * no character a primary face already draws moves to a script face: Latin text, and Studio
  * Display's own Cyrillic and Greek, keep their exact pixels.
+ *
+ * The stress accent is U+0301 COMBINING ACUTE ACCENT, which Latin NFD text shares (e + U+0301). No
+ * narrower range can keep Cyrillic stress (а + U+0301, which has no precomposed form) on bundled
+ * bytes, and none is needed: the browser shapes a base and its marks as one grapheme cluster from a
+ * single face, and no script range holds a Latin letter, so a Latin cluster never draws from the
+ * Cyrillic face. HarfBuzz composes e + U+0301 into the primary face's é, and a Latin base the
+ * primary face cannot compose falls back as a whole cluster exactly as it did without this face.
+ * Dropping U+0301 would only move Cyrillic stress onto a host fallback font.
  */
 export const BUILT_IN_SCRIPT_UNICODE_RANGES: Readonly<Record<BuiltInFallbackScript, string>> = {
   arabic: "U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200D, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC",
