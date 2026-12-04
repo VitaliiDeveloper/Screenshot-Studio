@@ -165,16 +165,21 @@ child and use **Replace** to change the screenshot.
 
 ### Building the same thing in the editor
 
-You can make this group in the editor without the CLI, but you have to line up the screen yourself:
+The editor builds the same group with the same screen detection:
 
 1. Add the screenshot as a layer.
-2. Insert the bezel from **Project images** with **Insert as image**.
-3. Make sure the bezel layer is above the screenshot, then resize and position the screenshot so
-   that it fills the bezel's screen opening.
-4. Select both layers and group them with ⌘G (Ctrl+G).
+2. Insert the bezel from **Project images** with **Insert as image**, and place and size it where
+   the device should go.
+3. Select both layers (they must be top-level layers on the same screen). The Inspector shows a
+   **Device bezel** section; choose **Compose bezel**.
 
-The CLI is the reliable way to get the screen area exactly right, and the editor's agent can run it
-for you.
+The result is the same **Device bezel** group, with its **Screen** and **Bezel** children, that
+`screenshots element bezel` writes. The device keeps the bezel image's aspect ratio, centred and
+upright in the image layer's box, and the group takes the stacking position of the upper of the two
+layers. It is one undo step. When the image has no transparent screen enclosed by its frame (a JPEG
+or a flattened PNG), or is too large to scan, the section says so and nothing changes; use
+`screenshots element bezel --screen-area` for such artwork. The editor's agent can also run the
+command for you.
 
 ## Image quality and store sizes
 
