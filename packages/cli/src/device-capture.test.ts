@@ -14,6 +14,7 @@ import {
   androidStateProblem,
   captureSimulatorScreen,
   createProcessRunner,
+  defaultCaptureContext,
   inferAndroidDevice,
   inferSimulatorDevice,
   listBootedSimulators,
@@ -74,6 +75,24 @@ function fakeSpawn(behave: (child: FakeChild) => void): { spawn: SpawnProcess; c
 }
 
 const RUN_OPTIONS = { timeoutMs: 1_000, maxStdoutBytes: 1_024 };
+
+describe("defaultCaptureContext", () => {
+  it("reports progress on stderr so stdout carries only the command result", () => {
+    const stderr = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+    const stdout = vi.spyOn(process.stdout, "write");
+    try {
+      const context = defaultCaptureContext();
+      expect(context).toMatchObject({ platform: process.platform, env: process.env });
+      expect(context.sleep).toBeUndefined();
+      context.notify!("[1/2] Show \"home\"");
+      expect(stderr).toHaveBeenCalledWith("[1/2] Show \"home\"\n");
+      expect(stdout).not.toHaveBeenCalled();
+    } finally {
+      stderr.mockRestore();
+      stdout.mockRestore();
+    }
+  });
+});
 
 describe("createProcessRunner", () => {
   it("runs the tool from an argument array without a shell and collects its output", async () => {

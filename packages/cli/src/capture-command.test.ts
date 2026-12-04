@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import { createHash } from "node:crypto";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -62,13 +62,31 @@ function ok(stdout: string | Buffer = ""): ProcessResult {
   return { code: 0, signal: null, stdout: Buffer.isBuffer(stdout) ? stdout : Buffer.from(stdout), stderr: "" };
 }
 
-function androidRun(options: { devices: string; characteristics?: string; screen?: Buffer }) {
+function androidRun(options: {
+  devices: string;
+  characteristics?: string | Record<string, string>;
+  screen?: Buffer;
+  /** Returned one per screencap call, in order, instead of `screen`. */
+  screens?: Array<Buffer | ProcessResult>;
+}) {
+  const queue = [...(options.screens ?? [])];
   return vi.fn<RunProcess>(async (_command, args) => {
     if (args[0] === "devices") return ok(`List of devices attached\n${options.devices}\n`);
-    if (args.includes("getprop")) return ok(`${options.characteristics ?? "emulator"}\n`);
-    if (args.includes("screencap")) return ok(options.screen ?? Buffer.alloc(0));
+    if (args.includes("getprop")) {
+      const traits = typeof options.characteristics === "object" ? options.characteristics[args[1]!] : options.characteristics;
+      return ok(`${traits ?? "emulator"}\n`);
+    }
+    if (args.includes("screencap")) {
+      const next = options.screens ? queue.shift() : options.screen;
+      if (next === undefined && options.screens) throw new Error("no screen left");
+      return next === undefined || Buffer.isBuffer(next) ? ok(next ?? Buffer.alloc(0)) : next;
+    }
     throw new Error(`unexpected adb call: ${args.join(" ")}`);
   });
+}
+
+function screencapSerials(run: ReturnType<typeof androidRun>): string[] {
+  return run.mock.calls.filter(([, args]) => args.includes("screencap")).map(([, args]) => args[1]!);
 }
 
 function simulatorRun(screen: Buffer, devices: object[]) {
@@ -84,8 +102,8 @@ function simulatorRun(screen: Buffer, devices: object[]) {
   });
 }
 
-function context(run: RunProcess, platform: NodeJS.Platform = "linux"): CaptureContext {
-  return { run, platform, env: {} };
+function context(run: RunProcess, platform: NodeJS.Platform = "linux", extra: Partial<CaptureContext> = {}): CaptureContext {
+  return { run, platform, env: {}, ...extra };
 }
 
 function digest(bytes: Uint8Array): string {
@@ -112,7 +130,7 @@ describe("resolveCaptureAction", () => {
     expect(() => resolveCaptureAction(["android"], { locale: "en", name: "../home" })).toThrow(/--name "\.\.\/home" must be/u);
     expect(() => resolveCaptureAction(["android"], { locale: "en/US", name: "home" })).toThrow(/--locale "en\/US" must be/u);
     expect(() => resolveCaptureAction(["android"], { locale: "en", name: ".hidden" })).toThrow(/--name/u);
-    expect(resolveCaptureAction(["android"], { locale: "pt-BR", name: "Home.PNG" })).toMatchObject({ locale: "pt-BR", name: "Home" });
+    expect(resolveCaptureAction(["android"], { locale: "pt-BR", name: "Home.PNG" })).toMatchObject({ locale: "pt-BR", names: ["Home"] });
   });
 
   it("checks --device against the platform and refuses option-like device ids", () => {
@@ -122,7 +140,269 @@ describe("resolveCaptureAction", () => {
       .toThrow(/not an Android output family/u);
     expect(() => resolveCaptureAction(["android"], { locale: "en", name: "home", serial: "-d" })).toThrow(/not a device serial/u);
     expect(resolveCaptureAction(["ios"], { locale: "en", name: "home", device: "ipad", udid: "ABC", refresh: "true", layout: "Default" }))
-      .toMatchObject({ kind: "ios", device: "ipad", udid: "ABC", refresh: true, layout: "Default" });
+      .toMatchObject({ kind: "ios", devices: ["ipad"], udids: ["ABC"], refresh: true, layout: "Default" });
+  });
+});
+
+describe("resolveCaptureAction batches", () => {
+  const base = { locale: "en" };
+
+  it("reads comma-separated names, devices, and identifiers in order", () => {
+    expect(resolveCaptureAction(["android"], {
+      ...base, name: "home, search,Settings.png", delay: "2.5", serial: "a,b", device: "phone,tablet-10", "save-raw": "raw",
+    })).toMatchObject({
+      kind: "android",
+      names: ["home", "search", "Settings"],
+      serials: ["a", "b"],
+      devices: ["phone", "tablet-10"],
+      delaySeconds: 2.5,
+      saveRawDir: resolve("raw"),
+    });
+    expect(resolveCaptureAction(["ios"], { ...base, name: "home", udid: "A,B", device: "iphone" }))
+      .toMatchObject({ udids: ["A", "B"], devices: ["iphone"] });
+    expect(resolveCaptureAction(["ios"], { ...base, name: "home", delay: "0" })).toMatchObject({ delaySeconds: 0 });
+  });
+
+  it("refuses empty entries and repeated names, UDIDs, and serials", () => {
+    expect(() => resolveCaptureAction(["android"], { ...base, name: "home,,search", delay: "1" })).toThrow('--name "home,,search" has an empty entry');
+    expect(() => resolveCaptureAction(["android"], { ...base, name: "home", serial: "a," })).toThrow(/--serial "a," has an empty entry/u);
+    expect(() => resolveCaptureAction(["android"], { ...base, name: "My.Home,my_home", delay: "1" }))
+      .toThrow('--name lists "My.Home" and "my_home", which share one capture key; give each screen a distinct name');
+    expect(() => resolveCaptureAction(["ios"], { ...base, name: "home", udid: "abc,ABC" })).toThrow("--udid lists ABC more than once");
+    expect(() => resolveCaptureAction(["android"], { ...base, name: "home", serial: "a,a" })).toThrow("--serial lists a more than once");
+    // adb serials are case-sensitive, unlike simulator UDIDs.
+    expect(resolveCaptureAction(["android"], { ...base, name: "home", serial: "a,A" })).toMatchObject({ serials: ["a", "A"] });
+    expect(() => resolveCaptureAction(["android"], { ...base, name: "home", serial: "a,-d" })).toThrow(/"-d" is not a device serial/u);
+  });
+
+  it("needs a delay between several screens and keeps it to a sane number of seconds", () => {
+    expect(() => resolveCaptureAction(["android"], { ...base, name: "home,search" }))
+      .toThrow("--name lists 2 screens; pass --delay <seconds> to get time to open each screen before it is captured");
+    for (const delay of ["soon", "-1", "1e3", "601", "5s", ""]) {
+      expect(() => resolveCaptureAction(["android"], { ...base, name: "home", delay }), delay)
+        .toThrow(`--delay "${delay}" must be a number of seconds from 0 to 600`);
+    }
+    expect(resolveCaptureAction(["android"], { ...base, name: "home", delay: "600" })).toMatchObject({ delaySeconds: 600 });
+  });
+
+  it("matches a --device list to the selected devices", () => {
+    expect(() => resolveCaptureAction(["android"], { ...base, name: "home", serial: "a,b,c", device: "phone,tv" }))
+      .toThrow("--device lists 2 families for 3 devices; pass one family for every device, or one per --serial entry in the same order");
+    expect(() => resolveCaptureAction(["ios"], { ...base, name: "home", device: "iphone,ipad" }))
+      .toThrow(/--device lists 2 families for 1 device; .*--udid entry/u);
+    expect(() => resolveCaptureAction(["ios"], { ...base, name: "home", udid: "A,B", device: "iphone,macos" }))
+      .toThrow(/--device macos is not an iOS Simulator output family/u);
+  });
+
+  it("keeps --delay and --save-raw to the capturing subcommands", () => {
+    expect(() => resolveCaptureAction(["devices"], { delay: "1" })).toThrow(/--delay applies only to capture ios and capture android/u);
+    expect(() => resolveCaptureAction(["devices"], { "save-raw": "raw" })).toThrow(/--save-raw applies only to capture ios and capture android/u);
+  });
+});
+
+describe("capture android batches", () => {
+  it("waits before each named screen, then imports every capture in one transaction", async () => {
+    const { projectPath } = await projectFolder();
+    const home = await png("#112233");
+    const search = await png("#445566");
+    const run = androidRun({ devices: "emulator-5554 device model:Pixel_9", screens: [home, search] });
+    const sleep = vi.fn(async () => {});
+    const notify = vi.fn();
+    const result = await runCaptureCommand(
+      ["android"],
+      { project: projectPath, locale: "en", name: "home,search", delay: "3" },
+      STORE_SPECS_PATH,
+      context(run, "linux", { sleep, notify }),
+    );
+    expect(sleep.mock.calls).toEqual([[3000], [3000]]);
+    expect(notify.mock.calls).toEqual([
+      ['[1/2] Show "home" on Pixel 9 (emulator-5554); capturing in 3 s'],
+      ['[2/2] Show "search" on Pixel 9 (emulator-5554); capturing in 3 s'],
+    ]);
+    expect(result.output).toBe([
+      "Captured Pixel 9 (emulator-5554) as android/phone/en/home.png (9×16)",
+      "Captured Pixel 9 (emulator-5554) as android/phone/en/search.png (9×16)",
+      "Imported 2 screenshots",
+    ].join("\n"));
+    const screens = (await readProject(projectPath)).layouts[0]!.screens;
+    expect(screens.map(({ id }) => id)).toEqual(["hero", "android-phone-en-home", "android-phone-en-search"]);
+    expect(screens[2]!.elements[0]).toMatchObject({ assetUrl: `assets/imports/android-phone-en-search-${digest(search)}.png` });
+  });
+
+  it("does not wait or announce with a zero delay", async () => {
+    const { projectPath } = await projectFolder();
+    const run = androidRun({ devices: "a device", screens: [await png("#111111"), await png("#222222")] });
+    const sleep = vi.fn(async () => {});
+    const notify = vi.fn();
+    await runCaptureCommand(["android"], { project: projectPath, locale: "en", name: "one,two", delay: "0" }, STORE_SPECS_PATH, context(run, "linux", { sleep, notify }));
+    expect(sleep).not.toHaveBeenCalled();
+    expect(notify).not.toHaveBeenCalled();
+    expect(screencapSerials(run)).toEqual(["a", "a"]);
+  });
+
+  it("captures every device for each name and maps each to its own output family", async () => {
+    const { projectPath } = await projectFolder();
+    const run = androidRun({
+      devices: "phone-1 device model:Pixel_9\ntab-1 device\nwatch-1 device",
+      characteristics: { "phone-1": "nosdcard", "watch-1": "watch" },
+      screens: await Promise.all(["#100000", "#200000", "#300000", "#400000"].map((color) => png(color))),
+    });
+    const result = await runCaptureCommand(
+      ["android"],
+      { project: projectPath, locale: "en", name: "home,search", delay: "1", serial: "phone-1,watch-1" },
+      STORE_SPECS_PATH,
+      context(run, "linux", { sleep: async () => {} }),
+    );
+    expect(screencapSerials(run)).toEqual(["phone-1", "watch-1", "phone-1", "watch-1"]);
+    expect(result.output.split("\n")).toEqual([
+      "Captured Pixel 9 (phone-1) as android/phone/en/home.png (9×16)",
+      "Captured watch-1 as android/wear/en/home.png (9×16)",
+      "Captured Pixel 9 (phone-1) as android/phone/en/search.png (9×16)",
+      "Captured watch-1 as android/wear/en/search.png (9×16)",
+      "Imported 4 screenshots",
+    ]);
+    // Import adds screens in portable path order, whatever order they were captured in.
+    expect((await readProject(projectPath)).layouts[0]!.screens.slice(1).map(({ id, device }) => [id, device])).toEqual([
+      ["android-phone-en-home", "phone"],
+      ["android-phone-en-search", "phone"],
+      ["android-wear-en-home", "wear"],
+      ["android-wear-en-search", "wear"],
+    ]);
+  });
+
+  it("applies one --device to every device or one per serial, and explains an unclassified tablet", async () => {
+    const { projectPath } = await projectFolder();
+    const screens = [await png("#101010"), await png("#202020")];
+    const run = androidRun({ devices: "tab-a device\ntab-b device", characteristics: "tablet", screens });
+    const result = await runCaptureCommand(
+      ["android"],
+      { project: projectPath, locale: "en", name: "home", serial: "tab-a,tab-b", device: "tablet-7,tablet-10" },
+      STORE_SPECS_PATH,
+      context(run),
+    );
+    expect(result.output.split("\n").slice(0, 2)).toEqual([
+      "Captured tab-a as android/tablet-7/en/home.png (9×16)",
+      "Captured tab-b as android/tablet-10/en/home.png (9×16)",
+    ]);
+    expect(run.mock.calls.some(([, args]) => args.includes("getprop"))).toBe(false);
+
+    const ambiguous = androidRun({ devices: "phone-1 device\ntab-1 device", characteristics: { "tab-1": "tablet" } });
+    await expect(runCaptureCommand(["android"], { project: projectPath, locale: "en", name: "other", serial: "phone-1,tab-1" }, STORE_SPECS_PATH, context(ambiguous)))
+      .rejects.toThrow("tab-1 is a tablet; pass --device tablet-7 or tablet-10 for its store screenshot class (one per --serial entry, in order)");
+    expect(screencapSerials(ambiguous)).toEqual([]);
+  });
+
+  it("refuses two devices of one family before capturing anything", async () => {
+    const { projectPath } = await projectFolder();
+    const run = androidRun({ devices: "a device model:Pixel_9\nb device model:Pixel_8" });
+    await expect(runCaptureCommand(["android"], { project: projectPath, locale: "en", name: "home", serial: "a,b" }, STORE_SPECS_PATH, context(run)))
+      .rejects.toThrow(
+        "Pixel 9 (a) and Pixel 8 (b) both capture as android/phone; one run imports one capture per family, locale, "
+          + "and name. Capture them in separate runs under different --name values.",
+      );
+    await expect(runCaptureCommand(["android"], { project: projectPath, locale: "en", name: "home", serial: "a,missing" }, STORE_SPECS_PATH, context(run)))
+      .rejects.toThrow("adb lists no device missing. Connected: a, b.");
+    expect(screencapSerials(run)).toEqual([]);
+    expect((await readProject(projectPath)).layouts[0]!.screens).toHaveLength(1);
+  });
+
+  it("imports nothing when a later capture fails and says what happened to the earlier ones", async () => {
+    const { projectPath } = await projectFolder();
+    const failure: ProcessResult = { code: 1, signal: null, stdout: Buffer.alloc(0), stderr: "error: device offline" };
+    const run = androidRun({ devices: "a device", screens: [await png("#111111"), failure] });
+    await expect(runCaptureCommand(["android"], { project: projectPath, locale: "en", name: "one,two", delay: "0" }, STORE_SPECS_PATH, context(run)))
+      .rejects.toThrow(/adb -s a exec-out screencap -p failed \(exit code 1\): error: device offline\nNothing was imported; the 1 capture taken before the failure was discarded\.$/u);
+    expect((await readProject(projectPath)).layouts[0]!.screens).toHaveLength(1);
+  });
+
+  it("summarizes a batch refresh across changed, unchanged, and unused captures", async () => {
+    const { projectPath } = await projectFolder();
+    const one = await png("#111111");
+    const two = await png("#222222");
+    const flags = { project: projectPath, locale: "en", delay: "0" };
+    await runCaptureCommand(["android"], { ...flags, name: "one,two" }, STORE_SPECS_PATH, context(androidRun({ devices: "a device", screens: [one, two] })));
+
+    const changed = await png("#333333");
+    const result = await runCaptureCommand(
+      ["android"],
+      { ...flags, name: "one,two,three", refresh: "true" },
+      STORE_SPECS_PATH,
+      context(androidRun({ devices: "a device", screens: [changed, two, await png("#444444")] })),
+    );
+    expect(result.output.split("\n").at(-1))
+      .toBe("Refreshed 1 capture (1 reference); 1 unchanged; 1 not used by any screen in this layout");
+    expect(result.warnings).toContain('No screen in "Default" uses capture "android-phone-en-three"; import without --refresh to add it');
+    const screens = (await readProject(projectPath)).layouts[0]!.screens;
+    expect(screens).toHaveLength(3);
+    expect(screens[1]!.elements[0]).toMatchObject({ assetUrl: `assets/imports/android-phone-en-one-${digest(changed)}.png` });
+  });
+});
+
+describe("capture --save-raw", () => {
+  it("keeps every original at its import path, where `screenshots import` reads it", async () => {
+    const { dir, projectPath } = await projectFolder();
+    const home = await png("#123123");
+    const search = await png("#321321");
+    const raw = join(dir, "screenshots");
+    const run = androidRun({ devices: "a device", screens: [home, search] });
+    const result = await runCaptureCommand(
+      ["android"],
+      { project: projectPath, locale: "en", name: "home,search", delay: "0", "save-raw": raw },
+      STORE_SPECS_PATH,
+      context(run),
+    );
+    expect((await readFile(join(raw, "android", "phone", "en", "home.png"))).equals(home)).toBe(true);
+    expect((await readFile(join(raw, "android", "phone", "en", "search.png"))).equals(search)).toBe(true);
+    expect(result.output.split("\n").slice(-2)).toEqual([`Kept 2 originals under ${raw}`, "Imported 2 screenshots"]);
+  });
+
+  it("refuses to replace an earlier original before touching the device", async () => {
+    const { dir, projectPath } = await projectFolder();
+    const raw = join(dir, "raw");
+    await mkdir(join(raw, "android", "phone", "en"), { recursive: true });
+    const earlier = join(raw, "android", "phone", "en", "search.png");
+    await writeFile(earlier, "earlier");
+    const run = androidRun({ devices: "a device", screens: [await png("#111111"), await png("#222222")] });
+    await expect(runCaptureCommand(["android"], { project: projectPath, locale: "en", name: "home,search", delay: "0", "save-raw": raw }, STORE_SPECS_PATH, context(run)))
+      .rejects.toThrow(`--save-raw would replace ${earlier}; choose another directory or move the existing file`);
+    expect(screencapSerials(run)).toEqual([]);
+    expect(await readFile(earlier, "utf8")).toBe("earlier");
+  });
+
+  it("refuses the project's managed assets, its document, and a file before touching the device", async () => {
+    const { dir, projectPath } = await projectFolder();
+    const run = androidRun({ devices: "a device", screen: await png("#111111") });
+    for (const target of [join(dir, "assets"), join(dir, "assets", "raw"), projectPath]) {
+      await expect(runCaptureCommand(["android"], { project: projectPath, locale: "en", name: "home", "save-raw": target }, STORE_SPECS_PATH, context(run)))
+        .rejects.toThrow(/--save-raw must not be the project document, its lock file, or inside project assets/u);
+    }
+    const file = join(dir, "notes.txt");
+    await writeFile(file, "not a folder");
+    await expect(runCaptureCommand(["android"], { project: projectPath, locale: "en", name: "home", "save-raw": file }, STORE_SPECS_PATH, context(run)))
+      .rejects.toThrow(`--save-raw ${file} is not a directory`);
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("keeps captures taken before a failure and points to them", async () => {
+    const { dir, projectPath } = await projectFolder();
+    const raw = join(dir, "raw");
+    const first = await png("#111111");
+    const failure: ProcessResult = { code: 1, signal: null, stdout: Buffer.alloc(0), stderr: "" };
+    const run = androidRun({ devices: "a device", screens: [first, failure] });
+    await expect(runCaptureCommand(["android"], { project: projectPath, locale: "en", name: "one,two", delay: "0", "save-raw": raw }, STORE_SPECS_PATH, context(run)))
+      .rejects.toThrow(/Nothing was imported; the 1 capture taken before the failure is kept under .*raw\.$/u);
+    expect((await readFile(join(raw, "android", "phone", "en", "one.png"))).equals(first)).toBe(true);
+    expect((await readProject(projectPath)).layouts[0]!.screens).toHaveLength(1);
+  });
+
+  it("points to the kept originals when the import refuses them", async () => {
+    const { dir, projectPath } = await projectFolder();
+    const raw = join(dir, "raw");
+    const flags = { project: projectPath, locale: "en", name: "home" };
+    await runCaptureCommand(["android"], flags, STORE_SPECS_PATH, context(androidRun({ devices: "a device", screen: await png("#111111") })));
+    await expect(runCaptureCommand(["android"], { ...flags, "save-raw": raw }, STORE_SPECS_PATH, context(androidRun({ devices: "a device", screen: await png("#222222") }))))
+      .rejects.toThrow(/already uses capture "android-phone-en-home"; refresh it instead[\s\S]*\nThe original captures are kept under .*raw\.$/u);
+    expect((await readFile(join(raw, "android", "phone", "en", "home.png"))).byteLength).toBeGreaterThan(0);
   });
 });
 
@@ -255,6 +535,40 @@ describe("capture ios", () => {
       .rejects.toThrow(/No iOS Simulator is booted/u);
     await expect(runCaptureCommand(["ios"], { ...flags, udid: "GONE" }, STORE_SPECS_PATH, context(simulatorRun(screen, [PHONE]), "darwin")))
       .rejects.toThrow(/No booted simulator has UDID GONE\. .*Booted: PHONE-1 \(iPhone 16 Pro\)\./u);
+  });
+
+  it("captures several simulators together, each into its own family", async () => {
+    const { projectPath } = await projectFolder();
+    const screen = await png("#445566");
+    const run = simulatorRun(screen, [PHONE, PAD]);
+    const result = await runCaptureCommand(
+      ["ios"],
+      { project: projectPath, locale: "en", name: "home", udid: "phone-1,PAD-1" },
+      STORE_SPECS_PATH,
+      context(run, "darwin"),
+    );
+    expect(result.output.split("\n")).toEqual([
+      "Captured iPhone 16 Pro (PHONE-1) as apple/iphone/en/home.png (9×16)",
+      "Captured iPad Air 11-inch (M2) (PAD-1) as apple/ipad/en/home.png (9×16)",
+      "Imported 2 screenshots",
+    ]);
+    expect(run.mock.calls.filter(([, args]) => args[1] === "io").map(([, args]) => args[2])).toEqual(["PHONE-1", "PAD-1"]);
+    expect((await readProject(projectPath)).layouts[0]!.screens.slice(1).map(({ id }) => id))
+      .toEqual(["apple-ipad-en-home", "apple-iphone-en-home"]);
+  });
+
+  it("refuses two simulators of one family and names an unclassified one in a list", async () => {
+    const { projectPath } = await projectFolder();
+    const screen = await png("#445566");
+    const otherPhone = { ...PHONE, udid: "PHONE-2", name: "iPhone 16" };
+    const run = simulatorRun(screen, [PHONE, otherPhone]);
+    await expect(runCaptureCommand(["ios"], { project: projectPath, locale: "en", name: "home", udid: "PHONE-1,PHONE-2" }, STORE_SPECS_PATH, context(run, "darwin")))
+      .rejects.toThrow(/iPhone 16 Pro \(PHONE-1\) and iPhone 16 \(PHONE-2\) both capture as apple\/iphone/u);
+    expect(run.mock.calls.some(([, args]) => args[1] === "io")).toBe(false);
+
+    const custom = { udid: "X-1", name: "Custom Device", state: "Booted", deviceTypeIdentifier: "custom" };
+    await expect(runCaptureCommand(["ios"], { project: projectPath, locale: "en", name: "home", udid: "PHONE-1,X-1" }, STORE_SPECS_PATH, context(simulatorRun(screen, [PHONE, custom]), "darwin")))
+      .rejects.toThrow(/Cannot tell which output family Custom Device is; pass --device <.*> \(one per --udid entry, in order\)$/u);
   });
 
   it("needs --device for a simulator model it cannot classify", async () => {

@@ -512,12 +512,16 @@ referenced in the layout. Replaced files stay on disk,
 unreferenced. Captures imported before the key naming (resources named after a suffixed screen id)
 are not matched.
 
-Device capture (`screenshots capture ios|android`, see [capture.md](capture.md)) reads one screen
-from a booted iOS Simulator (`xcrun simctl io <udid> screenshot`, macOS only) or an adb device or
-emulator (`adb -s <serial> exec-out screencap -p`, any OS) and hands the PNG bytes in memory to the
-same discovery, plan, and transaction as `import`, as the input path
+Device capture (`screenshots capture ios|android`, see [capture.md](capture.md)) reads screens
+from booted iOS Simulators (`xcrun simctl io <udid> screenshot`, macOS only) or adb devices and
+emulators (`adb -s <serial> exec-out screencap -p`, any OS) and hands the PNG bytes in memory to the
+same discovery, plan, and transaction as `import`, each as the input path
 `<platform>/<device>/<locale>/<name>.png`. A capture therefore has exactly the capture key and refresh
-identity of an imported file at that path; there is no capture-specific project state. Tools run from
+identity of an imported file at that path; there is no capture-specific project state. A run may list
+several names (captured in turn after a `--delay`) and several devices (each resolved to a distinct
+output family before the first capture); the whole batch is one import transaction. `--save-raw`
+publishes each original at its import path through the create-only safe file publisher as soon as it
+is taken, outside the project's managed `assets/`. Tools run from
 argument arrays without a shell, under a timeout and an output cap; `simctl` writes into a fresh
 private temporary folder that is removed afterwards. The project, layout, and store specs load before
 any device is touched, and nothing reaches the project except through the import transaction.
