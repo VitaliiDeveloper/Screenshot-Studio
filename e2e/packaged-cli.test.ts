@@ -53,10 +53,10 @@ afterAll(removeTempRoots);
 describe("Packaged CLI", () => {
   it("contains the candidate metadata and only the explicit executable/runtime surface", async () => {
     const manifest = JSON.parse(await readFile(join(stagedPackage, "package.json"), "utf8"));
-    expect(packedName).toBe("screenshot-studio-cli-0.1.2.tgz");
+    expect(packedName).toBe("screenshot-studio-cli-0.2.0.tgz");
     expect(manifest).toMatchObject({
       name: "@screenshot-studio/cli",
-      version: "0.1.2",
+      version: "0.2.0",
       repository: {
         url: "git+https://github.com/VitaliiDeveloper/Screenshot-Studio.git",
         directory: "packages/cli",
@@ -106,8 +106,8 @@ describe("Packaged CLI", () => {
     expect(packedBytes).toBeLessThan(4 * 1024 * 1024);
 
     const editorManifest = JSON.parse(await readFile(join(stagedEditorPackage, "package.json"), "utf8"));
-    expect(basename(editorTarball)).toBe("screenshot-studio-editor-0.1.2.tgz");
-    expect(editorManifest).toMatchObject({ name: "@screenshot-studio/editor", version: "0.1.2" });
+    expect(basename(editorTarball)).toBe("screenshot-studio-editor-0.2.0.tgz");
+    expect(editorManifest).toMatchObject({ name: "@screenshot-studio/editor", version: "0.2.0" });
     expect(editorManifest.private).toBeUndefined();
     expect(editorManifest.dependencies).toBeUndefined();
     expect(editorManifest.bin).toBeUndefined();
@@ -359,7 +359,7 @@ describe("Packaged CLI", () => {
   it("starts the editor only once the matching editor package is installed", async () => {
     const projectPath = join(projectDirectory, "app-store-screenshots.json");
     await expect(run(bin, ["dev", "--project", projectPath], consumer))
-      .rejects.toThrow("npm install --global @screenshot-studio/editor@0.1.2");
+      .rejects.toThrow("npm install --global @screenshot-studio/editor@0.2.0");
 
     await run("pnpm", ["--store-dir", store, "add", editorTarball, "--prefer-offline", "--ignore-scripts"], consumer);
     const port = await freePort();
