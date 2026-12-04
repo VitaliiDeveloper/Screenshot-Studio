@@ -1,9 +1,11 @@
 /* Exact checked-in bytes keep editor and CLI text metrics independent of the host system.
    The editor imports this file from globals.css; the shared render page bundles the same file.
    Each built-in identity is a primary face followed by Noto Sans Arabic and Noto Sans Hebrew faces
-   of the same weight, limited by unicode-range to their scripts. The browser picks a face per
-   character, so Arabic and Hebrew copy renders from bundled bytes while Latin, Cyrillic, and Greek
-   keep their exact primary-face pixels. BUILT_IN_FONT_FACES in core/model mirrors these rules. */
+   of the same weight, limited by unicode-range to their scripts; Studio Sans, whose primary face is
+   Latin only, also takes the Noto Sans Cyrillic and Greek subsets. The browser picks a face per
+   character, so those scripts render from bundled bytes while Latin text, and Studio Display's own
+   Cyrillic and Greek, keep their exact primary-face pixels. BUILT_IN_FONT_FACES in core/model
+   mirrors these rules. */
 @font-face {
   font-family: "Screenshot Studio Sans";
   src: url("/fonts/screenshot-studio-sans-regular-v1.ttf") format("truetype");
@@ -106,4 +108,40 @@
   font-weight: 800;
   font-display: block;
   unicode-range: U+0590-05FF, U+FB1D-FB4F;
+}
+
+@font-face {
+  font-family: "Screenshot Studio Sans";
+  src: url("/fonts/screenshot-studio-sans-cyrillic-regular-v1.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: "Screenshot Studio Sans";
+  src: url("/fonts/screenshot-studio-sans-cyrillic-ext-regular-v1.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+
+@font-face {
+  font-family: "Screenshot Studio Sans";
+  src: url("/fonts/screenshot-studio-sans-greek-regular-v1.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+
+@font-face {
+  font-family: "Screenshot Studio Sans";
+  src: url("/fonts/screenshot-studio-sans-greek-ext-regular-v1.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  unicode-range: U+1F00-1FFF;
 }

@@ -3,10 +3,17 @@
 The versioned filenames and checksums are part of render/export parity. Replace them deliberately and
 update the visual parity baseline when changing these bytes.
 
+Core owns this directory. Every host serves a file here at `/fonts/<file>`, the URL
+`packages/core/src/fonts/built-in-fonts.css` names: the editor through its prerendered `/fonts/[file]`
+route, the CLI render host from a source checkout, and the packaged CLI from the copy
+`pnpm build:cli-package` stages in `runtime/fonts/`. All three resolve the files through
+`@screenshot-studio/core/fonts/files`. The editor-only UI font is not a renderer font and stays in
+`apps/web/public/fonts/ui/`.
+
 ## Screenshot Studio Sans
 
-`screenshot-studio-sans-regular-v1.ttf` is Noto Sans Regular 2.007 exposed to the renderer as
-`Screenshot Studio Sans` at weight 400. The initial checked-in bytes came from the compiled
+`screenshot-studio-sans-regular-v1.ttf` is a Latin and Latin-1 cut of Noto Sans Regular 2.007, the
+primary face of `Screenshot Studio Sans` at weight 400. The initial checked-in bytes came from the compiled
 `@vercel/og` distribution bundled with Next.js 15.5.20; the application no longer reads that private
 dependency path at build or runtime.
 
@@ -59,5 +66,30 @@ name, is what the renderer matches.
 | `screenshot-studio-hebrew-regular-v1.woff2` | `files/noto-sans-hebrew-hebrew-400-normal.woff2` | 400 | `330b5c315ebac6a102bea95898207a4fdae4a6180d27783dfbb2a700deb61845` |
 | `screenshot-studio-hebrew-semibold-v1.woff2` | `files/noto-sans-hebrew-hebrew-600-normal.woff2` | 600 | `6d5ef398060957c6eada76470717c23f1e3286f677ef15c1aa3064549eb05aa1` |
 | `screenshot-studio-hebrew-extrabold-v1.woff2` | `files/noto-sans-hebrew-hebrew-800-normal.woff2` | 800 | `0ca80bf7c302dd6aecd0946e8d072b24a6f463085271f72a32e07d2a284018f0` |
+
+## Cyrillic and Greek script faces of Studio Sans
+
+Studio Sans's primary face covers Latin and Latin-1 only, so `built-in-fonts.css` declares four more
+Studio Sans 400 faces, each limited by `unicode-range` to its subset's own range, after the Arabic
+and Hebrew faces. Studio Display draws Cyrillic and Greek from Inter Display and takes none of them.
+
+The files are the unmodified Google Fonts `cyrillic`, `cyrillic-ext`, `greek`, and `greek-ext`
+subsets of Noto Sans 2.015 Regular (a static instance of the variable font) as published in the
+`@fontsource/noto-sans@5.3.0` npm package. They report the family name `Noto Sans` and share the
+primary face's units per em (1000), ascent (1069), and descent (-293).
+
+- Upstream family: <https://github.com/notofonts/latin-greek-cyrillic>
+- npm integrity: `sha512-fBCog2PY7DiVVTEEqtI/Qdinx/knobHYfoGpjFXdfBX5RoJaBp1Prw2G75p0OIsdlMZg3cLo0c+YbIUYOxnQJw==`
+- License: SIL Open Font License 1.1 with no Reserved Font Name; see [`OFL-NotoSans.txt`](OFL-NotoSans.txt)
+  (the package's `LICENSE`, with its first line reduced to the copyright notice of the files used)
+
+| File | Upstream file | `unicode-range` | SHA-256 |
+| --- | --- | --- | --- |
+| `screenshot-studio-sans-cyrillic-regular-v1.woff2` | `files/noto-sans-cyrillic-400-normal.woff2` | `U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116` | `05af9e705d3b63aedba67197d19fb448b97353e1386930716c7e835b08f126ba` |
+| `screenshot-studio-sans-cyrillic-ext-regular-v1.woff2` | `files/noto-sans-cyrillic-ext-400-normal.woff2` | `U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F` | `fa8331498f2c20fe4e4288eb00ed832c9ebcd8f5e7529a45a557e870baeaed93` |
+| `screenshot-studio-sans-greek-regular-v1.woff2` | `files/noto-sans-greek-400-normal.woff2` | `U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF` | `c7c42b4b60ab0553cabd0a22b12d7ac595ae1fb90f4dff814e1a42e4eb95d0d6` |
+| `screenshot-studio-sans-greek-ext-regular-v1.woff2` | `files/noto-sans-greek-ext-400-normal.woff2` | `U+1F00-1FFF` | `cf9669423c4b33c00dca35269187661f7311d23c753190afb7af9f36d701e5ba` |
+
+The four files add 42,076 bytes and the license 4,394; `docs/typography.md` explains the choice.
 
 CJK is deliberately not bundled; see [`docs/typography.md`](../../../../docs/typography.md).

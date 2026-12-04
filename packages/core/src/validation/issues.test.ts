@@ -328,12 +328,14 @@ describe("missing-glyphs issues", () => {
     );
   });
 
-  it("stays quiet for Arabic, Hebrew, Latin, and Cyrillic copy the built-in faces draw", () => {
+  it("stays quiet for Arabic, Hebrew, Latin, Cyrillic, and Greek copy the built-in faces draw", () => {
     expect(glyphIssues(glyphProject("ar", [
       display("ar", "ابدأ يومك بخطة واضحة"),
       display("he", "תכננו את היום בשניות", 400),
       display("uk", "Плануйте день за секунди", 600),
       { ...text("sans", "Hello, world"), fontFamily: "Screenshot Studio Sans", weight: 400 },
+      // The default font draws Cyrillic and Greek from its bundled Noto Sans script faces.
+      { ...text("sans-uk", "Плануйте день за секунди · Ελλάδα"), fontFamily: "Screenshot Studio Sans", weight: 400 },
     ]))).toEqual([]);
   });
 

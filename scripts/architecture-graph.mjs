@@ -51,8 +51,8 @@ export const AREAS = [
     id: "web-render",
     group: "web-pages",
     label: "/render target",
-    description: "The editor's routes for the shared render page. Editor export and the CLI drive this page to produce every PNG.",
-    paths: ["apps/web/app/render/", "apps/web/app/render-page.js/"],
+    description: "The editor's routes for the shared render page and its built-in fonts. Editor export and the CLI drive this page to produce every PNG.",
+    paths: ["apps/web/app/render/", "apps/web/app/render-page.js/", "apps/web/app/fonts/"],
     doc: `${DOC}#3-rendering-and-export-parity`,
   },
   {
@@ -534,7 +534,7 @@ function trackedFiles(root) {
     .filter(Boolean);
 }
 
-function resolveSpecifier(from, specifier, tracked, cliExports) {
+function resolveSpecifier(from, specifier, tracked, cliExports, coreExports) {
   const candidates = (base) => {
     const stem = base.replace(/\.(m?js|jsx)$/, "");
     return [base, `${stem}.ts`, `${stem}.tsx`, `${stem}/index.ts`, `${stem}/index.tsx`];
@@ -543,9 +543,8 @@ function resolveSpecifier(from, specifier, tracked, cliExports) {
   if (specifier.startsWith(".")) options = candidates(posix.normalize(posix.join(posix.dirname(from), specifier)));
   else if (specifier.startsWith("@web/")) options = candidates(`apps/web/${specifier.slice(5)}`);
   else if (specifier.startsWith("@screenshot-studio/core/")) {
-    const subpath = specifier.slice("@screenshot-studio/core/".length);
-    // A subpath with an extension is a non-module export such as the built-in font stylesheet.
-    options = [posix.extname(subpath) ? `packages/core/src/${subpath}` : `packages/core/src/${subpath}/index.ts`];
+    const target = coreExports[`./${specifier.slice("@screenshot-studio/core/".length)}`];
+    if (typeof target === "string") options = [posix.join("packages/core", target)];
   } else if (specifier.startsWith("@screenshot-studio/cli/")) {
     const target = cliExports[`./${specifier.slice("@screenshot-studio/cli/".length)}`];
     if (typeof target === "string") options = [posix.join("packages/cli", target)];
@@ -557,6 +556,7 @@ export function buildGraph(root = repoRoot) {
   const files = trackedFiles(root);
   const tracked = new Set(files);
   const cliExports = JSON.parse(readFileSync(join(root, "packages/cli/package.json"), "utf8")).exports ?? {};
+  const coreExports = JSON.parse(readFileSync(join(root, "packages/core/package.json"), "utf8")).exports ?? {};
   const sources = files.filter(isGraphSource).sort();
   const unmapped = [];
   const ambiguous = [];
@@ -570,7 +570,7 @@ export function buildGraph(root = repoRoot) {
     if (owners.length !== 1) continue;
     const text = readFileSync(join(root, file), "utf8");
     for (const { fileName } of ts.preProcessFile(text, true, true).importedFiles) {
-      const resolved = resolveSpecifier(file, fileName, tracked, cliExports);
+      const resolved = resolveSpecifier(file, fileName, tracked, cliExports, coreExports);
       if (!resolved) {
         if (/^(\.|@web\/|@screenshot-studio\/)/.test(fileName)) unresolved.push(`${file}: ${fileName}`);
         continue;

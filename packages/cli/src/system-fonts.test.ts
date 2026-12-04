@@ -17,7 +17,7 @@ import {
 const fixtures = new URL("../../../", import.meta.url);
 const pacifico = new URL("fixtures/sample/assets/fonts/Pacifico-Regular.ttf", fixtures);
 const notoArabic = new URL("fixtures/regressions/rtl-parity/assets/fonts/noto-sans-arabic-700.ttf", fixtures);
-const studioSans = new URL("apps/web/public/fonts/screenshot-studio-sans-regular-v1.ttf", fixtures);
+const studioSans = new URL("packages/core/assets/fonts/screenshot-studio-sans-regular-v1.ttf", fixtures);
 
 const latinOnly: SystemFontCoverage = { latin: true, latinExtA: false, cyrillic: false, greek: false };
 

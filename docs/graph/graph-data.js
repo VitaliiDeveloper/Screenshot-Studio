@@ -86,10 +86,11 @@ window.ARCH_GRAPH = {
       "label": "/render target",
       "kind": "area",
       "parent": "web-pages",
-      "description": "The editor's routes for the shared render page. Editor export and the CLI drive this page to produce every PNG.",
+      "description": "The editor's routes for the shared render page and its built-in fonts. Editor export and the CLI drive this page to produce every PNG.",
       "paths": [
         "apps/web/app/render/",
-        "apps/web/app/render-page.js/"
+        "apps/web/app/render-page.js/",
+        "apps/web/app/fonts/"
       ],
       "doc": "https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/architecture.md#3-rendering-and-export-parity"
     },
@@ -1156,7 +1157,7 @@ window.ARCH_GRAPH = {
       "source": "cli-render-page",
       "target": "core-fonts",
       "kind": "import",
-      "weight": 1
+      "weight": 2
     },
     {
       "id": "import:cli-render-page->core-model",
@@ -2171,7 +2172,21 @@ window.ARCH_GRAPH = {
       "source": "web-render",
       "target": "cli-render-page",
       "kind": "import",
-      "weight": 2
+      "weight": 3
+    },
+    {
+      "id": "import:web-render->core-fonts",
+      "source": "web-render",
+      "target": "core-fonts",
+      "kind": "import",
+      "weight": 1
+    },
+    {
+      "id": "import:web-render->core-model",
+      "source": "web-render",
+      "target": "core-model",
+      "kind": "import",
+      "weight": 1
     },
     {
       "id": "import:web-server-resources->cli-render-page",

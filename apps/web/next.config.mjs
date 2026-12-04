@@ -9,6 +9,11 @@ const renderPageLoader = resolve(monorepoRoot, "packages/cli/src/render-page-loa
 const nextConfig = {
   output: "standalone",
   outputFileTracingRoot: monorepoRoot,
+  // `/fonts/[file]` is prerendered, so the standalone host carries the font bytes as route output;
+  // the OFL licenses and provenance README travel beside them from the shared core directory.
+  outputFileTracingIncludes: {
+    "/fonts/[file]": ["../../packages/core/assets/fonts/OFL*.txt", "../../packages/core/assets/fonts/README.md"],
+  },
   // Keep Next's development portal out of visual QA and product interaction checks.
   devIndicators: false,
   // The repository's AGENTS.md routes agents; keep `next dev` from writing its own into apps/web.

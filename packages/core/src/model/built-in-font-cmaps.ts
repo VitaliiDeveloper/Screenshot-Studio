@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Generated from apps/web/public/fonts by packages/cli/src/built-in-font-cmaps.test.ts; do not edit.
+// Generated from packages/core/assets/fonts by packages/cli/src/built-in-font-cmaps.test.ts; do not edit.
 // Regenerate with: UPDATE_BUILT_IN_FONT_CMAPS=1 pnpm vitest run packages/cli/src/built-in-font-cmaps.test.ts
 
 /** Hexadecimal code point ranges each built-in identity draws from bundled bytes. */
@@ -9,7 +9,7 @@ export const BUILT_IN_FONT_CMAPS: readonly {
 }[] = [
   {
     identities: [["Screenshot Studio Sans", 400]],
-    ranges: "0,d,20-7e,a0-ff,131,152-153,2bb-2bc,2c6,2da,2dc,591-5c7,5d0-5ea,5ef-5f4,600-6ff,750-77f,870-88e,890-891,898-8e1,8e3-8ff,2002,2009,200b-200d,2013-2014,2018-201a,201c-201e,2022,2026,2032-2033,2039-203a,2044,2074,20ac,2122,2212,2215,fb1d-fb36,fb38-fb3c,fb3e,fb40-fb41,fb43-fb44,fb46-fbc2,fbd3-fd8f,fd92-fdc7,fdcf,fdf0-fdff,fe70-fe74,fe76-fefc,feff,fffd,ffff",
+    ranges: "0,d,20-7e,a0-ff,131,152-153,2bb-2bc,2c6,2da,2dc,301,370-377,37a-37f,384-38a,38c,38e-3a1,3a3-3e1,3f0-52f,591-5c7,5d0-5ea,5ef-5f4,600-6ff,750-77f,870-88e,890-891,898-8e1,8e3-8ff,1c80-1c88,1f00-1f15,1f18-1f1d,1f20-1f45,1f48-1f4d,1f50-1f57,1f59,1f5b,1f5d,1f5f-1f7d,1f80-1fb4,1fb6-1fc4,1fc6-1fd3,1fd6-1fdb,1fdd-1fef,1ff2-1ff4,1ff6-1ffe,2002,2009,200b-200d,2013-2014,2018-201a,201c-201e,2022,2026,2032-2033,2039-203a,2044,2074,20ac,20b4,2116,2122,2212,2215,2de0-2dff,a640-a69f,fb1d-fb36,fb38-fb3c,fb3e,fb40-fb41,fb43-fb44,fb46-fbc2,fbd3-fd8f,fd92-fdc7,fdcf,fdf0-fdff,fe2e-fe2f,fe70-fe74,fe76-fefc,feff,fffd,ffff",
   },
   {
     identities: [["Screenshot Studio Display", 400], ["Screenshot Studio Display", 600], ["Screenshot Studio Display", 800]],

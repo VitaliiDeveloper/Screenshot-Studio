@@ -11,7 +11,7 @@ const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const sample = resolve(repoRoot, "fixtures/sample/app-store-screenshots.json");
 const sampleAssets = resolve(repoRoot, "fixtures/sample/assets");
 const arabicFixture = resolve(repoRoot, "fixtures/regressions/rtl-parity/assets/fonts/noto-sans-arabic-700.ttf");
-const studioSansFixture = resolve(repoRoot, "apps/web/public/fonts/screenshot-studio-sans-regular-v1.ttf");
+const studioSansFixture = resolve(repoRoot, "packages/core/assets/fonts/screenshot-studio-sans-regular-v1.ttf");
 const SYSTEM_FONT_ROOTS_ENV = "SCREENSHOT_STUDIO_SYSTEM_FONT_ROOTS";
 
 let server: RunningServer;
