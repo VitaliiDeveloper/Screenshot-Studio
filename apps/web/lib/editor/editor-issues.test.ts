@@ -134,6 +134,7 @@ describe("editor issues copy", () => {
       missingCount: 2,
       scripts: ["Korean Hangul"],
       recommendedFamily: "Noto Sans KR",
+      recommendedFamilyRegistered: false,
     })).toEqual({
       title: "Studio Sans · Regular has no glyphs for \"한국\" (Korean Hangul), which would render in a machine-dependent system font; register Noto Sans KR for this locale",
       detail: expect.stringMatching(/^Headline · Hero · iPhone/),

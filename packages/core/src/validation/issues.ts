@@ -87,6 +87,8 @@ export type ProjectIssue =
     scripts: string[];
     /** Google Fonts family to register for the screen's locale, when its script has one. */
     recommendedFamily: string | null;
+    /** Whether the project already registers `recommendedFamily`, at any weight. */
+    recommendedFamilyRegistered: boolean;
   }
   | {
     kind: "native-placement";
@@ -136,9 +138,11 @@ export function missingGlyphsMessage(issue: Extract<ProjectIssue, { kind: "missi
     identity.family === issue.fontFamily && identity.weight === issue.weight
   ))?.label ?? `"${issue.fontFamily}" ${issue.weight}`;
   const more = issue.missingCount > issue.characters.length ? ` and ${issue.missingCount - issue.characters.length} more` : "";
-  const fix = issue.recommendedFamily
-    ? `register ${issue.recommendedFamily} for this locale`
-    : "set this text in a registered font that covers them";
+  const fix = !issue.recommendedFamily
+    ? "set this text in a registered font that covers them"
+    : issue.recommendedFamilyRegistered
+      ? `set this text in ${issue.recommendedFamily}`
+      : `register ${issue.recommendedFamily} for this locale`;
   return `${label} has no glyphs for "${issue.characters.join("")}"${more} (${issue.scripts.join(", ")}), which would render in a machine-dependent system font; ${fix}`;
 }
 
@@ -249,6 +253,7 @@ export function collectLayoutIssues(
       const identity = { family: leaf.fontFamily, weight: leaf.weight };
       const missing = uncoveredBuiltInCharacters(identity, leaf.content);
       if (missing.length === 0) return [];
+      const recommendedFamily = recommendedScriptFont(screen.locale)?.family ?? null;
       return [{
         kind: "missing-glyphs",
         id: `missing-glyphs:${screen.id}:${leaf.id}`,
@@ -261,7 +266,9 @@ export function collectLayoutIssues(
         characters: missing.slice(0, MISSING_GLYPH_SAMPLE_SIZE),
         missingCount: missing.length,
         scripts: scriptLabels(missing),
-        recommendedFamily: recommendedScriptFont(screen.locale)?.family ?? null,
+        recommendedFamily,
+        recommendedFamilyRegistered: recommendedFamily !== null
+          && project.fonts.some((font) => font.family === recommendedFamily),
       }];
     }));
   const unequalArtboards = layout.mode === "connected"

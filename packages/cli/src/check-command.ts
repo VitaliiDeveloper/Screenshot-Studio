@@ -124,12 +124,15 @@ async function nodeImageMissing(project: Project, layoutId: string, root: string
   return (assetUrl) => missing.has(assetUrl);
 }
 
-/** The shared sentence plus the CLI commands that register and apply the recommended font. */
+/** The shared sentence plus the CLI commands that register (unless registered) and apply the recommended font. */
 function missingGlyphsCheckMessage(issue: Extract<ProjectIssue, { kind: "missing-glyphs" }>, locale: string): string {
   const message = missingGlyphsMessage(issue);
   if (!issue.recommendedFamily) return message;
   const family = JSON.stringify(issue.recommendedFamily);
-  return `${message}: screenshots font add --google ${family} --weight ${issue.weight}, then screenshots font apply ${family} --locale ${locale}`;
+  const apply = `screenshots font apply ${family} --locale ${locale}`;
+  return issue.recommendedFamilyRegistered
+    ? `${message}: ${apply}`
+    : `${message}: screenshots font add --google ${family} --weight ${issue.weight}, then ${apply}`;
 }
 
 function fromEngine(issue: ProjectIssue, project: Project, specs: StoreSpecs): CheckIssue {

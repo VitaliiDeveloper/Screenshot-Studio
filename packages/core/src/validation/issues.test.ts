@@ -321,10 +321,23 @@ describe("missing-glyphs issues", () => {
       missingCount: 12,
       scripts: ["CJK ideographs", "Japanese kana", "CJK punctuation"],
       recommendedFamily: "Noto Sans JP",
+      recommendedFamilyRegistered: false,
     });
     expect(missingGlyphsMessage(issue!)).toBe(
       "Studio Display · ExtraBold has no glyphs for \"今日の予定を、す\" and 4 more (CJK ideographs, Japanese kana, CJK punctuation), "
         + "which would render in a machine-dependent system font; register Noto Sans JP for this locale",
+    );
+  });
+
+  it("asks to set the text in the locale's script font once the project registers it", () => {
+    const [issue] = glyphIssues(glyphProject("ja", [display("headline", "今日の予定")], [
+      { family: "Noto Sans JP", source: "google", path: "assets/fonts/noto-sans-jp-400.ttf", weight: 400 },
+    ]));
+
+    expect(issue).toMatchObject({ recommendedFamily: "Noto Sans JP", recommendedFamilyRegistered: true });
+    expect(missingGlyphsMessage(issue!)).toBe(
+      "Studio Display · ExtraBold has no glyphs for \"今日の予定\" (CJK ideographs, Japanese kana), "
+        + "which would render in a machine-dependent system font; set this text in Noto Sans JP",
     );
   });
 
