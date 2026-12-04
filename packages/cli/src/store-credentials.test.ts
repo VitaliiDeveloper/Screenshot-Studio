@@ -8,6 +8,7 @@ import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-supp
 import {
   assertTrustedKeyFolderAncestor,
   createStoreCredentialStore,
+  icaclsAccessEntries,
   restrictWindowsKeyFolder,
   StoreCredentialError,
   type RunWindowsTool,
@@ -86,6 +87,14 @@ describe("Windows key folder restriction", () => {
     ]);
   });
 
+  it("accepts the integrity label an elevated process gives the folder, which grants no access", async () => {
+    const { run } = fakeTools(
+      `${folder} HOST\\user:(OI)(CI)(F)\r\n                   Mandatory Label\\High Mandatory Level:(OI)(NP)(IO)(NW)\r\n\r\n`
+      + "Successfully processed 1 files; Failed processing 0 files\r\n",
+    );
+    await expect(restrictWindowsKeyFolder(folder, run)).resolves.toBeUndefined();
+  });
+
   it("refuses a folder that still grants another account", async () => {
     const { run } = fakeTools(
       `${folder} HOST\\user:(OI)(CI)(F)\r\n                   Everyone:(R)\r\n\r\nSuccessfully processed 1 files; Failed processing 0 files\r\n`,
@@ -136,7 +145,7 @@ describe.skipIf(!windows)("store key folder on Windows", () => {
     ["-NoProfile", "-NonInteractive", "-Command", "(Get-Acl -LiteralPath $env:KEY_FOLDER).GetOwner([System.Security.Principal.SecurityIdentifier]).Value"],
     { encoding: "utf8", windowsHide: true, env: { ...process.env, KEY_FOLDER: path } },
   ).trim();
-  const entries = (path: string) => icacls(path).split(/\r?\n\r?\n/)[0]!.split(/\r?\n/).filter((line) => line.includes(":("));
+  const entries = (path: string) => icaclsAccessEntries(path, icacls(path));
 
   it("leaves the folder and the saved key readable by the current user only", async () => {
     const store = createStoreCredentialStore(root);

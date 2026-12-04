@@ -219,16 +219,23 @@ const WINDOWS_RESTRICT_FAILED_MESSAGE =
   "The store key folder could not be restricted to your Windows account (a drive without file permissions, such as FAT32 or exFAT, cannot hold keys); keys were not saved";
 
 /**
- * The accounts in the access entries `icacls <path>` lists: the lines before its summary that hold
- * `account:(rights)`, where the first line also starts with the path.
+ * A mandatory integrity label's policy flags (no write, read, or execute up). icacls lists the label
+ * that an elevated process gives a new folder as `Mandatory Label\High Mandatory Level:(..)(NW)`, but
+ * it restricts lower-integrity writers and grants no access. The flags are matched rather than the
+ * label name, which Windows localizes.
  */
-function accessEntryAccounts(path: string, icaclsOutput: string): string[] {
+const INTEGRITY_LABEL_POLICY = /\((?:NW|NR|NX)\)/;
+
+/**
+ * The `account:(rights)` access entries `icacls <path>` lists: the lines before its summary, where the
+ * first line also starts with the path. Integrity labels are skipped because they grant nothing.
+ */
+export function icaclsAccessEntries(path: string, icaclsOutput: string): string[] {
   const lines = icaclsOutput.split(/\r?\n/);
   const end = lines.findIndex((line) => line.trim() === "");
   return (end === -1 ? lines : lines.slice(0, end))
     .map((line, index) => (index === 0 && line.startsWith(path) ? line.slice(path.length) : line).trim())
-    .filter((entry) => entry.includes(":("))
-    .map((entry) => entry.slice(0, entry.indexOf(":(")));
+    .filter((entry) => entry.includes(":(") && !INTEGRITY_LABEL_POLICY.test(entry));
 }
 
 /**
@@ -242,19 +249,20 @@ function accessEntryAccounts(path: string, icaclsOutput: string): string[] {
  * too; an administrator can still take ownership. A drive without ACLs (FAT32, exFAT) fails here.
  */
 export async function restrictWindowsKeyFolder(folder: string, run: RunWindowsTool = runWindowsTool): Promise<void> {
-  let accounts: string[];
+  let entries: string[];
   try {
     const sid = /"(S-1-[0-9-]+)"\s*$/.exec((await run("whoami.exe", ["/user", "/fo", "csv", "/nh"])).trim())?.[1];
     if (!sid) throw new Error("no user SID");
     await run("icacls.exe", [folder, "/inheritance:r", "/grant:r", `*${sid}:(OI)(CI)F`, "/q"]);
     await run("icacls.exe", [folder, "/setowner", `*${sid}`, "/q"]);
-    accounts = accessEntryAccounts(folder, await run("icacls.exe", [folder]));
+    entries = icaclsAccessEntries(folder, await run("icacls.exe", [folder]));
   } catch {
     // Fail closed: any failed step leaves the folder's ACL unproven, and the fixed message names the remedy.
     throw new StoreCredentialError(WINDOWS_RESTRICT_FAILED_MESSAGE);
   }
-  if (accounts.length !== 1) {
+  if (entries.length !== 1) {
     // Account names are not secrets; naming them tells the user which entries to remove.
+    const accounts = entries.map((entry) => entry.slice(0, entry.indexOf(":(")));
     throw new StoreCredentialError(
       `The store key folder grants access to other accounts (its access list: ${accounts.join(", ")}); `
       + "remove the folder or those entries and try again",
