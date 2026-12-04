@@ -66,6 +66,8 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Security
 
+- `next` 16.4.6 and `cross-spawn` 7.1.2 clear the critical, high, and moderate advisories in
+  production dependencies.
 - Saving a store key first makes the key folder private to your account and saves nothing when it
   cannot: on Linux and macOS the folders above it must not be writable by other users and the key
   folder is tightened to `0700`; on Windows the folder's access list is reduced to your account,
