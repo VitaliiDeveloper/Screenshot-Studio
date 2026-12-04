@@ -20,7 +20,11 @@ import { cleanupTemporaryRoots, entries, execFileAsync, pngBytes, workspace } fr
 
 afterEach(cleanupTemporaryRoots);
 
-describe("writeBundleOutputs", () => {
+// Each scenario stages, fsyncs, and publishes several output files and a zip: well under a second
+// idle, but several seconds on Windows while the full suite saturates disk and CPU.
+const DURABLE_SCENARIO_TIMEOUT_MS = 20_000;
+
+describe("writeBundleOutputs", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("writes PNG files and one zip with matching entries", async () => {
     const outDir = await workspace("bundle-output-");
     const zipPath = await writeBundleOutputs({
