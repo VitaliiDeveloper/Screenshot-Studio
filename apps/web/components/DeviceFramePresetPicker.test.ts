@@ -14,6 +14,8 @@ import { defaultDeviceFrameInputForScreen, deviceFrameContextForScreen } from "@
 Object.assign(globalThis, { React });
 vi.mock("./DeviceFramePresetThumbnail.js", () => ({
   DeviceFramePresetThumbnail: () => React.createElement("span", { "aria-hidden": "true" }),
+  DeviceFrameFinishSwatch: ({ preset }: { preset: { id: string } }) =>
+    React.createElement("span", { "aria-hidden": "true", "data-swatch-for": preset.id }),
 }));
 
 const phoneScreen = {
@@ -110,6 +112,13 @@ describe("DeviceFramePresetPicker catalog", () => {
       .map(({ groupLabel }) => groupLabel)).toEqual(["Computer", "TV"]);
     expect(new Set(occurrences.map(({ occurrenceKey }) => occurrenceKey)).size)
       .toBe(occurrences.length);
+  });
+
+  it("puts the finish swatch beside each card label", () => {
+    const markup = renderCatalog("island phone — silver");
+    expect(markup).toMatch(
+      /<span[^>]*data-swatch-for="phone-island-silver"[^>]*><\/span>Island Phone — Silver</,
+    );
   });
 
   it("searches human labels and tags, not internal preset IDs, and explains an empty result", () => {
