@@ -142,10 +142,15 @@ describe.skipIf(!windows)("store key folder on Windows", () => {
     [path],
     { encoding: "utf8", windowsHide: true },
   );
+  // A PowerShell 7 parent (as on CI) leaves its PSModulePath behind, which stops Windows PowerShell 5.1
+  // from loading Get-Acl's module; without it, 5.1 falls back to its own module folders.
+  const windowsPowerShellEnv = Object.fromEntries(
+    Object.entries(process.env).filter(([key]) => key.toLowerCase() !== "psmodulepath"),
+  );
   const ownerSidOf = (path: string) => execFileSync(
     win32.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe"),
     ["-NoProfile", "-NonInteractive", "-Command", "(Get-Acl -LiteralPath $env:KEY_FOLDER).GetOwner([System.Security.Principal.SecurityIdentifier]).Value"],
-    { encoding: "utf8", windowsHide: true, env: { ...process.env, KEY_FOLDER: path } },
+    { encoding: "utf8", windowsHide: true, env: { ...windowsPowerShellEnv, KEY_FOLDER: path } },
   ).trim();
   const entries = (path: string) => icaclsAccessEntries(path, icacls(path));
 
