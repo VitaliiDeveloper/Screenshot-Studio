@@ -5,10 +5,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import sharp from "sharp";
 import { DEFAULT_STORE_SPECS } from "@screenshot-studio/core/export";
 import { MAX_PACK_ASSET_BYTES } from "@screenshot-studio/core/packs";
+import { DURABLE_SCENARIO_TIMEOUT_MS, makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { MAX_PROJECT_IMAGE_BYTES } from "./project-image-service.js";
 import { resolveTemplateAction, runTemplateCommand } from "./template-commands.js";
-import { DURABLE_SCENARIO_TIMEOUT_MS } from "./durable-scenario-test-support.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 afterEach(removeTempRoots);
 

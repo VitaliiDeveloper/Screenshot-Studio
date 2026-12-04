@@ -3,8 +3,8 @@ import { realpath, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { projectRevision } from "@screenshot-studio/core/storage";
-import { RENDER_PAGE_SCRIPT_PATH, renderDocument, type RenderInput } from "./render-host.js";
 import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
+import { RENDER_PAGE_SCRIPT_PATH, renderDocument, type RenderInput } from "./render-host.js";
 
 afterEach(removeTempRoots);
 

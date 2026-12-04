@@ -6,8 +6,8 @@ import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { vi } from "vitest";
 import type { Project } from "@screenshot-studio/core/model";
-import type { CaptureContext, ProcessResult, RunProcess } from "./device-capture.js";
 import { makeTempRoot } from "@screenshot-studio/core/test-support";
+import type { CaptureContext, ProcessResult, RunProcess } from "./device-capture.js";
 
 export const STORE_SPECS_PATH = fileURLToPath(new URL("../../../store-specs.json", import.meta.url));
 

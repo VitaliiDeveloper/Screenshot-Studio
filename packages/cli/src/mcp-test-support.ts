@@ -6,8 +6,8 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { ListRootsRequestSchema, type CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import sharp from "sharp";
-import { createMcpServer, type McpServerOptions } from "./mcp-server.js";
 import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
+import { createMcpServer, type McpServerOptions } from "./mcp-server.js";
 
 /** Shared fixtures for the MCP server tests, which drive the server through the SDK's in-memory transport. */
 
@@ -63,7 +63,7 @@ export async function projectFolder(layouts: unknown[] = [{ id: "default", name:
   return { dir, projectPath };
 }
 
-export interface ConnectOptions extends Partial<McpServerOptions> {
+interface ConnectOptions extends Partial<McpServerOptions> {
   /** Folders the client declares as its MCP roots; without it the client has no roots capability. */
   clientRoots?: string[];
 }

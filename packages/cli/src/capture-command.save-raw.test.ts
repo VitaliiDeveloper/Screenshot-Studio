@@ -2,6 +2,7 @@
 import { mkdir, readFile, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { runCaptureCommand } from "./capture-command.js";
 import {
   STORE_SPECS_PATH,
@@ -13,7 +14,6 @@ import {
   screencapSerials,
 } from "./capture-command-test-support.js";
 import type { ProcessResult } from "./device-capture.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 afterEach(removeTempRoots);
 

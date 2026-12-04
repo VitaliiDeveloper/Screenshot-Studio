@@ -3,9 +3,9 @@ import { mkdir, realpath, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
+import { makeTempRoot } from "@screenshot-studio/core/test-support";
 import { clientRootPaths, resolveProjectOutput, resolveReadableFile, type FileAccessPolicy } from "./mcp-file-access.js";
 import { cleanupMcpTests } from "./mcp-test-support.js";
-import { makeTempRoot } from "@screenshot-studio/core/test-support";
 
 afterEach(cleanupMcpTests);
 

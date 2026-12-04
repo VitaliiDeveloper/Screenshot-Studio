@@ -2,11 +2,11 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { COMMAND_FLAG_SPECS, parseCommandFlags } from "./command-flags.js";
 import { runCopyCommand } from "./copy-commands.js";
 import { parseCsv, formatCsv } from "./csv.js";
 import { runElementCommand } from "./element-commands.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 afterEach(removeTempRoots);
 

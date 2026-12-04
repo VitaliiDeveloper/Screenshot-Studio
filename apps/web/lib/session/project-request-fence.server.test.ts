@@ -2,6 +2,7 @@
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { resolveManagedProjectStorageConfig } from "@web/lib/managed-projects/managed-project-config.server.js";
 import { acquireManagedProjectLifecycleLock } from "@web/lib/managed-projects/managed-project-lifecycle-lock.server.js";
 import { withManagedProjectReadGuard } from "@web/lib/managed-projects/managed-project-mutation-guard.server.js";
@@ -17,7 +18,6 @@ import {
   ProjectSessionRegistry,
   type ProjectSession,
 } from "./project-session.server.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 const REVISION = "\"revision\"";
 

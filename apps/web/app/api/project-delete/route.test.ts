@@ -4,6 +4,7 @@ import { lstat, mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readProjectSnapshot } from "@screenshot-studio/core/storage";
+import { DURABLE_SCENARIO_TIMEOUT_MS, makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { startAgentRun, type AgentEvent } from "@web/lib/agents/agent-session.server.js";
 import { resolveManagedProjectStorageConfig } from "@web/lib/managed-projects/managed-project-config.server.js";
 import { ManagedProjectLifecycleService } from "@web/lib/managed-projects/managed-project-lifecycle.server.js";
@@ -20,11 +21,6 @@ import {
   handleProjectDeletePost,
   type ProjectDeleteRouteDependencies,
 } from "./handler.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
-
-// Each scenario stages, publishes, and journals managed projects through locked, fsync'd writes:
-// about 0.1 s idle, but several seconds on Windows while the full suite saturates disk and CPU.
-const DURABLE_SCENARIO_TIMEOUT_MS = 20_000;
 
 const PROJECT_ID = "project_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const OPERATION_ID = "operation_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";

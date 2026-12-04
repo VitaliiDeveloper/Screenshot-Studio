@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import sharp from "sharp";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   AdbClient,
   CaptureToolMissingError,
@@ -24,7 +25,6 @@ import {
   type RunProcess,
   type SpawnProcess,
 } from "./device-capture.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 afterEach(removeTempRoots);
 

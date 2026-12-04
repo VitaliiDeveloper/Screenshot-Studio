@@ -3,12 +3,12 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join, sep } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import JSZip from "jszip";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   extractWebArchive,
   materializeSharpRuntime,
   preparePackagedRenderHost,
 } from "./packaged-render-host.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 // Copies the real Sharp runtime, native libvips binaries included, which antivirus scanning makes
 // slow on a loaded Windows machine.

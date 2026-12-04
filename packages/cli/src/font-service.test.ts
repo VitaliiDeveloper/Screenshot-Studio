@@ -2,6 +2,7 @@
 import { mkdir, readFile, realpath, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   addGoogleFont,
   addUploadedFont,
@@ -18,7 +19,6 @@ import {
   publishFileSafelyWithOwnership,
   quarantineRegularFileSafely,
 } from "./safe-file-publisher.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 const baseProject = {
   meta: { name: "Fonts", schemaVersion: 1 },

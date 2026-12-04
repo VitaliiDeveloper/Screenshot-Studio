@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { chromium, type Browser } from "playwright";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { startWebServer, type RunningServer } from "@screenshot-studio/cli/server";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const fixturePath = resolve(repoRoot, "fixtures/regressions/connected-canvas/app-store-screenshots.json");
@@ -17,7 +17,7 @@ let directory: string;
 let projectPath: string;
 
 beforeAll(async () => {
-  directory = mkdtempSync(join(tmpdir(), "project-images-"));
+  directory = await makeTempRoot("project-images-");
   projectPath = join(directory, "app-store-screenshots.json");
   writeFileSync(projectPath, readFileSync(fixturePath, "utf8"));
   mkdirSync(join(directory, "assets"), { recursive: true });
@@ -31,7 +31,7 @@ afterAll(async () => {
   await browser?.close();
   await server?.stop();
   delete process.env.PROJECT_PATH;
-  rmSync(directory, { recursive: true, force: true });
+  await removeTempRoots();
 });
 
 function screenElements() {

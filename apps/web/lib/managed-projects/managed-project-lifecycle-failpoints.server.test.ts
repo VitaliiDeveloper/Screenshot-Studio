@@ -2,15 +2,14 @@
 import { lstat, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { DURABLE_SCENARIO_TIMEOUT_MS, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { ManagedProjectCatalogStore } from "./managed-project-catalog.server.js";
 import { ManagedProjectLifecycleService } from "./managed-project-lifecycle.server.js";
 import {
-  DURABLE_SCENARIO_TIMEOUT_MS,
   fixture,
   OPERATION_ID,
   request,
 } from "./managed-project-lifecycle-test-fixtures.js";
-import { removeTempRoots } from "@screenshot-studio/core/test-support";
 
 afterEach(removeTempRoots);
 

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { chmodSync, cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { chmodSync, cpSync, existsSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { delimiter, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { startWebServer, type RunningServer } from "@screenshot-studio/cli/server";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const sample = resolve(repoRoot, "fixtures/sample/app-store-screenshots.json");
@@ -83,9 +83,9 @@ async function runAgent(commands: string[][], cookie?: string): Promise<{ result
 }
 
 beforeAll(async () => {
-  dir = realpathSync(mkdtempSync(join(tmpdir(), "agent-render-e2e-")));
-  binDir = mkdtempSync(join(tmpdir(), "agent-render-bin-"));
-  keyFile = join(mkdtempSync(join(tmpdir(), "agent-render-key-")), "key.json");
+  dir = realpathSync(await makeTempRoot("agent-render-e2e-"));
+  binDir = await makeTempRoot("agent-render-bin-");
+  keyFile = join(await makeTempRoot("agent-render-key-"), "key.json");
   writeFileSync(keyFile, JSON.stringify({ private_key: SECRET }));
   projectFile = join(dir, "app-store-screenshots.json");
   cpSync(resolve(repoRoot, "fixtures/sample/assets"), join(dir, "assets"), { recursive: true });
@@ -93,7 +93,7 @@ beforeAll(async () => {
   writeFileSync(join(binDir, "claude"), FAKE_CLAUDE);
   chmodSync(join(binDir, "claude"), 0o755);
   process.env.PATH = `${binDir}${delimiter}${originalPath ?? ""}`;
-  dataRoot = realpathSync(mkdtempSync(join(tmpdir(), "agent-render-data-")));
+  dataRoot = realpathSync(await makeTempRoot("agent-render-data-"));
   process.env.SCREENSHOT_STUDIO_DATA_ROOT = dataRoot;
   server = await startWebServer(undefined, { projectPath: projectFile, storeSpecsPath: resolve(repoRoot, "store-specs.json") });
 }, 180_000);
@@ -103,6 +103,7 @@ afterAll(async () => {
   if (originalDataRoot === undefined) delete process.env.SCREENSHOT_STUDIO_DATA_ROOT;
   else process.env.SCREENSHOT_STUDIO_DATA_ROOT = originalDataRoot;
   await server?.stop();
+  await removeTempRoots();
 });
 
 describe("rendering through the editor", () => {

@@ -2,13 +2,13 @@
 import { link, readFile, readdir, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { publishFileSafely } from "../safe-file-publisher.js";
 import {
   utf8,
   publishWithDependencies,
   canonicalDestination,
 } from "./test-support.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 afterEach(removeTempRoots);
 

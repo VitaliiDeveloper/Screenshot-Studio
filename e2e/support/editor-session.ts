@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterAll, beforeAll } from "vitest";
 import { chromium, type Browser, type Page } from "playwright";
-import { cpSync, mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { startWebServer, type RunningServer } from "@screenshot-studio/cli/server";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 const repoRoot = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 export const sampleProjectPath = resolve(repoRoot, "fixtures/sample/app-store-screenshots.json");
@@ -39,7 +39,7 @@ export function useEditorSession(tempPrefix: string, seedProject?: (projectFile:
   let projectFile: string;
 
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), tempPrefix));
+    dir = await makeTempRoot(tempPrefix);
     projectFile = join(dir, "app-store-screenshots.json");
     seedProject?.(projectFile);
     cpSync(resolve(repoRoot, "fixtures/sample/assets"), join(dir, "assets"), { recursive: true });
@@ -53,7 +53,7 @@ export function useEditorSession(tempPrefix: string, seedProject?: (projectFile:
   afterAll(async () => {
     await browser?.close();
     await server?.stop();
-    rmSync(dir, { recursive: true, force: true });
+    await removeTempRoots();
   });
 
   const newPage = async (viewport: Viewport): Promise<Page> => {

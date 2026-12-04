@@ -22,7 +22,7 @@ const ACCESS_TOKEN = "fake-msstore-access-token";
 const SIGNATURE = "FAKESASSIGNATURE";
 const APP = `/v1.0/my/applications/${STORE_ID}`;
 
-export interface MockStore {
+interface MockStore {
   origin: string;
   calls: string[];
   pending: string | null;

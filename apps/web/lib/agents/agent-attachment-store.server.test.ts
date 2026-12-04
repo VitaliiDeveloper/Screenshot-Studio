@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { access, chmod, mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, symlink, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { access, chmod, mkdir, readdir, readFile, realpath, stat, symlink, writeFile } from "node:fs/promises";
 import { join, win32 } from "node:path";
 import type { Stats } from "node:fs";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   attachmentRoot,
   createRunFolder,
@@ -26,6 +26,7 @@ beforeEach(() => {
 afterEach(async () => {
   await Promise.all(created.splice(0).map(removeRunFolder));
   await removeRunFolder(join(root, String(deadPid)));
+  await removeTempRoots();
 });
 
 const dirStats = (overrides: { uid?: number; mode?: number; directory?: boolean; symlink?: boolean } = {}) => ({
@@ -97,7 +98,7 @@ describe.skipIf(process.platform === "win32")("agent attachment run folders", ()
   });
 
   it("never follows or deletes through a root that is a symlink to someone else's folder", async () => {
-    const scratch = await mkdtemp(join(tmpdir(), "attachment-root-"));
+    const scratch = await makeTempRoot("attachment-root-");
     const victim = join(scratch, "victim");
     await mkdir(join(victim, "notes"), { recursive: true });
     await writeFile(join(victim, "keep-me.txt"), "mine");
@@ -113,12 +114,11 @@ describe.skipIf(process.platform === "win32")("agent attachment run folders", ()
     } finally {
       if (original === undefined) delete process.env.TMPDIR;
       else process.env.TMPDIR = original;
-      await rm(scratch, { recursive: true, force: true });
     }
   });
 
   it("sweeps only numeric folders and refuses a root other users can enter", async () => {
-    const scratch = await mkdtemp(join(tmpdir(), "attachment-root-"));
+    const scratch = await makeTempRoot("attachment-root-");
     const original = process.env.TMPDIR;
     process.env.TMPDIR = scratch;
     try {
@@ -131,7 +131,6 @@ describe.skipIf(process.platform === "win32")("agent attachment run folders", ()
     } finally {
       if (original === undefined) delete process.env.TMPDIR;
       else process.env.TMPDIR = original;
-      await rm(scratch, { recursive: true, force: true });
     }
   });
 });

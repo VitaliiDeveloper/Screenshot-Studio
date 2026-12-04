@@ -1,18 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import { runCheckCommand, type CheckReport } from "@screenshot-studio/cli/check-command";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { ISSUES_FIXTURE_IDS, writeIssuesFixture } from "./support/issues-fixture.js";
 
 const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
-const directory = mkdtempSync(join(tmpdir(), "check-command-"));
+const directory = await makeTempRoot("check-command-");
 
-afterAll(() => {
-  rmSync(directory, { recursive: true, force: true });
-});
+afterAll(removeTempRoots);
 
 describe("screenshots check --render", () => {
   it("reports the editor's Issues for the shared fixture through the export render host", async () => {

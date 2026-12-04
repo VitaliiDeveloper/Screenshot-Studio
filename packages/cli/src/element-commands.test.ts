@@ -3,10 +3,10 @@ import { mkdir, readFile, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import sharp from "sharp";
 import { afterEach, describe, expect, it } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { COMMAND_FLAG_SPECS, parseCommandFlags } from "./command-flags.js";
 import { resolveElementAction, runElementCommand } from "./element-commands.js";
 import { updateProjectFile } from "./project-io.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 afterEach(removeTempRoots);
 

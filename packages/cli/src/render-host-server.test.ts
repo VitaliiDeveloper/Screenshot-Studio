@@ -3,10 +3,10 @@ import { request as httpRequest } from "node:http";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { buildRenderPage } from "./render-page-build.mjs";
 import { loadRenderPageScript, startRenderHost } from "./render-host-server.js";
 import type { RunningServer } from "./server.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 const servers: RunningServer[] = [];
 

@@ -9,15 +9,16 @@ process or runs a multi-step scenario may pass its own named per-test timeout, a
 slow assertion: compare large `Buffer` fixtures with `Buffer.equals`, because Vitest deep equality
 walks them byte by byte.
 
-A file whose every scenario stages and publishes through locked, fsync'd writes takes a per-file
-budget instead: a named module constant with a comment saying why (`DURABLE_SCENARIO_TIMEOUT_MS =
-20_000` by convention; `CHILD_PROCESS_TIMEOUT_MS` or `REAL_PROCESS_TIMEOUT_MS = 30_000` for real child
-processes), passed as `{ timeout }` to the file's top-level `describe`. Such scenarios take about
-0.1 s idle but several seconds on Windows while the full suite saturates disk and CPU; the budget only
-stops a hang and never hides a slow assertion. Suites that create temporary folders remove them in
-`afterEach` with `rm(root, { recursive: true, force: true, maxRetries: 5 })`, because Windows can
-briefly hold fresh temp files open (indexing, antivirus), and a file held for a moment must not fail
-a test that passed.
+A file whose every scenario chains locked, fsync'd writes passes the shared
+`DURABLE_SCENARIO_TIMEOUT_MS` from `@screenshot-studio/core/test-support` as `{ timeout }` to its
+top-level `describe`. Such scenarios run well under a second idle but take several seconds on Windows
+while the full suite saturates disk and CPU; the budget only stops a hang and never hides a slow
+assertion. Real child processes use a named module constant with a comment saying why
+(`CHILD_PROCESS_TIMEOUT_MS` or `REAL_PROCESS_TIMEOUT_MS = 30_000`).
+
+Create temporary folders with `makeTempRoot` from `@screenshot-studio/core/test-support` and remove
+them with `afterEach(removeTempRoots)`, or `afterAll(removeTempRoots)` for folders made in `beforeAll`
+or at module scope. Removal retries because Windows can briefly hold fresh temp files open.
 
 ## Test pyramid
 

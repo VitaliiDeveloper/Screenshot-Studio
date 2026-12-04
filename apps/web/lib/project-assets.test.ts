@@ -2,9 +2,9 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { mkdir, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { filterProjectImageAssets } from "./project-assets.js";
 import { listProjectImageAssets } from "./project-assets.server.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 afterEach(removeTempRoots);
 

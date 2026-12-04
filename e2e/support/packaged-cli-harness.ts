@@ -52,7 +52,7 @@ export async function renderHostDirectories(): Promise<string[]> {
 }
 
 /** The packed CLI installed into a scratch consumer, plus what the pack reported. */
-export interface PackedCliConsumer {
+interface PackedCliConsumer {
   consumer: string;
   projectDirectory: string;
   bin: string;

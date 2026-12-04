@@ -6,8 +6,8 @@ import {
   acquireLockDirectory,
   StorageLockTimeoutError as CoreStorageLockTimeoutError,
 } from "@screenshot-studio/core/storage";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { acquireStorageLock, StorageLockTimeoutError } from "./storage-lock.server.js";
 
 type Acquire = typeof acquireStorageLock;

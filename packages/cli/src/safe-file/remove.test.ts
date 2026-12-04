@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { lstat, mkdir, readFile, rename, symlink, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { publishFileSafelyWithOwnership, removeRegularFileSafely } from "../safe-file-publisher.js";
 import {
   execFileAsync,
@@ -10,7 +11,6 @@ import {
   removeWithDependencies,
   canonicalDestination,
 } from "./test-support.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 afterEach(removeTempRoots);
 

@@ -2,19 +2,18 @@
 import { mkdir, readFile, readdir, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { DURABLE_SCENARIO_TIMEOUT_MS, makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { resolveManagedProjectStorageConfig } from "./managed-project-config.server.js";
 import { ManagedProjectCatalogStore } from "./managed-project-catalog.server.js";
 import { serializeManagedProjectCatalog } from "./managed-project-catalog-document.server.js";
 import {
   catalogDocument,
   catalogEntry,
-  DURABLE_SCENARIO_TIMEOUT_MS,
   entry,
   ID_NAMESPACE,
   PROJECT_ID,
   storageConfig,
 } from "./managed-project-catalog-test-fixtures.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 afterEach(removeTempRoots);
 
@@ -49,7 +48,7 @@ describe("ManagedProjectCatalogStore", { timeout: DURABLE_SCENARIO_TIMEOUT_MS },
     expect([...ids].sort()).toEqual(Array.from({ length: 40 }, (_, index) =>
       `project_${ID_NAMESPACE}${(index + 1).toString(16).padStart(16, "0")}`));
     await expect(first.read()).resolves.toMatchObject({ nextProjectOrdinal: 41 });
-  }, 20_000);
+  }, DURABLE_SCENARIO_TIMEOUT_MS);
 
   it("rejects a symlinked configured root before creating catalog state in its target", async () => {
     const container = await makeTempRoot("managed-project-catalog-root-");

@@ -4,10 +4,10 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_STORE_SPECS } from "@screenshot-studio/core/export";
 import { createProjectScaffold } from "@screenshot-studio/core/scaffold";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { resolveManagedProjectStorageConfig } from "./managed-project-config.server.js";
 import { ManagedProjectRepository } from "./managed-project-repository.server.js";
 import { ManagedProjectCreationService } from "./managed-project-creation.server.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 const specs = DEFAULT_STORE_SPECS;
 

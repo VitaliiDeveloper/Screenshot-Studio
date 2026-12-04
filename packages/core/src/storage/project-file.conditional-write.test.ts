@@ -3,6 +3,7 @@ import { lstat, readFile, readdir, rename, symlink, writeFile } from "node:fs/pr
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Project } from "@screenshot-studio/core/model";
+import { removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   ProjectRevisionConflictError,
   projectRevision,
@@ -14,7 +15,6 @@ import {
 } from "./project-file.js";
 import * as projectFileModule from "./project-file.js";
 import { project, workspace } from "./project-file-test-fixtures.js";
-import { removeTempRoots } from "@screenshot-studio/core/test-support";
 
 afterEach(removeTempRoots);
 

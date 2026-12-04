@@ -7,7 +7,7 @@ export const APP_ID = "1234567890";
 export const KEY_ID = "TESTKEY123";
 export const ISSUER_ID = "57246542-96fe-1a63-e053-0824d011072a";
 
-export interface MockVersion {
+interface MockVersion {
   id: string;
   versionString: string;
   appVersionState: string;

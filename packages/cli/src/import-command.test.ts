@@ -7,13 +7,12 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { Project } from "@screenshot-studio/core/model";
 import { inspectPng } from "@screenshot-studio/core/export";
 import type { ProjectFileDependencies } from "@screenshot-studio/core/storage";
+import { DURABLE_SCENARIO_TIMEOUT_MS, makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   collectCaptureImportDirectory,
   importCaptures,
   previewCaptures,
 } from "./import-command.js";
-import { DURABLE_SCENARIO_TIMEOUT_MS } from "./durable-scenario-test-support.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 // One scenario runs four sequential imports plus a Sharp re-encode, about 0.35 s idle.
 const FOUR_IMPORTS_TIMEOUT_MS = 30_000;

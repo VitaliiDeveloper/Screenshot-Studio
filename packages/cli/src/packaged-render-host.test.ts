@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   EditorNotInstalledError,
   findWorkspaceEditor,
@@ -33,17 +33,15 @@ describe("resolveEditorHost", () => {
     writeFileSync(join(root, "package.json"), JSON.stringify({ name, version }));
   }
 
-  beforeEach(() => {
+  beforeEach(async () => {
     // Node resolution returns real paths; on macOS the temp folder is a symlink (/var -> /private/var).
-    directory = realpathSync(mkdtempSync(join(tmpdir(), "editor-host-")));
+    directory = realpathSync(await makeTempRoot("editor-host-"));
     cliPackageRoot = join(directory, "node_modules", "@screenshot-studio", "cli");
     editorRoot = join(directory, "node_modules", "@screenshot-studio", "editor");
     writeManifest(cliPackageRoot, "@screenshot-studio/cli", "1.2.3");
   });
 
-  afterEach(() => {
-    rmSync(directory, { recursive: true, force: true });
-  });
+  afterEach(removeTempRoots);
 
   it("finds the editor package installed beside the CLI through Node resolution", () => {
     writeManifest(editorRoot, "@screenshot-studio/editor", "1.2.3");
@@ -92,13 +90,11 @@ describe("findWorkspaceEditor", () => {
     writeFileSync(join(root, "package.json"), JSON.stringify({ name, version: "1.2.3" }));
   }
 
-  beforeEach(() => {
-    directory = realpathSync(mkdtempSync(join(tmpdir(), "workspace-editor-")));
+  beforeEach(async () => {
+    directory = realpathSync(await makeTempRoot("workspace-editor-"));
   });
 
-  afterEach(() => {
-    rmSync(directory, { recursive: true, force: true });
-  });
+  afterEach(removeTempRoots);
 
   it("finds the editor app of the source checkout the CLI runs from", () => {
     const cliPackageRoot = join(directory, "packages", "cli");

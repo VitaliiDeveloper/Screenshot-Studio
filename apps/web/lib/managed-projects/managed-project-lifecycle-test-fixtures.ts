@@ -2,14 +2,11 @@
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { readProjectSnapshot } from "@screenshot-studio/core/storage";
+import { makeTempRoot } from "@screenshot-studio/core/test-support";
 import { resolveManagedProjectStorageConfig } from "./managed-project-config.server.js";
 import { ManagedProjectRepository } from "./managed-project-repository.server.js";
 import { ManagedProjectSourceAdapter, ProjectSessionRegistry } from "@web/lib/session/project-session.server.js";
-import { makeTempRoot } from "@screenshot-studio/core/test-support";
 
-// Each scenario stages, publishes, and journals managed projects through locked, fsync'd writes:
-// about 0.1 s idle, but several seconds on Windows while the full suite saturates disk and CPU.
-export const DURABLE_SCENARIO_TIMEOUT_MS = 20_000;
 export const OPERATION_ID = "operation_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 export const STATUS_SECRET_HASH = "2".repeat(64);
 

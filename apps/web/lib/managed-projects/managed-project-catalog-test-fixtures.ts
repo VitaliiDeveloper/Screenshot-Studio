@@ -1,14 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
+import { makeTempRoot } from "@screenshot-studio/core/test-support";
 import type { ActiveManagedProjectCatalogEntry } from "./managed-project-catalog-document.server.js";
 import {
   resolveManagedProjectStorageConfig,
   type ManagedProjectStorageConfig,
 } from "./managed-project-config.server.js";
-import { makeTempRoot } from "@screenshot-studio/core/test-support";
-
-// Each scenario stages, publishes, and journals managed projects through locked, fsync'd writes:
-// about 0.1 s idle, but several seconds on Windows while the full suite saturates disk and CPU.
-export const DURABLE_SCENARIO_TIMEOUT_MS = 20_000;
 
 export const PROJECT_ID = "project_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 export const ID_NAMESPACE = "1234567890abcdef";

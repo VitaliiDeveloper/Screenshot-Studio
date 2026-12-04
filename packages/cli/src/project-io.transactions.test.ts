@@ -7,6 +7,7 @@ import {
   type ProjectFileDependencies,
 } from "@screenshot-studio/core/storage";
 import type { Project } from "@screenshot-studio/core/model";
+import { removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   loadProjectFile,
   loadProjectSnapshot,
@@ -14,7 +15,6 @@ import {
   writeProjectFile,
 } from "./project-io.js";
 import { sampleProject, temporaryDirectory } from "./project-io-test-support.js";
-import { removeTempRoots } from "@screenshot-studio/core/test-support";
 
 afterEach(removeTempRoots);
 

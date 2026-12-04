@@ -2,6 +2,7 @@
 import { realpath, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   ProjectSessionRegistry,
   resolveActiveProjectSession,
@@ -10,7 +11,6 @@ import {
 import {
   createStubLocalSource,
 } from "./project-session-test-fixtures.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 async function createProject(name: string): Promise<string> {
   const root = await makeTempRoot("project-session-");

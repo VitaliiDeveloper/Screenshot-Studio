@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { chromium, type Browser, type Locator } from "playwright";
-import { cpSync, readFileSync, writeFileSync, mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { startWebServer, type RunningServer } from "@screenshot-studio/cli/server";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 /**
  * Slice 4 gate: reordering a layer in the panel persists the new `elements` array order (= z-order)
@@ -23,7 +23,7 @@ let dir: string;
 let projectFile: string;
 
 beforeAll(async () => {
-  dir = mkdtempSync(join(tmpdir(), "left-panel-e2e-"));
+  dir = await makeTempRoot("left-panel-e2e-");
   projectFile = join(dir, "app-store-screenshots.json");
   writeFileSync(projectFile, readFileSync(sample, "utf8"));
   cpSync(sampleAssets, join(dir, "assets"), { recursive: true });
@@ -36,7 +36,7 @@ afterAll(async () => {
   await browser?.close();
   await server?.stop();
   delete process.env.PROJECT_PATH;
-  rmSync(dir, { recursive: true, force: true });
+  await removeTempRoots();
 });
 
 function elementIds(): string[] {

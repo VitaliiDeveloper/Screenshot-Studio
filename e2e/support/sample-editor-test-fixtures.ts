@@ -3,7 +3,7 @@ import { afterEach, beforeEach } from "vitest";
 import { readFileSync, writeFileSync } from "node:fs";
 import { sampleProjectPath, useEditorSession } from "./editor-session.js";
 
-export type SampleLayout = {
+type SampleLayout = {
   screens: Array<{ id: string; elements: Array<{
     id: string;
     x: number;

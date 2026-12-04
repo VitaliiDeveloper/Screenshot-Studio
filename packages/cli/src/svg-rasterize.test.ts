@@ -5,10 +5,10 @@ import { pathToFileURL } from "node:url";
 import sharp from "sharp";
 import { afterEach, describe, expect, it } from "vitest";
 import { parseStoreSpecs } from "@screenshot-studio/core/export";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { runAssetCommand } from "./asset-commands.js";
 import { runInit } from "./init.js";
 import { looksLikeSvg, rasterizeSvg } from "./svg-rasterize.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 const storeSpecs = parseStoreSpecs(JSON.parse(
   await readFile(new URL("../../../store-specs.json", import.meta.url), "utf8"),

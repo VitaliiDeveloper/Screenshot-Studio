@@ -5,6 +5,7 @@ import sharp from "sharp";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { BundleEntry } from "@screenshot-studio/core/export";
 import { inspectPng } from "@screenshot-studio/core/export";
+import { DURABLE_SCENARIO_TIMEOUT_MS, makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   exportBundle,
   withStableProjectExport,
@@ -14,8 +15,6 @@ import {
 } from "./export.js";
 import type { RenderOptions } from "./render-driver.js";
 import { renderStoreReadyPng } from "./store-ready-png.js";
-import { DURABLE_SCENARIO_TIMEOUT_MS } from "./durable-scenario-test-support.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 afterEach(removeTempRoots);
 

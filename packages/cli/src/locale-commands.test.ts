@@ -2,13 +2,13 @@
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Project } from "@screenshot-studio/core/model";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { loadProjectFile, updateProjectFile, writeProjectFile } from "./project-io.js";
 import {
   formatLocaleList,
   resolveLocaleAction,
   runLocaleCommand,
 } from "./locale-commands.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 afterEach(removeTempRoots);
 

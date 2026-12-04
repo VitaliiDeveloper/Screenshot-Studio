@@ -18,7 +18,7 @@ export function fakeKeyPair(): { key: AppStoreConnectKey; publicKey: KeyObject; 
   return { key: { keyId: KEY_ID, issuerId: ISSUER_ID, privateKey }, publicKey, pem };
 }
 
-export interface RecordedRequest {
+interface RecordedRequest {
   url: string;
   method: string;
   headers: Record<string, string>;
@@ -26,7 +26,7 @@ export interface RecordedRequest {
   signal: AbortSignal | null | undefined;
 }
 
-export type Responder = (request: RecordedRequest) => Response | Promise<Response>;
+type Responder = (request: RecordedRequest) => Response | Promise<Response>;
 
 export function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });

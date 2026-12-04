@@ -3,6 +3,7 @@ import { mkdir, readFile, readdir, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { leadStoreSizeId } from "@screenshot-studio/core/export";
+import { DURABLE_SCENARIO_TIMEOUT_MS, makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   runExportCommand,
   singleExportFilename,
@@ -14,8 +15,6 @@ import {
   storeSpecsPath,
 } from "./export-command-test-support.js";
 import { resolveTarget } from "./export.js";
-import { DURABLE_SCENARIO_TIMEOUT_MS } from "./durable-scenario-test-support.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 afterEach(removeTempRoots);
 

@@ -5,12 +5,11 @@ import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createImageElement, createTextElement } from "@screenshot-studio/core/model";
 import type { ProjectIssue } from "@screenshot-studio/core/validation";
+import { DURABLE_SCENARIO_TIMEOUT_MS, makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { runCheckCommand, type CheckCommandDependencies, type CheckReport } from "./check-command.js";
 import { dispatchCommand } from "./command-dispatch.js";
 import { runElementCommand } from "./element-commands.js";
 import { runScreenCommand } from "./screen-commands.js";
-import { DURABLE_SCENARIO_TIMEOUT_MS } from "./durable-scenario-test-support.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 const storeSpecsPath = fileURLToPath(new URL("../../../store-specs.json", import.meta.url));
 

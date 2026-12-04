@@ -4,8 +4,8 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ListRootsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { call, cleanupMcpTests, connect, pngBytes, projectFolder, saved, screen, text, textOf } from "./mcp-test-support.js";
 import { makeTempRoot } from "@screenshot-studio/core/test-support";
+import { call, cleanupMcpTests, connect, pngBytes, projectFolder, saved, screen, text, textOf } from "./mcp-test-support.js";
 
 afterEach(async () => {
   vi.restoreAllMocks();

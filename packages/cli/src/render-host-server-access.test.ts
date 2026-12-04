@@ -2,8 +2,8 @@
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { RunningServer } from "./server.js";
 import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
+import type { RunningServer } from "./server.js";
 
 const failure = vi.hoisted(() => ({ basename: "", code: "" }));
 

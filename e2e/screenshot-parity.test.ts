@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { describe, it, expect, beforeAll, afterAll, afterEach } from "vitest";
+import { cpSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
 import { PNG } from "pngjs";
 import pixelmatch from "pixelmatch";
 import { startWebServer } from "@screenshot-studio/cli/server";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { stripAlpha } from "./support/strip-alpha.js";
 import {
   closeParityRenderHarness,
@@ -48,6 +48,8 @@ function mismatch(a: Buffer, b: Buffer): number {
   return pixelmatch(pa.data, pb.data, diff.data, pa.width, pa.height, { threshold: PER_PIXEL_THRESHOLD, checkerboard: false });
 }
 
+afterEach(removeTempRoots);
+
 describe("screenshot parity", () => {
   it("headed and headless match, and the image pixels are present (red at box centre)", async () => {
     const headed = stripAlpha(await harness.headed.renderScreenToPng({
@@ -75,30 +77,26 @@ describe("screenshot parity", () => {
 
   it("proves blur is active and the image is live", async () => {
     const project = JSON.parse(readFileSync(fixturePath, "utf8"));
-    const temporaryRoot = mkdtempSync(resolve(tmpdir(), "screenshot-parity-missing-"));
+    const temporaryRoot = await makeTempRoot("screenshot-parity-missing-");
     const temporaryProject = resolve(temporaryRoot, "app-store-screenshots.json");
-    try {
-      cpSync(resolve(fixtureDir, "assets"), resolve(temporaryRoot, "assets"), { recursive: true });
-      delete project.layouts[0].screens[0].elements[0].blur;
-      writeFileSync(temporaryProject, JSON.stringify(project));
+    cpSync(resolve(fixtureDir, "assets"), resolve(temporaryRoot, "assets"), { recursive: true });
+    delete project.layouts[0].screens[0].elements[0].blur;
+    writeFileSync(temporaryProject, JSON.stringify(project));
 
-      const blurred = stripAlpha(await harness.headless.renderScreenToPng({
-        baseUrl: harness.server.url, projectPath: fixturePath, layoutId: "default", screenId, pixelRatio,
-      }));
-      const sharp = stripAlpha(await harness.headless.renderScreenToPng({
-        baseUrl: harness.server.url, projectPath: temporaryProject, layoutId: "default", screenId, pixelRatio,
-      }));
-      expect(mismatch(blurred, sharp)).toBeGreaterThan(1000);
+    const blurred = stripAlpha(await harness.headless.renderScreenToPng({
+      baseUrl: harness.server.url, projectPath: fixturePath, layoutId: "default", screenId, pixelRatio,
+    }));
+    const sharp = stripAlpha(await harness.headless.renderScreenToPng({
+      baseUrl: harness.server.url, projectPath: temporaryProject, layoutId: "default", screenId, pixelRatio,
+    }));
+    expect(mismatch(blurred, sharp)).toBeGreaterThan(1000);
 
-      project.layouts[0].screens[0].elements[0].assetUrl = "assets/does-not-exist.png";
-      writeFileSync(temporaryProject, JSON.stringify(project));
-      const placeholder = stripAlpha(await harness.headless.renderScreenToPng({
-        baseUrl: harness.server.url, projectPath: temporaryProject, layoutId: "default", screenId, pixelRatio,
-      }));
-      expect(mismatch(blurred, placeholder)).toBeGreaterThan(2000);
-    } finally {
-      rmSync(temporaryRoot, { recursive: true, force: true });
-    }
+    project.layouts[0].screens[0].elements[0].assetUrl = "assets/does-not-exist.png";
+    writeFileSync(temporaryProject, JSON.stringify(project));
+    const placeholder = stripAlpha(await harness.headless.renderScreenToPng({
+      baseUrl: harness.server.url, projectPath: temporaryProject, layoutId: "default", screenId, pixelRatio,
+    }));
+    expect(mismatch(blurred, placeholder)).toBeGreaterThan(2000);
 
     expect(existsSync(temporaryRoot)).toBe(false);
     expect(existsSync(resolve(fixtureDir, "_missing.json"))).toBe(false);

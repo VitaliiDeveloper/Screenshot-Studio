@@ -3,6 +3,7 @@ import { constants, type BigIntStats } from "node:fs";
 import { lstat, mkdir, open, readFile, realpath, rename, rm, symlink, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { updateProjectFile } from "./project-io.js";
 import {
   createTemplateScreen,
@@ -12,7 +13,6 @@ import {
   TemplateNotFoundError,
   TemplateValidationError,
 } from "./template-service.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 interface DefinitionHandle {
   stat: (options: { bigint: true }) => Promise<BigIntStats>;

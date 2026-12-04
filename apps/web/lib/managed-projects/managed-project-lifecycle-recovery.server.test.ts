@@ -3,10 +3,10 @@ import { lstat, mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/
 import { join, sep } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { readProjectSnapshot } from "@screenshot-studio/core/storage";
+import { DURABLE_SCENARIO_TIMEOUT_MS, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { ManagedProjectCatalogStore } from "./managed-project-catalog.server.js";
 import { ManagedProjectLifecycleService } from "./managed-project-lifecycle.server.js";
 import {
-  DURABLE_SCENARIO_TIMEOUT_MS,
   fixture,
   OPERATION_ID,
   projectJson,
@@ -14,7 +14,6 @@ import {
   STATUS_SECRET_HASH,
 } from "./managed-project-lifecycle-test-fixtures.js";
 import { ManagedProjectNotFoundError, ManagedProjectRepository } from "./managed-project-repository.server.js";
-import { removeTempRoots } from "@screenshot-studio/core/test-support";
 
 afterEach(removeTempRoots);
 

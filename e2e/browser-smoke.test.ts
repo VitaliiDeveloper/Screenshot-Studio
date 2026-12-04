@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { chromium, firefox, webkit, type BrowserType } from "playwright";
-import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { cp, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { startWebServer, type RunningServer } from "@screenshot-studio/cli/server";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const sampleRoot = join(repoRoot, "fixtures", "sample");
@@ -31,7 +31,7 @@ interface ProjectFile {
 }
 
 beforeAll(async () => {
-  directory = await mkdtemp(join(tmpdir(), "browser-smoke-e2e-"));
+  directory = await makeTempRoot("browser-smoke-e2e-");
   projectPath = join(directory, "app-store-screenshots.json");
   originalProject = await readFile(sampleProject, "utf8");
   await writeFile(projectPath, originalProject);
@@ -44,7 +44,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await server?.stop();
-  if (directory) await rm(directory, { recursive: true, force: true });
+  await removeTempRoots();
 });
 
 describe("representative cross-browser editor smoke", () => {

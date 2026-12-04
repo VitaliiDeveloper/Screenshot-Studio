@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 import { writeFile } from "node:fs/promises";
 import { afterEach, describe, expect, it } from "vitest";
+import { makeTempRoot } from "@screenshot-studio/core/test-support";
 import { PROJECT_DOCUMENT_URI, PROJECT_SCHEMA_URI } from "./mcp-resources.js";
 import { call, cleanupMcpTests, connect, projectFolder, saved } from "./mcp-test-support.js";
-import { makeTempRoot } from "@screenshot-studio/core/test-support";
 
 afterEach(cleanupMcpTests);
 

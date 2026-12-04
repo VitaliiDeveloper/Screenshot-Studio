@@ -3,17 +3,13 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { projectRevision } from "@screenshot-studio/core/storage";
+import { DURABLE_SCENARIO_TIMEOUT_MS, makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   PROJECT_SESSION_COOKIE,
   projectSessionRegistry,
 } from "@web/lib/session/project-session.server.js";
 import { handleFontDelete, handleFontGet, handleFontPost } from "./handler.js";
 import { DELETE, GET, POST } from "./route.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
-
-// Each scenario chains several locked, fsync'd project writes: well under a second idle, but
-// several seconds on Windows while the full suite saturates disk and CPU.
-const DURABLE_SCENARIO_TIMEOUT_MS = 20_000;
 
 const validProject = {
   meta: { name: "Fonts", schemaVersion: 1 },

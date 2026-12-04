@@ -2,12 +2,12 @@
 import { link, lstat, open, readFile, realpath, rename, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   ProjectPathError,
   inspectProjectPublicationFile,
   resolveExistingProjectPath,
 } from "./project-path.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 afterEach(removeTempRoots);
 

@@ -2,13 +2,13 @@
 import { link, lstat, mkdir, readFile, rename, stat, symlink, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { writeBundleOutputs } from "./bundle-publisher.js";
 import {
   entries,
   pngBytes,
   stagingDirectories,
 } from "./bundle-publisher-test-support.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 afterEach(removeTempRoots);
 

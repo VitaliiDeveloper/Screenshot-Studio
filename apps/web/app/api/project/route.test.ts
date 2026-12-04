@@ -3,23 +3,21 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
   linkSync,
   lstatSync,
-  mkdtempSync,
   readFileSync,
   realpathSync,
   renameSync,
-  rmSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { createHash } from "node:crypto";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { captureImportIntentPath } from "@screenshot-studio/cli/capture-import-recovery";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   PROJECT_SESSION_COOKIE,
   projectSessionRegistry,
 } from "@web/lib/session/project-session.server.js";
 import { GET, PUT } from "./route.js";
-import { captureImportIntentPath } from "@screenshot-studio/cli/capture-import-recovery";
 
 const storageHooks = vi.hoisted(() => ({
   beforeDestinationRevalidation: undefined as undefined | ((projectPath: string) => Promise<void>),
@@ -98,44 +96,40 @@ function putRequest(project: unknown, revision?: string, projectId = currentProj
   });
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   storageHooks.beforeDestinationRevalidation = undefined;
   currentProjectId = undefined;
-  dir = mkdtempSync(join(tmpdir(), "proj-"));
+  dir = await makeTempRoot("proj-");
   file = join(dir, "app-store-screenshots.json");
   writeFileSync(file, JSON.stringify(validProject));
   process.env.PROJECT_PATH = file;
 });
 
-afterEach(() => {
+afterEach(async () => {
   storageHooks.beforeDestinationRevalidation = undefined;
   delete process.env.PROJECT_PATH;
-  rmSync(dir, { recursive: true, force: true });
+  await removeTempRoots();
 });
 
 describe("GET /api/project", () => {
   it("resolves each request through its active project session", async () => {
     const first = await projectSessionRegistry.openLocal(file);
-    const secondDir = mkdtempSync(join(tmpdir(), "proj-second-"));
+    const secondDir = await makeTempRoot("proj-second-");
     const secondFile = join(secondDir, "app-store-screenshots.json");
     const secondProject = structuredClone(validProject);
     secondProject.meta.name = "Second";
     writeFileSync(secondFile, JSON.stringify(secondProject));
 
-    try {
-      const firstResponse = await GET(getRequest(cookieFor(first.descriptor.sessionId)));
-      const second = await projectSessionRegistry.openLocal(secondFile);
-      const secondResponse = await GET(getRequest(cookieFor(second.descriptor.sessionId)));
+    const firstResponse = await GET(getRequest(cookieFor(first.descriptor.sessionId)));
+    const second = await projectSessionRegistry.openLocal(secondFile);
+    const secondResponse = await GET(getRequest(cookieFor(second.descriptor.sessionId)));
 
-      expect(firstResponse.status).toBe(200);
-      expect((await firstResponse.json()).meta.name).toBe("T");
-      expect(firstResponse.headers.get("x-project-id")).toBe(first.projectId);
-      expect(secondResponse.status).toBe(200);
-      expect((await secondResponse.json()).meta.name).toBe("Second");
-      expect(secondResponse.headers.get("x-project-id")).toBe(second.projectId);
-    } finally {
-      rmSync(secondDir, { recursive: true, force: true });
-    }
+    expect(firstResponse.status).toBe(200);
+    expect((await firstResponse.json()).meta.name).toBe("T");
+    expect(firstResponse.headers.get("x-project-id")).toBe(first.projectId);
+    expect(secondResponse.status).toBe(200);
+    expect((await secondResponse.json()).meta.name).toBe("Second");
+    expect(secondResponse.headers.get("x-project-id")).toBe(second.projectId);
   });
 
   it("returns 409 without a selected or configured project", async () => {
@@ -229,7 +223,7 @@ describe("PUT /api/project", () => {
 
   it("rejects a stale-tab identity before parsing and preserves matching-revision project bytes", async () => {
     const first = await projectSessionRegistry.openLocal(file);
-    const secondDir = mkdtempSync(join(tmpdir(), "proj-second-"));
+    const secondDir = await makeTempRoot("proj-second-");
     const secondFile = join(secondDir, "app-store-screenshots.json");
     writeFileSync(secondFile, JSON.stringify(validProject));
     const second = await projectSessionRegistry.openLocal(secondFile);
@@ -237,38 +231,34 @@ describe("PUT /api/project", () => {
     const secondBefore = readFileSync(secondFile);
     expect(firstResponse.headers.get("etag")).toBe(quotedRevision(secondBefore));
 
-    try {
-      const staleProject = structuredClone(validProject);
-      staleProject.meta.name = "Stale A edit";
-      const stale = await PUT(new Request("http://x/api/project", {
-        method: "PUT",
-        headers: {
-          "content-type": "application/json",
-          "if-match": firstResponse.headers.get("etag")!,
-          "x-project-id": first.projectId,
-          cookie: cookieFor(second.descriptor.sessionId),
-        },
-        body: JSON.stringify(staleProject),
-      }));
+    const staleProject = structuredClone(validProject);
+    staleProject.meta.name = "Stale A edit";
+    const stale = await PUT(new Request("http://x/api/project", {
+      method: "PUT",
+      headers: {
+        "content-type": "application/json",
+        "if-match": firstResponse.headers.get("etag")!,
+        "x-project-id": first.projectId,
+        cookie: cookieFor(second.descriptor.sessionId),
+      },
+      body: JSON.stringify(staleProject),
+    }));
 
-      expect(stale.status).toBe(409);
-      await expect(stale.json()).resolves.toMatchObject({ error: expect.stringMatching(/project/i) });
-      expect(readFileSync(secondFile)).toEqual(secondBefore);
+    expect(stale.status).toBe(409);
+    await expect(stale.json()).resolves.toMatchObject({ error: expect.stringMatching(/project/i) });
+    expect(readFileSync(secondFile)).toEqual(secondBefore);
 
-      const malformed = await PUT(new Request("http://x/api/project", {
-        method: "PUT",
-        headers: {
-          "content-type": "application/json",
-          "if-match": firstResponse.headers.get("etag")!,
-          "x-project-id": first.projectId,
-          cookie: cookieFor(second.descriptor.sessionId),
-        },
-        body: "not JSON",
-      }));
-      expect(malformed.status).toBe(409);
-    } finally {
-      rmSync(secondDir, { recursive: true, force: true });
-    }
+    const malformed = await PUT(new Request("http://x/api/project", {
+      method: "PUT",
+      headers: {
+        "content-type": "application/json",
+        "if-match": firstResponse.headers.get("etag")!,
+        "x-project-id": first.projectId,
+        cookie: cookieFor(second.descriptor.sessionId),
+      },
+      body: "not JSON",
+    }));
+    expect(malformed.status).toBe(409);
   });
 
   it("requires the project identity returned by GET before accepting a write", async () => {
@@ -284,7 +274,7 @@ describe("PUT /api/project", () => {
   });
 
   it("keeps an invalid selected-session write from changing the configured project", async () => {
-    const secondDir = mkdtempSync(join(tmpdir(), "proj-second-"));
+    const secondDir = await makeTempRoot("proj-second-");
     const secondFile = join(secondDir, "app-store-screenshots.json");
     const secondProject = structuredClone(validProject);
     secondProject.meta.name = "Second";
@@ -294,24 +284,20 @@ describe("PUT /api/project", () => {
     const secondBefore = readFileSync(secondFile);
     writeFileSync(secondFile, "not JSON");
 
-    try {
-      const response = await PUT(new Request("http://x/api/project", {
-        method: "PUT",
-        headers: {
-          "content-type": "application/json",
-          "if-match": quotedRevision(secondBefore),
-          "x-project-id": second.projectId,
-          cookie: cookieFor(second.descriptor.sessionId),
-        },
-        body: JSON.stringify(secondProject),
-      }));
+    const response = await PUT(new Request("http://x/api/project", {
+      method: "PUT",
+      headers: {
+        "content-type": "application/json",
+        "if-match": quotedRevision(secondBefore),
+        "x-project-id": second.projectId,
+        cookie: cookieFor(second.descriptor.sessionId),
+      },
+      body: JSON.stringify(secondProject),
+    }));
 
-      expect(response.status).toBe(500);
-      expect(readFileSync(file)).toEqual(firstBefore);
-      expect(readFileSync(secondFile, "utf8")).toBe("not JSON");
-    } finally {
-      rmSync(secondDir, { recursive: true, force: true });
-    }
+    expect(response.status).toBe(500);
+    expect(readFileSync(file)).toEqual(firstBefore);
+    expect(readFileSync(secondFile, "utf8")).toBe("not JSON");
   });
 
   it("returns 428 without changing bytes when If-Match is missing", async () => {

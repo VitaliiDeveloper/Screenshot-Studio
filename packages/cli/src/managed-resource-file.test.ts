@@ -2,12 +2,12 @@
 import { lstat, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   publishManagedResourceFile,
   quarantineManagedResourceFile,
   removeManagedResourceFile,
 } from "./managed-resource-file.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 afterEach(removeTempRoots);
 async function workspace(): Promise<string> {

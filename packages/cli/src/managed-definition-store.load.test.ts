@@ -3,6 +3,7 @@ import { constants } from "node:fs";
 import { mkdir, open, realpath, rename, rm, symlink, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { removeTempRoots } from "@screenshot-studio/core/test-support";
 import { DEFINITION_ID, type DefinitionStoreDependencies } from "./managed-definition-store.js";
 import {
   WidgetNotFoundError,
@@ -14,7 +15,6 @@ import {
   temporaryDirectory,
   widgetJson,
 } from "./managed-definition-store-test-support.js";
-import { removeTempRoots } from "@screenshot-studio/core/test-support";
 
 afterEach(removeTempRoots);
 

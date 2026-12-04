@@ -2,6 +2,7 @@
 import { link, lstat, open, readFile, rename, unlink, utimes, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   inspectFilePublicationDestination,
   prepareFilePublication,
@@ -11,7 +12,6 @@ import {
 } from "../safe-file-publisher.js";
 import { utf8 } from "./test-support.js";
 import type { VerificationHandle } from "./test-support.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 afterEach(removeTempRoots);
 

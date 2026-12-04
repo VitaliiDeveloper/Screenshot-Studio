@@ -6,13 +6,12 @@ import { afterEach, describe, expect, it } from "vitest";
 import { discoverCaptureImport } from "@screenshot-studio/core/capture-import";
 import { type Project } from "@screenshot-studio/core/model";
 import { projectRevision, serializeProject } from "@screenshot-studio/core/storage";
+import { DURABLE_SCENARIO_TIMEOUT_MS, makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   applyCaptureImportToProject,
   CaptureImportCrashSimulation,
 } from "./capture-import-transaction.js";
 import { captureImportIntentPath, reconcileCaptureImport } from "./capture-import-recovery.js";
-import { DURABLE_SCENARIO_TIMEOUT_MS } from "./durable-scenario-test-support.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 afterEach(removeTempRoots);
 

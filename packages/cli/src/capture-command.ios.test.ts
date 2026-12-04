@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { DURABLE_SCENARIO_TIMEOUT_MS, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { runCaptureCommand } from "./capture-command.js";
 import {
   STORE_SPECS_PATH,
@@ -10,8 +11,6 @@ import {
   simulatorRun,
 } from "./capture-command-test-support.js";
 import type { RunProcess } from "./device-capture.js";
-import { DURABLE_SCENARIO_TIMEOUT_MS } from "./durable-scenario-test-support.js";
-import { removeTempRoots } from "@screenshot-studio/core/test-support";
 
 afterEach(removeTempRoots);
 

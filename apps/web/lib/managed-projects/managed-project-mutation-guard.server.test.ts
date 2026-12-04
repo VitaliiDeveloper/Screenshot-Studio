@@ -2,6 +2,7 @@
 import { rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { resolveManagedProjectStorageConfig } from "./managed-project-config.server.js";
 import { acquireManagedProjectLifecycleLock } from "./managed-project-lifecycle-lock.server.js";
 import { ManagedProjectRepository } from "./managed-project-repository.server.js";
@@ -11,7 +12,6 @@ import {
 } from "./managed-project-mutation-guard.server.js";
 import { StorageLockTimeoutError } from "@web/lib/storage-lock.server.js";
 import type { ProjectSession } from "@web/lib/session/project-session.server.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 function validProjectJson() {
   return JSON.stringify({

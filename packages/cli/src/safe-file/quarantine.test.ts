@@ -3,13 +3,13 @@ import { createHash } from "node:crypto";
 import { link, lstat, open, readFile, rename, symlink, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { quarantineRegularFileSafely } from "../safe-file-publisher.js";
 import {
   execFileAsync,
   quarantineWithDependencies,
   canonicalDestination,
 } from "./test-support.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 afterEach(removeTempRoots);
 

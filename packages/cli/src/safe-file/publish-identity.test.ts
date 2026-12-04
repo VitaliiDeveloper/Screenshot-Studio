@@ -3,6 +3,7 @@ import { constants } from "node:fs";
 import { link, lstat, open, readFile, readdir, rename, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   execFileAsync,
   utf8,
@@ -10,7 +11,6 @@ import {
   canonicalDestination,
 } from "./test-support.js";
 import type { VerificationHandle } from "./test-support.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 afterEach(removeTempRoots);
 

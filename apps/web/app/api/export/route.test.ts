@@ -3,13 +3,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { access, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { projectRevision } from "@screenshot-studio/core/storage";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   PROJECT_SESSION_COOKIE,
   projectSessionRegistry,
 } from "@web/lib/session/project-session.server.js";
 import { handleExportPost, type ExportRouteDependencies } from "./handler.js";
 import { POST } from "./route.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 const originalInitCwd = process.env.INIT_CWD;
 const exportOperationId = `export_${"ab".repeat(16)}`;

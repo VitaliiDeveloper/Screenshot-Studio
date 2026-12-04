@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { cp, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { cp, readdir, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PNG } from "pngjs";
@@ -14,6 +13,7 @@ import {
   createRenderBrowserSession,
   type RenderBrowserSession,
 } from "@screenshot-studio/cli/render-driver";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 /**
  * `screenshots export` and `check --render` use the CLI's own render host, while editor export uses
@@ -29,7 +29,7 @@ let workspace: string;
 const projects: string[] = [];
 
 beforeAll(async () => {
-  workspace = await mkdtemp(join(tmpdir(), "cli-render-host-parity-"));
+  workspace = await makeTempRoot("cli-render-host-parity-");
   const regressions = (await readdir(resolve(repoRoot, "fixtures/regressions"))).map((name) => `regressions/${name}`);
   for (const fixture of ["sample", "publishing", ...regressions]) {
     const directory = join(workspace, fixture.replace("/", "-"));
@@ -46,7 +46,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await session?.close();
   await Promise.all([editorHost?.stop(), cliHost?.stop()]);
-  if (workspace) await rm(workspace, { recursive: true, force: true });
+  await removeTempRoots();
 });
 
 describe("CLI render host parity", () => {

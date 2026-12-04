@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-import { cp, mkdtemp, readFile, rm } from "node:fs/promises";
+import { cp, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { PNG } from "pngjs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -10,6 +9,7 @@ import { buildBundleEntries, parseStoreSpecs, type BundleEntry } from "@screensh
 import { startWebServer } from "@screenshot-studio/cli/server";
 import { createRenderBrowserSession, type RenderBrowserSession } from "@screenshot-studio/cli/render-driver";
 import { exportBundle, withStableProjectExport } from "@screenshot-studio/cli/export";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 /**
  * 1:1 screenshots through the real render host: the finished PNG must hold the cropped source's
@@ -23,7 +23,6 @@ const SHOT = { x: 270, y: 400, top: 40, width: 540, height: 890 };
 
 let server: Awaited<ReturnType<typeof startWebServer>>;
 let session: RenderBrowserSession;
-const directories: string[] = [];
 
 beforeAll(async () => {
   server = await startWebServer(undefined, { storeSpecsPath });
@@ -33,7 +32,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await session?.close();
   await server?.stop();
-  await Promise.all(directories.map((directory) => rm(directory, { recursive: true, force: true })));
+  await removeTempRoots();
 });
 
 /** RGB values of a rectangle, read the same way from the source file and the finished PNG. */
@@ -49,8 +48,7 @@ function rgb(png: PNG, left: number, top: number, width: number, height: number)
 }
 
 async function exportScreen(screenId: string): Promise<Buffer> {
-  const directory = await mkdtemp(join(tmpdir(), "native-screenshot-"));
-  directories.push(directory);
+  const directory = await makeTempRoot("native-screenshot-");
   const projectDirectory = join(directory, "project");
   const projectPath = join(projectDirectory, "app-store-screenshots.json");
   await cp(fixtureDirectory, projectDirectory, { recursive: true });

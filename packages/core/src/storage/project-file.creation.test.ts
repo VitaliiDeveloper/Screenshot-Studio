@@ -3,6 +3,7 @@ import { link, lstat, readFile, readdir, rename, rm, stat, symlink, writeFile } 
 import { basename, dirname, join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Project } from "@screenshot-studio/core/model";
+import { removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   projectRevision,
   readIdentifiedProjectSnapshot,
@@ -13,7 +14,6 @@ import {
 } from "./project-file.js";
 import * as projectFileModule from "./project-file.js";
 import { project, workspace } from "./project-file-test-fixtures.js";
-import { removeTempRoots } from "@screenshot-studio/core/test-support";
 
 afterEach(removeTempRoots);
 

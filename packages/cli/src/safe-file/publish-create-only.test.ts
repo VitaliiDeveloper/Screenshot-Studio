@@ -3,6 +3,7 @@ import { link, open, readFile, readdir, rename, unlink, utimes, writeFile } from
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { afterEach, describe, expect, it } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { publishFileSafely, SafeFileConflictError } from "../safe-file-publisher.js";
 import {
   utf8,
@@ -11,7 +12,6 @@ import {
   canonicalDestination,
 } from "./test-support.js";
 import type { VerificationHandle } from "./test-support.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 afterEach(removeTempRoots);
 

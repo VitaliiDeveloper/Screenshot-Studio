@@ -26,7 +26,7 @@ export const request = (body: unknown) => new Request("http://localhost:3000/api
   body: JSON.stringify(body),
 });
 
-export interface UploadRouteContext {
+interface UploadRouteContext {
   root: string;
   /** The fixtures/publishing project, copied for this test. */
   session: LocalProjectSession;

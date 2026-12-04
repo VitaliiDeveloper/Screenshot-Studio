@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { makeTempRoot } from "@screenshot-studio/core/test-support";
 import type { CheckIssue, CheckReport } from "./check-command.js";
 import { formatCsv, parseCsv } from "./csv.js";
 import { runTranslateCommand } from "./translate-commands.js";
 import type { TranslateImportReport } from "./translate-import.js";
-import { makeTempRoot } from "@screenshot-studio/core/test-support";
 
 /** Shared fixtures for the `screenshots translate` tests. */
 

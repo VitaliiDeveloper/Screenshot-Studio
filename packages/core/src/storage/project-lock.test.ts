@@ -4,13 +4,13 @@ import { mkdir, readFile, realpath, stat, symlink, utimes, writeFile } from "nod
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   acquireProjectMutationLock,
   projectMutationLockPath,
   type ProjectLockOptions,
   withProjectMutation,
 } from "./project-lock.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 const childProcesses = new Set<ChildProcess>();
 const childScript = fileURLToPath(new URL("./fixtures/project-lock-child.ts", import.meta.url));

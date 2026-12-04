@@ -2,8 +2,8 @@
 import { copyFile, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { runPublishingCommand } from "./publishing-commands.js";
 import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
+import { runPublishingCommand } from "./publishing-commands.js";
 
 afterEach(removeTempRoots);
 

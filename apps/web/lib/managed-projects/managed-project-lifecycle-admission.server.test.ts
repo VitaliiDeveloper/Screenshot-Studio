@@ -5,18 +5,17 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { acquireProjectMutationLock } from "@screenshot-studio/core/storage";
+import { DURABLE_SCENARIO_TIMEOUT_MS, makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { ManagedProjectCatalogStore } from "./managed-project-catalog.server.js";
 import { resolveManagedProjectStorageConfig } from "./managed-project-config.server.js";
 import { acquireManagedProjectLifecycleLock } from "./managed-project-lifecycle-lock.server.js";
 import { ManagedProjectLifecycleService } from "./managed-project-lifecycle.server.js";
 import {
-  DURABLE_SCENARIO_TIMEOUT_MS,
   fixture,
   OPERATION_ID,
   request,
 } from "./managed-project-lifecycle-test-fixtures.js";
 import { withManagedProjectReadGuard } from "./managed-project-mutation-guard.server.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 // A tsx child cold-starts in about 0.6 s on an idle machine and several times slower on a loaded
 // one, so the 5 s default leaves too little headroom for tests that wait on a real child process.

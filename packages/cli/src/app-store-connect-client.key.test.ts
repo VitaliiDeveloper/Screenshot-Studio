@@ -3,10 +3,10 @@ import { generateKeyPairSync, verify } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { appStoreConnectToken, readAppStoreConnectKey, type AppStoreConnectKey } from "./app-store-connect-client.js";
 import { fakeKeyPair, ISSUER_ID, KEY_ID } from "./app-store-connect-client-test-support.js";
 import { decode } from "./app-store-connect-test-support.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 afterEach(removeTempRoots);
 

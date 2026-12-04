@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { discoverCaptureImport } from "@screenshot-studio/core/capture-import";
 import { DEFAULT_STORE_SPECS } from "@screenshot-studio/core/export";
+import { DURABLE_SCENARIO_TIMEOUT_MS, makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { resolveManagedProjectStorageConfig } from "./managed-project-config.server.js";
 import { ManagedProjectCreationService } from "./managed-project-creation.server.js";
 import { ManagedProjectRepository } from "./managed-project-repository.server.js";
@@ -11,11 +12,6 @@ import {
   createManagedProjectFromCaptureImport,
   previewManagedProjectCaptureImport,
 } from "./managed-capture-import.server.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
-
-// Each scenario stages, publishes, and journals managed projects through locked, fsync'd writes:
-// about 0.1 s idle, but several seconds on Windows while the full suite saturates disk and CPU.
-const DURABLE_SCENARIO_TIMEOUT_MS = 20_000;
 
 const specs = DEFAULT_STORE_SPECS;
 

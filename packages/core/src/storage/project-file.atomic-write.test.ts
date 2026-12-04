@@ -3,6 +3,7 @@ import { constants } from "node:fs";
 import { open, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { join, sep } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   projectRevision,
   readProjectSnapshot,
@@ -10,7 +11,6 @@ import {
   writeProjectAtomic,
 } from "./project-file.js";
 import { project, workspace } from "./project-file-test-fixtures.js";
-import { removeTempRoots } from "@screenshot-studio/core/test-support";
 
 afterEach(removeTempRoots);
 

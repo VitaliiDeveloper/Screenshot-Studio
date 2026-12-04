@@ -2,6 +2,7 @@
 import { open, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { ManagedProjectCatalogStore } from "@web/lib/managed-projects/managed-project-catalog.server.js";
 import { resolveManagedProjectStorageConfig } from "@web/lib/managed-projects/managed-project-config.server.js";
 import {
@@ -10,7 +11,6 @@ import {
   parseRecentProjectsDocument,
 } from "./recent-projects.server.js";
 import type { ProjectSession, ProjectSessionRegistry } from "./project-session.server.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 async function config() {
   const root = await makeTempRoot("recent-projects-");

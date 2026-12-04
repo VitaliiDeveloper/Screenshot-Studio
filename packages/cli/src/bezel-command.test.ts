@@ -4,9 +4,9 @@ import { join } from "node:path";
 import sharp from "sharp";
 import { afterEach, describe, expect, it } from "vitest";
 import { GroupElement } from "@screenshot-studio/core/model";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { COMMAND_FLAG_SPECS, parseCliCommandFlags, parseCommandFlags } from "./command-flags.js";
 import { resolveElementAction, runElementCommand } from "./element-commands.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 afterEach(removeTempRoots);
 

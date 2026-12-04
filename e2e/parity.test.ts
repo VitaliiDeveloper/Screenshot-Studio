@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, afterEach } from "vitest";
 import { chromium } from "playwright";
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
 import { PNG } from "pngjs";
 import pixelmatch from "pixelmatch";
 import { startWebServer } from "@screenshot-studio/cli/server";
 import { inspectPng } from "@screenshot-studio/core/export";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { stripAlpha } from "./support/strip-alpha.js";
 import {
   closeParityRenderHarness,
@@ -67,6 +67,8 @@ function countMismatch(a: Buffer, b: Buffer): { mismatch: number; total: number 
   return { mismatch, total: pa.width * pa.height };
 }
 
+afterEach(removeTempRoots);
+
 describe("render/export parity", () => {
   it("headed and headless renders match at the exact target size with no alpha", async () => {
     const headedRaw = await harness.headed.renderScreenToPng({
@@ -122,42 +124,38 @@ describe("render/export parity", () => {
 
     // Keep every non-font input identical so the raster difference cannot be caused by missing
     // neighbouring assets or by mutating the tracked fixture.
-    const fallbackRoot = mkdtempSync(resolve(tmpdir(), "parity-fallback-"));
-    try {
-      cpSync(fixtureRoot, fallbackRoot, { recursive: true });
-      const fallbackPath = resolve(fallbackRoot, "app-store-screenshots.json");
-      const project = JSON.parse(readFileSync(fallbackPath, "utf8"));
-      for (const el of project.layouts[0].screens[0].elements) {
-        if (el.type === "text") el.fontFamily = "serif";
-      }
-      project.fonts = [];
-      writeFileSync(fallbackPath, JSON.stringify(project));
-
-      const custom = await harness.headless.renderScreenToPng({
-        baseUrl: harness.server.url,
-        projectPath: fixturePath,
-        layoutId: "default",
-        screenId,
-        pixelRatio,
-      });
-      const fallback = await harness.headless.renderScreenToPng({
-        baseUrl: harness.server.url,
-        projectPath: fallbackPath,
-        layoutId: "default",
-        screenId,
-        pixelRatio,
-      });
-
-      const { mismatch } = countMismatch(stripAlpha(custom), stripAlpha(fallback));
-      expect(mismatch).toBeGreaterThan(2000);
-    } finally {
-      rmSync(fallbackRoot, { recursive: true, force: true });
+    const fallbackRoot = await makeTempRoot("parity-fallback-");
+    cpSync(fixtureRoot, fallbackRoot, { recursive: true });
+    const fallbackPath = resolve(fallbackRoot, "app-store-screenshots.json");
+    const project = JSON.parse(readFileSync(fallbackPath, "utf8"));
+    for (const el of project.layouts[0].screens[0].elements) {
+      if (el.type === "text") el.fontFamily = "serif";
     }
+    project.fonts = [];
+    writeFileSync(fallbackPath, JSON.stringify(project));
+
+    const custom = await harness.headless.renderScreenToPng({
+      baseUrl: harness.server.url,
+      projectPath: fixturePath,
+      layoutId: "default",
+      screenId,
+      pixelRatio,
+    });
+    const fallback = await harness.headless.renderScreenToPng({
+      baseUrl: harness.server.url,
+      projectPath: fallbackPath,
+      layoutId: "default",
+      screenId,
+      pixelRatio,
+    });
+
+    const { mismatch } = countMismatch(stripAlpha(custom), stripAlpha(fallback));
+    expect(mismatch).toBeGreaterThan(2000);
   });
 
   it("renders the built-in display font live and alike headed and headless, Cyrillic included", async () => {
     if (!harness.interactive) throw new Error("Interactive browser is unavailable");
-    const root = mkdtempSync(resolve(tmpdir(), "parity-display-"));
+    const root = await makeTempRoot("parity-display-");
     // Same fixture, built-in fonts only: nothing is registered, so only renderer-owned bytes can draw it.
     const variant = (name: string, font: { family: string; weight: number }) => {
       const project = JSON.parse(readFileSync(fixturePath, "utf8"));
@@ -174,34 +172,30 @@ describe("render/export parity", () => {
       writeFileSync(path, JSON.stringify(project));
       return path;
     };
+    const displayPath = variant("display", { family: "Screenshot Studio Display", weight: 800 });
+    const sansPath = variant("sans", { family: "Screenshot Studio Sans", weight: 400 });
+
+    const page = await harness.interactive.newPage();
     try {
-      const displayPath = variant("display", { family: "Screenshot Studio Display", weight: 800 });
-      const sansPath = variant("sans", { family: "Screenshot Studio Sans", weight: 400 });
-
-      const page = await harness.interactive.newPage();
-      try {
-        await page.goto(`${harness.server.url}/render?${new URLSearchParams({ project: displayPath, screen: screenId })}`, { waitUntil: "load" });
-        await page.waitForFunction(() => window.__stageReady === true || window.__renderError);
-        expect(await page.evaluate(() => Array.from(document.fonts).some(
-          (font) => font.family === "Screenshot Studio Display" && font.weight === "800" && font.status === "loaded",
-        ))).toBe(true);
-      } finally {
-        await page.close();
-      }
-
-      const render = (renderer: ParityRenderHarness["headless"], projectPath: string) => renderer.renderScreenToPng({
-        baseUrl: harness.server.url, projectPath, layoutId: "default", screenId, pixelRatio, timeoutMs: 60_000,
-      }).then(stripAlpha);
-      const headed = await render(harness.headed, displayPath);
-      const headless = await render(harness.headless, displayPath);
-      const sans = await render(harness.headless, sansPath);
-
-      const { mismatch, total } = countMismatch(headed, headless);
-      console.log(`[parity] display font headed vs headless mismatch: ${mismatch}/${total} = ${(mismatch / total * 100).toFixed(4)}%`);
-      expect(mismatch / total).toBeLessThan(MAX_MISMATCH_FRACTION);
-      expect(countMismatch(headless, sans).mismatch).toBeGreaterThan(2000);
+      await page.goto(`${harness.server.url}/render?${new URLSearchParams({ project: displayPath, screen: screenId })}`, { waitUntil: "load" });
+      await page.waitForFunction(() => window.__stageReady === true || window.__renderError);
+      expect(await page.evaluate(() => Array.from(document.fonts).some(
+        (font) => font.family === "Screenshot Studio Display" && font.weight === "800" && font.status === "loaded",
+      ))).toBe(true);
     } finally {
-      rmSync(root, { recursive: true, force: true });
+      await page.close();
     }
+
+    const render = (renderer: ParityRenderHarness["headless"], projectPath: string) => renderer.renderScreenToPng({
+      baseUrl: harness.server.url, projectPath, layoutId: "default", screenId, pixelRatio, timeoutMs: 60_000,
+    }).then(stripAlpha);
+    const headed = await render(harness.headed, displayPath);
+    const headless = await render(harness.headless, displayPath);
+    const sans = await render(harness.headless, sansPath);
+
+    const { mismatch, total } = countMismatch(headed, headless);
+    console.log(`[parity] display font headed vs headless mismatch: ${mismatch}/${total} = ${(mismatch / total * 100).toFixed(4)}%`);
+    expect(mismatch / total).toBeLessThan(MAX_MISMATCH_FRACTION);
+    expect(countMismatch(headless, sans).mismatch).toBeGreaterThan(2000);
   });
 });

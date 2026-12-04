@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 import { writeFile } from "node:fs/promises";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { removeTempRoots } from "@screenshot-studio/core/test-support";
 import type { CheckReport } from "./check-command.js";
 import { formatCsv } from "./csv.js";
 import { runTranslateCommand } from "./translate-commands.js";
 import type { TranslationFile } from "./translate-file.js";
 import { checkReport, exportFile, fillCsv, fixture, importFile, read, textOf } from "./translate-test-support.js";
-import { removeTempRoots } from "@screenshot-studio/core/test-support";
 
 afterEach(removeTempRoots);
 

@@ -2,11 +2,11 @@
 import { link, lstat, mkdir, open, readFile, readdir, rename, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { contentRevision } from "./fs-basics.js";
 import { removeOwnedStage } from "./stage-removal.js";
 import type { CapturedError, PublicationDependencies, StageIdentity } from "./types.js";
 import { utf8 } from "./test-support.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 afterEach(removeTempRoots);
 

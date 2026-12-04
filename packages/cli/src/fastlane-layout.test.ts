@@ -9,6 +9,7 @@ import {
   type BundleEntry,
 } from "@screenshot-studio/core/export";
 import type { Screen } from "@screenshot-studio/core/model";
+import { DURABLE_SCENARIO_TIMEOUT_MS, makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { writeBundleOutputs } from "./bundle-publisher.js";
 import { pngBytes } from "./bundle-publisher-test-support.js";
 import {
@@ -17,8 +18,6 @@ import {
   fastlaneSkippedSummary,
   googlePlayLocale,
 } from "./fastlane-layout.js";
-import { DURABLE_SCENARIO_TIMEOUT_MS } from "./durable-scenario-test-support.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 afterEach(removeTempRoots);
 

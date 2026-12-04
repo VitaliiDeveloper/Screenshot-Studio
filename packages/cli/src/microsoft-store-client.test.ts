@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { writeFile } from "node:fs/promises";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { join } from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   BLOB_BLOCK_BYTES,
   createMicrosoftStoreClient,
@@ -36,6 +36,7 @@ function recordingFetch(respond: (call: Call) => Response | Promise<Response>) {
 const json = (status: number, payload: unknown) => new Response(JSON.stringify(payload), { status, headers: { "content-type": "application/json" } });
 
 describe("Microsoft Store credentials", () => {
+  afterEach(removeTempRoots);
   const valid = { tenantId: TENANT, clientId: CLIENT, clientSecret: SECRET };
 
   it("accepts a tenant GUID or verified domain with a client GUID and a secret", () => {
@@ -63,14 +64,10 @@ describe("Microsoft Store credentials", () => {
   });
 
   it("reports an unreadable file by its error code only", async () => {
-    const root = await mkdtemp(join(tmpdir(), "msstore-credentials-"));
-    try {
-      await expect(readMicrosoftStoreCredentials(join(root, "missing.json"))).rejects.toThrow("Cannot read the Microsoft Store credentials file: ENOENT");
-      await writeFile(join(root, "ok.json"), JSON.stringify(valid));
-      await expect(readMicrosoftStoreCredentials(join(root, "ok.json"))).resolves.toEqual(valid);
-    } finally {
-      await rm(root, { recursive: true, force: true });
-    }
+    const root = await makeTempRoot("msstore-credentials-");
+    await expect(readMicrosoftStoreCredentials(join(root, "missing.json"))).rejects.toThrow("Cannot read the Microsoft Store credentials file: ENOENT");
+    await writeFile(join(root, "ok.json"), JSON.stringify(valid));
+    await expect(readMicrosoftStoreCredentials(join(root, "ok.json"))).resolves.toEqual(valid);
   });
 });
 

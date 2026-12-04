@@ -3,10 +3,9 @@ import { cp, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { makeTempRoot } from "@screenshot-studio/core/test-support";
+import { DURABLE_SCENARIO_TIMEOUT_MS, makeTempRoot } from "@screenshot-studio/core/test-support";
 import type { ExportCommandDependencies } from "./export-command.js";
 import { call, cleanupMcpTests, connect, projectFolder, saved, screen, SHOT, text, textOf } from "./mcp-test-support.js";
-import { DURABLE_SCENARIO_TIMEOUT_MS } from "./durable-scenario-test-support.js";
 
 afterEach(async () => {
   vi.restoreAllMocks();

@@ -2,6 +2,7 @@
 import { mkdir, readFile, readdir, realpath, symlink, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { DURABLE_SCENARIO_TIMEOUT_MS, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { runExportCommand, type ExportCommandDependencies } from "./export-command.js";
 import {
   commandDependencies,
@@ -9,8 +10,6 @@ import {
   storeSpecsPath,
 } from "./export-command-test-support.js";
 import { writeBundleOutputs } from "./export.js";
-import { DURABLE_SCENARIO_TIMEOUT_MS } from "./durable-scenario-test-support.js";
-import { removeTempRoots } from "@screenshot-studio/core/test-support";
 
 afterEach(removeTempRoots);
 

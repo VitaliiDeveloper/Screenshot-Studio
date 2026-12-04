@@ -2,6 +2,7 @@
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { ManagedProjectNotFoundError } from "@web/lib/managed-projects/managed-project-repository.server.js";
 import {
   ProjectSessionRegistry,
@@ -11,7 +12,6 @@ import {
   handleProjectSessionGet,
 } from "./handler.js";
 import * as projectSessionRoute from "./route.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 afterEach(removeTempRoots);
 

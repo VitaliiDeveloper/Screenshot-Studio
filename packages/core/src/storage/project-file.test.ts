@@ -3,6 +3,7 @@ import { open, readFile, rename, stat, symlink, writeFile } from "node:fs/promis
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   projectRevision,
   readIdentifiedProjectSnapshot,
@@ -11,7 +12,6 @@ import {
 } from "./project-file.js";
 import { resolveExistingProjectPath } from "./project-path.js";
 import { project, workspace } from "./project-file-test-fixtures.js";
-import { removeTempRoots } from "@screenshot-studio/core/test-support";
 
 afterEach(removeTempRoots);
 

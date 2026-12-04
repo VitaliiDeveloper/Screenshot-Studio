@@ -2,12 +2,12 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import AxeBuilder from "@axe-core/playwright";
 import { chromium, type Browser, type BrowserContext, type Locator, type Page } from "playwright";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Project } from "@screenshot-studio/core/model";
 import { startWebServer } from "@screenshot-studio/cli/server";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 let browser: Browser;
@@ -46,7 +46,7 @@ beforeAll(async () => {
   inheritedProjectPath = process.env.PROJECT_PATH;
   inheritedDataRoot = process.env.SCREENSHOT_STUDIO_DATA_ROOT;
   delete process.env.PROJECT_PATH;
-  directory = mkdtempSync(join(tmpdir(), "project-creation-"));
+  directory = await makeTempRoot("project-creation-");
   managedDataRoot = join(directory, "managed-data");
   process.env.SCREENSHOT_STUDIO_DATA_ROOT = managedDataRoot;
   browser = await chromium.launch();
@@ -58,7 +58,7 @@ afterAll(async () => {
   else process.env.PROJECT_PATH = inheritedProjectPath;
   if (inheritedDataRoot === undefined) delete process.env.SCREENSHOT_STUDIO_DATA_ROOT;
   else process.env.SCREENSHOT_STUDIO_DATA_ROOT = inheritedDataRoot;
-  rmSync(directory, { recursive: true, force: true });
+  await removeTempRoots();
 });
 
 describe("managed project creation", () => {

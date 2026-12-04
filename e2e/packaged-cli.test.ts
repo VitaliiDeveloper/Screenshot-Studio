@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { spawn } from "node:child_process";
-import { mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import JSZip from "jszip";
 import { PNG } from "pngjs";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { startMcpClient } from "./support/mcp-stdio-client.js";
 import {
   freePort,
@@ -32,7 +33,7 @@ let sharpRuntimePackageNames: string[];
 
 beforeAll(async () => {
   await run("pnpm", ["build:cli-package"], repoRoot, 300_000);
-  directory = await mkdtemp(join(tmpdir(), "packaged-cli-"));
+  directory = await makeTempRoot("packaged-cli-");
   ({
     consumer,
     projectDirectory,
@@ -47,9 +48,7 @@ beforeAll(async () => {
   } = await installPackedCli(directory));
 }, 300_000);
 
-afterAll(async () => {
-  if (directory) await rm(directory, { recursive: true, force: true });
-});
+afterAll(removeTempRoots);
 
 describe("Packaged CLI", () => {
   it("contains the candidate metadata and only the explicit executable/runtime surface", async () => {

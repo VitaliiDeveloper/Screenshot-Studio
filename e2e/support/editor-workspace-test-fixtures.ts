@@ -4,7 +4,7 @@ import type { Page } from "playwright";
 import { readFileSync, writeFileSync } from "node:fs";
 import { sampleProjectPath, useEditorSession } from "./editor-session.js";
 
-export type WorkspaceLayout = {
+type WorkspaceLayout = {
   screenSetPolicies?: Array<{
     platform: string;
     device: string;

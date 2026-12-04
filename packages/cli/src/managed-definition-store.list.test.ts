@@ -2,6 +2,7 @@
 import { lstat, mkdir, open, rename, rm, symlink, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { removeTempRoots } from "@screenshot-studio/core/test-support";
 import type { DefinitionStoreDependencies } from "./managed-definition-store.js";
 import {
   WidgetValidationError,
@@ -12,7 +13,6 @@ import {
   temporaryDirectory,
   widgetJson,
 } from "./managed-definition-store-test-support.js";
-import { removeTempRoots } from "@screenshot-studio/core/test-support";
 
 afterEach(removeTempRoots);
 

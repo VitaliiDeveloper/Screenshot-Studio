@@ -3,16 +3,12 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, expect, it, vi } from "vitest";
 import { readProjectSnapshot } from "@screenshot-studio/core/storage";
+import { DURABLE_SCENARIO_TIMEOUT_MS, makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { ManagedProjectCatalogStore } from "./managed-project-catalog.server.js";
 import { resolveManagedProjectStorageConfig } from "./managed-project-config.server.js";
 import { ManagedProjectImportService } from "./managed-project-import.server.js";
 import { ManagedProjectLifecycleService } from "./managed-project-lifecycle.server.js";
 import { ManagedProjectRepository } from "./managed-project-repository.server.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
-
-// Each scenario stages, publishes, and journals managed projects through locked, fsync'd writes:
-// about 0.1 s idle, but several seconds on Windows while the full suite saturates disk and CPU.
-const DURABLE_SCENARIO_TIMEOUT_MS = 20_000;
 
 const vanishing = vi.hoisted(() => ({ name: "" }));
 

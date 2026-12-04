@@ -2,6 +2,7 @@
 import { link, lstat, mkdir, readdir, readFile, rename, rm, symlink, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { DURABLE_SCENARIO_TIMEOUT_MS, makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import type { ActiveManagedProjectCatalogEntry, ManagedProjectCatalogEntry } from "./managed-project-catalog-document.server.js";
 import { ManagedProjectCatalogStore } from "./managed-project-catalog.server.js";
 import { resolveManagedProjectStorageConfig } from "./managed-project-config.server.js";
@@ -9,11 +10,6 @@ import {
   ManagedProjectNotFoundError,
   ManagedProjectRepository,
 } from "./managed-project-repository.server.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
-
-// Each scenario stages, publishes, and journals managed projects through locked, fsync'd writes:
-// about 0.1 s idle, but several seconds on Windows while the full suite saturates disk and CPU.
-const DURABLE_SCENARIO_TIMEOUT_MS = 20_000;
 
 async function createRepository() {
   const root = await makeTempRoot("managed-project-repository-");

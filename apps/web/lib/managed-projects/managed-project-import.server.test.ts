@@ -2,6 +2,7 @@
 import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { resolveManagedProjectStorageConfig } from "./managed-project-config.server.js";
 import {
   ManagedProjectImportError,
@@ -9,7 +10,6 @@ import {
   type ProjectImportFile,
 } from "./managed-project-import.server.js";
 import { ManagedProjectRepository } from "./managed-project-repository.server.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 function projectJson(input: { name?: string; assetUrl?: string; fontPath?: string } = {}): string {
   return JSON.stringify({

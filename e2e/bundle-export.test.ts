@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
-import { cp, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { cp, readFile, stat, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import JSZip from "jszip";
 import { PNG } from "pngjs";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, describe, expect, it } from "vitest";
 import {
   ensureStoreOutputFamily,
   ensureStoreTargetVariant,
@@ -16,6 +15,7 @@ import { projectMutationLockPath } from "@screenshot-studio/core/storage";
 import { startWebServer } from "@screenshot-studio/cli/server";
 import { createRenderBrowserSession } from "@screenshot-studio/cli/render-driver";
 import { exportBundle, withStableProjectExport } from "@screenshot-studio/cli/export";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const fixtureDirectory = resolve(repoRoot, "fixtures/regressions/multi-locale-export");
@@ -44,9 +44,11 @@ afterAll(async () => {
   await expect(stat(projectMutationLockPath(fixturePath))).rejects.toMatchObject({ code: "ENOENT" });
 });
 
+afterEach(removeTempRoots);
+
 describe("multi-locale bundle export", () => {
   it("exports safe per-group-numbered PNGs and a zip using one server/browser session", async () => {
-    const directory = await mkdtemp(join(tmpdir(), "phase-4-bundle-"));
+    const directory = await makeTempRoot("phase-4-bundle-");
     const projectDirectory = join(directory, "project");
     const projectPath = join(projectDirectory, "app-store-screenshots.json");
     const outDir = join(directory, "export");
@@ -85,7 +87,6 @@ describe("multi-locale bundle export", () => {
     } finally {
       await session.close();
       await server.stop();
-      await rm(directory, { recursive: true, force: true });
     }
   }, 180_000);
 
@@ -104,7 +105,7 @@ describe("multi-locale bundle export", () => {
     );
     const { project, variant } = variantResult;
 
-    const directory = await mkdtemp(join(tmpdir(), "store-target-variant-export-"));
+    const directory = await makeTempRoot("store-target-variant-export-");
     const projectPath = join(directory, "app-store-screenshots.json");
     const outDir = join(directory, "export");
     await writeFile(projectPath, JSON.stringify(project));
@@ -135,7 +136,6 @@ describe("multi-locale bundle export", () => {
     } finally {
       await session.close();
       await server.stop();
-      await rm(directory, { recursive: true, force: true });
     }
   }, 180_000);
 
@@ -223,7 +223,7 @@ describe("multi-locale bundle export", () => {
       relativePath: "apple/watchos/locale-en/size-series-11/01-hero-series-11.png",
     });
 
-    const directory = await mkdtemp(join(tmpdir(), "watchos-output-export-"));
+    const directory = await makeTempRoot("watchos-output-export-");
     const projectPath = join(directory, "app-store-screenshots.json");
     const outDir = join(directory, "export");
     await writeFile(projectPath, JSON.stringify(project));
@@ -261,7 +261,6 @@ describe("multi-locale bundle export", () => {
     } finally {
       await session.close();
       await server.stop();
-      await rm(directory, { recursive: true, force: true });
     }
   }, 180_000);
 });

@@ -6,6 +6,7 @@ import {
   ProjectRevisionConflictError,
   type ProjectFileDependencies,
 } from "@screenshot-studio/core/storage";
+import { removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   DEFAULT_PROJECT_FILENAME,
   loadProjectFile,
@@ -16,7 +17,6 @@ import {
 } from "./project-io.js";
 import { captureImportIntentPath } from "./capture-import-recovery.js";
 import { sampleProject, temporaryDirectory } from "./project-io-test-support.js";
-import { removeTempRoots } from "@screenshot-studio/core/test-support";
 
 afterEach(removeTempRoots);
 

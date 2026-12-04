@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DEFAULT_STORE_SPECS } from "@screenshot-studio/core/export";
 import { parseProject, type Project } from "@screenshot-studio/core/model";
 import { writeProjectAtomic } from "@screenshot-studio/core/storage";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { GET, PUT } from "@web/app/api/project/route";
 import {
   applyEditorResourceResult,
@@ -78,7 +78,7 @@ async function reloadEditor(): Promise<void> {
 }
 
 beforeEach(async () => {
-  dir = mkdtempSync(join(tmpdir(), "external-change-"));
+  dir = await makeTempRoot("external-change-");
   file = join(dir, "app-store-screenshots.json");
   writeFileSync(file, JSON.stringify(baseProject));
   process.env.PROJECT_PATH = file;
@@ -90,13 +90,13 @@ beforeEach(async () => {
   await reloadEditor();
 });
 
-afterEach(() => {
+afterEach(async () => {
   cancelScheduledSave();
   clearProjectPersistenceIdentity();
   editorStore.getState().resetProjectState();
   vi.unstubAllGlobals();
   delete process.env.PROJECT_PATH;
-  rmSync(dir, { recursive: true, force: true });
+  await removeTempRoots();
 });
 
 describe("external project changes", () => {

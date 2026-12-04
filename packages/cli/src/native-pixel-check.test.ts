@@ -4,8 +4,8 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Element } from "@screenshot-studio/core/model";
 import sharp, { type Sharp } from "sharp";
-import { verifyNativePixels } from "./native-pixel-check.js";
 import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
+import { verifyNativePixels } from "./native-pixel-check.js";
 
 afterEach(removeTempRoots);
 

@@ -21,7 +21,7 @@ export type StageHandle = Pick<FileHandle, "writeFile" | "sync" | "close">
   & Partial<Pick<FileHandle, "stat">>;
 export type VerificationHandle = Pick<FileHandle, "stat" | "read" | "readFile" | "close">;
 
-export interface TestPublicationDependencies {
+interface TestPublicationDependencies {
   randomId?: () => string;
   openStage?: (path: string, flags: number, mode: number) => Promise<StageHandle>;
   openVerification?: (path: string, flags: number) => Promise<VerificationHandle>;
@@ -37,14 +37,14 @@ export interface TestPublicationDependencies {
   }) => Promise<void>;
 }
 
-export interface TestRemovalDependencies {
+interface TestRemovalDependencies {
   openVerification?: (path: string, flags: number) => Promise<VerificationHandle>;
   quarantineFile?: (source: string, destination: string) => Promise<void>;
   restoreLink?: (source: string, destination: string) => Promise<void>;
   removeFile?: (path: string) => Promise<void>;
 }
 
-export type TestQuarantineDependencies = TestRemovalDependencies;
+type TestQuarantineDependencies = TestRemovalDependencies;
 
 export const publishWithDependencies = publishFileSafely as unknown as (
   options: SafeFilePublication,

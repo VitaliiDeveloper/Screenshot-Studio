@@ -2,6 +2,7 @@
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { DURABLE_SCENARIO_TIMEOUT_MS, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { acquireManagedProjectLifecycleLock } from "./managed-project-lifecycle-lock.server.js";
 import { ManagedProjectCatalogStore } from "./managed-project-catalog.server.js";
 import { serializeManagedProjectCatalog } from "./managed-project-catalog-document.server.js";
@@ -9,7 +10,6 @@ import {
   activeCatalogEntry,
   catalogDocument,
   deletionReservation,
-  DURABLE_SCENARIO_TIMEOUT_MS,
   entry,
   ID_NAMESPACE,
   PROJECT_ID,
@@ -17,7 +17,6 @@ import {
   STATUS_SECRET_HASH,
   storageConfig,
 } from "./managed-project-catalog-test-fixtures.js";
-import { removeTempRoots } from "@screenshot-studio/core/test-support";
 
 afterEach(removeTempRoots);
 

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { tmpdir } from "node:os";
 import { projectRevision } from "@screenshot-studio/core/storage";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   PROJECT_SESSION_COOKIE,
   projectSessionRegistry,
@@ -45,7 +45,7 @@ let sessionId: string | undefined;
 let sessionProjectId: string | undefined;
 
 beforeEach(async () => {
-  directory = await mkdtemp(join(tmpdir(), "asset-route-"));
+  directory = await makeTempRoot("asset-route-");
   projectPath = join(directory, "app-store-screenshots.json");
   process.env.PROJECT_PATH = projectPath;
   await writeFile(projectPath, projectJson());
@@ -59,7 +59,7 @@ afterEach(async () => {
   sessionId = undefined;
   sessionProjectId = undefined;
   delete process.env.PROJECT_PATH;
-  await rm(directory, { recursive: true, force: true });
+  await removeTempRoots();
 });
 
 function uploadRequest(name = "Finder capture.png", bytes: Uint8Array = imageBytes): Request {
@@ -148,26 +148,22 @@ describe("/api/assets", () => {
 describe("GET /api/assets", () => {
   it("rejects a stale workspace identity after the session cookie changes", async () => {
     const staleWorkspace = await projectSessionRegistry.openLocal(projectPath);
-    const activeDirectory = await mkdtemp(join(tmpdir(), "assets-route-active-"));
+    const activeDirectory = await makeTempRoot("assets-route-active-");
     const activeProjectPath = join(activeDirectory, "app-store-screenshots.json");
     await writeFile(activeProjectPath, projectJson("Active"));
     await mkdir(join(activeDirectory, "assets"), { recursive: true });
     await writeFile(join(activeDirectory, "assets", "active.png"), "image");
 
-    try {
-      const activeSession = await projectSessionRegistry.openLocal(activeProjectPath);
-      const response = await GET(new Request("http://x/api/assets", {
-        headers: {
-          cookie: `${PROJECT_SESSION_COOKIE}=${activeSession.descriptor.sessionId}`,
-          "x-project-id": staleWorkspace.projectId,
-        },
-      }));
+    const activeSession = await projectSessionRegistry.openLocal(activeProjectPath);
+    const response = await GET(new Request("http://x/api/assets", {
+      headers: {
+        cookie: `${PROJECT_SESSION_COOKIE}=${activeSession.descriptor.sessionId}`,
+        "x-project-id": staleWorkspace.projectId,
+      },
+    }));
 
-      expect(response.status).toBe(409);
-      expect(await response.json()).toMatchObject({ error: expect.stringMatching(/changed/i) });
-    } finally {
-      await rm(activeDirectory, { recursive: true, force: true });
-    }
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ error: expect.stringMatching(/changed/i) });
   });
 
   it("requires the loaded workspace identity when a project session exists", async () => {
@@ -182,36 +178,32 @@ describe("GET /api/assets", () => {
 
   it("lists assets through each request's active project session", async () => {
     const first = await projectSessionRegistry.openLocal(projectPath);
-    const secondDirectory = await mkdtemp(join(tmpdir(), "assets-route-second-"));
+    const secondDirectory = await makeTempRoot("assets-route-second-");
     const secondProjectPath = join(secondDirectory, "app-store-screenshots.json");
     await writeFile(secondProjectPath, projectJson("Second"));
     await mkdir(join(secondDirectory, "assets"), { recursive: true });
     await writeFile(join(secondDirectory, "assets", "second.png"), "image");
 
-    try {
-      const firstResponse = await GET(new Request("http://x/api/assets", {
-        headers: {
-          cookie: `${PROJECT_SESSION_COOKIE}=${first.descriptor.sessionId}`,
-          "x-project-id": first.projectId,
-        },
-      }));
-      const second = await projectSessionRegistry.openLocal(secondProjectPath);
-      const secondResponse = await GET(new Request("http://x/api/assets", {
-        headers: {
-          cookie: `${PROJECT_SESSION_COOKIE}=${second.descriptor.sessionId}`,
-          "x-project-id": second.projectId,
-        },
-      }));
+    const firstResponse = await GET(new Request("http://x/api/assets", {
+      headers: {
+        cookie: `${PROJECT_SESSION_COOKIE}=${first.descriptor.sessionId}`,
+        "x-project-id": first.projectId,
+      },
+    }));
+    const second = await projectSessionRegistry.openLocal(secondProjectPath);
+    const secondResponse = await GET(new Request("http://x/api/assets", {
+      headers: {
+        cookie: `${PROJECT_SESSION_COOKIE}=${second.descriptor.sessionId}`,
+        "x-project-id": second.projectId,
+      },
+    }));
 
-      expect(await firstResponse.json()).toEqual({
-        assets: [{ path: "assets/shot.png", name: "shot.png", source: "assets" }],
-      });
-      expect(await secondResponse.json()).toEqual({
-        assets: [{ path: "assets/second.png", name: "second.png", source: "assets" }],
-      });
-    } finally {
-      await rm(secondDirectory, { recursive: true, force: true });
-    }
+    expect(await firstResponse.json()).toEqual({
+      assets: [{ path: "assets/shot.png", name: "shot.png", source: "assets" }],
+    });
+    expect(await secondResponse.json()).toEqual({
+      assets: [{ path: "assets/second.png", name: "second.png", source: "assets" }],
+    });
   });
 
   it("returns 409 without a selected or configured project", async () => {

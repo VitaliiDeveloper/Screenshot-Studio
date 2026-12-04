@@ -3,14 +3,13 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { parseProject, type Project } from "@screenshot-studio/core/model";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
+import { DURABLE_SCENARIO_TIMEOUT_MS, makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   formatLayoutList,
   resolveLayoutAction,
   resolveMutationLayout,
   runLayoutCommand,
 } from "./layout-commands.js";
-import { DURABLE_SCENARIO_TIMEOUT_MS } from "./durable-scenario-test-support.js";
 
 it("exports layout CLI parsing, formatting, and persistence", async () => {
   const commands = await import("./layout-commands.js").catch(() => ({}));

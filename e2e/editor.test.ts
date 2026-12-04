@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { chromium, type Browser, type Page } from "playwright";
-import { cpSync, readFileSync, writeFileSync, mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { startWebServer, type RunningServer } from "@screenshot-studio/cli/server";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 /**
  * Slice 1 behavioral gate: the interactive editor mutates an element and the change round-trips
@@ -22,7 +22,7 @@ let dir: string;
 let projectFile: string;
 
 beforeAll(async () => {
-  dir = mkdtempSync(join(tmpdir(), "editor-e2e-"));
+  dir = await makeTempRoot("editor-e2e-");
   projectFile = join(dir, "app-store-screenshots.json");
   const fixture = JSON.parse(readFileSync(sample, "utf8"));
   fixture.layouts[0].screens[0].elements.push({
@@ -52,7 +52,7 @@ afterAll(async () => {
   await browser?.close();
   await server?.stop();
   delete process.env.PROJECT_PATH;
-  rmSync(dir, { recursive: true, force: true });
+  await removeTempRoots();
 });
 
 interface Geom {

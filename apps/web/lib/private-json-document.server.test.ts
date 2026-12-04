@@ -3,8 +3,8 @@ import { constants } from "node:fs";
 import { open, readdir, readFile, rename, stat, writeFile, type FileHandle } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { writePrivateJsonDocument, type PrivateJsonDocumentWrite } from "./private-json-document.server.js";
 import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
+import { writePrivateJsonDocument, type PrivateJsonDocumentWrite } from "./private-json-document.server.js";
 
 afterEach(removeTempRoots);
 

@@ -5,12 +5,12 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { acquireLockDirectory } from "@screenshot-studio/core/storage";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { resolveManagedProjectStorageConfig } from "./managed-project-config.server.js";
 import {
   acquireManagedProjectLifecycleLock,
   managedProjectLifecycleLockPath,
 } from "./managed-project-lifecycle-lock.server.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 vi.mock("@screenshot-studio/core/storage", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@screenshot-studio/core/storage")>();

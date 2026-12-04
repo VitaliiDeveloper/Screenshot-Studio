@@ -4,8 +4,8 @@ import { writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { readGooglePlayServiceAccount } from "./google-play-client.js";
 import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
+import { readGooglePlayServiceAccount } from "./google-play-client.js";
 
 afterEach(removeTempRoots);
 

@@ -6,16 +6,14 @@ import {
   cpSync,
   copyFileSync,
   mkdirSync,
-  mkdtempSync,
   readFileSync,
-  rmSync,
   writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Project } from "@screenshot-studio/core/model";
 import { startWebServer } from "@screenshot-studio/cli/server";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const fixtureRoot = resolve(repoRoot, "fixtures/sample");
@@ -80,7 +78,7 @@ beforeAll(async () => {
   inheritedProjectPath = process.env.PROJECT_PATH;
   inheritedDataRoot = process.env.SCREENSHOT_STUDIO_DATA_ROOT;
   delete process.env.PROJECT_PATH;
-  directory = mkdtempSync(join(tmpdir(), "project-home-round-trip-"));
+  directory = await makeTempRoot("project-home-round-trip-");
   managedDataRoot = join(directory, "managed-data");
   process.env.SCREENSHOT_STUDIO_DATA_ROOT = managedDataRoot;
   prepareProject();
@@ -93,7 +91,7 @@ afterAll(async () => {
   else process.env.PROJECT_PATH = inheritedProjectPath;
   if (inheritedDataRoot === undefined) delete process.env.SCREENSHOT_STUDIO_DATA_ROOT;
   else process.env.SCREENSHOT_STUDIO_DATA_ROOT = inheritedDataRoot;
-  rmSync(directory, { recursive: true, force: true });
+  await removeTempRoots();
 });
 
 describe("Project Info and Workspace round trip", () => {

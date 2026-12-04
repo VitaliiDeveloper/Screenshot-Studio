@@ -6,10 +6,10 @@ import { fileURLToPath } from "node:url";
 import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
 import type { JSONRPCMessage } from "@modelcontextprotocol/sdk/types.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { dispatchCommand } from "./command-dispatch.js";
 import { drainOnEndOfInput, MCP_USAGE, prepareMcpEnvironment, routeConsoleToStderr, runMcpCommand } from "./mcp-command.js";
 import { refuseAgentUpload } from "./upload-command.js";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 const storeSpecsPath = fileURLToPath(new URL("../../../store-specs.json", import.meta.url));
 

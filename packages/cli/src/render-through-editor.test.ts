@@ -2,8 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { readdir, readFile, rename, rm, utimes, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { editorRenderInbox, renderThroughEditor } from "./render-through-editor.js";
 import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
+import { editorRenderInbox, renderThroughEditor } from "./render-through-editor.js";
 
 const FAST = { pollMs: 5, pickupTimeoutMs: 150, heartbeatStaleMs: 150 };
 

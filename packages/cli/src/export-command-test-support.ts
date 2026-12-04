@@ -3,8 +3,8 @@ import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { vi } from "vitest";
-import type { ExportCommandDependencies } from "./export-command.js";
 import { makeTempRoot } from "@screenshot-studio/core/test-support";
+import type { ExportCommandDependencies } from "./export-command.js";
 
 /** Shared fixtures for the `runExportCommand` tests. */
 
