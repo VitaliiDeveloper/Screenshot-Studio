@@ -2,11 +2,10 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import AxeBuilder from "@axe-core/playwright";
 import { chromium, type Browser, type Page } from "playwright";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { startWebServer } from "@screenshot-studio/cli/server";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 let browser: Browser;
@@ -32,7 +31,7 @@ beforeAll(async () => {
   inheritedProjectPath = process.env.PROJECT_PATH;
   inheritedDataRoot = process.env.SCREENSHOT_STUDIO_DATA_ROOT;
   delete process.env.PROJECT_PATH;
-  directory = mkdtempSync(join(tmpdir(), "launcher-closure-"));
+  directory = await makeTempRoot("launcher-closure-");
   process.env.SCREENSHOT_STUDIO_DATA_ROOT = join(directory, "managed-data");
   browser = await chromium.launch();
 }, 180_000);
@@ -43,7 +42,7 @@ afterAll(async () => {
   else process.env.PROJECT_PATH = inheritedProjectPath;
   if (inheritedDataRoot === undefined) delete process.env.SCREENSHOT_STUDIO_DATA_ROOT;
   else process.env.SCREENSHOT_STUDIO_DATA_ROOT = inheritedDataRoot;
-  rmSync(directory, { recursive: true, force: true });
+  await removeTempRoots();
 });
 
 describe("Projects and Workspace closure journey", () => {

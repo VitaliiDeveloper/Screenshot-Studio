@@ -10,7 +10,7 @@ import type {
   DeviceFrameElement,
   DeviceFramePreset,
 } from "@screenshot-studio/core/model";
-import { renderNodeConfigChild } from "./editor-stage/render-node-config-child";
+import { renderNodeConfigChild } from "./editor-stage/stage-node";
 
 const THUMBNAIL_WIDTH = 112;
 const THUMBNAIL_HEIGHT = 84;

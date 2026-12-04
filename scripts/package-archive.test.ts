@@ -1,19 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, describe, expect, it } from "vitest";
-import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import JSZip from "jszip";
+import { makeTempRoot, removeTempRoots } from "../packages/core/src/test-support/index.js";
 import { addDirectory, isPortableRenderHostPath } from "./package-archive.mjs";
 
-const directories: string[] = [];
-
-afterEach(async () => {
-  await Promise.all(directories.splice(0).map((directory) => rm(directory, {
-    recursive: true,
-    force: true,
-  })));
-});
+afterEach(removeTempRoots);
 
 describe("package archive", () => {
   it("rejects build-machine native Sharp and fsevents payloads", () => {
@@ -24,8 +17,7 @@ describe("package archive", () => {
   });
 
   it("records directory links without flattening their package-resolution topology", async () => {
-    const directory = await mkdtemp(join(tmpdir(), "package-archive-"));
-    directories.push(directory);
+    const directory = await makeTempRoot("package-archive-");
     const standalone = join(directory, "standalone");
     const dependency = join(standalone, ".pnpm", "react");
     await mkdir(dependency, { recursive: true });

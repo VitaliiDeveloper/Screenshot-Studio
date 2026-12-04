@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
+import { makeTempRoot, removeTempRoots } from "../packages/core/src/test-support/index.js";
 import { compareSizes, expectedSizes, exportedSizes, pngSize } from "./check-export-sizes.mjs";
 
 function pngHeader(width: number, height: number): Buffer {
@@ -27,8 +27,8 @@ const project = {
   ],
 };
 
-const root = await mkdtemp(join(tmpdir(), "screenshot-studio-sizes-"));
-afterAll(() => rm(root, { force: true, recursive: true }));
+const root = await makeTempRoot("screenshot-studio-sizes-");
+afterAll(removeTempRoots);
 
 describe("check-export-sizes", () => {
   it("reads width and height from the IHDR chunk", () => {

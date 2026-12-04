@@ -4,8 +4,7 @@ import type {
   ActiveProjectSelection,
 } from "./project-session.js";
 import { readJsonBody, responseErrorMessage } from "@web/lib/json-response.js";
-
-const MANAGED_PROJECT_ID_PATTERN = /^project_[0-9a-f]{32}$/;
+import { MANAGED_PROJECT_ID_PATTERN } from "@web/lib/project-ids.js";
 
 export type BrowserProjectImportSource =
   | { kind: "folder"; files: readonly File[] }

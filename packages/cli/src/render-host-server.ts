@@ -1,10 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 import { existsSync } from "node:fs";
-import { readFile, stat } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import {
+  BUILT_IN_FONT_URL_PREFIX,
+  BUILT_IN_FONTS_DIRECTORY,
+  builtInFontResponse,
+} from "@screenshot-studio/core/fonts/files";
 import { isLoopbackHost } from "./loopback-host.js";
 import { serveProjectAssetPath, withPrivateAssetPolicy } from "./project-asset.js";
 import { RENDER_PAGE_SCRIPT_PATH, renderDocument } from "./render-host.js";
@@ -13,8 +18,8 @@ import { localHostUrl, type RunningServer } from "./server.js";
 /**
  * The CLI's own `/render` host for `export` and `check --render` (docs/architecture.md §3): a
  * loopback `node:http` server that answers only what the shared render page needs — the document,
- * the page bundle, project assets, and the built-in fonts. It serves the same document and bundle
- * as the editor's Next routes, so CLI output never depends on which host rendered it.
+ * the page bundle, project assets, and the built-in fonts. It serves the same document, bundle, and
+ * font responses as the editor's Next routes, so CLI output never depends on which host rendered it.
  */
 
 // Not `new URL("..", import.meta.url)`: webpack resolves that as a module when the editor bundles the CLI.
@@ -22,10 +27,6 @@ const sourceDir = dirname(fileURLToPath(import.meta.url));
 const packageRoot = resolve(sourceDir, "..");
 const packagedScript = join(packageRoot, "runtime", "render-page.js");
 const packagedFonts = join(packageRoot, "runtime", "fonts");
-const sourceFonts = resolve(packageRoot, "../../apps/web/public/fonts");
-
-const FONT_FILE = /^\/fonts\/([a-z0-9-]+\.(?:ttf|woff2))$/;
-const FONT_TYPES: Record<string, string> = { ttf: "font/ttf", woff2: "font/woff2" };
 
 /** Starts whatever hosts `/render` for one CLI command; the editor injects its own origin instead. */
 export type StartRenderHost = (port?: number, options?: { storeSpecsPath?: string }) => Promise<RunningServer>;
@@ -33,7 +34,7 @@ export type StartRenderHost = (port?: number, options?: { storeSpecsPath?: strin
 export interface RenderHostOptions {
   /** Supplies the shared render page bundle; defaults to {@link loadRenderPageScript}. */
   loadScript?: () => Promise<string>;
-  /** Directory of the built-in font files; defaults to the packaged or source checkout copy. */
+  /** Directory of the built-in font files; defaults to {@link defaultBuiltInFontsDirectory}. */
   fontsDir?: string;
 }
 
@@ -50,8 +51,12 @@ export async function loadRenderPageScript(): Promise<string> {
   return (await buildRenderPage()).code;
 }
 
-function defaultFontsDir(): string {
-  return existsSync(packagedFonts) ? packagedFonts : sourceFonts;
+/**
+ * Where this CLI reads the built-in fonts: the copy `pnpm build:cli-package` stages in
+ * `runtime/fonts`, or, in a source checkout, the shared core directory the editor serves too.
+ */
+export function defaultBuiltInFontsDirectory(): string {
+  return existsSync(packagedFonts) ? packagedFonts : BUILT_IN_FONTS_DIRECTORY;
 }
 
 function textResponse(status: number, message: string): Response {
@@ -71,19 +76,6 @@ function scriptResponse(script: string): Response {
   });
 }
 
-async function fontResponse(fontsDir: string, name: string): Promise<Response> {
-  const path = join(fontsDir, name);
-  try {
-    if (!(await stat(path)).isFile()) return textResponse(404, "not found");
-    const bytes = await readFile(path);
-    return new Response(bytes, {
-      headers: { "content-type": FONT_TYPES[name.split(".").pop()!]!, "cache-control": "no-store" },
-    });
-  } catch {
-    return textResponse(404, "not found");
-  }
-}
-
 async function assetResponse(url: URL): Promise<Response> {
   const projectPath = url.searchParams.get("project");
   const relativePath = url.searchParams.get("path");
@@ -101,8 +93,9 @@ async function respond(request: Request, script: string, fontsDir: string): Prom
   if (url.pathname === "/render") return renderDocument(request);
   if (url.pathname === RENDER_PAGE_SCRIPT_PATH) return scriptResponse(script);
   if (url.pathname === "/api/asset") return assetResponse(url);
-  const font = FONT_FILE.exec(url.pathname);
-  if (font) return fontResponse(fontsDir, font[1]!);
+  if (url.pathname.startsWith(BUILT_IN_FONT_URL_PREFIX)) {
+    return builtInFontResponse(url.pathname.slice(BUILT_IN_FONT_URL_PREFIX.length), fontsDir);
+  }
   return textResponse(404, "not found");
 }
 
@@ -124,7 +117,7 @@ async function send(response: Response, outgoing: ServerResponse, head: boolean)
 /** Start the loopback render host; resolves once it is listening. */
 export async function startRenderHost(port?: number, options: RenderHostOptions = {}): Promise<RunningServer> {
   const script = await (options.loadScript ?? loadRenderPageScript)();
-  const fontsDir = options.fontsDir ?? defaultFontsDir();
+  const fontsDir = options.fontsDir ?? defaultBuiltInFontsDirectory();
   const server = createServer((incoming, outgoing) => {
     const request = toRequest(incoming);
     respond(request, script, fontsDir)

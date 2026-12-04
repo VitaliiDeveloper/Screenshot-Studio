@@ -12,19 +12,18 @@ import {
 } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
-  cleanupTemporaryRoots,
-  workspace,
   utf8,
   publishWithDependencies,
   canonicalDestination,
 } from "./test-support.js";
 
-afterEach(cleanupTemporaryRoots);
+afterEach(removeTempRoots);
 
 describe("publishFileSafely", () => {
   it("syncs the complete sibling stage before the destination becomes visible", async () => {
-    const root = await workspace("safe-file-stage-sync-order-");
+    const root = await makeTempRoot("safe-file-stage-sync-order-");
     const destination = join(root, "resource.txt");
     const events: string[] = [];
 
@@ -63,7 +62,7 @@ describe("publishFileSafely", () => {
   });
 
   it("cleans its owned stage after a stage write failure", async () => {
-    const root = await workspace("safe-file-stage-write-failure-");
+    const root = await makeTempRoot("safe-file-stage-write-failure-");
 
     await expect(publishWithDependencies({
       root,
@@ -85,7 +84,7 @@ describe("publishFileSafely", () => {
   });
 
   it("cleans its owned stage when the opened stage cannot be inspected", async () => {
-    const root = await workspace("safe-file-stage-stat-failure-");
+    const root = await makeTempRoot("safe-file-stage-stat-failure-");
 
     await expect(publishWithDependencies({
       root,
@@ -108,7 +107,7 @@ describe("publishFileSafely", () => {
   });
 
   it("reports the retained private quarantine when failed-stage cleanup cannot unlink", async () => {
-    const root = await workspace("safe-file-stage-write-recovery-path-");
+    const root = await makeTempRoot("safe-file-stage-write-recovery-path-");
     let recoveryPath = "";
 
     const error = await publishWithDependencies({
@@ -140,7 +139,7 @@ describe("publishFileSafely", () => {
   });
 
   it("reconciles failed-stage cleanup when unlink commits before throwing", async () => {
-    const root = await workspace("safe-file-stage-write-cleanup-ambiguous-");
+    const root = await makeTempRoot("safe-file-stage-write-cleanup-ambiguous-");
     let recoveryPath = "";
 
     const error = await publishWithDependencies({
@@ -174,7 +173,7 @@ describe("publishFileSafely", () => {
   });
 
   it("quarantines a replacement installed while cleaning a failed stage write", async () => {
-    const root = await workspace("safe-file-stage-write-cleanup-quarantine-");
+    const root = await makeTempRoot("safe-file-stage-write-cleanup-quarantine-");
     const heldStage = join(root, "held-stage");
     let stagePath = "";
     let quarantinePath = "";
@@ -220,7 +219,7 @@ describe("publishFileSafely", () => {
   });
 
   it("does not claim a vanished cleanup quarantine is retained", async () => {
-    const root = await workspace("safe-file-stage-cleanup-vanished-recovery-");
+    const root = await makeTempRoot("safe-file-stage-cleanup-vanished-recovery-");
     let removedRecovery = false;
 
     const error = await publishWithDependencies({
@@ -255,8 +254,8 @@ describe("publishFileSafely", () => {
 
   // Windows refuses to rename a directory while a file inside it is open, so this swap cannot occur.
   it.skipIf(process.platform === "win32")("never cleans a failed stage through a swapped ancestor", async () => {
-    const root = await workspace("safe-file-stage-cleanup-ancestor-swap-");
-    const outside = await workspace("safe-file-stage-cleanup-ancestor-outside-");
+    const root = await makeTempRoot("safe-file-stage-cleanup-ancestor-swap-");
+    const outside = await makeTempRoot("safe-file-stage-cleanup-ancestor-outside-");
     const nested = join(root, "nested");
     const held = join(root, "held");
     const outsideStage = join(outside, ".resource.txt.write-ancestor-swap.tmp");
@@ -289,7 +288,7 @@ describe("publishFileSafely", () => {
   });
 
   it("preserves old bytes and cleans its stage after a stage sync failure", async () => {
-    const root = await workspace("safe-file-stage-sync-failure-");
+    const root = await makeTempRoot("safe-file-stage-sync-failure-");
     const destination = join(root, "resource.txt");
     await writeFile(destination, "old bytes");
 
@@ -318,7 +317,7 @@ describe("publishFileSafely", () => {
     const thrownValues: unknown[] = [undefined, null, false, 0, ""];
 
     for (const [index, thrownValue] of thrownValues.entries()) {
-      const root = await workspace(`safe-file-falsy-stage-${index}-`);
+      const root = await makeTempRoot(`safe-file-falsy-stage-${index}-`);
       let rejected = false;
       try {
         await publishWithDependencies({
@@ -347,7 +346,7 @@ describe("publishFileSafely", () => {
   });
 
   it("does not treat a falsy cleanup failure as successful create-only reuse", async () => {
-    const root = await workspace("safe-file-falsy-cleanup-");
+    const root = await makeTempRoot("safe-file-falsy-cleanup-");
     const destination = await canonicalDestination(root, "resource.txt");
     let stagePath = "";
     let rejected = false;
@@ -376,7 +375,7 @@ describe("publishFileSafely", () => {
   });
 
   it("reconciles a stage quarantine rename that commits before throwing", async () => {
-    const root = await workspace("safe-file-stage-quarantine-ambiguous-");
+    const root = await makeTempRoot("safe-file-stage-quarantine-ambiguous-");
     const destination = await canonicalDestination(root, "resource.txt");
     let stagePath = "";
     let quarantinePath = "";
@@ -405,7 +404,7 @@ describe("publishFileSafely", () => {
   });
 
   it("preserves old bytes and cleans its stage after replacement publication fails", async () => {
-    const root = await workspace("safe-file-replace-failure-");
+    const root = await makeTempRoot("safe-file-replace-failure-");
     const destination = join(root, "resource.txt");
     await writeFile(destination, "old bytes");
 
@@ -424,7 +423,7 @@ describe("publishFileSafely", () => {
   });
 
   it("propagates a falsy replacement failure after cleaning the owned stage", async () => {
-    const root = await workspace("safe-file-falsy-replace-");
+    const root = await makeTempRoot("safe-file-falsy-replace-");
     const destination = join(root, "resource.txt");
     await writeFile(destination, "old bytes");
     let rejected = false;
@@ -450,7 +449,7 @@ describe("publishFileSafely", () => {
   });
 
   it("cleans its stage when create-only publication fails", async () => {
-    const root = await workspace("safe-file-link-failure-");
+    const root = await makeTempRoot("safe-file-link-failure-");
 
     await expect(publishWithDependencies({
       root,

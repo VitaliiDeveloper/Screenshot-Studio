@@ -10,6 +10,7 @@ import {
   fontIdentityKey,
   getLayout,
   isBuiltInFontIdentity,
+  localizeBuiltInText,
   mapElementLeaves,
   mirrorBackground,
   replaceLayout,
@@ -269,7 +270,7 @@ export function applyDesignPack(
         if (leaf.type === "text") {
           const typography = pack.typography[leaf.role];
           const size = Math.max(1, Math.round(shortSide * typography.sizeRatio));
-          return {
+          const baked = {
             ...leaf,
             color: pack.palette[leaf.role],
             fontFamily: typography.family,
@@ -278,6 +279,8 @@ export function applyDesignPack(
             lineHeight: typography.lineHeight,
             letterSpacing: Math.round(size * typography.letterSpacingEm * 100) / 100,
           };
+          // Re-baking a built-in family must not undo a CJK locale's registered script font.
+          return localizeBuiltInText([baked], project.fonts, screen.locale)[0] as typeof baked;
         }
         if (leaf.type === "shape") return solidShape(leaf, pack.palette[leaf.role]);
         if (leaf.type === "icon") return { ...leaf, color: pack.palette[leaf.role] };

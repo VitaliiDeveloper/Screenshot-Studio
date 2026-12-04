@@ -2,11 +2,11 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import AxeBuilder from "@axe-core/playwright";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
-import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { cp, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { startWebServer, type RunningServer } from "@screenshot-studio/cli/server";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const sampleRoot = join(repoRoot, "fixtures", "sample");
@@ -18,7 +18,7 @@ let server: RunningServer;
 let browser: Browser;
 
 beforeAll(async () => {
-  directory = await mkdtemp(join(tmpdir(), "accessibility-e2e-"));
+  directory = await makeTempRoot("accessibility-e2e-");
   projectPath = join(directory, "app-store-screenshots.json");
   await writeFile(projectPath, await readFile(sampleProject));
   await cp(join(sampleRoot, "assets"), join(directory, "assets"), { recursive: true });
@@ -32,7 +32,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await browser?.close();
   await server?.stop();
-  if (directory) await rm(directory, { recursive: true, force: true });
+  await removeTempRoots();
 });
 
 async function openEditor(viewport: { width: number; height: number }): Promise<{

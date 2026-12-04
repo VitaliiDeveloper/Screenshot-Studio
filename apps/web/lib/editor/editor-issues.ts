@@ -1,21 +1,31 @@
 // SPDX-License-Identifier: Apache-2.0
 import {
+  BUILT_IN_FONT_IDENTITIES,
   elementLeaves,
   getLayout,
   layoutLocales,
+  nearestFontWeight,
   slotCounterpart,
   slotScreens,
   type LeafElement,
   type Project,
   type Screen,
+  type FontIdentity,
   type TextElement,
+  uncoveredBuiltInCharacters,
 } from "@screenshot-studio/core/model";
 import {
   DEFAULT_STORE_SPECS,
   type StoreSpecs,
 } from "@screenshot-studio/core/export";
 import type { ImageCache } from "@screenshot-studio/core/assets";
-import { collectLayoutIssues, nativePlacementMessage, visibleLeaves, type ProjectIssue } from "@screenshot-studio/core/validation";
+import {
+  collectLayoutIssues,
+  missingGlyphsMessage,
+  nativePlacementMessage,
+  visibleLeaves,
+  type ProjectIssue,
+} from "@screenshot-studio/core/validation";
 import {
   conciseStoreTargetLabel,
   distinctSizeLabels,
@@ -100,6 +110,78 @@ export function missingImageTarget(
   return element && (element.type === "screenshot" || element.type === "image" || element.type === "device-frame")
     ? { screen: found.screen, element }
     : null;
+}
+
+/** The font a missing-glyphs Fix sets on its text layer, and the button that offers it. */
+export interface MissingGlyphsFix extends FontIdentity {
+  /** Button label, e.g. `Use Noto Sans JP` or `Use Studio Display · Regular`. */
+  label: string;
+}
+
+/**
+ * The font that fixes a missing-glyphs issue, read from the live layer, or null when none applies
+ * and Go to is the only action. The locale's recommended script font wins when the project already
+ * registers it, at the registered weight closest to the layer's (as `screenshots font apply` picks
+ * it). Otherwise a bundled built-in identity that draws every character of the text, for example
+ * Studio Display for Polish or Czech set in Studio Sans, at the closest weight. Fonts are never registered
+ * here: core cannot read a project font's character map, and registering the CJK font is the
+ * explicit Fonts action.
+ */
+export function missingGlyphsFix(
+  project: Project,
+  issue: Extract<ProjectIssue, { kind: "missing-glyphs" }>,
+): MissingGlyphsFix | null {
+  const found = findLeaf(project, issue.layoutId, issue.screenId, issue.elementId);
+  const element = found?.element;
+  if (element?.type !== "text") return null;
+  const current = { family: element.fontFamily, weight: element.weight };
+  // The layer may have changed since the issue was derived; only a still-missing glyph is fixed.
+  if (uncoveredBuiltInCharacters(current, element.content).length === 0) return null;
+  const recommended = issue.recommendedFamily;
+  const registeredWeights = recommended
+    ? project.fonts.filter((font) => font.family === recommended).map((font) => font.weight)
+    : [];
+  const registeredWeight = nearestFontWeight(registeredWeights, element.weight);
+  if (recommended && registeredWeight !== undefined) {
+    return { family: recommended, weight: registeredWeight, label: `Use ${recommended}` };
+  }
+  // Built-ins differ in coverage (Studio Display has Latin Extended-A, Studio Sans does not).
+  const covering = BUILT_IN_FONT_IDENTITIES.filter((identity) =>
+    uncoveredBuiltInCharacters(identity, element.content).length === 0
+  );
+  const weight = nearestFontWeight(covering.map((identity) => identity.weight), element.weight);
+  if (weight === undefined) return null;
+  // Several families can share the closest weight; the layer's own family wins, then catalog order.
+  const atWeight = covering.filter((identity) => identity.weight === weight);
+  const identity = atWeight.find((candidate) => candidate.family === element.fontFamily) ?? atWeight[0]!;
+  return { family: identity.family, weight: identity.weight, label: `Use ${identity.label}` };
+}
+
+/** "A", "A and B", or "A, B, and C". */
+function listLabels(labels: readonly string[]): string {
+  if (labels.length <= 2) return labels.join(" and ");
+  return `${labels.slice(0, -1).join(", ")}, and ${labels.at(-1)}`;
+}
+
+/**
+ * The Issues footer: one sentence per kind of one-click Fix the list offers, naming each font Fix
+ * by its button label; null when the list offers neither Fit text nor a font Fix.
+ */
+export function issuesFooterNote(project: Project, issues: readonly ProjectIssue[]): string | null {
+  const notes: string[] = [];
+  if (issues.some((issue) => issue.kind === "text-overflow" && overflowTarget(project, issue))) {
+    notes.push("Fit text sets the largest size that fits, on this screen only.");
+  }
+  const fontLabels = [...new Set(issues.flatMap((issue) => {
+    const label = issue.kind === "missing-glyphs" ? missingGlyphsFix(project, issue)?.label : undefined;
+    return label ? [label] : [];
+  }))];
+  if (fontLabels.length === 1) {
+    notes.push(`${fontLabels[0]} sets the text layer in a font that draws all of its characters, on this screen only.`);
+  } else if (fontLabels.length > 1) {
+    notes.push(`${listLabels(fontLabels)} each set a text layer in a font that draws all of its characters, on this screen only.`);
+  }
+  return notes.length > 0 ? notes.join(" ") : null;
 }
 
 /** Project-folder images that visible layers of any layout still reference but failed to load. */
@@ -190,6 +272,20 @@ export function issueRowCopy(
         ...(multipleLocales ? [found.screen.locale] : []),
       ].join(" · "),
       fixLabel: null,
+    };
+  }
+  if (issue.kind === "missing-glyphs") {
+    const found = findLeaf(project, issue.layoutId, issue.screenId, issue.elementId);
+    if (!found?.element) return null;
+    return {
+      title: missingGlyphsMessage(issue),
+      detail: [
+        elementLabel(found.element),
+        found.screen.name,
+        screenSizeLabel(found.screen, specs),
+        ...(multipleLocales ? [found.screen.locale] : []),
+      ].join(" · "),
+      fixLabel: missingGlyphsFix(project, issue)?.label ?? null,
     };
   }
   const target = overflowTarget(project, issue);

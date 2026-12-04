@@ -108,6 +108,7 @@ export async function checkForUpdate(current: string, deps: UpdateCheckDependenc
     }
     return latest && compareVersions(current, latest) === -1 ? formatUpdateNotice(current, latest) : undefined;
   } catch {
+    // The notice is advisory: no clock, cache, or comparison failure may fail the command it accompanies.
     return undefined;
   }
 }
@@ -145,6 +146,7 @@ export async function startUpdateCheck(deps?: UpdateCheckDependencies): Promise<
   try {
     return await checkForUpdate(await readOwnVersion(), deps ?? realDependencies());
   } catch {
+    // The notice is advisory: an unreadable own version must never fail the command it accompanies.
     return undefined;
   }
 }

@@ -47,6 +47,7 @@
     "./capture-import-transaction": "./src/capture-import-transaction.ts",
     "./render-driver": "./src/render-driver.ts",
     "./loopback-host": "./src/loopback-host.ts",
+    "./microsoft-store-upload": "./src/microsoft-store-upload-command.ts",
     "./render-host": "./src/render-host.ts",
     "./render-host-server": "./src/render-host-server.ts",
     "./render-page-bundle": "./src/render-page-bundle.ts",
@@ -62,11 +63,13 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
     "@screenshot-studio/core": "workspace:*",
     "fontkit": "2.0.4",
     "jszip": "^3.10.1",
     "playwright": "1.62.0",
-    "sharp": "0.35.5"
+    "sharp": "0.35.5",
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "esbuild": "0.28.1",

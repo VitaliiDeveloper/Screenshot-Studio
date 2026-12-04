@@ -1,21 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, describe, expect, it } from "vitest";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join, relative } from "node:path";
+import { makeTempRoot, removeTempRoots } from "../packages/core/src/test-support/index.js";
 import { checkSpdx, collectSourceFiles } from "./check-spdx.mjs";
 
-const roots: string[] = [];
-
-afterEach(async () => {
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
-});
-
-async function root(): Promise<string> {
-  const path = await mkdtemp(join(tmpdir(), "check-spdx-"));
-  roots.push(path);
-  return path;
-}
+afterEach(removeTempRoots);
 
 async function source(rootPath: string, relativePath: string, contents = "export {};\n"): Promise<void> {
   const path = join(rootPath, relativePath);
@@ -25,7 +15,7 @@ async function source(rootPath: string, relativePath: string, contents = "export
 
 describe("SPDX source collection", () => {
   it("skips generated and worktree directory names at every traversal depth", async () => {
-    const rootPath = await root();
+    const rootPath = await makeTempRoot("check-spdx-");
     await source(rootPath, "src/authored.ts");
     await source(rootPath, "nested/my-worktree-tools/kept.tsx");
     await source(rootPath, ".git/skipped.ts");
@@ -42,7 +32,7 @@ describe("SPDX source collection", () => {
   });
 
   it("checks relative paths and write mode preserves a shebang", async () => {
-    const rootPath = await root();
+    const rootPath = await makeTempRoot("check-spdx-");
     await source(rootPath, "bin/tool.mjs", "#!/usr/bin/env node\nconsole.log('ok');\n");
     await source(rootPath, "src/good.ts", "// SPDX-License-Identifier: Apache-2.0\nexport {};\n");
 

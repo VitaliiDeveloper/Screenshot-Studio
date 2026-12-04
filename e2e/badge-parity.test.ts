@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { chromium } from "playwright";
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PNG } from "pngjs";
 import pixelmatch from "pixelmatch";
 import { createBadgePrimitive } from "@screenshot-studio/core/model";
-import { stripAlpha } from "./support/strip-alpha.js";
 import { startWebServer } from "@screenshot-studio/cli/server";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
+import { stripAlpha } from "./support/strip-alpha.js";
 import {
   closeParityRenderHarness,
   startParityRenderHarness,
@@ -25,7 +25,7 @@ let directory: string;
 let projectPath: string;
 
 beforeAll(async () => {
-  directory = mkdtempSync(join(tmpdir(), "badge-parity-"));
+  directory = await makeTempRoot("badge-parity-");
   mkdirSync(join(directory, "assets", "fonts"), { recursive: true });
   cpSync(fontSource, join(directory, "assets", "fonts", "pacifico.ttf"));
   projectPath = join(directory, "app-store-screenshots.json");
@@ -57,7 +57,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await closeParityRenderHarness(harness);
   delete process.env.PROJECT_PATH;
-  rmSync(directory, { recursive: true, force: true });
+  await removeTempRoots();
 });
 
 function rgb(png: PNG, x: number, y: number): [number, number, number] {

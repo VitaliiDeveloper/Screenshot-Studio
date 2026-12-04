@@ -30,6 +30,7 @@ export function playEntries(
       locale: active.locale,
     }).filter((entry) => entry.target.id === sizeId);
   } catch {
+    // A screen whose device or size the store specs do not list has no gallery entries.
     return [];
   }
 }

@@ -128,6 +128,7 @@ function covers(font: Font, sample: string): boolean {
   try {
     return [...sample].every((char) => font.hasGlyphForCodePoint(char.codePointAt(0)!));
   } catch {
+    // The font parser can throw on a malformed character map; such a font cannot be trusted to cover text.
     return false;
   }
 }
@@ -264,6 +265,7 @@ async function describeFile(
   try {
     bytes = await readFile(file.path);
   } catch {
+    // One unreadable system font is listed as unavailable with its reason; it never fails the scan.
     return unreadable("The file cannot be read");
   }
   let metadata: SystemFontMetadata[];
@@ -366,6 +368,7 @@ function unchanged(entry: ScanEntry, bytes: Buffer, readMetadata: ReadSystemFont
       && current.family === entry.face.family
       && current.weight === entry.face.weight;
   } catch {
+    // A file that no longer parses has changed since the scan.
     return false;
   }
 }

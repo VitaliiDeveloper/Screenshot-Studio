@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { writeFileSync, mkdtempSync, rmSync, mkdirSync, symlinkSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { writeFileSync, mkdirSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { PROJECT_ASSET_EXTENSIONS } from "@screenshot-studio/core/model";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   PROJECT_SESSION_COOKIE,
   projectSessionRegistry,
@@ -33,8 +33,8 @@ function projectJson(name = "Asset"): string {
   });
 }
 
-beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "asset-"));
+beforeEach(async () => {
+  dir = await makeTempRoot("asset-");
   projectFile = join(dir, "app-store-screenshots.json");
   writeFileSync(projectFile, projectJson());
   mkdirSync(join(dir, "assets"), { recursive: true });
@@ -44,13 +44,12 @@ beforeEach(() => {
     writeFileSync(join(dir, "assets", "fonts", `demo.${ext}`), Buffer.from([0x00, 0x01]));
   }
   process.env.PROJECT_PATH = projectFile;
-  outsideDir = mkdtempSync(join(tmpdir(), "asset-outside-"));
+  outsideDir = await makeTempRoot("asset-outside-");
 });
 
-afterEach(() => {
+afterEach(async () => {
   delete process.env.PROJECT_PATH;
-  rmSync(dir, { recursive: true, force: true });
-  rmSync(outsideDir, { recursive: true, force: true });
+  await removeTempRoots();
 });
 
 function cookieFor(sessionId: string): string {
@@ -83,54 +82,46 @@ async function activeRequest(path: string | null): Promise<Request> {
 describe("GET /api/asset", () => {
   it("resolves assets through each request's active project session", async () => {
     const first = await projectSessionRegistry.openLocal(projectFile);
-    const secondDir = mkdtempSync(join(tmpdir(), "asset-second-"));
+    const secondDir = await makeTempRoot("asset-second-");
     const secondProject = join(secondDir, "app-store-screenshots.json");
     mkdirSync(join(secondDir, "assets"), { recursive: true });
     writeFileSync(secondProject, projectJson("Second"));
     writeFileSync(join(secondDir, "assets", "shot.png"), Buffer.from([0x42]));
 
-    try {
-      const firstResponse = await GET(scopedRequest(
-        first.projectId,
-        first.descriptor.sessionId,
-        "assets/shot.png",
-      ));
-      const second = await projectSessionRegistry.openLocal(secondProject);
-      const secondResponse = await GET(scopedRequest(
-        second.projectId,
-        second.descriptor.sessionId,
-        "assets/shot.png",
-      ));
+    const firstResponse = await GET(scopedRequest(
+      first.projectId,
+      first.descriptor.sessionId,
+      "assets/shot.png",
+    ));
+    const second = await projectSessionRegistry.openLocal(secondProject);
+    const secondResponse = await GET(scopedRequest(
+      second.projectId,
+      second.descriptor.sessionId,
+      "assets/shot.png",
+    ));
 
-      expect(new Uint8Array(await firstResponse.arrayBuffer())[0]).toBe(0x89);
-      expect(new Uint8Array(await secondResponse.arrayBuffer())[0]).toBe(0x42);
-    } finally {
-      rmSync(secondDir, { recursive: true, force: true });
-    }
+    expect(new Uint8Array(await firstResponse.arrayBuffer())[0]).toBe(0x89);
+    expect(new Uint8Array(await secondResponse.arrayBuffer())[0]).toBe(0x42);
   });
 
   it("rejects an old project-scoped URL instead of serving the active project's bytes", async () => {
     const first = await projectSessionRegistry.openLocal(projectFile);
-    const secondDir = mkdtempSync(join(tmpdir(), "asset-second-"));
+    const secondDir = await makeTempRoot("asset-second-");
     const secondProject = join(secondDir, "app-store-screenshots.json");
     mkdirSync(join(secondDir, "assets"), { recursive: true });
     writeFileSync(secondProject, projectJson("Second"));
     writeFileSync(join(secondDir, "assets", "shot.png"), Buffer.from([0x42]));
     const second = await projectSessionRegistry.openLocal(secondProject);
 
-    try {
-      const response = await GET(scopedRequest(
-        first.projectId,
-        second.descriptor.sessionId,
-        "assets/shot.png",
-      ));
+    const response = await GET(scopedRequest(
+      first.projectId,
+      second.descriptor.sessionId,
+      "assets/shot.png",
+    ));
 
-      expect(response.status).toBe(409);
-      expect(response.headers.get("cache-control")).toBe("private, no-store");
-      expect(new Uint8Array(await response.arrayBuffer())[0]).not.toBe(0x42);
-    } finally {
-      rmSync(secondDir, { recursive: true, force: true });
-    }
+    expect(response.status).toBe(409);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(new Uint8Array(await response.arrayBuffer())[0]).not.toBe(0x42);
   });
 
   it("returns 409 without a selected or configured project", async () => {

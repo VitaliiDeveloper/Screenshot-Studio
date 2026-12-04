@@ -126,7 +126,7 @@ describe("Claude Code adapter", () => {
     expect(claudeCodeAdapter.args(REQUEST).join(" ")).not.toContain("run-a");
   });
 
-  it("points edit runs at the art-direction guide and critic runs at the read-only critic rules", () => {
+  it("points edit runs at the art-direction and translation guides and critic runs at the read-only critic rules", () => {
     const prompt = (request: AgentRunRequest) => {
       const args = claudeCodeAdapter.args(request);
       return args[args.indexOf("--append-system-prompt") + 1];
@@ -134,11 +134,13 @@ describe("Claude Code adapter", () => {
 
     const edit = prompt(REQUEST);
     expect(edit).toContain(join("/app/skills/screenshot-studio/references/art-direction.md"));
+    expect(edit).toContain(join("/app/skills/screenshot-studio/references/translation.md"));
     expect(edit).not.toContain("critic.md");
 
     const critic = prompt({ ...REQUEST, mode: "critic" });
     expect(critic).toContain(join("/app/skills/screenshot-studio/references/critic.md"));
     expect(critic).toContain("This run is read-only");
     expect(critic).not.toContain("art-direction.md");
+    expect(critic).not.toContain("translation.md");
   });
 });

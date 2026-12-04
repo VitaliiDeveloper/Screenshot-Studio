@@ -5,7 +5,9 @@ import {
   assertCredentialsOutsideProject,
   sharedStoreCredentialStore,
   StoreCredentialError,
+  storeCredentialStatuses,
   type StoreCredentialStore,
+  type StoreKeyId,
   validateAppleCredentials,
 } from "@web/lib/store-credentials.server.js";
 
@@ -13,11 +15,25 @@ export interface StoreCredentialRouteDependencies {
   credentials?: StoreCredentialStore;
 }
 
-/** A service-account JSON or a `.p8` key is a few KiB; anything larger is not a key. */
+/** A service-account JSON, a `.p8` key, or Azure AD client credentials are a few KiB; anything larger is not a key. */
 const MAX_BODY_BYTES = 64 * 1024;
 
+const STORE_KEY_IDS: readonly StoreKeyId[] = ["google", "apple", "microsoft"];
+
 async function statusResponse(credentials: StoreCredentialStore, status = 200): Promise<Response> {
-  return Response.json({ stores: await credentials.status() }, { status, headers: { "cache-control": "no-store" } });
+  return Response.json({ stores: await storeCredentialStatuses(credentials) }, { status, headers: { "cache-control": "no-store" } });
+}
+
+/**
+ * The `{ tenantId, clientId, clientSecret }` file `screenshots upload --store microsoft` reads, built
+ * from the three Partner Center values; the key store validates it with the upload's own parser.
+ */
+function microsoftCredentialsJson(body: Record<string, unknown>): string {
+  const { tenantId, clientId, clientSecret } = body;
+  if (typeof tenantId !== "string" || typeof clientId !== "string" || typeof clientSecret !== "string") {
+    throw new StoreCredentialError("Microsoft Store credentials need tenantId, clientId and clientSecret");
+  }
+  return `${JSON.stringify({ tenantId: tenantId.trim(), clientId: clientId.trim(), clientSecret })}\n`;
 }
 
 export function handleStoreCredentialsGet(
@@ -50,8 +66,13 @@ export async function handleStoreCredentialsPost(
       await credentials.setGoogle(body.serviceAccount);
     } else if (body.store === "apple") {
       await credentials.setApple(validateAppleCredentials({ keyId: body.keyId, issuerId: body.issuerId, privateKey: body.privateKey }));
+    } else if (body.store === "microsoft") {
+      await credentials.setMicrosoft(microsoftCredentialsJson(body));
     } else {
-      return jsonError(400, "store must be google with a serviceAccount, or apple with keyId, issuerId and privateKey");
+      return jsonError(
+        400,
+        "store must be google with a serviceAccount, apple with keyId, issuerId and privateKey, or microsoft with tenantId, clientId and clientSecret",
+      );
     }
   } catch (error) {
     if (error instanceof StoreCredentialError) return jsonError(422, error.message);
@@ -65,7 +86,7 @@ export async function handleStoreCredentialsDelete(
   { credentials = sharedStoreCredentialStore() }: StoreCredentialRouteDependencies = {},
 ): Promise<Response> {
   const store = new URL(req.url).searchParams.get("store");
-  if (store !== "google" && store !== "apple") return jsonError(400, "store must be google or apple");
-  await credentials.clear(store);
+  if (!STORE_KEY_IDS.includes(store as StoreKeyId)) return jsonError(400, "store must be google, apple or microsoft");
+  await credentials.clear(store as StoreKeyId);
   return statusResponse(credentials);
 }

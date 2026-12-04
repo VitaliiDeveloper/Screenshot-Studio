@@ -22,3 +22,12 @@ export function testAppleCredentials() {
     privateKey: ecPem,
   };
 }
+
+/** Fake Azure AD client credentials in the shape Partner Center gives; never a real key. */
+export function testMicrosoftCredentials() {
+  return {
+    tenantId: "11111111-2222-4333-8444-555555555555",
+    clientId: "66666666-7777-4888-9999-000000000000",
+    clientSecret: "fake~msstore.secret-sentinel_123",
+  };
+}

@@ -1,19 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
 import { generateKeyPairSync } from "node:crypto";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { readGooglePlayServiceAccount } from "./google-play-client.js";
 
-const roots: string[] = [];
-afterEach(async () => {
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
-});
+afterEach(removeTempRoots);
 
 async function accountFile(content: string): Promise<string> {
-  const root = await mkdtemp(join(tmpdir(), "google-play-account-"));
-  roots.push(root);
+  const root = await makeTempRoot("google-play-account-");
   const path = join(root, "account.json");
   await writeFile(path, content);
   return path;

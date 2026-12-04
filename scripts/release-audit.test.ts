@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { makeTempRoot, removeTempRoots } from "../packages/core/src/test-support/index.js";
 import {
   ALLOWED_LICENSES,
   EXPECTED_EDITOR_PACK_FILES,
@@ -12,6 +12,8 @@ import {
   reviewedPackageLicense,
   validatePackFiles,
 } from "./release-audit.mjs";
+
+afterEach(removeTempRoots);
 
 describe("release package audit", () => {
   it("allows tslib's reviewed zero-clause BSD license", () => {
@@ -49,58 +51,53 @@ describe("release package audit", () => {
     version,
     readmeName,
   ) => {
-    const root = await mkdtemp(join(tmpdir(), `release-audit-${name}-license-`));
-    try {
-      await writeFile(join(root, readmeName), `# ${name}\n\n## License\n\nMIT\n`);
+    const root = await makeTempRoot(`release-audit-${name}-license-`);
+    await writeFile(join(root, readmeName), `# ${name}\n\n## License\n\nMIT\n`);
 
-      const texts = await licenseTexts(root, {
-        name,
-        version,
-        license: "MIT",
-        author: "Devon Govett <devongovett@gmail.com>",
-      });
-      const notice = texts.join("\n");
+    const texts = await licenseTexts(root, {
+      name,
+      version,
+      license: "MIT",
+      author: "Devon Govett <devongovett@gmail.com>",
+    });
+    const notice = texts.join("\n");
 
-      expect(notice).toContain(`${readmeName} license declaration: MIT`);
-      expect(notice).toContain("Copyright (c) Devon Govett <devongovett@gmail.com>");
-      expect(notice).toContain("Permission is hereby granted, free of charge");
-      expect(notice).toContain('THE SOFTWARE IS PROVIDED "AS IS"');
-      await expect(licenseTexts(root, {
-        name,
-        version,
-        license: "MIT",
-        author: "Unexpected author",
-      })).rejects.toThrow(/author metadata drifted/);
-      await expect(licenseTexts(root, {
-        name,
-        version,
-        license: "ISC",
-        author: "Devon Govett <devongovett@gmail.com>",
-      })).rejects.toThrow(/license metadata drifted/);
-      await expect(licenseTexts(root, {
-        name,
-        version: `${version}-drifted`,
-        license: "MIT",
-        author: "Devon Govett <devongovett@gmail.com>",
-      })).rejects.toThrow(/Missing license text/);
-      await writeFile(join(root, readmeName), `# ${name}\n\n## License\n\nISC\n`);
-      await expect(licenseTexts(root, {
-        name,
-        version,
-        license: "MIT",
-        author: "Devon Govett <devongovett@gmail.com>",
-      })).rejects.toThrow(/README license declaration drifted/);
-    } finally {
-      await rm(root, { recursive: true, force: true });
-    }
+    expect(notice).toContain(`${readmeName} license declaration: MIT`);
+    expect(notice).toContain("Copyright (c) Devon Govett <devongovett@gmail.com>");
+    expect(notice).toContain("Permission is hereby granted, free of charge");
+    expect(notice).toContain('THE SOFTWARE IS PROVIDED "AS IS"');
+    await expect(licenseTexts(root, {
+      name,
+      version,
+      license: "MIT",
+      author: "Unexpected author",
+    })).rejects.toThrow(/author metadata drifted/);
+    await expect(licenseTexts(root, {
+      name,
+      version,
+      license: "ISC",
+      author: "Devon Govett <devongovett@gmail.com>",
+    })).rejects.toThrow(/license metadata drifted/);
+    await expect(licenseTexts(root, {
+      name,
+      version: `${version}-drifted`,
+      license: "MIT",
+      author: "Devon Govett <devongovett@gmail.com>",
+    })).rejects.toThrow(/Missing license text/);
+    await writeFile(join(root, readmeName), `# ${name}\n\n## License\n\nISC\n`);
+    await expect(licenseTexts(root, {
+      name,
+      version,
+      license: "MIT",
+      author: "Devon Govett <devongovett@gmail.com>",
+    })).rejects.toThrow(/README license declaration drifted/);
   });
 
   it("records brotli's shipped Google decoder under MIT and Apache-2.0", async () => {
-    const root = await mkdtemp(join(tmpdir(), "release-audit-brotli-license-"));
-    try {
-      await writeFile(join(root, "readme.md"), "# brotli\n\n## License\n\nMIT\n");
-      await mkdir(join(root, "dec"));
-      await writeFile(join(root, "dec", "decode.js"), `/* Copyright 2013 Google Inc. All Rights Reserved.
+    const root = await makeTempRoot("release-audit-brotli-license-");
+    await writeFile(join(root, "readme.md"), "# brotli\n\n## License\n\nMIT\n");
+    await mkdir(join(root, "dec"));
+    await writeFile(join(root, "dec", "decode.js"), `/* Copyright 2013 Google Inc. All Rights Reserved.
 
    Licensed under the Apache License, Version 2.0 (the "License");
    you may not use this file except in compliance with the License.
@@ -115,43 +112,36 @@ describe("release package audit", () => {
    limitations under the License.
 */
 `);
-      const manifest = {
-        name: "brotli",
-        version: "1.3.3",
-        license: "MIT",
-        author: "Devon Govett <devongovett@gmail.com>",
-      };
+    const manifest = {
+      name: "brotli",
+      version: "1.3.3",
+      license: "MIT",
+      author: "Devon Govett <devongovett@gmail.com>",
+    };
 
-      expect(reviewedPackageLicense(manifest)).toBe("(MIT AND Apache-2.0)");
-      const notice = (await licenseTexts(root, manifest)).join("\n");
-      expect(notice).toContain("Copyright (c) Devon Govett <devongovett@gmail.com>");
-      expect(notice).toContain("Copyright 2013 Google Inc. All Rights Reserved.");
-      expect(notice).toContain("Apache License\n                           Version 2.0");
-      await expect(licenseTexts(root, { ...manifest, author: "Unexpected author" }))
-        .rejects.toThrow(/author metadata drifted/);
-      await expect(licenseTexts(root, { ...manifest, license: "ISC" }))
-        .rejects.toThrow(/license metadata drifted/);
-      await expect(licenseTexts(root, { ...manifest, version: "1.3.4" }))
-        .rejects.toThrow(/Missing license text/);
-      expect(reviewedPackageLicense({ ...manifest, version: "1.3.4" })).toBe("MIT");
-    } finally {
-      await rm(root, { recursive: true, force: true });
-    }
+    expect(reviewedPackageLicense(manifest)).toBe("(MIT AND Apache-2.0)");
+    const notice = (await licenseTexts(root, manifest)).join("\n");
+    expect(notice).toContain("Copyright (c) Devon Govett <devongovett@gmail.com>");
+    expect(notice).toContain("Copyright 2013 Google Inc. All Rights Reserved.");
+    expect(notice).toContain("Apache License\n                           Version 2.0");
+    await expect(licenseTexts(root, { ...manifest, author: "Unexpected author" }))
+      .rejects.toThrow(/author metadata drifted/);
+    await expect(licenseTexts(root, { ...manifest, license: "ISC" }))
+      .rejects.toThrow(/license metadata drifted/);
+    await expect(licenseTexts(root, { ...manifest, version: "1.3.4" }))
+      .rejects.toThrow(/Missing license text/);
+    expect(reviewedPackageLicense({ ...manifest, version: "1.3.4" })).toBe("MIT");
   });
 
   it("does not generalize the identifier-only fallback to unreviewed packages", async () => {
-    const root = await mkdtemp(join(tmpdir(), "release-audit-unreviewed-license-"));
-    try {
-      await writeFile(join(root, "README.md"), "# unknown\n\n## License\n\nMIT\n");
+    const root = await makeTempRoot("release-audit-unreviewed-license-");
+    await writeFile(join(root, "README.md"), "# unknown\n\n## License\n\nMIT\n");
 
-      await expect(licenseTexts(root, {
-        name: "unknown-package",
-        version: "1.0.0",
-        license: "MIT",
-        author: "Unknown",
-      })).rejects.toThrow(/Missing license text/);
-    } finally {
-      await rm(root, { recursive: true, force: true });
-    }
+    await expect(licenseTexts(root, {
+      name: "unknown-package",
+      version: "1.0.0",
+      license: "MIT",
+      author: "Unknown",
+    })).rejects.toThrow(/Missing license text/);
   });
 });

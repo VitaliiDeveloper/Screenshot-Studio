@@ -104,6 +104,44 @@ announcing a release each requires explicit owner authorization. The local `npm 
 --json` inspection command above is the only publish-command exception and cannot publish a package.
 A green build or CI result grants no publication authority.
 
+### Release workflow
+
+`.github/workflows/release.yml` publishes to npm through
+[trusted publishing](https://docs.npmjs.com/trusted-publishers), so no npm token exists in the
+repository, its secrets, or any agent environment, and each version gets a provenance attestation
+linking it to the workflow run and commit. It has only a `workflow_dispatch` trigger and never runs
+on its own. Dispatching it, approving its environment, and pushing the tag it reads are each
+publication steps that need the same explicit owner authorization as a manual publish; agents never
+dispatch or approve it.
+
+Given an existing tag `v<version>`, its `gate` job checks that the tag is on `main`, matches the
+workspace version, and has a dated `CHANGELOG.md` entry, then runs gate steps 2 to 4 on the tagged
+commit (`pnpm install --frozen-lockfile`, lint, typecheck, unit tests, `check:community`,
+`check:spdx`, `check:vulnerabilities`, `test:e2e:package`, and `check:release-candidate`), packs both
+tarballs, and records their SHA-512 SRI and size in the run summary. The manual gate steps 1, 5, 6,
+and 7 and the green package matrix on the candidate SHA stay the owner's to confirm before approving.
+The `publish` job runs in the `npm-publish` environment with only `contents: read` and
+`id-token: write`, waits for a required reviewer, re-checks each downloaded tarball against the gated
+SRI, publishes the editor and then the CLI with `npm publish --provenance`, and compares the registry
+`dist.integrity` with the gated SRI. Then complete the registry-install smoke below.
+
+One-time owner setup, before the first workflow release:
+
+1. On npmjs.com, for each of `@screenshot-studio/cli` and `@screenshot-studio/editor`, open
+   **Settings → Trusted publishing** and add a GitHub Actions publisher with owner
+   `VitaliiDeveloper`, repository `Screenshot-Studio`, workflow filename `release.yml`, and
+   environment `npm-publish`.
+2. In the GitHub repository settings, create the `npm-publish` environment, add the owner (and only
+   other people allowed to publish) as required reviewers, enable **Prevent self-review** if more
+   than one reviewer exists, and limit deployment branches to `main`. Dispatch the workflow from
+   `main`: an environment rule checks the ref the workflow runs from, not the tag input, and the
+   gate also refuses any other ref.
+3. After the first successful workflow release, set each package's publishing access on npmjs.com
+   to require two-factor authentication and disallow tokens, and revoke any automation tokens, so the
+   workflow is the only publishing path.
+
+Until that setup exists, or if the workflow is unavailable, publish manually as follows.
+
 After authorization, publish the already-hashed tarballs rather than rebuilding them. Publish the
 editor first, so a CLI that names `@screenshot-studio/editor@<version>` never points at a missing
 version:
@@ -163,9 +201,10 @@ Uninstalling the CLI does not remove projects, exports, or Playwright's shared b
 - Export is intentionally Chromium-only; Firefox and WebKit are editor smoke targets, not alternate
   pixel-parity renderers.
 - Node.js 22.13+ is required on Linux, macOS, and Windows.
-- The editor cannot start agents on Windows yet: the Agent panel says so instead of probing for
-  CLIs, and New project offers no **Start with agent**. The editor and CLI otherwise work on Windows,
-  and a user's own agent can drive a project through the CLI and the agent skill.
+- On Windows the editor starts Codex only where its MXC sandbox passes the readiness check
+  (Windows 11 24H2 build 26100.9278, 25H2 build 26200.9278, or later), and never starts Claude Code,
+  whose sandbox does not run on native Windows; see [agents-windows.md](agents-windows.md). A user's
+  own agent can still drive a project through the CLI and the agent skill.
 - Only presets in `store-specs.json` are supported.
 - Groups are one level, do not clip children, and cannot nest.
 - Rendered fonts must be bundled built-ins or registered project assets; export rejects

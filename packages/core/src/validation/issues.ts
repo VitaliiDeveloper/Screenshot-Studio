@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
 import {
+  BUILT_IN_FONT_IDENTITIES,
   elementLeaves,
   getLayout,
   missingLocaleScreens,
   nativeCroppedSize,
   nativePlacements,
+  recommendedScriptFont,
   rectsOverlap,
   sameScreenGroup,
+  scriptLabels,
+  uncoveredBuiltInCharacters,
   type LeafElement,
   type Project,
   type Screen,
@@ -66,6 +70,27 @@ export type ProjectIssue =
     rootScreenId: string;
   }
   | {
+    kind: "missing-glyphs";
+    id: string;
+    level: "warning";
+    layoutId: string;
+    screenId: string;
+    elementId: string;
+    /** The built-in identity the text layer is set in. */
+    fontFamily: string;
+    weight: number;
+    /** Distinct characters the built-in font cannot draw, at most `MISSING_GLYPH_SAMPLE_SIZE`. */
+    characters: string[];
+    /** How many distinct characters are missing in all. */
+    missingCount: number;
+    /** Script names of the missing characters, such as "CJK ideographs" or "emoji". */
+    scripts: string[];
+    /** Google Fonts family to register for the screen's locale, when its script has one. */
+    recommendedFamily: string | null;
+    /** Whether the project already registers `recommendedFamily`, at any weight. */
+    recommendedFamilyRegistered: boolean;
+  }
+  | {
     kind: "native-placement";
     id: string;
     level: "blocker";
@@ -100,6 +125,25 @@ const NATIVE_REASON_TEXT: Record<NativePlacementReason, string> = {
 /** One sentence for a native-placement issue, shared by the editor and `screenshots check`. */
 export function nativePlacementMessage(reasons: readonly NativePlacementReason[]): string {
   return `1:1 screenshot cannot be exported pixel-exact: ${reasons.map((reason) => NATIVE_REASON_TEXT[reason]).join("; ")}`;
+}
+
+export const MISSING_GLYPH_SAMPLE_SIZE = 8;
+
+/**
+ * One sentence for a missing-glyphs issue, shared by the editor and `screenshots check`. Missing
+ * glyphs fall back to whatever font the host has, so editor and export can differ by machine.
+ */
+export function missingGlyphsMessage(issue: Extract<ProjectIssue, { kind: "missing-glyphs" }>): string {
+  const label = BUILT_IN_FONT_IDENTITIES.find((identity) => (
+    identity.family === issue.fontFamily && identity.weight === issue.weight
+  ))?.label ?? `"${issue.fontFamily}" ${issue.weight}`;
+  const more = issue.missingCount > issue.characters.length ? ` and ${issue.missingCount - issue.characters.length} more` : "";
+  const fix = !issue.recommendedFamily
+    ? "set this text in a registered font that covers them"
+    : issue.recommendedFamilyRegistered
+      ? `set this text in ${issue.recommendedFamily}`
+      : `register ${issue.recommendedFamily} for this locale`;
+  return `${label} has no glyphs for "${issue.characters.join("")}"${more} (${issue.scripts.join(", ")}), which would render in a machine-dependent system font; ${fix}`;
 }
 
 export interface IssueChecks {
@@ -202,6 +246,31 @@ export function collectLayoutIssues(
         elementId: leaf.id,
       })))
     : [];
+  // Only built-in families are checked: core cannot read a project font file's character map.
+  const missingGlyphs = layout.screens.flatMap((screen) => visibleLeaves(screen)
+    .flatMap((leaf): ProjectIssue[] => {
+      if (leaf.type !== "text") return [];
+      const identity = { family: leaf.fontFamily, weight: leaf.weight };
+      const missing = uncoveredBuiltInCharacters(identity, leaf.content);
+      if (missing.length === 0) return [];
+      const recommendedFamily = recommendedScriptFont(screen.locale)?.family ?? null;
+      return [{
+        kind: "missing-glyphs",
+        id: `missing-glyphs:${screen.id}:${leaf.id}`,
+        level: "warning",
+        layoutId: layout.id,
+        screenId: screen.id,
+        elementId: leaf.id,
+        fontFamily: leaf.fontFamily,
+        weight: leaf.weight,
+        characters: missing.slice(0, MISSING_GLYPH_SAMPLE_SIZE),
+        missingCount: missing.length,
+        scripts: scriptLabels(missing),
+        recommendedFamily,
+        recommendedFamilyRegistered: recommendedFamily !== null
+          && project.fonts.some((font) => font.family === recommendedFamily),
+      }];
+    }));
   const unequalArtboards = layout.mode === "connected"
     ? layout.screens.flatMap((screen): ProjectIssue[] => {
       const { artboard } = layout.screens.find((candidate) => sameScreenGroup(candidate, screen))!;
@@ -244,5 +313,5 @@ export function collectLayoutIssues(
       elementId,
       reasons,
     })));
-  return [...missing, ...missingImages, ...nativeIssues, ...overflows, ...unequalArtboards, ...emptyVariants];
+  return [...missing, ...missingImages, ...nativeIssues, ...overflows, ...missingGlyphs, ...unequalArtboards, ...emptyVariants];
 }

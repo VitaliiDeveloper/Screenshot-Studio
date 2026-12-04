@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import {
   mkdir,
-  mkdtemp,
   open,
   readFile,
   rm,
@@ -10,11 +9,11 @@ import {
   type FileHandle,
 } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
-import { tmpdir } from "node:os";
 import sharp from "sharp";
 import { afterEach, describe, expect, it } from "vitest";
 import { parseStoreSpecs } from "@screenshot-studio/core/export";
 import { projectRevision } from "@screenshot-studio/core/storage";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { runInit } from "./init.js";
 import {
   autoCropAsset,
@@ -24,14 +23,11 @@ import { importProjectImageMutation } from "./project-image-service.js";
 import { captureImportIntentPath } from "./capture-import-recovery.js";
 import { publishFileSafely } from "./safe-file-publisher.js";
 
-const cleanupPaths: string[] = [];
 const storeSpecs = parseStoreSpecs(JSON.parse(
   await readFile(new URL("../../../store-specs.json", import.meta.url), "utf8"),
 ));
 
-afterEach(async () => {
-  await Promise.all(cleanupPaths.splice(0).map((path) => rm(path, { recursive: true, force: true })));
-});
+afterEach(removeTempRoots);
 
 type Pixel = readonly [red: number, green: number, blue: number, alpha: number];
 
@@ -69,9 +65,13 @@ function pngWithoutImageData(png: Buffer): Buffer {
   return Buffer.concat(chunks);
 }
 
+/**
+ * Nests the project inside its own temp root so `<project>-outside` siblings sit next to it, catching
+ * prefix-only containment checks, and are removed together with the root.
+ */
 async function initializedProject(prefix: string): Promise<{ dir: string; projectPath: string }> {
-  const dir = await mkdtemp(join(tmpdir(), prefix));
-  cleanupPaths.push(dir);
+  const dir = join(await makeTempRoot(prefix), "project");
+  await mkdir(dir);
   await runInit(dir, "Asset Processing", storeSpecs);
   return { dir, projectPath: join(dir, "app-store-screenshots.json") };
 }
@@ -212,7 +212,6 @@ describe("asset processing", () => {
   it("rejects real source paths outside the project root", async () => {
     const { dir, projectPath } = await initializedProject("screenshot-studio-asset-containment-");
     const outsidePath = join(dirname(dir), `${basename(dir)}-outside.png`);
-    cleanupPaths.push(outsidePath);
     await writeFile(outsidePath, await rgbaPng(1, 1, () => [0, 0, 0, 255]));
 
     await expect(autoCropAsset(projectPath, outsidePath)).rejects.toThrow(/must stay inside project root/);
@@ -221,7 +220,6 @@ describe("asset processing", () => {
   it("rejects source and output-directory symlink escapes", async () => {
     const { dir, projectPath } = await initializedProject("screenshot-studio-asset-symlink-");
     const outsideDir = join(dirname(dir), `${basename(dir)}-outside`);
-    cleanupPaths.push(outsideDir);
     await mkdir(outsideDir);
     const outsideSource = join(outsideDir, "outside.png");
     await writeFile(outsideSource, await rgbaPng(3, 3, () => [255, 255, 255, 255]));
@@ -244,7 +242,6 @@ describe("asset processing", () => {
     const { dir, projectPath } = await initializedProject("screenshot-studio-asset-source-race-");
     const sourcePath = join(dir, "assets", "icons", "source.png");
     const outsidePath = join(dirname(dir), `${basename(dir)}-outside.png`);
-    cleanupPaths.push(outsidePath);
     await writeFile(sourcePath, await rgbaPng(3, 3, () => [255, 255, 255, 255]));
     await writeFile(outsidePath, await rgbaPng(3, 3, () => [0, 0, 0, 255]));
     let openAttempted = false;
@@ -274,7 +271,6 @@ describe("asset processing", () => {
     const { dir, projectPath } = await initializedProject("screenshot-studio-asset-ancestor-race-");
     const sourcePath = join(dir, "assets", "icons", "source.png");
     const outsideDir = join(dirname(dir), `${basename(dir)}-outside`);
-    cleanupPaths.push(outsideDir);
     await mkdir(outsideDir);
     await writeFile(sourcePath, await rgbaPng(3, 3, () => [255, 255, 255, 255]));
     await writeFile(join(outsideDir, "source.png"), await rgbaPng(3, 3, () => [0, 0, 0, 255]));
@@ -347,7 +343,6 @@ describe("asset processing", () => {
     const { dir, projectPath } = await initializedProject("screenshot-studio-asset-output-leaf-");
     const sourcePath = join(dir, "assets", "icons", "product.png");
     const outsidePath = join(dirname(dir), `${basename(dir)}-outside.png`);
-    cleanupPaths.push(outsidePath);
     await writeFile(sourcePath, await rgbaPng(3, 3, (x, y) => (
       x === 1 && y === 1 ? [0, 0, 0, 255] : [255, 255, 255, 255]
     )));

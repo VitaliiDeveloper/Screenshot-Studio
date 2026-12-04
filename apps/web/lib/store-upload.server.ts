@@ -13,15 +13,18 @@ import type { AppStoreVersion } from "@screenshot-studio/cli/app-store-connect-c
 import {
   appStoreUploadPlan,
   googlePlayUploadPlan,
+  microsoftStoreUploadPlan,
   type AppStorePlatform,
   type AppStoreUploadPlan,
   type GooglePlayUploadPlan,
+  type MicrosoftStoreUploadPlan,
 } from "@screenshot-studio/cli/store-upload-plan";
 import { resolveStoreSpecsPath } from "@web/lib/store-specs-path.js";
 import {
   appStoreVersionOptions,
   type AppStorePlanView,
   type AppStoreVersionChoice,
+  type MicrosoftStorePlanView,
   type UploadPlanResponse,
   type UploadPlanView,
   type UploadStoreId,
@@ -55,6 +58,31 @@ function appStorePlanView(plan: AppStoreUploadPlan): AppStorePlanView {
     })),
   };
 }
+
+/** The same projection `screenshots upload --store microsoft --json` prints. */
+function microsoftStorePlanView(plan: MicrosoftStoreUploadPlan): MicrosoftStorePlanView {
+  return {
+    locales: plan.locales.map(({ listing, projectLocale, slots }) => ({
+      listing,
+      projectLocale,
+      slots: slots.map(({ imageType, upload, replace }) => ({
+        imageType,
+        upload: upload.map(({ screenId, screenName, sizeId }) => ({ screenId, screenName, sizeId })),
+        replace,
+      })),
+    })),
+    untouchedListings: plan.untouchedListings,
+    skipped: plan.skipped.map(({ entry: { screen, target }, reason }) => ({
+      screenId: screen.id, platform: screen.platform, device: screen.device, sizeId: target.id, reason,
+    })),
+  };
+}
+
+const MISSING_IDENTIFIER: Record<UploadStoreId, string> = {
+  google: "This project has no Google Play package name; set it in Stores",
+  apple: "This project has no App Store Connect Apple ID; set it in Stores",
+  microsoft: "This project has no Microsoft Store ID; set it in Stores",
+};
 
 /**
  * The CLI's version rule, read before the user confirms: a platform's only editable version is used,
@@ -117,7 +145,8 @@ function planView(plan: GooglePlayUploadPlan): UploadPlanView {
 /**
  * Builds the upload plan from one project snapshot with the CLI's plan module, so the plan, the
  * revision it was built from, and its hash always agree. The hash covers everything the user confirms,
- * for Apple also the editable versions read from App Store Connect and the picked version.
+ * for Apple also the editable versions read from App Store Connect and the picked version. Google and
+ * Microsoft Store plans are offline.
  */
 export async function computeUploadPlan(
   projectPath: string,
@@ -128,12 +157,10 @@ export async function computeUploadPlan(
   apple: AppStorePlanOptions = {},
 ): Promise<UploadPlanResponse> {
   const { project, revision } = await readProjectSnapshot(await resolveExistingProjectPath(projectPath));
-  const identifier = store === "google" ? project.publishing?.google?.packageName : project.publishing?.apple?.appId;
-  if (!identifier) {
-    throw new MissingStoreIdentifierError(store === "google"
-      ? "This project has no Google Play package name; set it in Stores"
-      : "This project has no App Store Connect Apple ID; set it in Stores");
-  }
+  const identifier = store === "google"
+    ? project.publishing?.google?.packageName
+    : store === "apple" ? project.publishing?.apple?.appId : project.publishing?.microsoft?.storeId;
+  if (!identifier) throw new MissingStoreIdentifierError(MISSING_IDENTIFIER[store]);
   const layoutId = resolveLayoutReference(project, layout).id;
   assertProjectFontsResolved(project, layoutId);
   const specs = parseStoreSpecs(JSON.parse(await readFile(resolveStoreSpecsPath(), "utf8")));
@@ -143,6 +170,20 @@ export async function computeUploadPlan(
     if (plan.entries.length === 0) throw new Error("No screen in this layout has a Google Play screenshot slot");
     validateBundleArtboards(plan.entries, specs);
     const view = planView(plan);
+    return {
+      ...base,
+      store,
+      plan: view,
+      warnings: bundlePreflightWarnings(plan.entries, specs).map(({ message }) => message),
+      planHash: planHash({ store, projectId, revision, layoutId, identifier, plan: view }),
+    };
+  }
+  if (store === "microsoft") {
+    // Offline like Google: listings are matched and the submission is read by the CLI at upload time.
+    const plan = microsoftStoreUploadPlan(buildBundleEntries(project, layoutId, specs, { platform: "windows" }), specs);
+    if (plan.entries.length === 0) throw new Error("No screen in this layout has a Microsoft Store screenshot slot");
+    validateBundleArtboards(plan.entries, specs);
+    const view = microsoftStorePlanView(plan);
     return {
       ...base,
       store,

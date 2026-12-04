@@ -26,6 +26,14 @@ export default defineConfig({
       reporter: ["text-summary", "json-summary", "lcov", "html"],
       // Vitest 4 reports only loaded files unless source coverage is scoped explicitly.
       include: ["packages/**/src/**/*.ts", "apps/**/*.ts", "apps/**/*.tsx", "scripts/**/*.ts"],
+      // Per-package floors sit just below measured coverage so it can only ratchet up. Raise a
+      // floor when coverage grows; lowering one needs a stated reason in the pull request. Windows
+      // skips POSIX-only tests and measures lower than Linux CI, so floors come from Windows runs.
+      thresholds: {
+        "packages/core/src/**": { statements: 90, branches: 87, functions: 93, lines: 91 },
+        "packages/cli/src/**": { statements: 89, branches: 84, functions: 90, lines: 91 },
+        "apps/web/**": { statements: 54, branches: 54, functions: 52, lines: 57 },
+      },
     },
   },
 });

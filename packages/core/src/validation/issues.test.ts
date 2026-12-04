@@ -12,7 +12,7 @@ import {
   type Element,
   type Project,
 } from "@screenshot-studio/core/model";
-import { collectLayoutIssues } from "./issues.js";
+import { collectLayoutIssues, missingGlyphsMessage, type ProjectIssue } from "./issues.js";
 
 function text(id: string, content: string, visible = true) {
   return { ...createTextElement({}), id, content, visible };
@@ -289,5 +289,92 @@ describe("native-placement issues", () => {
   it("flags insets that remove the whole image", () => {
     expect(reasons([nativeShot({ nativeInsets: { top: 2400, right: 0, bottom: 0, left: 0 } })]))
       .toEqual(["insets-exceed-image"]);
+  });
+});
+
+describe("missing-glyphs issues", () => {
+  const glyphProject = (locale: string, elements: Element[], fonts: Project["fonts"] = []) => parseProject({
+    meta: { name: "T", schemaVersion: 1 },
+    fonts,
+    preferredExportLayoutId: "default",
+    layouts: [{ id: "default", name: "Default", mode: "isolated", screens: [screen("hero", "Hero", locale, elements)] }],
+  });
+  const display = (id: string, content: string, weight = 800) => ({
+    ...text(id, content), fontFamily: "Screenshot Studio Display", weight,
+  });
+  const glyphIssues = (project: Project) => collectLayoutIssues(project, "default")
+    .filter((issue): issue is Extract<ProjectIssue, { kind: "missing-glyphs" }> => issue.kind === "missing-glyphs");
+
+  it("warns about CJK copy in a built-in family and names the locale's script font", () => {
+    const [issue] = glyphIssues(glyphProject("ja", [display("headline", "今日の予定を、すばやく。")]));
+
+    expect(issue).toEqual({
+      kind: "missing-glyphs",
+      id: "missing-glyphs:hero:headline",
+      level: "warning",
+      layoutId: "default",
+      screenId: "hero",
+      elementId: "headline",
+      fontFamily: "Screenshot Studio Display",
+      weight: 800,
+      characters: ["今", "日", "の", "予", "定", "を", "、", "す"],
+      missingCount: 12,
+      scripts: ["CJK ideographs", "Japanese kana", "CJK punctuation"],
+      recommendedFamily: "Noto Sans JP",
+      recommendedFamilyRegistered: false,
+    });
+    expect(missingGlyphsMessage(issue!)).toBe(
+      "Studio Display · ExtraBold has no glyphs for \"今日の予定を、す\" and 4 more (CJK ideographs, Japanese kana, CJK punctuation), "
+        + "which would render in a machine-dependent system font; register Noto Sans JP for this locale",
+    );
+  });
+
+  it("asks to set the text in the locale's script font once the project registers it", () => {
+    const [issue] = glyphIssues(glyphProject("ja", [display("headline", "今日の予定")], [
+      { family: "Noto Sans JP", source: "google", path: "assets/fonts/noto-sans-jp-400.ttf", weight: 400 },
+    ]));
+
+    expect(issue).toMatchObject({ recommendedFamily: "Noto Sans JP", recommendedFamilyRegistered: true });
+    expect(missingGlyphsMessage(issue!)).toBe(
+      "Studio Display · ExtraBold has no glyphs for \"今日の予定\" (CJK ideographs, Japanese kana), "
+        + "which would render in a machine-dependent system font; set this text in Noto Sans JP",
+    );
+  });
+
+  it("stays quiet for Arabic, Hebrew, Latin, Cyrillic, and Greek copy the built-in faces draw", () => {
+    expect(glyphIssues(glyphProject("ar", [
+      display("ar", "ابدأ يومك بخطة واضحة"),
+      display("he", "תכננו את היום בשניות", 400),
+      display("uk", "Плануйте день за секунди", 600),
+      { ...text("sans", "Hello, world"), fontFamily: "Screenshot Studio Sans", weight: 400 },
+      // The default font draws Cyrillic and Greek from its bundled Noto Sans script faces.
+      { ...text("sans-uk", "Плануйте день за секунди · Ελλάδα"), fontFamily: "Screenshot Studio Sans", weight: 400 },
+    ]))).toEqual([]);
+  });
+
+  it("names Latin Extended letters the default font cannot draw", () => {
+    const [issue] = glyphIssues(glyphProject("pl", [
+      { ...text("sans-pl", "Zażółć gęślą jaźń"), fontFamily: "Screenshot Studio Sans", weight: 400 },
+    ]));
+
+    expect(issue).toMatchObject({ characters: ["ż", "ł", "ć", "ę", "ś", "ą", "ź", "ń"], scripts: ["Latin Extended"] });
+  });
+
+  it("checks only visible built-in text and suggests any covering font outside CJK locales", () => {
+    const project = glyphProject("th", [
+      display("hidden", "漢字", 400),
+      { ...display("thai", "สวัสดี 👋", 400) },
+      { ...text("custom", "漢字"), fontFamily: "Noto Sans JP", weight: 400 },
+    ], [{ family: "Noto Sans JP", source: "google", path: "assets/fonts/noto-sans-jp-400.ttf", weight: 400 }]);
+    const hidden = { ...project, layouts: [{ ...project.layouts[0]!, screens: [{
+      ...project.layouts[0]!.screens[0]!,
+      elements: project.layouts[0]!.screens[0]!.elements.map((element) => element.id === "hidden" ? { ...element, visible: false } : element),
+    }] }] };
+    const issues = glyphIssues(hidden);
+
+    expect(issues.map((issue) => [issue.elementId, issue.scripts, issue.recommendedFamily])).toEqual([
+      ["thai", ["Thai", "emoji"], null],
+    ]);
+    expect(missingGlyphsMessage(issues[0]!)).toMatch(/set this text in a registered font that covers them$/);
   });
 });

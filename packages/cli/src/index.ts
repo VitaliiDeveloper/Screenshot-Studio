@@ -56,8 +56,9 @@ export function runCli(): void {
     })
     .catch((err) => {
       console.error(err instanceof Error ? err.message : err);
-      // check exits 1 for blockers, so a check that could not run needs its own code for CI.
-      process.exit(command === "check" ? 2 : 1);
+      // check and translate exit 1 for findings (blockers, fit errors), so a run that could not
+      // complete needs its own code for CI and agents.
+      process.exit(command === "check" || command === "translate" ? 2 : 1);
     });
 }
 

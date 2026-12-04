@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { chromium, type Browser } from "playwright";
-import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { copyFileSync, cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { startWebServer, type RunningServer } from "@screenshot-studio/cli/server";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const sample = resolve(repoRoot, "fixtures/sample/app-store-screenshots.json");
 const sampleAssets = resolve(repoRoot, "fixtures/sample/assets");
 const arabicFixture = resolve(repoRoot, "fixtures/regressions/rtl-parity/assets/fonts/noto-sans-arabic-700.ttf");
-const studioSansFixture = resolve(repoRoot, "apps/web/public/fonts/screenshot-studio-sans-regular-v1.ttf");
+const studioSansFixture = resolve(repoRoot, "packages/core/assets/fonts/screenshot-studio-sans-regular-v1.ttf");
 const SYSTEM_FONT_ROOTS_ENV = "SCREENSHOT_STUDIO_SYSTEM_FONT_ROOTS";
 
 let server: RunningServer;
@@ -37,8 +37,8 @@ function restrictedCopy(source: string, target: string): void {
 }
 
 beforeAll(async () => {
-  dir = mkdtempSync(join(tmpdir(), "font-management-e2e-"));
-  installedDir = mkdtempSync(join(tmpdir(), "installed-fonts-e2e-"));
+  dir = await makeTempRoot("font-management-e2e-");
+  installedDir = await makeTempRoot("installed-fonts-e2e-");
   mkdirSync(join(installedDir, "user"));
   mkdirSync(join(installedDir, "system"));
   copyFileSync(resolve(sampleAssets, "fonts/Pacifico-Regular.ttf"), join(installedDir, "user", "Pacifico-Regular.ttf"));
@@ -66,8 +66,7 @@ afterAll(async () => {
   await server?.stop();
   if (originalSystemFontRoots === undefined) delete process.env[SYSTEM_FONT_ROOTS_ENV];
   else process.env[SYSTEM_FONT_ROOTS_ENV] = originalSystemFontRoots;
-  rmSync(dir, { recursive: true, force: true });
-  rmSync(installedDir, { recursive: true, force: true });
+  await removeTempRoots();
 });
 
 function project() {

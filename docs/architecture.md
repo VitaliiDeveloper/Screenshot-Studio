@@ -32,6 +32,23 @@ flowchart TB
 Solid arrows are package imports; the dashed arrow is a runtime process relationship, not an import.
 Where each folder sits inside these packages is in the [Architecture map](architecture-map.md).
 
+The layers point one way. `core` imports neither surface. `cli` is the Node services and command
+layer: the editor's server routes import its public `@screenshot-studio/cli/<service>` subpaths
+(export, check, upload, capture import, fonts, themes, templates, safe file publication), and `cli`
+never imports `apps/web`. Two non-import edges point back. The first is the process that `dev` and
+`launch` start, and `packaged-render-host.ts` alone decides where that host comes from: an
+installed CLI finds the version-matched `@screenshot-studio/editor` package through Node
+resolution; a source checkout runs
+the workspace's `@screenshot-studio/web` app, accepted by its manifest name at `apps/web` beside
+`packages/cli`, because a dependency cannot resolve the package that depends on it. A packaged CLI,
+which carries `runtime/render-page.js`, never takes the source-checkout branch. The built-in
+renderer fonts are not such an edge: core owns the files in `packages/core/assets/fonts`, and
+`@screenshot-studio/core/fonts/files` is the one helper that locates and reads them. The editor's
+`/fonts/[file]` route, which `next build` prerenders, and the CLI render host
+(`render-host-server.ts`) both answer `/fonts/<file>` with the same `builtInFontResponse`, and
+`pnpm build:cli-package` copies the same directory into the packaged CLI's `runtime/fonts`, so the
+editor, its `/render` page, and CLI export load identical bytes at identical URLs.
+
 `core` is framework-agnostic and does not depend on Next.js, HTTP, or a particular project picker.
 The web shell owns selection and UI; the CLI owns command parsing and process orchestration. Both
 surfaces use core model and rendering helpers rather than maintaining parallel implementations.
@@ -83,18 +100,20 @@ Only strict v1 element types and literals are valid. Workspace selections, viewp
 history, source locators, recents, credentials, and server lifecycle metadata never enter Project JSON.
 
 The optional `publishing` block holds store app identifiers and nothing else:
-`publishing: { apple?: { appId }, google?: { packageName } }`. `appId` is the numeric App Store
-Connect Apple ID; `packageName` is a dotted Android application id, validated by the schema because it
-becomes a store API path segment. The renderer and export never read it, so it cannot change pixels.
+`publishing: { apple?: { appId }, google?: { packageName }, microsoft?: { storeId } }`. `appId` is the
+numeric App Store Connect Apple ID; `packageName` is a dotted Android application id; `storeId` is the
+12-character uppercase Microsoft Store ID. The schema validates `packageName` and `storeId` because
+they become store API path segments. The renderer and export never read it, so it cannot change pixels.
 `screenshots publishing set|clear` edits it through the ordinary validated project write, and an empty
 block is dropped so a project without identifiers keeps its bytes.
 
 Store credentials never enter the project document, git, logs, CI artifacts, or the environment of
 agents. The CLI reads them from environment variables
 (`GOOGLE_PLAY_SERVICE_ACCOUNT_PATH`; `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID`, and
-`APP_STORE_CONNECT_KEY_PATH`) or the matching flags (`--service-account <path>`; `--key-id`,
-`--issuer-id`, and `--key-path <path>`), which carry key file paths and key identifiers; key material
-itself is never a command-line argument. When none of a store's are given, `screenshots upload` reads
+`APP_STORE_CONNECT_KEY_PATH`; `MICROSOFT_STORE_CREDENTIALS_PATH`) or the matching flags
+(`--service-account <path>`; `--key-id`, `--issuer-id`, and `--key-path <path>`; `--credentials
+<path>`), which carry key file paths and key identifiers; key material, including the Microsoft Store
+client secret, is never a command-line argument or an environment value. When none of a store's are given, `screenshots upload` reads
 the per-user key store that the editor's Stores dialog and the human-only `screenshots store-key` write
 through one implementation (`packages/cli/src/store-credentials.ts`). `store-key` needs an interactive
 terminal, refuses the agent marker, and refuses a key folder inside a project. Only the CLI
@@ -165,7 +184,22 @@ Device frames are presentation elements only: they neither select a destination/
 determine an export size. Bundled presets use renderer-owned, brand-neutral vector geometry; official
 Apple device artwork and other vendor frame assets are not bundled. A persisted frame preset id
 therefore selects visual treatment inside the artboard, not a claim about the exported target or a
-specific hardware model. Non-device targets such as the Android Play Feature Graphic live alongside
+specific hardware model. Realistic phone and tablet presets (`phone-island-*`, `phone-pinhole-*`,
+`tablet-slim-*`, `tablet-widescreen-dark*`) are authored in millimetres for a generic device class
+(`packages/core/src/model/device-frame-realistic.ts`) and normalized into the same box-relative
+recipe; their screen slots match the native capture proportions of that class. Each `-landscape`
+id is derived from its portrait geometry by a rigid quarter turn (`landscapeGeometry`), so its slot
+matches the class's landscape capture and it needs no renderer vocabulary of its own. Their side buttons
+sit in an optional recipe `bodyInset` gap between the element box and the body, so every painted
+pixel stays inside the element box. Recipe additions are additive: a recipe without `bodyInset` or
+`buttons` produces exactly the node configs it produced before, which
+`packages/core/src/engine/device-frame-baseline.test.ts` locks for every earlier preset, including
+the portrait realistic ones. Official
+vendor bezels are user-supplied project images composed with a screenshot in an ordinary group, not a
+frame preset or a new schema field ([device frames](device-frames.md)). `screenshots element bezel`
+detects the bezel's enclosed transparent screen area in core (`custom-bezel.ts`) and adds that group;
+`screenshots asset import --width` rasterizes SVG artwork to PNG because the renderer draws only
+raster project images. Non-device targets such as the Android Play Feature Graphic live alongside
 device sizes in their owning family's `targets` list and are identified by target metadata rather
 than by a fake device or frame. Play Feature Graphic is an exact `kind: "promotion"` target in the Android phone output
 family. The creation starter materializes it as a standalone exact-target screen in an independent
@@ -193,7 +227,7 @@ The web host ships apart from the CLI. `@screenshot-studio/cli` carries the rend
 export and check need nothing else; `@screenshot-studio/editor` carries only the prebuilt standalone
 web host (`runtime/web.zip`). `packaged-render-host.ts` finds that package through Node resolution
 from the CLI, refuses one whose version differs from the CLI's, and names the install command when it
-is missing; a source checkout runs `next dev` instead.
+is missing; a source checkout runs `next dev` in its `@screenshot-studio/web` app instead (§1).
 
 ```mermaid
 flowchart LR
@@ -207,7 +241,7 @@ flowchart LR
     PNG --> BUNDLE["Store bundle"]
     BUNDLE --> WS["web-share profile"]
     BUNDLE --> FL["fastlane profile (CLI only)"]
-    BUNDLE --> UP["screenshots upload<br/>Google Play · App Store Connect"]
+    BUNDLE --> UP["screenshots upload<br/>Google Play · App Store Connect · Microsoft Store"]
 ```
 
 The `/render` document and the browser page it loads are one framework-free module,
@@ -216,7 +250,8 @@ esbuild into one script; the editor serves that bundle at `/render-page.js` thro
 `render-page-loader.mjs`, so no host compiles its own copy of the render page. The built-in
 `@font-face` rules live in `packages/core/src/fonts/built-in-fonts.css`, imported by the editor and
 bundled into the render page. The packaged CLI ships that bundle as `runtime/render-page.js` and the
-built-in fonts as `runtime/fonts/`; a source checkout builds the bundle with the same function.
+built-in fonts as `runtime/fonts/`; a source checkout builds the bundle with the same function and
+serves the fonts from `packages/core/assets/fonts`.
 `e2e/cli-render-host-parity.test.ts` holds the CLI host to the editor host pixel for pixel.
 
 Every Konva stage in this picture runs in a browser and gets its node configs from the same core
@@ -311,6 +346,26 @@ the run and the report records each set as replaced, partial, failed, or untouch
 non-zero unless all are replaced. The API root is a constant overridable only through the command's
 dependencies.
 
+`screenshots upload --store microsoft` uses the same plan module and render path through the
+Microsoft Store submission API (`packages/cli/src/microsoft-store-client.ts` and
+`microsoft-store-upload-command.ts`, `fetch` and `jszip` only). The plan maps the Windows `desktop`,
+`xbox`, and `holographic` families to the listing image types `Screenshot`, `XboxScreenshot`, and
+`HoloLensScreenshot`, keeps one size per screen (the family lead, then the root screen), enforces 10
+desktop and 8 other screenshots per listing, and matches project locales to the app's existing
+listing keys. Azure AD client credentials (`tenantId`, `clientId`, `clientSecret` in one JSON file)
+are exchanged for a token before rendering; an app with an in-progress submission or without a
+published one is refused, and the last published submission is read so a missing listing stops the
+upload before rendering. After rendering, one submission is created (a copy of the last published
+one), the touched slots' images are marked `PendingDelete` and the new ones appended as
+`PendingUpload` in the otherwise unchanged submission resource, the ZIP archive goes to the SAS URI
+as `Put Block`/`Put Block List` (never with the Azure AD token), and the submission is committed once
+and polled out of `CommitStarted` with a bounded wait. Any failure before the commit, a rejected
+commit, and `CommitFailed` delete the submission; a commit without a response or a timed-out poll is
+reported as unknown. Endpoints are constants overridable only through the command's dependencies.
+The editor offers this store through the same routes as the others (below).
+[Microsoft Store upload](microsoft-store-upload.md) is the user-facing contract and lists the
+documented API limits.
+
 The editor uploads through the same command, not a second implementation. `POST /api/upload/plan`
 reads one project snapshot and builds the plan with the CLI plan module (the whole layout's Android
 screens; the export dialog's size and locale checks do not narrow it). Its `planHash` is the SHA-256
@@ -344,6 +399,14 @@ version was picked, the key id and issuer id in the command's `env` dependency (
 which editor-started agents inherit), and the same render, Chromium, progress, and error seams as
 Google. A run that stops part-way returns `201` with the per-set report, and the operation's
 progress ends as failed.
+
+For `store: "microsoft"` the plan route builds the plan offline, like Google, with
+`microsoftStoreUploadPlan` over the layout's Windows entries; the hash input is the same projection
+`screenshots upload --store microsoft --json` prints. Listing keys and the published submission are
+read by the CLI at upload time, after the confirmation. `/api/upload` refuses a plan when the key
+store has no readable Microsoft Store credentials (`not-configured`), then calls
+`runMicrosoftStoreUploadCommand` with `--credentials` set to the key store's `microsoft-store.json`
+and the same render, Chromium, progress, and error seams as Google; the run commits once or throws.
 
 The UI export route renders into a unique request-owned staging directory, copies the finished ZIP
 into the one-shot artifact store, and removes the unpacked staging tree before responding. Its `201`
@@ -461,6 +524,20 @@ referenced in the layout. Replaced files stay on disk,
 unreferenced. Captures imported before the key naming (resources named after a suffixed screen id)
 are not matched.
 
+Device capture (`screenshots capture ios|android`, see [capture.md](capture.md)) reads screens
+from booted iOS Simulators (`xcrun simctl io <udid> screenshot`, macOS only) or adb devices and
+emulators (`adb -s <serial> exec-out screencap -p`, any OS) and hands the PNG bytes in memory to the
+same discovery, plan, and transaction as `import`, each as the input path
+`<platform>/<device>/<locale>/<name>.png`. A capture therefore has exactly the capture key and refresh
+identity of an imported file at that path; there is no capture-specific project state. A run may list
+several names (captured in turn after a `--delay`) and several devices (each resolved to a distinct
+output family before the first capture); the whole batch is one import transaction. `--save-raw`
+publishes each original at its import path through the create-only safe file publisher as soon as it
+is taken, outside the project's managed `assets/`. Tools run from
+argument arrays without a shell, under a timeout and an output cap; `simctl` writes into a fresh
+private temporary folder that is removed afterwards. The project, layout, and store specs load before
+any device is touched, and nothing reaches the project except through the import transaction.
+
 Custom fonts are registered project assets under `assets/fonts/`. The shared renderer also ships a
 small versioned built-in font catalog so text authoring works before a project adds font resources.
 Built-in identities resolve to local renderer-owned bytes in both editor and CLI export. Operating
@@ -472,7 +549,26 @@ default text font, so existing documents and new text keep their metrics. Studio
 Inter Display 4.1 at 400, 600, and 800, covering Latin Extended-A, Cyrillic, and Greek) gives built-in
 Design Packs and screen packs headline weights and those scripts. Built-in packs and templates cannot
 carry font files, and registering a font at apply time would need the network and copy files into the
-project, so the renderer ships these bytes instead. Hebrew, Arabic, and CJK still need a project font.
+project, so the renderer ships these bytes instead. Each built-in identity is a composite family:
+`built-in-fonts.css` adds Noto Sans Arabic and Noto Sans Hebrew faces of the same weight under the
+same family name, limited by `unicode-range` to those scripts, and gives Studio Sans, whose primary
+face stops at Latin-1, the Noto Sans Cyrillic and Greek subsets the same way. The browser draws those
+scripts from bundled bytes while every other character keeps its primary-face pixels. `BUILT_IN_FONT_FACES`
+in core mirrors those rules, and `registerProjectFonts` loads each identity with a sample that reaches
+every face, because `FontFaceSet.load` fetches only faces whose range meets its text. CJK is not
+bundled (one weight of one CJK locale is several megabytes against the CLI's 4 MB package budget): a
+CJK locale registers its Noto Sans SC/TC/HK/JP/KR font through the ordinary font flow, template and
+Design pack materialization set that locale's built-in text in it when it is registered, and
+`screenshots font apply <family> --locale <l>` moves existing text. The core Issues engine warns
+(`missing-glyphs`) when visible text in a built-in identity has characters that identity's bundled
+faces cannot draw, using code point coverage generated from the font files
+(`built-in-font-cmaps.ts`), because those characters would fall back to a machine-dependent system
+font. Project fonts are not checked; core cannot read their files. The editor's Issues row offers a
+Fix that reads the live layer: the locale's recommended script font (for example Noto Sans JP) when
+the project registers it, at the closest registered weight; otherwise a built-in identity that draws
+every character (for example Studio Display for Polish or Czech set in Studio Sans, which lacks Latin
+Extended-A), at the closest weight. Either way it changes one layer as one undo step and never
+registers a font; when neither applies, Go to is the only action. See `docs/typography.md`.
 Importing an installed font copies the chosen file into the project as an ordinary `uploaded` font,
 so it does not make the operating system a dependency of the project.
 
@@ -499,7 +595,9 @@ screen, while `source: "built-in-pack"` / `--pack` still append the whole pack. 
 reuse those six screens for the four styles whose background has no horizontal component, and add
 shape art drawn once across the pack's strip. Each shape belongs to the screen holding its left edge
 and leads that screen's elements, so connected rendering draws it behind every later screen's copy
-and device. A panorama pack is added only whole and only to a connected layout; its screens are not
+and device. In an RTL locale each screen mirrors in its own artboard and the strip runs right to left,
+so the art mirrors as one strip: each shape then holds its owner by its right edge and still reaches
+only screens drawn after it. A panorama pack is added only whole and only to a connected layout; its screens are not
 single templates, because each carries just its share of the art. Showcase packs (Midnight and Poster on both phones)
 reuse the same six-screen stack but stage each slot differently through `SHOWCASE_SLOTS`: text above
 or below, a device tilted about its centre (stored as a literal `rotation` with the top-left `x`/`y`
@@ -566,6 +664,44 @@ generates from the strict `Project` in input form, so defaulted fields stay opti
 never hand-maintained, and not a second authority: zod drops refinements, so cross-field and
 cross-reference rules and portable paths are enforced only by `parseProject` and `screenshots check`.
 
+`screenshots mcp` serves the CLI to MCP clients over stdio ([MCP server](mcp.md)). It is an adapter,
+not a second implementation: each tool builds the flags of one command and calls that command's
+runner (`runElementCommand`, `runScreenCommand`, `collectCheckReport`, `runExportCommand`, …), so
+edits take the same mutation lock and strict-schema write, renders use the same render host and
+publication, and with `SCREENSHOT_STUDIO_RENDER_INBOX` set renders route through the editor as the
+CLI's do. Tool input schemas are strict zod objects; `--project` pins one project and removes the
+per-call `project` argument. `upload` and `store-key` have no tool. Tools that take a file go
+through `mcp-file-access.ts` before the runner sees the path: reads (asset, font, copy, and
+translation imports) must resolve, lexically and canonically, inside the project folder or a `file:`
+root the client declares through MCP `roots/list`, and hidden, credential-like, and key-like paths,
+the per-user store-key folder, and store key file names are refused even there; writes (copy and
+translation exports) take only a portable project-relative path whose nearest existing folder stays
+in the project, and the runner adds its own target rules. The runner then opens the canonical path
+it was given. Because stdout carries the protocol, the server sends console output to stderr,
+never prompts (missing browsers fail with the install help), and renders one job at a time.
+`mcp-cancellation.ts` wraps the export and check runners' render host, browser session, and
+publisher with the request's abort signal instead of adding a second path: a cancelled or
+disconnected render call that has not reached its turn never starts, a running one stops at its next
+step, closes its browser and render host, and publishes nothing. A single-screen export owns a
+browser this layer cannot reach, so cancelling abandons that render (it publishes nothing) and the
+next render waits until it settles. Edits are short locked writes and are not interrupted, and a
+render routed to the editor's broker is not cancelled there; the call only stops waiting for it. It sets
+`SCREENSHOT_STUDIO_AGENT=1` unless already set and deletes the store credential variables from its own
+environment, so its render host and Chromium never inherit them.
+
+`screenshots translate` is a one-locale translation job over the `copy` exchange, with no provider,
+network, or key. `export --locale <code>` lists the base-locale text layers whose counterpart still
+equals its source (or is empty), with read-only fit context taken from the target layer: box size,
+font size, line height, the lines the box holds, and an advisory length hint. Unmatched and locked
+counterparts stay out and `status` counts them. `import` converts the file to a one-locale copy table
+and writes it through `applyCopyTable` under the project mutation lock, so stale sources, unknown
+rows, pairing, and locks follow `copy import` exactly. It then reports fit for every layer that now
+holds a translation from the file: a hard line count above the box's capacity is an error, and length
+and padding are warnings. Node has no glyph metrics, so only `--render` measures overflow, by running
+the same `check --render` (local render host, or the editor's inbox inside a run) and keeping the
+`text-overflow` issues of those layers. The context columns are never read back and nothing is added
+to the project document. User workflow: [Localization](localization.md).
+
 `screenshots template add <pack-id> --pack` appends a built-in screen pack through the shared
 `createBuiltInTemplatePackScreens`, the same function the editor API uses.
 
@@ -574,7 +710,8 @@ That guide teaches literal layout, copy, localization, local asset processing, a
 "choose a style" flow over built-in packs, and schema guardrails without adding provider state or an
 AI dependency. The optional repository skill only discovers or initializes such a project, then defers to its generated guide.
 Its `references/` hold the art-direction guide (slide story, copy rules, and a pattern catalog limited
-to existing schema fields, with an export-and-look loop) and the read-only critic rubric; both are
+to existing schema fields, with an export-and-look loop), the read-only critic rubric, and the
+translation workflow over `screenshots translate` (see [localization.md](localization.md)); all are
 instructions, never project state.
 
 The editor may run an official agent CLI that the user installed and signed in to with their own
@@ -591,8 +728,8 @@ an allowlisted environment, so API keys and provider switches in the server envi
 CLI off the subscription. The same allowlist keeps store credential variables away from agents, and
 `agentEnv()` adds `SCREENSHOT_STUDIO_AGENT=1`; `screenshots upload` and `store-key` refuse to run when that variable
 is set, even with `--dry-run`. The marker is an accident guard, not a security boundary: an agent can
-unset it, and `--service-account <path>` or `--key-path <path>` accepts any key file the agent process
-can read. An external
+unset it, and `--service-account <path>`, `--key-path <path>`, or `--credentials <path>` accepts any key
+file the agent process can read. An external
 agent the user starts in a terminal inherits the user's environment and carries no marker, so for
 external agents the protection is instruction: the project guide and skill describe `upload` as
 human-only. A saved key adds the typed confirmation, which stops an agent without a terminal and an
@@ -618,7 +755,10 @@ default data root `.screenshot-studio` sits under the launch directory; the inst
 passes its packaged host a per-user data folder, because that host runs from a temporary copy it
 deletes on stop): `google-play-service-account.json`
 is the service-account key as downloaded, and `app-store-connect.json` holds `{ keyId, issuerId }`
-next to `app-store-connect.p8`, the key the Apple upload CLI reads by path. Saving is refused when that
+next to `app-store-connect.p8`, the key the Apple upload CLI reads by path. `microsoft-store.json` holds
+the Microsoft Store `{ tenantId, clientId, clientSecret }`, which the Stores dialog posts as three
+fields and the key store validates with the upload's own parser before writing; its status counts it
+configured only when the upload could read it, with the file's time as `updatedAt`. Saving is refused when that
 folder, with symlinks resolved, is inside the active project folder, or when the folder itself is a
 symlink; the project archive never includes it. `/api/store-credentials` (loopback Host,
 `X-Project-Id`, bodies over 64 KiB refused before reading) sets, clears, and reports
@@ -633,9 +773,20 @@ have no path to the plan, upload, or key store, `/api/upload/plan` and `/api/upl
 (`423`) while an editor-started agent runs, and the CLI's agent marker still refuses the command
 inside an agent session. Antigravity `agy` is listed with its
 `at-own-risk` policy but has no adapter (it has no auth-status command, and its stream was never run
-because that is the account-ban case), so it reports `no-adapter` and never runs. On Windows every agent with an adapter reports
-`unsupported-platform` without a probe, because agent CLIs start without a shell and npm's `.cmd`
-shims do not resolve that way. A run in the project folder, at most one per project, receives the user
+because that is the account-ban case), so it reports `no-adapter` and never runs. Agent CLIs always
+start without a shell. On Windows the server resolves the binary itself from the agent environment's
+absolute `PATH` entries and `PATHEXT` (never the working directory, which is the project folder) to an
+`.exe`/`.com`, or reads an npm, pnpm, or Yarn `.cmd` shim and starts its target directly (the
+executable, or `node.exe <script>`); other launchers, `.ps1` included, are refused, and process trees
+are killed with `%SystemRoot%\System32\taskkill.exe /T /F` before the verdict runs. A definition can
+list operating systems it cannot run on with its security settings intact: Claude Code reports
+`unsupported-platform` on Windows without a probe, because its Bash sandbox does not run on native
+Windows and the run requires it (`failIfUnavailable`). Codex runs on Windows with its native sandbox
+pinned to MXC (`-c windows.sandbox="mxc"`), since the `unelevated` fallback does not enforce denied
+read paths; once it is otherwise ready, detection runs the run's permission-profile shape through
+`codex sandbox` twice (a fixed `echo`, and reading a canary in a folder set to `none`) and reports
+`sandbox-unavailable` unless the echo works and the canary stays unread. See
+[agents-windows.md](agents-windows.md). A run in the project folder, at most one per project, receives the user
 message on stdin, and streams normalized events. Completion, cancel, timeout, a SIGTERM or SIGINT to
 the server, or server exit kills its whole process tree. Permanently deleting a managed project stops
 its run and waits for the verdict before the folder moves, and a run whose folder is gone never writes
@@ -655,7 +806,7 @@ flowchart LR
     HUMAN -->|"review plan, confirm planHash"| UPAPI["/api/upload/plan → /api/upload"]
     UPAPI -->|"key file path"| KEYS
     UPAPI --> RUN["CLI upload command"]
-    RUN --> STORES["Google Play · App Store Connect"]
+    RUN --> STORES["Google Play · App Store Connect · Microsoft Store"]
     AGENT -->|"edits"| PROJECT
     AGENT -.->|"423 while the run is active"| UPAPI
     AGENT -.->|"refused by the agent marker"| CMD["screenshots upload"]
@@ -691,7 +842,8 @@ for size, `400` for type and count; text-only requests stay JSON). Nothing is wr
 passes the policy, consent, and readiness gate and has its project slot: then the images are saved as
 `1.png`, `2.jpg`, ... (names chosen by the server) in a private folder under
 `<os tmpdir>/screenshot-studio-agent-attachments-<uid>/<server pid>/run-*`, outside every project (the
-root and pid folders must be real directories owned by the user and closed to others, or the run
+root and pid folders must be real directories owned by the user and closed to others, which on
+Windows, where Node cannot read ACLs, means resolving inside the user's profile folder, or the run
 fails instead of writing into a folder another user could have prepared), and that
 folder is deleted when the run ends with any outcome (accepted, rejected, failed, timeout, or Stop),
 after its process tree is dead. Another run never learns that folder's path. A server exit removes its
@@ -748,7 +900,8 @@ Agent sandboxes cannot render: `listen` is denied, and with local binding allowe
 denied Mach port. So the editor renders for its run, outside the sandbox, through one inbox folder per
 run, whose path reaches only that run's process as `SCREENSHOT_STUDIO_RENDER_INBOX` (never `agentEnv`, so
 neither the probes nor the server's own environment can set it). With that variable set, `screenshots
-export` and `check --render` write a request file and print the answer; every other command, and every
+export` and `check --render` write a request file and print the answer, and `translate import --render`
+sends the same `check --render --json` request after its write; every other command, and every
 command without the variable, behaves as in a terminal. The protocol is `@screenshot-studio/core/agent-render`,
 the broker `apps/web/lib/agents/agent-render-*.server.ts`. The inbox lives under `/tmp/claude-<uid>/`
 because that is the one temp folder both sandboxes can already write: Claude Code's sandbox cannot write
@@ -815,7 +968,7 @@ workspace dev dependencies (`pnpm install`); the installed package's bin is the 
 - Preserve one Project schema and one browser rendering path.
 - A change that alters a flow drawn in a diagram here updates that diagram in the same change.
 - A change that adds, moves, or removes an area shown in the [Architecture map](architecture-map.md)
-  updates the map and the area table in `scripts/architecture-graph.mjs` in the same change, then
+  updates the map and the area table in `scripts/architecture-graph/` in the same change, then
   regenerates `docs/graph/graph-data.js` with `pnpm graph:architecture`.
 - Put durable data/render/persistence constraints here; put UI semantics and component conventions in
   [`docs/editor.md`](editor.md).

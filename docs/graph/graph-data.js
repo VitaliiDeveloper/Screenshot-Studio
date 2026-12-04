@@ -86,10 +86,11 @@ window.ARCH_GRAPH = {
       "label": "/render target",
       "kind": "area",
       "parent": "web-pages",
-      "description": "The editor's routes for the shared render page. Editor export and the CLI drive this page to produce every PNG.",
+      "description": "The editor's routes for the shared render page and its built-in fonts. Editor export and the CLI drive this page to produce every PNG.",
       "paths": [
         "apps/web/app/render/",
-        "apps/web/app/render-page.js/"
+        "apps/web/app/render-page.js/",
+        "apps/web/app/fonts/"
       ],
       "doc": "https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/architecture.md#3-rendering-and-export-parity"
     },
@@ -305,14 +306,15 @@ window.ARCH_GRAPH = {
       "label": "Request guard",
       "kind": "area",
       "parent": "web-server",
-      "description": "proxy.ts loopback and same-origin guard, JSON and ETag helpers.",
+      "description": "proxy.ts loopback and same-origin guard, JSON, ETag, and project id helpers.",
       "paths": [
         "apps/web/proxy.ts",
         "apps/web/lib/api-request-guard.server.ts",
         "apps/web/lib/api-error-response.server.ts",
         "apps/web/lib/http-etag.ts",
         "apps/web/lib/json-guards.ts",
-        "apps/web/lib/json-response.ts"
+        "apps/web/lib/json-response.ts",
+        "apps/web/lib/project-ids.ts"
       ],
       "doc": "https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/architecture.md#4-project-sources-sessions-and-persistence"
     },
@@ -403,6 +405,9 @@ window.ARCH_GRAPH = {
       "paths": [
         "packages/cli/src/init.ts",
         "packages/cli/src/*-commands.ts",
+        "packages/cli/src/translate-*.ts",
+        "packages/cli/src/bezel-command.ts",
+        "packages/cli/src/svg-rasterize.ts",
         "packages/cli/src/schema-command.ts",
         "packages/cli/src/csv.ts",
         "packages/cli/src/direction.ts"
@@ -418,6 +423,7 @@ window.ARCH_GRAPH = {
       "paths": [
         "packages/cli/src/*-service.ts",
         "packages/cli/src/project-io.ts",
+        "packages/cli/src/project-media-file.ts",
         "packages/cli/src/font-validation.ts",
         "packages/cli/src/system-fonts.ts",
         "packages/cli/src/managed-definition-store.ts"
@@ -485,13 +491,20 @@ window.ARCH_GRAPH = {
       "label": "Store upload",
       "kind": "area",
       "parent": "cli",
-      "description": "Human-only upload to Google Play and App Store Connect.",
+      "description": "Human-only upload to Google Play, App Store Connect, and the Microsoft Store.",
       "paths": [
         "packages/cli/src/upload-command.ts",
         "packages/cli/src/app-store-upload-command.ts",
         "packages/cli/src/store-upload-plan.ts",
+        "packages/cli/src/store-upload-plan-core.ts",
+        "packages/cli/src/*-upload-plan.ts",
+        "packages/cli/src/store-locales.ts",
+        "packages/cli/src/store-request.ts",
+        "packages/cli/src/signed-jwt.ts",
         "packages/cli/src/google-play-client.ts",
         "packages/cli/src/app-store-connect-client.ts",
+        "packages/cli/src/microsoft-store-client.ts",
+        "packages/cli/src/microsoft-store-upload-command.ts",
         "packages/cli/src/store-credential-env.ts",
         "packages/cli/src/store-key-files.ts",
         "packages/cli/src/data-root.ts",
@@ -503,14 +516,27 @@ window.ARCH_GRAPH = {
       "doc": "https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/architecture.md#3-rendering-and-export-parity"
     },
     {
+      "id": "cli-mcp",
+      "label": "MCP server",
+      "kind": "area",
+      "parent": "cli",
+      "description": "`screenshots mcp`: stdio MCP tools over the CLI runners, with a file-access fence, render cancellation, and read-only resources; no upload or store keys.",
+      "paths": [
+        "packages/cli/src/mcp-*.ts"
+      ],
+      "doc": "https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/mcp.md"
+    },
+    {
       "id": "cli-import",
       "label": "Capture import",
       "kind": "area",
       "parent": "cli",
-      "description": "Import transaction and crash recovery.",
+      "description": "Import transaction, crash recovery, and Simulator and adb capture.",
       "paths": [
         "packages/cli/src/import-command.ts",
-        "packages/cli/src/capture-import-*.ts"
+        "packages/cli/src/capture-import-*.ts",
+        "packages/cli/src/capture-*.ts",
+        "packages/cli/src/device-capture.ts"
       ],
       "doc": "https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/architecture.md#5-resources-and-trust-boundaries"
     },
@@ -567,7 +593,7 @@ window.ARCH_GRAPH = {
       "label": "fonts/",
       "kind": "area",
       "parent": "core",
-      "description": "Browser FontFace registration before render.",
+      "description": "Built-in @font-face rules, the bundled font file locator, and browser FontFace registration before render.",
       "paths": [
         "packages/core/src/fonts/"
       ],
@@ -703,6 +729,13 @@ window.ARCH_GRAPH = {
       "kind": "external",
       "parent": "external",
       "description": "App Store Connect v1 API."
+    },
+    {
+      "id": "ext-microsoft-store",
+      "label": "Microsoft Store",
+      "kind": "external",
+      "parent": "external",
+      "description": "Microsoft Store submission API."
     }
   ],
   "edges": [
@@ -711,7 +744,21 @@ window.ARCH_GRAPH = {
       "source": "cli-commands",
       "target": "cli-entry",
       "kind": "import",
-      "weight": 8
+      "weight": 9
+    },
+    {
+      "id": "import:cli-commands->cli-export",
+      "source": "cli-commands",
+      "target": "cli-export",
+      "kind": "import",
+      "weight": 3
+    },
+    {
+      "id": "import:cli-commands->cli-host",
+      "source": "cli-commands",
+      "target": "cli-host",
+      "kind": "import",
+      "weight": 1
     },
     {
       "id": "import:cli-commands->cli-publish",
@@ -725,21 +772,21 @@ window.ARCH_GRAPH = {
       "source": "cli-commands",
       "target": "cli-services",
       "kind": "import",
-      "weight": 11
+      "weight": 15
     },
     {
       "id": "import:cli-commands->core-export",
       "source": "cli-commands",
       "target": "core-export",
       "kind": "import",
-      "weight": 3
+      "weight": 5
     },
     {
       "id": "import:cli-commands->core-model",
       "source": "cli-commands",
       "target": "core-model",
       "kind": "import",
-      "weight": 9
+      "weight": 13
     },
     {
       "id": "import:cli-commands->core-packs",
@@ -760,7 +807,7 @@ window.ARCH_GRAPH = {
       "source": "cli-commands",
       "target": "core-storage",
       "kind": "import",
-      "weight": 6
+      "weight": 8
     },
     {
       "id": "import:cli-commands->core-templates",
@@ -796,6 +843,20 @@ window.ARCH_GRAPH = {
       "target": "cli-host",
       "kind": "import",
       "weight": 3
+    },
+    {
+      "id": "import:cli-entry->cli-import",
+      "source": "cli-entry",
+      "target": "cli-import",
+      "kind": "import",
+      "weight": 1
+    },
+    {
+      "id": "import:cli-entry->cli-mcp",
+      "source": "cli-entry",
+      "target": "cli-mcp",
+      "kind": "import",
+      "weight": 1
     },
     {
       "id": "import:cli-entry->cli-services",
@@ -956,6 +1017,13 @@ window.ARCH_GRAPH = {
       "source": "cli-import",
       "target": "cli-commands",
       "kind": "import",
+      "weight": 2
+    },
+    {
+      "id": "import:cli-import->cli-entry",
+      "source": "cli-import",
+      "target": "cli-entry",
+      "kind": "import",
       "weight": 1
     },
     {
@@ -963,42 +1031,119 @@ window.ARCH_GRAPH = {
       "source": "cli-import",
       "target": "cli-publish",
       "kind": "import",
-      "weight": 2
+      "weight": 3
     },
     {
       "id": "import:cli-import->cli-services",
       "source": "cli-import",
       "target": "cli-services",
       "kind": "import",
-      "weight": 1
+      "weight": 3
     },
     {
       "id": "import:cli-import->core-capture-import",
       "source": "cli-import",
       "target": "core-capture-import",
       "kind": "import",
-      "weight": 2
+      "weight": 4
     },
     {
       "id": "import:cli-import->core-export",
       "source": "cli-import",
       "target": "core-export",
       "kind": "import",
-      "weight": 2
+      "weight": 5
     },
     {
       "id": "import:cli-import->core-model",
       "source": "cli-import",
       "target": "core-model",
       "kind": "import",
-      "weight": 2
+      "weight": 3
     },
     {
       "id": "import:cli-import->core-storage",
       "source": "cli-import",
       "target": "core-storage",
       "kind": "import",
+      "weight": 4
+    },
+    {
+      "id": "import:cli-mcp->cli-commands",
+      "source": "cli-mcp",
+      "target": "cli-commands",
+      "kind": "import",
+      "weight": 4
+    },
+    {
+      "id": "import:cli-mcp->cli-entry",
+      "source": "cli-mcp",
+      "target": "cli-entry",
+      "kind": "import",
+      "weight": 1
+    },
+    {
+      "id": "import:cli-mcp->cli-export",
+      "source": "cli-mcp",
+      "target": "cli-export",
+      "kind": "import",
+      "weight": 2
+    },
+    {
+      "id": "import:cli-mcp->cli-host",
+      "source": "cli-mcp",
+      "target": "cli-host",
+      "kind": "import",
+      "weight": 2
+    },
+    {
+      "id": "import:cli-mcp->cli-publish",
+      "source": "cli-mcp",
+      "target": "cli-publish",
+      "kind": "import",
+      "weight": 1
+    },
+    {
+      "id": "import:cli-mcp->cli-render-page",
+      "source": "cli-mcp",
+      "target": "cli-render-page",
+      "kind": "import",
+      "weight": 1
+    },
+    {
+      "id": "import:cli-mcp->cli-services",
+      "source": "cli-mcp",
+      "target": "cli-services",
+      "kind": "import",
+      "weight": 2
+    },
+    {
+      "id": "import:cli-mcp->cli-upload",
+      "source": "cli-mcp",
+      "target": "cli-upload",
+      "kind": "import",
       "weight": 3
+    },
+    {
+      "id": "import:cli-mcp->core-export",
+      "source": "cli-mcp",
+      "target": "core-export",
+      "kind": "import",
+      "weight": 1
+    },
+    {
+      "id": "import:cli-mcp->core-model",
+      "source": "cli-mcp",
+      "target": "core-model",
+      "kind": "import",
+      "weight": 4
+    },
+    {
+      "id": "import:cli-mcp->core-storage",
+      "source": "cli-mcp",
+      "target": "core-storage",
+      "kind": "import",
+      "weight": 1
     },
     {
       "id": "import:cli-publish->core-export",
@@ -1047,7 +1192,7 @@ window.ARCH_GRAPH = {
       "source": "cli-render-page",
       "target": "core-fonts",
       "kind": "import",
-      "weight": 1
+      "weight": 2
     },
     {
       "id": "import:cli-render-page->core-model",
@@ -1103,7 +1248,7 @@ window.ARCH_GRAPH = {
       "source": "cli-services",
       "target": "core-model",
       "kind": "import",
-      "weight": 6
+      "weight": 7
     },
     {
       "id": "import:cli-services->core-packs",
@@ -1117,7 +1262,7 @@ window.ARCH_GRAPH = {
       "source": "cli-services",
       "target": "core-storage",
       "kind": "import",
-      "weight": 7
+      "weight": 8
     },
     {
       "id": "import:cli-services->core-templates",
@@ -1138,35 +1283,35 @@ window.ARCH_GRAPH = {
       "source": "cli-upload",
       "target": "cli-entry",
       "kind": "import",
-      "weight": 1
+      "weight": 2
     },
     {
       "id": "import:cli-upload->cli-export",
       "source": "cli-upload",
       "target": "cli-export",
       "kind": "import",
-      "weight": 2
+      "weight": 3
     },
     {
       "id": "import:cli-upload->cli-services",
       "source": "cli-upload",
       "target": "cli-services",
       "kind": "import",
-      "weight": 3
+      "weight": 4
     },
     {
       "id": "import:cli-upload->core-export",
       "source": "cli-upload",
       "target": "core-export",
       "kind": "import",
-      "weight": 4
+      "weight": 9
     },
     {
       "id": "import:cli-upload->core-model",
       "source": "cli-upload",
       "target": "core-model",
       "kind": "import",
-      "weight": 2
+      "weight": 3
     },
     {
       "id": "import:cli-upload->core-storage",
@@ -1208,14 +1353,14 @@ window.ARCH_GRAPH = {
       "source": "core-capture-import",
       "target": "core-model",
       "kind": "import",
-      "weight": 7
+      "weight": 8
     },
     {
       "id": "import:core-engine->core-model",
       "source": "core-engine",
       "target": "core-model",
       "kind": "import",
-      "weight": 6
+      "weight": 8
     },
     {
       "id": "import:core-export->core-model",
@@ -1299,21 +1444,21 @@ window.ARCH_GRAPH = {
       "source": "core-storage",
       "target": "core-model",
       "kind": "import",
-      "weight": 2
+      "weight": 3
     },
     {
       "id": "import:core-templates->core-export",
       "source": "core-templates",
       "target": "core-export",
       "kind": "import",
-      "weight": 3
+      "weight": 4
     },
     {
       "id": "import:core-templates->core-model",
       "source": "core-templates",
       "target": "core-model",
       "kind": "import",
-      "weight": 5
+      "weight": 6
     },
     {
       "id": "import:core-templates->core-themes",
@@ -1509,7 +1654,7 @@ window.ARCH_GRAPH = {
       "source": "web-api-output",
       "target": "cli-export",
       "kind": "import",
-      "weight": 2
+      "weight": 3
     },
     {
       "id": "import:web-api-output->cli-host",
@@ -1565,14 +1710,14 @@ window.ARCH_GRAPH = {
       "source": "web-api-output",
       "target": "web-output",
       "kind": "import",
-      "weight": 5
+      "weight": 6
     },
     {
       "id": "import:web-api-output->web-session",
       "source": "web-api-output",
       "target": "web-session",
       "kind": "import",
-      "weight": 6
+      "weight": 7
     },
     {
       "id": "import:web-api-output->web-state",
@@ -1985,14 +2130,14 @@ window.ARCH_GRAPH = {
       "source": "web-managed",
       "target": "core-storage",
       "kind": "import",
-      "weight": 9
+      "weight": 13
     },
     {
       "id": "import:web-managed->web-http",
       "source": "web-managed",
       "target": "web-http",
       "kind": "import",
-      "weight": 4
+      "weight": 7
     },
     {
       "id": "import:web-managed->web-output",
@@ -2006,14 +2151,14 @@ window.ARCH_GRAPH = {
       "source": "web-managed",
       "target": "web-server-resources",
       "kind": "import",
-      "weight": 2
+      "weight": 1
     },
     {
       "id": "import:web-managed->web-session",
       "source": "web-managed",
       "target": "web-session",
       "kind": "import",
-      "weight": 1
+      "weight": 2
     },
     {
       "id": "import:web-output->cli-upload",
@@ -2063,6 +2208,20 @@ window.ARCH_GRAPH = {
       "target": "cli-render-page",
       "kind": "import",
       "weight": 2
+    },
+    {
+      "id": "import:web-render->core-fonts",
+      "source": "web-render",
+      "target": "core-fonts",
+      "kind": "import",
+      "weight": 1
+    },
+    {
+      "id": "import:web-render->core-model",
+      "source": "web-render",
+      "target": "core-model",
+      "kind": "import",
+      "weight": 1
     },
     {
       "id": "import:web-server-resources->cli-render-page",
@@ -2139,14 +2298,14 @@ window.ARCH_GRAPH = {
       "source": "web-session",
       "target": "web-http",
       "kind": "import",
-      "weight": 3
+      "weight": 4
     },
     {
       "id": "import:web-session->web-managed",
       "source": "web-session",
       "target": "web-managed",
       "kind": "import",
-      "weight": 4
+      "weight": 5
     },
     {
       "id": "import:web-session->web-server-resources",
@@ -2174,14 +2333,14 @@ window.ARCH_GRAPH = {
       "source": "web-state",
       "target": "core-export",
       "kind": "import",
-      "weight": 8
+      "weight": 9
     },
     {
       "id": "import:web-state->core-model",
       "source": "web-state",
       "target": "core-model",
       "kind": "import",
-      "weight": 28
+      "weight": 30
     },
     {
       "id": "import:web-state->core-validation",
@@ -2196,6 +2355,13 @@ window.ARCH_GRAPH = {
       "target": "web-clients",
       "kind": "import",
       "weight": 4
+    },
+    {
+      "id": "import:web-state->web-http",
+      "source": "web-state",
+      "target": "web-http",
+      "kind": "import",
+      "weight": 1
     },
     {
       "id": "import:web-ui-agent->core-export",
@@ -2272,7 +2438,7 @@ window.ARCH_GRAPH = {
       "source": "web-ui-canvas",
       "target": "core-model",
       "kind": "import",
-      "weight": 22
+      "weight": 21
     },
     {
       "id": "import:web-ui-canvas->core-validation",
@@ -2408,6 +2574,13 @@ window.ARCH_GRAPH = {
       "weight": 14
     },
     {
+      "id": "import:web-ui-inspector->core-assets",
+      "source": "web-ui-inspector",
+      "target": "core-assets",
+      "kind": "import",
+      "weight": 1
+    },
+    {
       "id": "import:web-ui-inspector->core-engine",
       "source": "web-ui-inspector",
       "target": "core-engine",
@@ -2426,7 +2599,7 @@ window.ARCH_GRAPH = {
       "source": "web-ui-inspector",
       "target": "core-model",
       "kind": "import",
-      "weight": 18
+      "weight": 19
     },
     {
       "id": "import:web-ui-inspector->core-validation",
@@ -2440,14 +2613,14 @@ window.ARCH_GRAPH = {
       "source": "web-ui-inspector",
       "target": "web-clients",
       "kind": "import",
-      "weight": 4
+      "weight": 5
     },
     {
       "id": "import:web-ui-inspector->web-state",
       "source": "web-ui-inspector",
       "target": "web-state",
       "kind": "import",
-      "weight": 13
+      "weight": 14
     },
     {
       "id": "import:web-ui-inspector->web-ui-canvas",
@@ -2461,7 +2634,7 @@ window.ARCH_GRAPH = {
       "source": "web-ui-inspector",
       "target": "web-ui-primitives",
       "kind": "import",
-      "weight": 16
+      "weight": 17
     },
     {
       "id": "import:web-ui-launcher->core-assets",
@@ -2691,6 +2864,14 @@ window.ARCH_GRAPH = {
       "kind": "runtime",
       "label": "HTTPS upload",
       "evidence": "packages/cli/src/app-store-connect-client.ts"
+    },
+    {
+      "id": "runtime:cli-upload->ext-microsoft-store",
+      "source": "cli-upload",
+      "target": "ext-microsoft-store",
+      "kind": "runtime",
+      "label": "HTTPS upload",
+      "evidence": "packages/cli/src/microsoft-store-client.ts"
     }
   ]
 };

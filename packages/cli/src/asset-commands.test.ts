@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
+import { readdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { tmpdir } from "node:os";
 import sharp from "sharp";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseStoreSpecs } from "@screenshot-studio/core/export";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { runInit } from "./init.js";
 import { runAssetCommand } from "./asset-commands.js";
 
@@ -13,7 +13,7 @@ const storeSpecs = parseStoreSpecs(JSON.parse(
 ));
 
 async function projectWithSource(prefix: string): Promise<string> {
-  const dir = await mkdtemp(join(tmpdir(), prefix));
+  const dir = await makeTempRoot(prefix);
   await runInit(dir, "Asset Commands", storeSpecs);
   const png = await sharp({
     create: { width: 2, height: 2, channels: 4, background: "white" },
@@ -22,8 +22,9 @@ async function projectWithSource(prefix: string): Promise<string> {
   return join(dir, "app-store-screenshots.json");
 }
 
-afterEach(() => {
+afterEach(async () => {
   vi.unstubAllGlobals();
+  await removeTempRoots();
 });
 
 describe("runAssetCommand", () => {
@@ -37,7 +38,7 @@ describe("runAssetCommand", () => {
   it("imports an image from outside the project without touching the project file", async () => {
     const projectPath = await projectWithSource("screenshot-studio-asset-command-import-");
     const projectBefore = await readFile(projectPath);
-    const outside = await mkdtemp(join(tmpdir(), "screenshot-studio-asset-import-source-"));
+    const outside = await makeTempRoot("screenshot-studio-asset-import-source-");
     const png = await readFile(join(dirname(projectPath), "assets", "icons", "source.png"));
     await writeFile(join(outside, "1.png"), png);
 
@@ -54,7 +55,7 @@ describe("runAssetCommand", () => {
 
   it("refuses an import that is not an image file", async () => {
     const projectPath = await projectWithSource("screenshot-studio-asset-command-import-invalid-");
-    const outside = await mkdtemp(join(tmpdir(), "screenshot-studio-asset-import-invalid-"));
+    const outside = await makeTempRoot("screenshot-studio-asset-import-invalid-");
     await writeFile(join(outside, "notes.png"), "not an image");
 
     await expect(runAssetCommand(projectPath, ["import", join(outside, "notes.png")], {}))

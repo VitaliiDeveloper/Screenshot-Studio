@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { tmpdir } from "node:os";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Project } from "@screenshot-studio/core/model";
 import { DEFAULT_STORE_SPECS } from "@screenshot-studio/core/export";
+import { DURABLE_SCENARIO_TIMEOUT_MS, makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { updateProjectFile } from "./project-io.js";
 import {
   addScreenToProject,
@@ -15,17 +15,7 @@ import {
   runScreenCommand,
 } from "./screen-commands.js";
 
-const temporaryRoots: string[] = [];
-
-afterEach(async () => {
-  await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
-});
-
-async function temporaryDirectory(prefix: string): Promise<string> {
-  const directory = await mkdtemp(join(tmpdir(), prefix));
-  temporaryRoots.push(directory);
-  return directory;
-}
+afterEach(removeTempRoots);
 
 const specs = structuredClone(DEFAULT_STORE_SPECS);
 specs.platforms.apple.families.iphone.leadStoreSizeId = "6.9";
@@ -79,7 +69,7 @@ function sampleProject(): Project {
   };
 }
 
-describe("screen commands", () => {
+describe("screen commands", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("rejects a flag the subcommand would ignore", () => {
     expect(() => resolveScreenAction(["list"], { json: "true" })).toThrow("--json applies only to screen show");
     expect(() => resolveScreenAction(["rm", "hero"], { to: "2" })).toThrow("--to applies only to screen reorder");
@@ -230,7 +220,7 @@ describe("screen commands", () => {
   });
 
   it("runs screen commands against a project file", async () => {
-    const dir = await temporaryDirectory("screenshot-studio-screen-command-");
+    const dir = await makeTempRoot("screenshot-studio-screen-command-");
     const projectPath = join(dir, "app-store-screenshots.json");
     const specsPath = join(dir, "store-specs.json");
     await writeFile(projectPath, `${JSON.stringify(sampleProject(), null, 2)}\n`, "utf8");
@@ -253,7 +243,7 @@ describe("screen commands", () => {
   });
 
   it("migrates primary screens from a previous lead and reports when nothing is left", async () => {
-    const dir = await temporaryDirectory("screenshot-studio-screen-migrate-");
+    const dir = await makeTempRoot("screenshot-studio-screen-migrate-");
     const projectPath = join(dir, "app-store-screenshots.json");
     const specsPath = join(dir, "store-specs.json");
     await writeFile(projectPath, `${JSON.stringify(sampleProject(), null, 2)}\n`, "utf8");
@@ -275,7 +265,7 @@ describe("screen commands", () => {
   });
 
   it("preserves independent exact screens by default and supports an explicit cascade", async () => {
-    const dir = await temporaryDirectory("screenshot-studio-screen-cascade-");
+    const dir = await makeTempRoot("screenshot-studio-screen-cascade-");
     const projectPath = join(dir, "app-store-screenshots.json");
     const specsPath = join(dir, "store-specs.json");
     const project = sampleProject();
@@ -303,7 +293,7 @@ describe("screen commands", () => {
   });
 
   it("queues mutation behind the project lease while list remains lock-free", async () => {
-    const dir = await temporaryDirectory("screenshot-studio-screen-coordination-");
+    const dir = await makeTempRoot("screenshot-studio-screen-coordination-");
     const projectPath = join(dir, "app-store-screenshots.json");
     const specsPath = join(dir, "store-specs.json");
     await writeFile(projectPath, `${JSON.stringify(sampleProject(), null, 2)}\n`, "utf8");
@@ -361,7 +351,7 @@ describe("screen commands", () => {
   });
 
   it("shows a screen as JSON and replaces its background", async () => {
-    const dir = await temporaryDirectory("screenshot-studio-screen-set-");
+    const dir = await makeTempRoot("screenshot-studio-screen-set-");
     const projectPath = join(dir, "app-store-screenshots.json");
     await writeFile(projectPath, `${JSON.stringify(sampleProject(), null, 2)}\n`, "utf8");
 
@@ -391,7 +381,7 @@ describe("screen commands", () => {
     });
 
     async function project() {
-      const dir = await temporaryDirectory("screenshot-studio-screen-sizes-");
+      const dir = await makeTempRoot("screenshot-studio-screen-sizes-");
       const path = join(dir, "app-store-screenshots.json");
       const specsPath = join(dir, "store-specs.json");
       await writeFile(path, `${JSON.stringify(sampleProject(), null, 2)}\n`, "utf8");

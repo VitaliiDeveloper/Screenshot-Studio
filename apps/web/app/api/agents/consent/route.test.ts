@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { access, cp, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { access, cp, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { createAgentConsentStore } from "@web/lib/agents/agent-consent.server.js";
 import { AGENT_DEFINITIONS, type AgentDefinition } from "@web/lib/agents/agents.server.js";
 import { handleAgentsGet } from "@web/app/api/agents/handler.js";
@@ -17,7 +17,7 @@ const originalProjectPath = process.env.PROJECT_PATH;
 let root: string;
 
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "agent-consent-route-"));
+  root = await makeTempRoot("agent-consent-route-");
   process.env.SCREENSHOT_STUDIO_DATA_ROOT = join(root, "data");
   process.env.PATH = root;
 });
@@ -28,7 +28,7 @@ afterEach(async () => {
   else process.env.PROJECT_PATH = originalProjectPath;
   if (originalDataRoot === undefined) delete process.env.SCREENSHOT_STUDIO_DATA_ROOT;
   else process.env.SCREENSHOT_STUDIO_DATA_ROOT = originalDataRoot;
-  await rm(root, { recursive: true, force: true });
+  await removeTempRoots();
 });
 
 const post = (body: unknown) => new Request("http://localhost:3000/api/agents/consent", {

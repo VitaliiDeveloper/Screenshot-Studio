@@ -389,6 +389,11 @@ export const PANORAMA_SPANS: Readonly<Record<string, PanoramaSpan>> = {
  * Draw the strip once below every screen's copy. A connected layout renders each element once from
  * its owner across the gapless strip, so every shape belongs to the screen holding its left edge
  * and comes first there: behind that screen's content and every later screen's.
+ *
+ * The strip is authored LTR. An RTL locale mirrors each screen in its own artboard at
+ * materialization, and an RTL group runs right to left (`projectLayoutScreenGroup`), so the art
+ * mirrors as one strip: each shape then holds its owner by its right edge and still reaches only
+ * screens drawn after it.
  */
 export function spanPanorama(span: PanoramaSpan, screens: readonly Element[][], pack: DesignPack, width: number, height: number): Element[][] {
   const shortSide = Math.min(width, height);

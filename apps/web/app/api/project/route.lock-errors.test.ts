@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   ManagedProjectLifecycleChangedError,
   withManagedProjectMutationGuard,
@@ -29,19 +29,19 @@ const project = {
 let dir: string;
 let previousProjectPath: string | undefined;
 
-beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "project-route-lock-errors-"));
+beforeEach(async () => {
+  dir = await makeTempRoot("project-route-lock-errors-");
   const projectPath = join(dir, "app-store-screenshots.json");
   writeFileSync(projectPath, JSON.stringify(project));
   previousProjectPath = process.env.PROJECT_PATH;
   process.env.PROJECT_PATH = projectPath;
 });
 
-afterEach(() => {
+afterEach(async () => {
   vi.resetAllMocks();
   if (previousProjectPath === undefined) delete process.env.PROJECT_PATH;
   else process.env.PROJECT_PATH = previousProjectPath;
-  rmSync(dir, { recursive: true, force: true });
+  await removeTempRoots();
 });
 
 const failures = [

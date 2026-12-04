@@ -1,22 +1,18 @@
 // SPDX-License-Identifier: Apache-2.0
 import { execFile as execFileCallback } from "node:child_process";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { afterEach, expect, it } from "vitest";
+import { makeTempRoot, removeTempRoots } from "../packages/core/src/test-support/index.js";
 
 const execFile = promisify(execFileCallback);
 const script = fileURLToPath(new URL("../skills/screenshot-studio/scripts/init-project.mjs", import.meta.url));
-let directory: string;
-
-afterEach(async () => {
-  await rm(directory, { recursive: true, force: true });
-});
+afterEach(removeTempRoots);
 
 it("passes the project name to a JavaScript CLI as one literal argument", async () => {
-  directory = await mkdtemp(join(tmpdir(), "screenshot-studio-skill-init-"));
+  const directory = await makeTempRoot("screenshot-studio-skill-init-");
   const cli = join(directory, "fake-cli.mjs");
   await writeFile(cli, [
     'import { mkdirSync, writeFileSync } from "node:fs";',

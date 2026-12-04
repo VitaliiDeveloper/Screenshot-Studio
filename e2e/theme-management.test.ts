@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { chromium, type Browser } from "playwright";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PNG } from "pngjs";
@@ -13,6 +12,7 @@ import { listBuiltInDesignPacks } from "@screenshot-studio/core/themes";
 import { startWebServer, type RunningServer } from "@screenshot-studio/cli/server";
 import { createRenderBrowserSession } from "@screenshot-studio/cli/render-driver";
 import { exportBundle, withStableProjectExport } from "@screenshot-studio/cli/export";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const sample = resolve(repoRoot, "fixtures/sample/app-store-screenshots.json");
@@ -25,7 +25,7 @@ let projectFile: string;
 let specs: StoreSpecs;
 
 beforeAll(async () => {
-  dir = mkdtempSync(join(tmpdir(), "theme-management-e2e-"));
+  dir = await makeTempRoot("theme-management-e2e-");
   projectFile = join(dir, "app-store-screenshots.json");
   const sampleProject = JSON.parse(readFileSync(sample, "utf8"));
   specs = parseStoreSpecs(JSON.parse(readFileSync(resolve(repoRoot, "store-specs.json"), "utf8")));
@@ -57,7 +57,7 @@ afterAll(async () => {
   await browser?.close();
   await server?.stop();
   delete process.env.PROJECT_PATH;
-  rmSync(dir, { recursive: true, force: true });
+  await removeTempRoots();
 });
 
 function headline() {

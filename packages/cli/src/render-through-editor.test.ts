@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { mkdtemp, readdir, readFile, rm, utimes, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readdir, readFile, rename, rm, utimes, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { editorRenderInbox, renderThroughEditor } from "./render-through-editor.js";
 
 const FAST = { pollMs: 5, pickupTimeoutMs: 150, heartbeatStaleMs: 150 };
@@ -10,12 +10,10 @@ const FAST = { pollMs: 5, pickupTimeoutMs: 150, heartbeatStaleMs: 150 };
 let inbox: string;
 
 beforeEach(async () => {
-  inbox = await mkdtemp(join(tmpdir(), "render-through-editor-"));
+  inbox = await makeTempRoot("render-through-editor-");
 });
 
-afterEach(async () => {
-  await rm(inbox, { recursive: true, force: true });
-});
+afterEach(removeTempRoots);
 
 /** The editor's side, reduced to: answer the first request once it has seen it. */
 async function nextRequest(): Promise<{ id: string; body: unknown }> {
@@ -31,7 +29,15 @@ async function nextRequest(): Promise<{ id: string; body: unknown }> {
   }
 }
 
-const answer = (id: string, response: unknown) => writeFile(join(inbox, `response-${id}.json`), JSON.stringify(response));
+/**
+ * Publishes the answer the way the editor does: complete or absent, never a half-written file the
+ * polling CLI could read.
+ */
+async function answer(id: string, response: unknown): Promise<void> {
+  const draft = join(inbox, `.response-${id}.draft`);
+  await writeFile(draft, JSON.stringify(response));
+  await rename(draft, join(inbox, `response-${id}.json`));
+}
 
 describe("renderThroughEditor", () => {
   it("is off without the env var, so a terminal CLI behaves as before", () => {

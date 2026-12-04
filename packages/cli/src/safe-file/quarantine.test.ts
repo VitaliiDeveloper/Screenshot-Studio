@@ -3,20 +3,19 @@ import { createHash } from "node:crypto";
 import { link, lstat, open, readFile, rename, symlink, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { quarantineRegularFileSafely } from "../safe-file-publisher.js";
 import {
   execFileAsync,
-  cleanupTemporaryRoots,
-  workspace,
   quarantineWithDependencies,
   canonicalDestination,
 } from "./test-support.js";
 
-afterEach(cleanupTemporaryRoots);
+afterEach(removeTempRoots);
 
 describe("quarantineRegularFileSafely", () => {
   it("atomically captures bytes and restores the exact quarantined file", async () => {
-    const root = await workspace("safe-file-transaction-quarantine-");
+    const root = await makeTempRoot("safe-file-transaction-quarantine-");
     const destination = await canonicalDestination(root, "resource.txt");
     await writeFile(destination, "transaction bytes");
 
@@ -37,7 +36,7 @@ describe("quarantineRegularFileSafely", () => {
   });
 
   it("returns bytes for the exact regular replacement captured at the quarantine boundary", async () => {
-    const root = await workspace("safe-file-transaction-replacement-");
+    const root = await makeTempRoot("safe-file-transaction-replacement-");
     const destination = await canonicalDestination(root, "resource.txt");
     const heldOriginal = join(root, "held-original");
     await writeFile(destination, "original bytes");
@@ -58,7 +57,7 @@ describe("quarantineRegularFileSafely", () => {
   });
 
   it("returns null when the leaf vanishes just before its quarantine", async () => {
-    const root = await workspace("safe-file-transaction-vanished-");
+    const root = await makeTempRoot("safe-file-transaction-vanished-");
     await writeFile(join(root, "resource.txt"), "bytes");
 
     await expect(quarantineWithDependencies(root, "resource.txt", undefined, {
@@ -70,7 +69,7 @@ describe("quarantineRegularFileSafely", () => {
   });
 
   it("rejects a quarantine mutation that leaves the source entry in place", async () => {
-    const root = await workspace("safe-file-transaction-source-retained-");
+    const root = await makeTempRoot("safe-file-transaction-source-retained-");
     const destination = await canonicalDestination(root, "resource.txt");
     let recoveryPath = "";
     await writeFile(destination, "source remains");
@@ -87,8 +86,8 @@ describe("quarantineRegularFileSafely", () => {
   });
 
   it("does not follow a symbolic-link replacement captured at the quarantine boundary", async () => {
-    const root = await workspace("safe-file-transaction-symlink-");
-    const outside = await workspace("safe-file-transaction-symlink-outside-");
+    const root = await makeTempRoot("safe-file-transaction-symlink-");
+    const outside = await makeTempRoot("safe-file-transaction-symlink-outside-");
     const destination = await canonicalDestination(root, "resource.txt");
     const heldOriginal = join(root, "held-original");
     const sentinel = join(outside, "sentinel.txt");
@@ -113,7 +112,7 @@ describe("quarantineRegularFileSafely", () => {
   it.skipIf(process.platform === "win32")(
     "does not read a FIFO replacement captured at the quarantine boundary",
     async () => {
-      const root = await workspace("safe-file-transaction-fifo-");
+      const root = await makeTempRoot("safe-file-transaction-fifo-");
       const destination = await canonicalDestination(root, "resource.txt");
       const heldOriginal = join(root, "held-original");
       let recoveryPath = "";
@@ -134,7 +133,7 @@ describe("quarantineRegularFileSafely", () => {
   );
 
   it("never overwrites an occupied destination while restoring", async () => {
-    const root = await workspace("safe-file-transaction-occupied-restore-");
+    const root = await makeTempRoot("safe-file-transaction-occupied-restore-");
     const destination = await canonicalDestination(root, "resource.txt");
     await writeFile(destination, "quarantined bytes");
     const quarantined = await quarantineRegularFileSafely(root, "resource.txt");
@@ -151,7 +150,7 @@ describe("quarantineRegularFileSafely", () => {
   });
 
   it("resumes restore after transient verification fails following the committed link", async () => {
-    const root = await workspace("safe-file-transaction-resume-linked-");
+    const root = await makeTempRoot("safe-file-transaction-resume-linked-");
     const destination = await canonicalDestination(root, "resource.txt");
     let linkCommitted = false;
     let failedOnce = false;
@@ -182,7 +181,7 @@ describe("quarantineRegularFileSafely", () => {
   });
 
   it("resumes restore after transient verification fails following quarantine cleanup", async () => {
-    const root = await workspace("safe-file-transaction-resume-cleaned-");
+    const root = await makeTempRoot("safe-file-transaction-resume-cleaned-");
     const destination = await canonicalDestination(root, "resource.txt");
     let cleanupCommitted = false;
     let failedOnce = false;
@@ -212,7 +211,7 @@ describe("quarantineRegularFileSafely", () => {
   });
 
   it("reports recovery when ownership changes and the restore destination is occupied", async () => {
-    const root = await workspace("safe-file-transaction-mismatch-occupied-");
+    const root = await makeTempRoot("safe-file-transaction-mismatch-occupied-");
     const destination = await canonicalDestination(root, "resource.txt");
     const heldOriginal = join(root, "held-original");
     let recoveryPath = "";
@@ -243,7 +242,7 @@ describe("quarantineRegularFileSafely", () => {
   });
 
   it("discards the exact quarantine on transaction commit", async () => {
-    const root = await workspace("safe-file-transaction-discard-");
+    const root = await makeTempRoot("safe-file-transaction-discard-");
     const destination = await canonicalDestination(root, "resource.txt");
     await writeFile(destination, "committed removal");
     const quarantined = await quarantineRegularFileSafely(root, "resource.txt");
@@ -256,7 +255,7 @@ describe("quarantineRegularFileSafely", () => {
   });
 
   it("refuses to discard a replacement installed at the private quarantine path", async () => {
-    const root = await workspace("safe-file-transaction-discard-replacement-");
+    const root = await makeTempRoot("safe-file-transaction-discard-replacement-");
     const destination = await canonicalDestination(root, "resource.txt");
     const heldQuarantine = join(root, "held-quarantine");
     await writeFile(destination, "owned quarantine");

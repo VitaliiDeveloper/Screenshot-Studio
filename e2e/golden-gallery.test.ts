@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, relative, resolve } from "node:path";
 import { PNG } from "pngjs";
@@ -14,10 +13,11 @@ import {
   parseStoreSpecs,
   safeStoreSizePathToken,
 } from "@screenshot-studio/core/export";
-import { stripAlpha } from "./support/strip-alpha.js";
 import { ensureStoreTargetVariant, getLayout, parseProject, type Project, type Screen } from "@screenshot-studio/core/model";
 import { createScreensFromTemplatePack, listBuiltInTemplatePacks, type TemplatePack } from "@screenshot-studio/core/templates";
 import { listBuiltInDesignPacks } from "@screenshot-studio/core/themes";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
+import { stripAlpha } from "./support/strip-alpha.js";
 
 /**
  * Golden gallery: the first screen of every built-in screen pack (each baked from a built-in design
@@ -44,7 +44,7 @@ let session: RenderBrowserSession;
 let root: string;
 
 beforeAll(async () => {
-  root = mkdtempSync(resolve(tmpdir(), "golden-gallery-"));
+  root = await makeTempRoot("golden-gallery-");
   rmSync(outRoot, { recursive: true, force: true });
   server = await startWebServer(undefined, { storeSpecsPath: specsPath });
   session = await createRenderBrowserSession();
@@ -53,7 +53,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await session?.close();
   await server?.stop();
-  rmSync(root, { recursive: true, force: true });
+  await removeTempRoots();
 });
 
 /** One project per pack and direction: the pack's screens plus a size variant of its first screen per target. */

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
-import { access, mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { access, mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_STORE_SPECS } from "@screenshot-studio/core/export";
 import { type Project } from "@screenshot-studio/core/model";
 import { projectRevision, serializeProject } from "@screenshot-studio/core/storage";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { resolveManagedProjectStorageConfig } from "@web/lib/managed-projects/managed-project-config.server.js";
 import { ManagedProjectCatalogStore } from "@web/lib/managed-projects/managed-project-catalog.server.js";
 import { ManagedProjectCreationService } from "@web/lib/managed-projects/managed-project-creation.server.js";
@@ -80,7 +80,7 @@ function captureRequest(input: {
 }
 
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "capture-preview-route-"));
+  root = await makeTempRoot("capture-preview-route-");
   const config = resolveManagedProjectStorageConfig({
     SCREENSHOT_STUDIO_DATA_ROOT: join(root, "managed"),
     SCREENSHOT_STUDIO_MAX_PROJECT_FILES: "20",
@@ -121,7 +121,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   vi.restoreAllMocks();
-  await rm(root, { recursive: true, force: true });
+  await removeTempRoots();
 });
 
 describe("POST /api/capture-import/preview", () => {

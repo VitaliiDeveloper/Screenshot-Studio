@@ -20,7 +20,7 @@ import {
   type ProjectLockOptions,
 } from "@screenshot-studio/core/storage";
 import type { BrowserChoice } from "./browser-setup.js";
-import { renderScreenToPng, type RenderBrowserSession } from "./render-driver.js";
+import { createRenderBrowserSession, renderScreenToPng, type RenderBrowserSession } from "./render-driver.js";
 import { renderStoreReadyPng } from "./store-ready-png.js";
 import { writeBundleOutputs, type RenderedBundleEntry } from "./bundle-publisher.js";
 import { buildWebSharePackage } from "./web-share.js";
@@ -133,6 +133,8 @@ export interface ExportScreenOptions {
   target: StoreSize;
   headless?: boolean;
   browser?: BrowserChoice;
+  /** Aborting closes the one-shot render browser at once; the export then rejects with `signal.reason`. */
+  signal?: AbortSignal;
 }
 
 export interface ExportBundleRendering {
@@ -146,33 +148,70 @@ export type ExportBundleProgress =
   | { phase: "rendering"; completed: number; total: number }
   | { phase: "packaging"; completed: number; total: number };
 
+/**
+ * Closes `session` as soon as `signal` aborts, once, however many times its owner closes it
+ * afterwards. Closing the browser fails a pending page call, and renders started after the abort
+ * reject with `signal.reason`.
+ */
+export function closeSessionOnAbort(session: RenderBrowserSession, signal: AbortSignal): RenderBrowserSession {
+  let closing: Promise<void> | undefined;
+  function close(): Promise<void> {
+    signal.removeEventListener("abort", onAbort);
+    closing ??= session.close();
+    return closing;
+  }
+  function onAbort(): void {
+    void close().catch(() => undefined);
+  }
+  if (signal.aborted) onAbort();
+  else signal.addEventListener("abort", onAbort, { once: true });
+  return {
+    renderScreenToPng: async (options) => {
+      signal.throwIfAborted();
+      return session.renderScreenToPng(options);
+    },
+    close,
+  };
+}
+
 /** Render + flatten + verify one screen, returning a store-ready PNG buffer. */
 export async function exportScreenToPng(opts: ExportScreenOptions): Promise<Buffer> {
-  const { baseUrl, projectPath, projectRevision, layoutId, screenId, target, headless, browser } = opts;
-  const snapshot = await loadProjectSnapshot(projectPath);
-  if (snapshot.revision !== projectRevision) {
-    throw new Error(
-      `Project revision changed before export: expected ${projectRevision}, found ${snapshot.revision}`,
-    );
-  }
-  const screen = getScreen(snapshot.project, layoutId, screenId);
+  const { baseUrl, projectPath, projectRevision, layoutId, screenId, target, headless, browser, signal } = opts;
+  signal?.throwIfAborted();
+  // The one-shot render owns its browser, so the abort reaches it through the session it creates.
+  const createSession: typeof createRenderBrowserSession = signal
+    ? async (options) => closeSessionOnAbort(await createRenderBrowserSession(options), signal)
+    : createRenderBrowserSession;
+  try {
+    const snapshot = await loadProjectSnapshot(projectPath);
+    if (snapshot.revision !== projectRevision) {
+      throw new Error(
+        `Project revision changed before export: expected ${projectRevision}, found ${snapshot.revision}`,
+      );
+    }
+    const screen = getScreen(snapshot.project, layoutId, screenId);
 
-  return renderStoreReadyPng({
-    screen,
-    target,
-    projectRoot: dirname(projectPath),
-    render: (pixelRatio) => renderScreenToPng({
-      baseUrl,
-      projectPath,
-      projectRevision,
-      layoutId,
-      screenId,
-      pixelRatio,
-      requireImages: true,
-      headless,
-      browser,
-    }),
-  });
+    return await renderStoreReadyPng({
+      screen,
+      target,
+      projectRoot: dirname(projectPath),
+      render: (pixelRatio) => renderScreenToPng({
+        baseUrl,
+        projectPath,
+        projectRevision,
+        layoutId,
+        screenId,
+        pixelRatio,
+        requireImages: true,
+        headless,
+        browser,
+      }, { createSession }),
+    });
+  } catch (error) {
+    // A render failed by the abort's browser close reports the cancellation, not the closed page.
+    signal?.throwIfAborted();
+    throw error;
+  }
 }
 
 /** Resolve a target store size for a screen from store-specs.json. */
@@ -199,6 +238,7 @@ export async function exportBundle({
   onEntryError,
   shouldStop,
   onRendered,
+  signal,
   profile = "store-bundle",
   project,
 }: {
@@ -217,6 +257,12 @@ export async function exportBundle({
   shouldStop?: () => boolean;
   /** Reported once rendering ends, before packaging; the one account of what a stop cut short. */
   onRendered?: (rendering: ExportBundleRendering) => void;
+  /**
+   * Cancels the export: checked before each entry and before packaging, and a render failed after the
+   * abort (its owner closes the session) rejects with `signal.reason` instead of counting as a failed
+   * entry. Unlike `shouldStop`, nothing is packaged.
+   */
+  signal?: AbortSignal;
   profile?: ExportProfile;
   project?: Project;
 }): Promise<string> {
@@ -225,6 +271,7 @@ export async function exportBundle({
   onProgress?.({ phase: "rendering", completed: 0, total: entries.length });
 
   for (const entry of entries) {
+    signal?.throwIfAborted();
     if (shouldStop?.()) break;
     try {
       const png = await renderStoreReadyPng({
@@ -243,6 +290,7 @@ export async function exportBundle({
       });
       rendered.push({ entry, png });
     } catch (err) {
+      signal?.throwIfAborted();
       const message = err instanceof Error ? err.message : String(err);
       if (!onEntryError) {
         throw new Error(`Failed to export screen "${entry.screen.id}" target "${entry.target.id}": ${message}`, {
@@ -255,6 +303,7 @@ export async function exportBundle({
     onProgress?.({ phase: "rendering", completed: attempted, total: entries.length });
   }
 
+  signal?.throwIfAborted();
   onRendered?.({ attempted, written: rendered.length, stopped: attempted < entries.length });
   if (rendered.length === 0 && entries.length > 0) {
     throw new Error(attempted < entries.length

@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { KeyRound, Store, Upload } from "lucide-react";
-import { Publishing, type Project } from "@screenshot-studio/core/model";
+import { Publishing, type Project, type PublishingPatch } from "@screenshot-studio/core/model";
 import { editorStore } from "@web/lib/editor/editor-store";
 import { mutateAndSave } from "@web/lib/editor/mutate-and-save";
 import {
@@ -14,19 +14,38 @@ import {
   type StoreCredentialInput,
   type StoreCredentialStatuses,
 } from "@web/lib/clients/store-upload-client";
-import { UPLOAD_STORES, type CredentialStoreId, type StoreCredentialStatus } from "@web/lib/store-upload";
+import { UPLOAD_STORES, type StoreCredentialStatus, type StoreKeyId } from "@web/lib/store-upload";
 import { cx, DialogShell, editorUi, StatusMessage } from "./editor-ui";
 
-export function storeIdentifier(project: Project, store: CredentialStoreId): string {
-  return (store === "google" ? project.publishing?.google?.packageName : project.publishing?.apple?.appId) ?? "";
+export function storeIdentifier(project: Project, store: StoreKeyId): string {
+  const { publishing } = project;
+  const value = store === "google" ? publishing?.google?.packageName
+    : store === "apple" ? publishing?.apple?.appId
+    : publishing?.microsoft?.storeId;
+  return value ?? "";
+}
+
+/** The `publishing` patch that saves one store's identifier; an empty value removes it. */
+export function storeIdentifierPatch(store: StoreKeyId, value: string): PublishingPatch {
+  if (store === "google") return { google: value ? { packageName: value } : null };
+  if (store === "apple") return { apple: value ? { appId: value } : null };
+  return { microsoft: value ? { storeId: value } : null };
 }
 
 /** The schema's own message for an identifier; an empty value clears it and is always valid. */
-export function storeIdentifierError(store: CredentialStoreId, value: string): string | null {
+export function storeIdentifierError(store: StoreKeyId, value: string): string | null {
   if (value === "") return null;
-  const checked = Publishing.safeParse(store === "google" ? { google: { packageName: value } } : { apple: { appId: value } });
+  const checked = Publishing.safeParse(storeIdentifierPatch(store, value));
   return checked.success ? null : checked.error.issues[0]?.message ?? "Invalid identifier";
 }
+
+const IDENTIFIER_PLACEHOLDERS: Record<StoreKeyId, string> = {
+  google: "com.example.app",
+  apple: "1234567890",
+  microsoft: "9NBLGGH4R315",
+};
+
+const EMPTY_MICROSOFT_KEY = { tenantId: "", clientId: "", clientSecret: "" };
 
 export function CredentialStatusLine({ status }: { status: StoreCredentialStatus | undefined }) {
   const text = status === undefined
@@ -62,14 +81,17 @@ function KeyFilePicker({ label, accept, file, disabled, onChange }: {
  */
 export function StoresDialog({ onClose }: { onClose: () => void }) {
   const project = useStore(editorStore, (s) => s.project);
-  const [drafts, setDrafts] = useState<Record<CredentialStoreId, string>>(() => ({
+  const [drafts, setDrafts] = useState<Record<StoreKeyId, string>>(() => ({
     google: project ? storeIdentifier(project, "google") : "",
     apple: project ? storeIdentifier(project, "apple") : "",
+    microsoft: project ? storeIdentifier(project, "microsoft") : "",
   }));
   const [statuses, setStatuses] = useState<StoreCredentialStatuses | null>(null);
   const [googleFile, setGoogleFile] = useState<File | null>(null);
   const [appleFile, setAppleFile] = useState<File | null>(null);
   const [appleIds, setAppleIds] = useState({ keyId: "", issuerId: "" });
+  // The client secret is held only until it is sent, then cleared; it is never read back.
+  const [microsoftKey, setMicrosoftKey] = useState(EMPTY_MICROSOFT_KEY);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -95,21 +117,22 @@ export function StoresDialog({ onClose }: { onClose: () => void }) {
       setPending(false);
     }
   };
-  const saveIdentifier = (store: CredentialStoreId) => {
-    const value = drafts[store].trim();
-    mutateAndSave(() => editorStore.getState().setPublishing(store === "google"
-      ? { google: value ? { packageName: value } : null }
-      : { apple: value ? { appId: value } : null }));
+  const saveIdentifier = (store: StoreKeyId) => {
+    const patch = storeIdentifierPatch(store, drafts[store].trim());
+    mutateAndSave(() => editorStore.getState().setPublishing(patch));
   };
-  const saveKey = (store: CredentialStoreId) => run(async () => {
+  const saveKey = (store: StoreKeyId) => run(async () => {
     const input: StoreCredentialInput = store === "google"
       ? { store, serviceAccount: await googleFile!.text() }
-      : { store, ...appleIds, privateKey: await appleFile!.text() };
+      : store === "apple"
+        ? { store, ...appleIds, privateKey: await appleFile!.text() }
+        : { store, ...microsoftKey };
     setStatuses(await saveStoreCredentials(input));
     if (store === "google") setGoogleFile(null);
-    else setAppleFile(null);
+    else if (store === "apple") setAppleFile(null);
+    else setMicrosoftKey(EMPTY_MICROSOFT_KEY);
   });
-  const clearKey = (store: CredentialStoreId) => run(async () => {
+  const clearKey = (store: StoreKeyId) => run(async () => {
     setStatuses(await clearStoreCredentials(store));
   });
 
@@ -126,7 +149,11 @@ export function StoresDialog({ onClose }: { onClose: () => void }) {
           const saved = storeIdentifier(project, id);
           const identifierError = storeIdentifierError(id, drafts[id].trim());
           const status = statuses?.[id];
-          const keyReady = id === "google" ? googleFile !== null : appleFile !== null && appleIds.keyId !== "" && appleIds.issuerId !== "";
+          const keyReady = id === "google"
+            ? googleFile !== null
+            : id === "apple"
+              ? appleFile !== null && appleIds.keyId !== "" && appleIds.issuerId !== ""
+              : microsoftKey.tenantId !== "" && microsoftKey.clientId !== "" && microsoftKey.clientSecret !== "";
           return (
             <section key={id} aria-labelledby={`store-${id}-title`} className={editorUi.insetPanel}>
               <div className="flex items-center gap-2">
@@ -141,7 +168,7 @@ export function StoresDialog({ onClose }: { onClose: () => void }) {
                   <input
                     aria-label={`${label} ${identifierLabel.toLowerCase()}`}
                     aria-invalid={identifierError ? true : undefined}
-                    placeholder={id === "google" ? "com.example.app" : "1234567890"}
+                    placeholder={IDENTIFIER_PLACEHOLDERS[id]}
                     value={drafts[id]}
                     onChange={(event) => setDrafts({ ...drafts, [id]: event.target.value })}
                     className={cx(editorUi.field, editorUi.fieldInvalid)}
@@ -166,11 +193,18 @@ export function StoresDialog({ onClose }: { onClose: () => void }) {
                 <CredentialStatusLine status={status} />
                 {id === "google" ? (
                   <KeyFilePicker label="Google Play service account key" accept=".json" file={googleFile} disabled={pending} onChange={setGoogleFile} />
-                ) : (
+                ) : id === "apple" ? (
                   <>
                     <input aria-label="App Store Connect key id" placeholder="Key ID" value={appleIds.keyId} onChange={(event) => setAppleIds({ ...appleIds, keyId: event.target.value.trim() })} className={editorUi.field} />
                     <input aria-label="App Store Connect issuer id" placeholder="Issuer ID" value={appleIds.issuerId} onChange={(event) => setAppleIds({ ...appleIds, issuerId: event.target.value.trim() })} className={editorUi.field} />
                     <KeyFilePicker label="App Store Connect .p8 key" accept=".p8" file={appleFile} disabled={pending} onChange={setAppleFile} />
+                  </>
+                ) : (
+                  <>
+                    <p className="text-xs text-[color:var(--editor-color-text-secondary)]">Tenant ID, Client ID, and a Key of the Azure AD application added in Partner Center under Account settings → Users.</p>
+                    <input aria-label="Microsoft Store tenant id" placeholder="Tenant ID" autoComplete="off" spellCheck={false} value={microsoftKey.tenantId} onChange={(event) => setMicrosoftKey({ ...microsoftKey, tenantId: event.target.value.trim() })} className={editorUi.field} />
+                    <input aria-label="Microsoft Store client id" placeholder="Client ID" autoComplete="off" spellCheck={false} value={microsoftKey.clientId} onChange={(event) => setMicrosoftKey({ ...microsoftKey, clientId: event.target.value.trim() })} className={editorUi.field} />
+                    <input aria-label="Microsoft Store client secret" placeholder="Client secret" type="password" autoComplete="new-password" spellCheck={false} value={microsoftKey.clientSecret} onChange={(event) => setMicrosoftKey({ ...microsoftKey, clientSecret: event.target.value })} className={editorUi.field} />
                   </>
                 )}
                 <div className="flex justify-end gap-2">

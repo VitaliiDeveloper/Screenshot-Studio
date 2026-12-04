@@ -36,7 +36,7 @@ function agentStatus(overrides: Partial<AgentStatus> = {}): AgentStatus {
     state: "ready", authMode: "subscription", policy, consented: null,
     models: [{ id: "claude-sonnet-5-5", label: "Sonnet 5.5" }, { id: "claude-haiku-5-5", label: "Haiku 5.5" }],
     efforts: [{ id: "medium", label: "Medium" }, { id: "high", label: "High" }], defaultEffort: "high",
-    setupUrl: "https://code.claude.com/docs/en/setup", signInCommand: "claude",
+    setupUrl: "https://code.claude.com/docs/en/setup", signInCommand: "claude", platformReason: null,
     ...overrides,
   };
 }
@@ -143,13 +143,26 @@ describe("agent notices and picker", () => {
     expect(agentNotice([agentStatus(), codex, gemini], agentStatus())).toBeNull();
   });
 
-  it("explains an unsupported platform instead of reporting that no agent is installed", () => {
-    const windows = agentStatus({ installed: null, version: null, state: "unsupported-platform", authMode: null });
-    const windowsCodex = { ...codex, installed: null, state: "unsupported-platform" } as const;
-    expect(agentNotice([windows, windowsCodex, gemini], windows)).toEqual({ kind: "unsupported-platform" });
-    expect(agentNotice([windows, windowsCodex, gemini], gemini)).toEqual({ kind: "unsupported-platform" });
-    expect(agentCanRun(windows)).toBe(false);
-    expect(agentStateLabel(windows)).toBe("Not supported on Windows yet");
+  it("explains an agent this system cannot run per agent, without blocking the agents that can run", () => {
+    const reason = "Claude Code's sandbox does not run on native Windows.";
+    const windowsClaude = agentStatus({ installed: null, version: null, state: "unsupported-platform", authMode: null, platformReason: reason });
+    const readyCodex = { ...codex, state: "ready", authMode: "subscription" } as const;
+    expect(agentNotice([windowsClaude, readyCodex, gemini], windowsClaude)).toEqual({ kind: "unsupported-platform", agent: windowsClaude });
+    expect(agentNotice([windowsClaude, readyCodex, gemini], readyCodex)).toBeNull();
+    expect(agentNotice([windowsClaude, codex, gemini], codex)).toEqual({ kind: "not-signed-in", agent: codex });
+    // An unprobed agent is not installed, so with nothing else installed the setup list explains it.
+    const missingCodex = { ...codex, installed: false, state: "not-installed" } as const;
+    expect(agentNotice([windowsClaude, missingCodex, gemini], windowsClaude)).toEqual({ kind: "no-agent" });
+    expect(agentCanRun(windowsClaude)).toBe(false);
+    expect(agentStateLabel(windowsClaude)).toBe("Not supported on this system");
+    expect(defaultAgentId([windowsClaude, readyCodex, gemini], null)).toBe("codex");
+  });
+
+  it("refuses a run while the agent's sandbox is unavailable", () => {
+    const unsandboxed = { ...codex, state: "sandbox-unavailable", authMode: null, platformReason: "MXC did not start." } as const;
+    expect(agentNotice([agentStatus(), unsandboxed, gemini], unsandboxed)).toEqual({ kind: "sandbox-unavailable", agent: unsandboxed });
+    expect(agentCanRun(unsandboxed)).toBe(false);
+    expect(agentStateLabel(unsandboxed)).toBe("Sandbox unavailable");
   });
 
   it("says an agent could not be checked, even when it is the only one installed", () => {

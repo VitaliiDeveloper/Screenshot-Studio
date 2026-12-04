@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { dispatchCommand } from "./command-dispatch.js";
 import {
   ensureRenderBrowsers,
@@ -52,6 +52,8 @@ function deps(overrides: Partial<BrowserSetupDependencies> = {}): BrowserSetupDe
 }
 
 describe("install location detection", () => {
+  afterEach(removeTempRoots);
+
   it("reads browser install locations from the dry run and skips FFmpeg", () => {
     expect(parseInstallLocations(DRY_RUN)).toEqual([
       "/cache/ms-playwright/chromium-1234",
@@ -63,22 +65,18 @@ describe("install location detection", () => {
     expect(parseInstallLocations("nothing useful")).toEqual([]);
   });
 
-  it("honours PLAYWRIGHT_BROWSERS_PATH against the real Playwright dry run without downloading", () => {
-    const cache = mkdtempSync(join(tmpdir(), "browser-setup-"));
-    try {
-      const locations = listInstallLocations(resolvePlaywrightInstall(), {
-        ...process.env,
-        PLAYWRIGHT_BROWSERS_PATH: cache,
-      });
-      // Playwright adds platform helpers (winldd on Windows), so pin the browser, not the count.
-      const leaves = locations.map((location) => basename(location));
-      expect(leaves.some((leaf) => leaf.startsWith("chromium_headless_shell-"))).toBe(true);
-      expect(leaves.some((leaf) => /^chromium-\d/.test(leaf))).toBe(false);
-      // Compare the leaf only: Windows runners may expand 8.3 short names in the parent path.
-      for (const location of locations) expect(basename(dirname(location))).toBe(basename(cache));
-    } finally {
-      rmSync(cache, { recursive: true, force: true });
-    }
+  it("honours PLAYWRIGHT_BROWSERS_PATH against the real Playwright dry run without downloading", async () => {
+    const cache = await makeTempRoot("browser-setup-");
+    const locations = listInstallLocations(resolvePlaywrightInstall(), {
+      ...process.env,
+      PLAYWRIGHT_BROWSERS_PATH: cache,
+    });
+    // Playwright adds platform helpers (winldd on Windows), so pin the browser, not the count.
+    const leaves = locations.map((location) => basename(location));
+    expect(leaves.some((leaf) => leaf.startsWith("chromium_headless_shell-"))).toBe(true);
+    expect(leaves.some((leaf) => /^chromium-\d/.test(leaf))).toBe(false);
+    // Compare the leaf only: Windows runners may expand 8.3 short names in the parent path.
+    for (const location of locations) expect(basename(dirname(location))).toBe(basename(cache));
   }, REAL_PROCESS_TIMEOUT_MS);
 
   it("pins the installer to the Playwright version the CLI depends on", () => {

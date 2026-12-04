@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { parseCodexAuthStore, readCodexAuthStore } from "./codex-auth-store.server.js";
 
 describe("parseCodexAuthStore", () => {
@@ -25,12 +25,10 @@ describe("readCodexAuthStore", () => {
   let root: string;
 
   beforeEach(async () => {
-    root = await mkdtemp(join(tmpdir(), "codex-auth-store-"));
+    root = await makeTempRoot("codex-auth-store-");
   });
 
-  afterEach(async () => {
-    await rm(root, { recursive: true, force: true });
-  });
+  afterEach(removeTempRoots);
 
   it("reads CODEX_HOME first, then ~/.codex, and falls back to file", async () => {
     await mkdir(join(root, "codex-home"));

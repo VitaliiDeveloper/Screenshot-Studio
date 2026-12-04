@@ -1,17 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, readFile, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import sharp from "sharp";
 import { afterEach, describe, expect, it } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { COMMAND_FLAG_SPECS, parseCommandFlags } from "./command-flags.js";
 import { resolveElementAction, runElementCommand } from "./element-commands.js";
 import { updateProjectFile } from "./project-io.js";
 
-const roots: string[] = [];
-afterEach(async () => {
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
-});
+afterEach(removeTempRoots);
 
 const base = { rotation: 0, opacity: 1, locked: false, visible: true };
 const text = (id: string, content: string, extra = {}) => ({
@@ -34,8 +31,7 @@ function screen(id: string, locale: string) {
 }
 
 async function fixture(layouts: Array<{ id: string } & Record<string, unknown>> = [{ id: "default", name: "Default", mode: "isolated", screens: [screen("hero", "en"), screen("hero-uk", "uk")] }]) {
-  const dir = await mkdtemp(join(tmpdir(), "element-command-"));
-  roots.push(dir);
+  const dir = await makeTempRoot("element-command-");
   const projectPath = join(dir, "app-store-screenshots.json");
   await mkdir(join(dir, "assets"));
   const png = await sharp({ create: { width: 2, height: 2, channels: 3, background: "#FFFFFF" } }).png().toBuffer();
@@ -188,8 +184,7 @@ describe("runElementCommand", () => {
 
   it("rejects a media symlink that escapes the project", async () => {
     const { dir, projectPath } = await fixture();
-    const outside = await mkdtemp(join(tmpdir(), "element-outside-"));
-    roots.push(outside);
+    const outside = await makeTempRoot("element-outside-");
     await writeFile(join(outside, "secret.png"), "x");
     await symlink(join(outside, "secret.png"), join(dir, "assets/link.png"));
     await expect(runElementCommand(projectPath, ["media", "hero", "shot", "assets/link.png"], {}))

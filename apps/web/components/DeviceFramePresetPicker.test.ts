@@ -44,12 +44,18 @@ describe("DeviceFramePresetPicker catalog", () => {
         label: "Phone",
         presetIds: [
           "phone-modern-dark", "phone-modern-light", "phone-punch-hole-dark", "phone-outline",
-          "frameless-phone",
+          "frameless-phone", "phone-island-dark", "phone-island-silver", "phone-pinhole-dark",
+          "phone-pinhole-silver", "phone-island-dark-landscape", "phone-island-silver-landscape",
+          "phone-pinhole-dark-landscape", "phone-pinhole-silver-landscape",
         ],
       },
       {
         label: "Tablet",
-        presetIds: ["tablet-rounded-dark", "tablet-rounded-light", "tablet-outline", "frameless-tablet"],
+        presetIds: [
+          "tablet-rounded-dark", "tablet-rounded-light", "tablet-outline", "frameless-tablet",
+          "tablet-slim-dark", "tablet-slim-silver", "tablet-widescreen-dark",
+          "tablet-slim-dark-landscape", "tablet-slim-silver-landscape", "tablet-widescreen-dark-landscape",
+        ],
       },
       {
         label: "Browser",

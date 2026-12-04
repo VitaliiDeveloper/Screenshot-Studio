@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join, resolve } from "node:path";
 import { PNG } from "pngjs";
 import pixelmatch from "pixelmatch";
 import { startWebServer } from "@screenshot-studio/cli/server";
 import { inspectPng } from "@screenshot-studio/core/export";
-import { stripAlpha } from "./support/strip-alpha.js";
 import { Screen, setScreenDirection } from "@screenshot-studio/core/model";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
+import { stripAlpha } from "./support/strip-alpha.js";
 import {
   closeParityRenderHarness,
   startParityRenderHarness,
@@ -57,6 +57,8 @@ function flipHorizontally(buffer: Buffer): Buffer {
 }
 
 const transform = { opacity: 1, locked: false, visible: true };
+
+afterEach(removeTempRoots);
 
 describe("RTL render parity", () => {
   it("renders explicit RTL identically in headed and headless Chromium", async () => {
@@ -136,22 +138,18 @@ describe("RTL render parity", () => {
       ],
     });
     const rtl = { ...setScreenDirection(ltr, "rtl"), id: "art-rtl", locale: "ar" };
-    const directory = mkdtempSync(join(tmpdir(), "rtl-mirror-"));
+    const directory = await makeTempRoot("rtl-mirror-");
     const projectPath = join(directory, "app-store-screenshots.json");
     writeFileSync(projectPath, JSON.stringify({ ...fixture, fonts: [], layouts: [{ ...layout, screens: [ltr, rtl] }] }));
-    try {
-      const [ltrPng, rtlPng] = await Promise.all(["art-ltr", "art-rtl"].map(async (screenId) => stripAlpha(
-        await harness.headless.renderScreenToPng({
-          baseUrl: harness.server.url, projectPath, layoutId: "default", screenId, pixelRatio,
-        }),
-      )));
-      for (const png of [ltrPng!, rtlPng!]) {
-        expect(inspectPng(png)).toMatchObject({ ...target, hasAlpha: false });
-      }
-      const mismatch = countMismatch(flipHorizontally(ltrPng!), rtlPng!);
-      expect(mismatch / (target.width * target.height)).toBeLessThan(MAX_MISMATCH_FRACTION);
-    } finally {
-      rmSync(directory, { recursive: true, force: true });
+    const [ltrPng, rtlPng] = await Promise.all(["art-ltr", "art-rtl"].map(async (screenId) => stripAlpha(
+      await harness.headless.renderScreenToPng({
+        baseUrl: harness.server.url, projectPath, layoutId: "default", screenId, pixelRatio,
+      }),
+    )));
+    for (const png of [ltrPng!, rtlPng!]) {
+      expect(inspectPng(png)).toMatchObject({ ...target, hasAlpha: false });
     }
+    const mismatch = countMismatch(flipHorizontally(ltrPng!), rtlPng!);
+    expect(mismatch / (target.width * target.height)).toBeLessThan(MAX_MISMATCH_FRACTION);
   });
 });

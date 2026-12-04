@@ -9,8 +9,9 @@ import {
   type BundleEntry,
 } from "@screenshot-studio/core/export";
 import type { Screen } from "@screenshot-studio/core/model";
+import { DURABLE_SCENARIO_TIMEOUT_MS, makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { writeBundleOutputs } from "./bundle-publisher.js";
-import { cleanupTemporaryRoots, pngBytes, workspace } from "./bundle-publisher-test-support.js";
+import { pngBytes } from "./bundle-publisher-test-support.js";
 import {
   appStoreConnectLocale,
   fastlaneBundleEntries,
@@ -18,7 +19,7 @@ import {
   googlePlayLocale,
 } from "./fastlane-layout.js";
 
-afterEach(cleanupTemporaryRoots);
+afterEach(removeTempRoots);
 
 function entry(platform: string, device: string, sizeId: string, locale: string, name: string): BundleEntry {
   return {
@@ -48,7 +49,7 @@ describe("fastlane store locales", () => {
   });
 });
 
-describe("fastlaneBundleEntries", () => {
+describe("fastlaneBundleEntries", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("lays out iPhone and iPad screens in one deliver locale folder with unique names", () => {
     const layout = fastlaneBundleEntries([
       entry("apple", "iphone", "6.9", "en", "Hero"),
@@ -152,7 +153,7 @@ describe("fastlaneBundleEntries", () => {
   });
 
   it("publishes a multi-destination project under one fastlane folder", async () => {
-    const root = await workspace("fastlane-layout-");
+    const root = await makeTempRoot("fastlane-layout-");
     const layout = fastlaneBundleEntries([
       entry("apple", "iphone", "6.9", "en", "Hero"),
       entry("apple", "ipad", "13", "en", "Hero"),

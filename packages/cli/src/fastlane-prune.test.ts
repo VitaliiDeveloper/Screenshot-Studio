@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
-import { access, mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { access, mkdir, symlink, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_STORE_SPECS } from "@screenshot-studio/core/export";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { pruneStaleFastlaneFiles } from "./fastlane-prune.js";
 
 const SCREENSHOTS = "fastlane/screenshots/en-US";
@@ -14,14 +14,12 @@ let outDir: string;
 const log = vi.fn<(message: string) => void>();
 
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "fastlane-prune-"));
+  root = await makeTempRoot("fastlane-prune-");
   outDir = join(root, "out");
   log.mockClear();
 });
 
-afterEach(async () => {
-  await rm(root, { recursive: true, force: true });
-});
+afterEach(removeTempRoots);
 
 async function plant(...relativePaths: string[]): Promise<void> {
   for (const relativePath of relativePaths) {

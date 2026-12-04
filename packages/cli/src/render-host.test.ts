@@ -1,20 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { realpath, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { projectRevision } from "@screenshot-studio/core/storage";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { RENDER_PAGE_SCRIPT_PATH, renderDocument, type RenderInput } from "./render-host.js";
 
-const temporaryRoots: string[] = [];
-
-afterEach(async () => {
-  await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
-});
+afterEach(removeTempRoots);
 
 async function projectFile(name = "Render"): Promise<{ path: string; revision: string }> {
-  const root = await mkdtemp(join(tmpdir(), "render-host-"));
-  temporaryRoots.push(root);
+  const root = await makeTempRoot("render-host-");
   const path = join(root, "app-store-screenshots.json");
   const bytes = `${JSON.stringify({
     meta: { name, schemaVersion: 1 },

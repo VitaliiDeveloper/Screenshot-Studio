@@ -13,7 +13,12 @@ on:
       - "packages/core/**"
       - "scripts/build-cli-package.mjs"
       - "scripts/package-archive.*"
+      - "scripts/packed-sharp-runtime.mjs"
+      - "scripts/pnpm-command.mjs"
+      - "skills/screenshot-studio/**"
       - "e2e/packaged-cli.test.ts"
+      - "e2e/support/packaged-cli-harness.ts"
+      - "e2e/support/mcp-stdio-client.ts"
       - "package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
@@ -51,6 +56,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -73,5 +80,8 @@ jobs:
         if: matrix.extended
         run: pnpm typecheck && pnpm test
 
-      - name: Verify packed install and exact export
+      # Besides the exact export, the file drives the bundled commands that never render from the same
+      # packed install: the MCP server over stdio, SVG rasterizing through the external sharp runtime,
+      # capture device listing, and the translation exchange.
+      - name: Verify packed install, exact export, and bundled modules
         run: pnpm test:e2e:package

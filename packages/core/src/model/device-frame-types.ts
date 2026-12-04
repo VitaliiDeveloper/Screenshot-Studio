@@ -63,6 +63,7 @@ export type DeviceFrameTag =
   | "display"
   | "foldable"
   | "frameless"
+  | "landscape"
   | "legacy"
   | "light"
   | "minimal"
@@ -70,6 +71,7 @@ export type DeviceFrameTag =
   | "modern"
   | "outline"
   | "phone"
+  | "realistic"
   | "silver"
   | "spatial"
   | "tablet"
@@ -96,6 +98,30 @@ export interface DeviceFrameBaseRecipe {
   readonly heightFrac: number;
   readonly cornerRadiusFrac: number;
   readonly bottomFrac: number;
+}
+
+/**
+ * Gap between the element box and the device body, as fractions of the box (left/right of box width,
+ * top/bottom of box height). The gap is where side buttons protrude, so a framed device keeps every
+ * painted pixel inside its element box. Omitted means the body fills the box exactly.
+ */
+export interface DeviceFrameBodyInsetRecipe {
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+  readonly left: number;
+}
+
+/**
+ * One hardware button seen edge-on. It fills its edge's body inset, from the box edge to the body
+ * edge. `startFrac` and `lengthFrac` run along that edge: box height for `left`/`right`, box width
+ * for `top`/`bottom`.
+ */
+export interface DeviceFrameButtonRecipe {
+  readonly edge: "top" | "right" | "bottom" | "left";
+  readonly startFrac: number;
+  readonly lengthFrac: number;
+  readonly color: string;
 }
 
 export interface DeviceFrameCameraRecipe {
@@ -146,19 +172,25 @@ export interface DeviceFrameBrowserChromeRecipe {
  * outline is painted entirely inside the outer silhouette: `insetFrac` is the gap from the
  * silhouette edge to the stroke's outer edge and `widthFrac` extends inward.
  *
+ * A body inset shrinks the outer silhouette (body, its shadow, and the outline) away from the box
+ * edges; slot insets, camera, and button coordinates stay measured from the box. Buttons sit on the
+ * straight part of an edge that has a positive body inset.
+ *
  * Browser chrome begins at the element top. Control coordinates are circle centers;
  * `firstCenterXFrac` anchors the first of `count` controls and `gapFrac` is edge-to-edge. Address-bar
  * left/right are box-edge insets and top is measured from the element top. Chrome must finish no
  * lower than the screen slot's top edge.
  *
- * Paint order is fixed: shadow of the outer silhouette; body and base; outline; screenshot or empty
- * placeholder clipped to the screen slot; then legacy notch, camera, and browser-chrome foreground
- * decorations.
+ * Paint order is fixed: shadow of the outer silhouette; body and base; outline; buttons; screenshot
+ * or empty placeholder clipped to the screen slot; then legacy notch, camera, and browser-chrome
+ * foreground decorations.
  */
 export interface DeviceFrameRecipe {
   readonly spec: DeviceFrameSpec;
   readonly outline?: DeviceFrameOutlineRecipe;
   readonly shadow?: DeviceFrameShadowRecipe;
+  readonly bodyInset?: DeviceFrameBodyInsetRecipe;
+  readonly buttons?: readonly DeviceFrameButtonRecipe[];
   readonly base?: DeviceFrameBaseRecipe;
   readonly camera?: DeviceFrameCameraRecipe;
   readonly browserChrome?: DeviceFrameBrowserChromeRecipe;

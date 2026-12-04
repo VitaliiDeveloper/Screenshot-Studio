@@ -2,7 +2,7 @@
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { AppStoreUploadReport, UploadPlanResponse, UploadReport } from "@web/lib/store-upload";
+import type { AppStoreUploadReport, MicrosoftStoreUploadReport, UploadPlanResponse, UploadReport } from "@web/lib/store-upload";
 import { missingStoreSetup, uploadBlocked, UploadPlanReview, UploadReportView, versionToReview } from "./StoreUploadDialog.js";
 
 Object.assign(globalThis, { React });
@@ -193,5 +193,75 @@ describe("App Store upload report", () => {
     }
     expect(render(React.createElement(UploadReportView, { report: report(["replaced", "partial"]), warnings: [] })))
       .toContain("partial (The screenshot set cannot be changed now.)");
+  });
+});
+
+const microsoftPlan: Extract<UploadPlanResponse, { store: "microsoft" }> = {
+  store: "microsoft",
+  identifier: "9NBLGGH4R315",
+  layoutId: "default",
+  revision: "r1",
+  planHash: "c".repeat(64),
+  credentialsConfigured: true,
+  warnings: ["Text overflows on Desktop one"],
+  plan: {
+    locales: [{
+      listing: null,
+      projectLocale: "en",
+      slots: [
+        { imageType: "Screenshot", upload: [{ screenId: "one", screenName: "Desktop one", sizeId: "desktop-4k" }, { screenId: "two", screenName: "Desktop two", sizeId: "desktop-4k" }], replace: null },
+        { imageType: "XboxScreenshot", upload: [{ screenId: "xbox", screenName: "Xbox", sizeId: "xbox-4k" }], replace: null },
+      ],
+    }],
+    untouchedListings: null,
+    skipped: [{ screenId: "one-hd", platform: "windows", device: "desktop", sizeId: "desktop-hd", reason: "desktop-hd repeats a screen desktop-4k already fills in Screenshot; desktop-4k is uploaded" }],
+  },
+};
+
+describe("Microsoft Store upload plan review", () => {
+  it("shows per project locale and image type what is uploaded and replaced, what is skipped, and the limits", () => {
+    const markup = render(React.createElement(UploadPlanReview, { plan: microsoftPlan, onVersion: () => undefined }));
+    expect(markup).toContain("Store ID <span class=\"font-mono\">9NBLGGH4R315</span>");
+    expect(markup).toContain("project locale, matched to its store listing at upload time");
+    expect(markup).toContain("Desktop screenshots</span>: uploads 2 screenshots at desktop-4k (Desktop one, Desktop two), replacing every current screenshot of this type");
+    expect(markup).toContain("Xbox screenshots</span>: uploads 1 screenshot at xbox-4k (Xbox)");
+    expect(markup).toContain("Other listings and image types are left as they are.");
+    expect(markup).toContain("Not uploaded, windows/desktop desktop-hd: desktop-hd repeats a screen");
+    expect(markup).toContain("at most 10 desktop screenshots and 8 Xbox or HoloLens screenshots");
+    expect(markup).toContain("in-progress submission");
+    expect(markup).toContain("every Windows screen in this layout");
+    expect(markup).toContain("Text overflows on Desktop one");
+    expect(markup).not.toContain('aria-label="App Store version"');
+    expect(uploadBlocked(microsoftPlan)).toBeNull();
+  });
+
+  it("points at Stores when the Store ID or key is missing", () => {
+    expect(missingStoreSetup(microsoftPlan, null)).toBeNull();
+    expect(missingStoreSetup({ ...microsoftPlan, credentialsConfigured: false }, null)).toBe("Add the Microsoft Store Azure AD client credentials in Stores before uploading.");
+    expect(missingStoreSetup(null, { message: "This project has no Microsoft Store ID; set it in Stores", code: "missing-identifier" }))
+      .toBe("This project has no Microsoft Store ID; set it in Stores");
+  });
+
+  it("reports the committed submission per listing and image type, with its publish mode", () => {
+    const report: MicrosoftStoreUploadReport = {
+      store: "microsoft",
+      storeId: "9NBLGGH4R315",
+      layoutId: "default",
+      dryRun: false,
+      committed: true,
+      submission: { id: "sub-2", status: "PreProcessing", targetPublishMode: "Manual" },
+      locales: [{
+        listing: "en-us",
+        projectLocale: "en",
+        slots: microsoftPlan.plan.locales[0]!.slots.map((slot) => ({ ...slot, replace: [{ id: "old-1" }] })),
+      }],
+      untouchedListings: ["de-de"],
+      skipped: [],
+    };
+    const markup = render(React.createElement(UploadReportView, { report, warnings: [] }));
+    expect(markup).toContain("Committed submission sub-2 to 9NBLGGH4R315: 3 screenshots in 1 listing. Partner Center status: PreProcessing.");
+    expect(markup).toContain("en-us Desktop screenshots: uploaded 2, replaced 1");
+    expect(markup).toContain("en-us Xbox screenshots: uploaded 1, replaced 1");
+    expect(markup).toContain("published per its publish mode: Manual");
   });
 });

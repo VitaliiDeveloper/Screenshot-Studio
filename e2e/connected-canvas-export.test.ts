@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
-import { cp, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { cp, readFile, stat, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PNG } from "pngjs";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, describe, expect, it } from "vitest";
 import { parseProjectJson } from "@screenshot-studio/core/model";
 import { buildBundleEntries, inspectPng, migrateLeadTarget, parseStoreSpecs } from "@screenshot-studio/core/export";
 import { projectMutationLockPath } from "@screenshot-studio/core/storage";
 import { exportBundle, withStableProjectExport } from "@screenshot-studio/cli/export";
 import { createRenderBrowserSession } from "@screenshot-studio/cli/render-driver";
 import { startWebServer } from "@screenshot-studio/cli/server";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const fixtureDirectory = resolve(repoRoot, "fixtures/regressions/connected-canvas");
@@ -34,9 +34,11 @@ function pixel(png: PNG, x: number, y: number): [number, number, number] {
   return [png.data[offset]!, png.data[offset + 1]!, png.data[offset + 2]!];
 }
 
+afterEach(removeTempRoots);
+
 describe("connected bundle export", () => {
   it("exports exact alpha-free crops of a lead-migrated layout and isolates unrelated groups", async () => {
-    const directory = await mkdtemp(join(tmpdir(), "connected-canvas-export-"));
+    const directory = await makeTempRoot("connected-canvas-export-");
     const projectDirectory = join(directory, "project");
     const projectPath = join(projectDirectory, "app-store-screenshots.json");
     const outDir = join(directory, "export");
@@ -88,7 +90,6 @@ describe("connected bundle export", () => {
     } finally {
       await session.close();
       await server.stop();
-      await rm(directory, { recursive: true, force: true });
     }
   }, 180_000);
 });

@@ -1,16 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Element } from "@screenshot-studio/core/model";
 import sharp, { type Sharp } from "sharp";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { verifyNativePixels } from "./native-pixel-check.js";
 
-const roots: string[] = [];
-afterEach(async () => {
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
-});
+afterEach(removeTempRoots);
 
 const SOURCE = { width: 4, height: 6 };
 
@@ -23,8 +20,7 @@ function sourcePixels(alpha = 255): Buffer {
 }
 
 async function project(source: Sharp): Promise<string> {
-  const root = await mkdtemp(join(tmpdir(), "native-pixels-"));
-  roots.push(root);
+  const root = await makeTempRoot("native-pixels-");
   await mkdir(join(root, "assets"));
   await writeFile(join(root, "assets", "shot.png"), await source.png().toBuffer());
   return root;

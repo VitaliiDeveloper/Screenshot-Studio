@@ -2,18 +2,19 @@
 import { projectRequestHeaders } from "@web/lib/clients/save-project";
 import { readJsonBody, readJsonResponse, responseErrorMessage } from "@web/lib/json-response";
 import type {
-  CredentialStoreId,
   StoreCredentialStatus,
+  StoreKeyId,
   UploadPlanResponse,
   UploadReport,
   UploadStoreId,
 } from "@web/lib/store-upload";
 
-export type StoreCredentialStatuses = Record<CredentialStoreId, StoreCredentialStatus>;
+export type StoreCredentialStatuses = Record<StoreKeyId, StoreCredentialStatus>;
 
 export type StoreCredentialInput =
   | { store: "google"; serviceAccount: string }
-  | { store: "apple"; keyId: string; issuerId: string; privateKey: string };
+  | { store: "apple"; keyId: string; issuerId: string; privateKey: string }
+  | { store: "microsoft"; tenantId: string; clientId: string; clientSecret: string };
 
 /** A refused request with the route's `code`, so the UI can point at what is missing. */
 export class StoreUploadRequestError extends Error {
@@ -39,7 +40,7 @@ export async function saveStoreCredentials(input: StoreCredentialInput): Promise
   }));
 }
 
-export async function clearStoreCredentials(store: CredentialStoreId): Promise<StoreCredentialStatuses> {
+export async function clearStoreCredentials(store: StoreKeyId): Promise<StoreCredentialStatuses> {
   return credentialsResponse(await fetch(`/api/store-credentials?store=${store}`, {
     method: "DELETE",
     headers: projectRequestHeaders(),

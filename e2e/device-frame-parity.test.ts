@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, afterEach } from "vitest";
 import type { Page } from "playwright";
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
 import { PNG } from "pngjs";
 import pixelmatch from "pixelmatch";
 import { startWebServer } from "@screenshot-studio/cli/server";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { stripAlpha } from "./support/strip-alpha.js";
 import {
   closeParityRenderHarness,
@@ -37,6 +37,10 @@ const recipeScreenIds = [
   "frameless-phone",
   "foldable-tall",
   "phone-flip",
+  "phone-island-dark",
+  "tablet-slim-silver",
+  "phone-island-dark-landscape",
+  "custom-bezel",
 ] as const;
 const pixelRatio = 1;
 const target = { width: 660, height: 1434 };
@@ -82,6 +86,8 @@ async function editorCanvasPng(page: Page, screenId: string): Promise<Buffer> {
   const dataUrl = await canvas.evaluate((node: HTMLCanvasElement) => node.toDataURL("image/png"));
   return stripAlpha(Buffer.from(dataUrl.slice(dataUrl.indexOf(",") + 1), "base64"));
 }
+
+afterEach(removeTempRoots);
 
 describe("device-frame parity", () => {
   it("keeps the headed slot windowless on macOS and truly headed elsewhere", async () => {
@@ -139,6 +145,15 @@ describe("device-frame parity", () => {
           expect(Math.max(...px.data.subarray(corner, corner + 3))).toBeLessThan(24);
         }
 
+        if (screenId === "custom-bezel") {
+          // The user-supplied bezel is drawn over the square-cornered screenshot: its opaque ring and
+          // rounded screen corner hide the red image, which shows only through the transparent hole.
+          for (const [x, y] of [[48, 717], [70, 137]] as const) {
+            const pixel = (y * px.width + x) * 4;
+            expect(px.data[pixel], `bezel pixel ${x},${y}`).toBeLessThan(60);
+          }
+        }
+
         // Every fixture centers the red source image at the artboard center. This positive assertion
         // catches a shared-path failure that an editor/CLI diff alone cannot detect.
         const i = (717 * px.width + 330) * 4;
@@ -157,32 +172,27 @@ describe("device-frame parity", () => {
 
   it("proves content blur is active and the framed image is live", async () => {
     const project = JSON.parse(readFileSync(fixturePath, "utf8"));
-    const temporaryRoot = mkdtempSync(resolve(tmpdir(), "device-frame-parity-missing-"));
+    const temporaryRoot = await makeTempRoot("device-frame-parity-missing-");
     const temporaryProject = resolve(temporaryRoot, "app-store-screenshots.json");
-    try {
-      cpSync(resolve(fixtureDir, "assets"), resolve(temporaryRoot, "assets"), { recursive: true });
-      delete project.layouts[0].screens[0].elements[0].blur;
-      writeFileSync(temporaryProject, JSON.stringify(project));
+    cpSync(resolve(fixtureDir, "assets"), resolve(temporaryRoot, "assets"), { recursive: true });
+    delete project.layouts[0].screens[0].elements[0].blur;
+    writeFileSync(temporaryProject, JSON.stringify(project));
 
-      const blurred = stripAlpha(await harness.headless.renderScreenToPng({
-        baseUrl: harness.server.url, projectPath: fixturePath, layoutId: "default", screenId: "framed", pixelRatio,
-      }));
-      const sharp = stripAlpha(await harness.headless.renderScreenToPng({
-        baseUrl: harness.server.url, projectPath: temporaryProject, layoutId: "default", screenId: "framed", pixelRatio,
-      }));
-      expect(mismatch(blurred, sharp)).toBeGreaterThan(1000);
+    const blurred = stripAlpha(await harness.headless.renderScreenToPng({
+      baseUrl: harness.server.url, projectPath: fixturePath, layoutId: "default", screenId: "framed", pixelRatio,
+    }));
+    const sharp = stripAlpha(await harness.headless.renderScreenToPng({
+      baseUrl: harness.server.url, projectPath: temporaryProject, layoutId: "default", screenId: "framed", pixelRatio,
+    }));
+    expect(mismatch(blurred, sharp)).toBeGreaterThan(1000);
 
-      delete project.layouts[0].screens[0].elements[0].assetUrl;
-      writeFileSync(temporaryProject, JSON.stringify(project));
-      const placeholder = stripAlpha(await harness.headless.renderScreenToPng({
-        baseUrl: harness.server.url, projectPath: temporaryProject, layoutId: "default", screenId: "framed", pixelRatio,
-      }));
-      expect(mismatch(blurred, placeholder)).toBeGreaterThan(2000);
-    } finally {
-      rmSync(temporaryRoot, { recursive: true, force: true });
-    }
+    delete project.layouts[0].screens[0].elements[0].assetUrl;
+    writeFileSync(temporaryProject, JSON.stringify(project));
+    const placeholder = stripAlpha(await harness.headless.renderScreenToPng({
+      baseUrl: harness.server.url, projectPath: temporaryProject, layoutId: "default", screenId: "framed", pixelRatio,
+    }));
+    expect(mismatch(blurred, placeholder)).toBeGreaterThan(2000);
 
-    expect(existsSync(temporaryRoot)).toBe(false);
     expect(existsSync(resolve(fixtureDir, "_missing.json"))).toBe(false);
   });
 });

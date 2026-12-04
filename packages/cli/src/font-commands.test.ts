@@ -1,28 +1,21 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { tmpdir } from "node:os";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { DURABLE_SCENARIO_TIMEOUT_MS, makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { resolveFontAction, runFontCommand } from "./font-commands.js";
 import { loadProjectFile } from "./project-io.js";
 
-const temporaryDirectories: string[] = [];
 let validTtf: Buffer;
 
 beforeAll(async () => {
   validTtf = await readFile(new URL("../../../fixtures/sample/assets/fonts/Pacifico-Regular.ttf", import.meta.url));
 });
 
-afterEach(async () => {
-  await Promise.all(temporaryDirectories.splice(0).map((path) => rm(path, {
-    recursive: true,
-    force: true,
-  })));
-});
+afterEach(removeTempRoots);
 
 async function projectFile() {
-  const dir = await mkdtemp(join(tmpdir(), "font-command-"));
-  temporaryDirectories.push(dir);
+  const dir = await makeTempRoot("font-command-");
   const path = join(dir, "app-store-screenshots.json");
   await writeFile(path, JSON.stringify({
     meta: { name: "Fonts", schemaVersion: 1 }, fonts: [], preferredExportLayoutId: "default",
@@ -43,6 +36,14 @@ describe("resolveFontAction", () => {
     expect(() => resolveFontAction(["list"], { weight: "700" })).toThrow("--weight applies only to font add and font rm");
   });
 
+  it("parses font apply and requires a family and a locale", () => {
+    expect(resolveFontAction(["apply", "Noto Sans JP"], { locale: " ja " })).toEqual({ kind: "apply", family: "Noto Sans JP", locale: "ja" });
+    expect(() => resolveFontAction(["apply", "Noto Sans JP"], {})).toThrow("Usage: screenshots font apply <family> --locale <locale>");
+    expect(() => resolveFontAction(["apply"], { locale: "ja" })).toThrow("Usage: screenshots font apply <family> --locale <locale>");
+    expect(() => resolveFontAction(["apply", "Noto Sans JP"], { locale: "ja", weight: "400" })).toThrow(/--weight applies only to font add and font rm/);
+    expect(() => resolveFontAction(["rm", "Inter"], { locale: "ja" })).toThrow(/--locale applies only to font apply/);
+  });
+
   it("rejects an extra positional argument instead of dropping it", () => {
     expect(() => resolveFontAction(["list", "Inter"], {})).toThrow('Unexpected argument "Inter"');
     expect(() => resolveFontAction(["add", "a.ttf", "b.ttf"], { family: "Inter" })).toThrow('Unexpected argument "b.ttf"');
@@ -50,7 +51,7 @@ describe("resolveFontAction", () => {
   });
 });
 
-describe("runFontCommand", () => {
+describe("runFontCommand", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("copies, lists, and removes an uploaded font", async () => {
     const { dir, path } = await projectFile();
     const source = join(dir, "Inter.ttf");
@@ -83,6 +84,45 @@ describe("runFontCommand", () => {
     expect(fetch).toHaveBeenCalledTimes(2);
     expect((await readFile(join(dir, "assets/fonts/inter-400.ttf"))).equals(validTtf)).toBe(true);
     expect((await loadProjectFile(path)).fonts).toEqual([{ family: "Inter", source: "google", path: "assets/fonts/inter-400.ttf", weight: 400 }]);
+  });
+
+  it("sets a CJK locale's built-in text in a registered script font at the closest weights", async () => {
+    const { path } = await projectFile();
+    const text = (id: string, fontFamily: string, weight: number) => ({
+      id, type: "text", x: 0, y: 0, width: 400, height: 100, rotation: 0, opacity: 1, locked: false, visible: true,
+      content: "今日の予定", fontFamily, size: 48, weight, lineHeight: 1.2, letterSpacing: 0, align: "left", color: "#FFFFFF",
+    });
+    const project = JSON.parse(await readFile(path, "utf8"));
+    const screen = (id: string, locale: string) => ({ ...project.layouts[0].screens[0], id, locale, elements: [
+      text(`${id}-headline`, "Screenshot Studio Display", 800),
+      text(`${id}-eyebrow`, "Screenshot Studio Display", 600),
+      { id: `${id}-group`, type: "group", x: 0, y: 0, width: 400, height: 100, rotation: 0, opacity: 1, locked: false, visible: true,
+        children: [text(`${id}-body`, "Screenshot Studio Sans", 400)] },
+    ] });
+    project.layouts[0].screens = [screen("hero-en", "en"), screen("hero-ja", "ja")];
+    await writeFile(path, JSON.stringify(project));
+    for (const weight of ["400", "800"]) {
+      const fetch = vi.fn()
+        .mockResolvedValueOnce(new Response("@font-face { src: url(https://fonts.gstatic.com/s/notosansjp/v1/jp.ttf) format('truetype'); }"))
+        .mockResolvedValueOnce(new Response(new Uint8Array(validTtf)));
+      await runFontCommand(path, ["add"], { google: "Noto Sans JP", weight }, { fetch });
+    }
+
+    await expect(runFontCommand(path, ["apply", "Noto Sans JP"], { locale: "ja" }))
+      .resolves.toBe('Set 3 text layers in locale ja in "Noto Sans JP"');
+    const leaves = (id: string) => (async () => (await loadProjectFile(path)).layouts[0]!.screens
+      .find((candidate) => candidate.id === id)!.elements
+      .flatMap((element) => element.type === "group" ? element.children : [element])
+      .map((leaf) => leaf.type === "text" && [leaf.fontFamily, leaf.weight]))();
+    // 600 sits between the registered 400 and 800, so it takes the heavier cut.
+    await expect(leaves("hero-ja")).resolves.toEqual([["Noto Sans JP", 800], ["Noto Sans JP", 800], ["Noto Sans JP", 400]]);
+    await expect(leaves("hero-en")).resolves.toEqual([
+      ["Screenshot Studio Display", 800], ["Screenshot Studio Display", 600], ["Screenshot Studio Sans", 400],
+    ]);
+    await expect(runFontCommand(path, ["apply", "Noto Sans JP"], { locale: "ja" }))
+      .resolves.toBe("No built-in-font text in locale ja; nothing changed");
+    await expect(runFontCommand(path, ["apply", "Noto Sans KR"], { locale: "ja" })).rejects.toThrow(/"Noto Sans KR" is not registered/);
+    await expect(runFontCommand(path, ["apply", "Noto Sans JP"], { locale: "ko" })).rejects.toThrow('No screen uses locale "ko"');
   });
 
   it("rejects unsupported font files before changing the project", async () => {

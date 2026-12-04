@@ -1,34 +1,18 @@
 // SPDX-License-Identifier: Apache-2.0
-import {
-  link,
-  lstat,
-  mkdtemp,
-  open,
-  readFile,
-  realpath,
-  rename,
-  rm,
-  symlink,
-  writeFile,
-} from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { link, lstat, open, readFile, realpath, rename, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   ProjectPathError,
   inspectProjectPublicationFile,
   resolveExistingProjectPath,
 } from "./project-path.js";
 
-const temporaryRoots: string[] = [];
-
-afterEach(async () => {
-  await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
-});
+afterEach(removeTempRoots);
 
 async function temporaryDirectory(): Promise<string> {
-  const directory = await mkdtemp(join(tmpdir(), "screenshot-studio-project-path-"));
-  temporaryRoots.push(directory);
+  const directory = await makeTempRoot("screenshot-studio-project-path-");
   return directory;
 }
 

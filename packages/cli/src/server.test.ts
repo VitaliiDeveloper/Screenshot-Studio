@@ -1,12 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { EventEmitter } from "node:events";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join, sep } from "node:path";
 import { PassThrough } from "node:stream";
 import { describe, expect, it, vi } from "vitest";
-import JSZip from "jszip";
-import { packagedDataRoot } from "./data-root.js";
 import {
   createServerController,
   extractWebArchive as extractWebArchiveFromServer,
@@ -15,11 +10,7 @@ import {
   resolveServerPort,
   type PreparedRenderHost as PreparedRenderHostFromServer,
 } from "./server.js";
-import {
-  extractWebArchive,
-  materializeSharpRuntime,
-  preparePackagedRenderHost,
-} from "./packaged-render-host.js";
+import { extractWebArchive, materializeSharpRuntime } from "./packaged-render-host.js";
 
 class FakeChild extends EventEmitter {
   exitCode: number | null = null;
@@ -59,168 +50,6 @@ describe("server compatibility exports", () => {
 describe("resolveServerPort", () => {
   it("uses an explicit port unchanged", async () => {
     await expect(resolveServerPort(3123)).resolves.toBe(3123);
-  });
-});
-
-describe("extractWebArchive", () => {
-  it("materializes the packaged standalone host tree", async () => {
-    const directory = await mkdtemp(join(tmpdir(), "render-host-archive-"));
-    const archivePath = join(directory, "web.zip");
-    const destination = join(directory, "extracted");
-    const archive = new JSZip();
-    archive.file("apps/web/server.js", "server");
-    await writeFile(archivePath, await archive.generateAsync({ type: "nodebuffer" }));
-
-    await extractWebArchive(archivePath, destination);
-    await expect(readFile(join(destination, "apps/web/server.js"), "utf8")).resolves.toBe("server");
-    await rm(directory, { recursive: true, force: true });
-  });
-
-  it("restores internal package directory links from the portable manifest", async () => {
-    const directory = await mkdtemp(join(tmpdir(), "render-host-links-"));
-    const archivePath = join(directory, "web.zip");
-    const destination = join(directory, "extracted");
-    const archive = new JSZip();
-    archive.file("node_modules/.pnpm/react/index.js", "react");
-    archive.file(".screenshot-studio-links.json", JSON.stringify({
-      version: 1,
-      links: [{
-        path: "apps/web/node_modules/react",
-        target: "node_modules/.pnpm/react",
-        type: "directory",
-      }],
-    }));
-    await writeFile(archivePath, await archive.generateAsync({ type: "nodebuffer" }));
-
-    await extractWebArchive(archivePath, destination);
-    await expect(readFile(join(destination, "apps/web/node_modules/react/index.js"), "utf8"))
-      .resolves.toBe("react");
-    await rm(directory, { recursive: true, force: true });
-  });
-
-  it("rejects links whose target escapes the extracted host", async () => {
-    const directory = await mkdtemp(join(tmpdir(), "render-host-link-escape-"));
-    const archivePath = join(directory, "web.zip");
-    const archive = new JSZip();
-    archive.file("apps/web/server.js", "server");
-    archive.file(".screenshot-studio-links.json", JSON.stringify({
-      version: 1,
-      links: [{ path: "apps/web/node_modules/react", target: "../outside", type: "directory" }],
-    }));
-    await writeFile(archivePath, await archive.generateAsync({ type: "nodebuffer" }));
-
-    await expect(extractWebArchive(archivePath, join(directory, "extracted")))
-      .rejects.toThrow(/Unsafe packaged render-host link/);
-    await rm(directory, { recursive: true, force: true });
-  });
-
-  it("rejects an archive entry whose original path escapes the extracted host", async () => {
-    const directory = await mkdtemp(join(tmpdir(), "render-host-path-escape-"));
-    const archivePath = join(directory, "web.zip");
-    const archive = new JSZip();
-    archive.file("../outside.txt", "outside");
-    await writeFile(archivePath, await archive.generateAsync({ type: "nodebuffer" }));
-
-    await expect(extractWebArchive(archivePath, join(directory, "extracted")))
-      .rejects.toThrow(/Unsafe packaged render-host path/);
-    await rm(directory, { recursive: true, force: true });
-  });
-
-  it("rejects a link manifest whose original archive path escapes the extracted host", async () => {
-    const directory = await mkdtemp(join(tmpdir(), "render-host-manifest-path-escape-"));
-    const archivePath = join(directory, "web.zip");
-    const archive = new JSZip();
-    archive.file(
-      "../.screenshot-studio-links.json",
-      JSON.stringify({ version: 1, links: [] }),
-      { createFolders: false },
-    );
-    await writeFile(archivePath, await archive.generateAsync({ type: "nodebuffer" }));
-
-    await expect(extractWebArchive(archivePath, join(directory, "extracted")))
-      .rejects.toThrow(/Unsafe packaged render-host path/);
-    await rm(directory, { recursive: true, force: true });
-  });
-});
-
-describe("preparePackagedRenderHost", () => {
-  it("validates and prepares an extracted standalone host", async () => {
-    const directory = await mkdtemp(join(tmpdir(), "render-host-preparation-"));
-    const archivePath = join(directory, "web.zip");
-    const archive = new JSZip();
-    archive.file("apps/web/server.js", "server");
-    await writeFile(archivePath, await archive.generateAsync({ type: "nodebuffer" }));
-    const materialize = vi.fn(async () => [] as string[]);
-
-    const host = await preparePackagedRenderHost(4789, archivePath, materialize);
-
-    expect(host.command).toBe(process.execPath);
-    expect(host.args[0]!.split(sep).join("/")).toMatch(/apps\/web\/server\.js$/);
-    expect(host.env).toMatchObject({ NODE_ENV: "production", PORT: "4789", HOSTNAME: "127.0.0.1" });
-    const extracted = join(host.cwd, "..", "..");
-    expect(host.env.SCREENSHOT_STUDIO_DATA_ROOT).toBeDefined();
-    expect(host.env.SCREENSHOT_STUDIO_DATA_ROOT!.startsWith(extracted)).toBe(false);
-    expect(materialize).toHaveBeenCalledTimes(1);
-    await host.cleanup();
-    await rm(directory, { recursive: true, force: true });
-  });
-});
-
-describe("packagedDataRoot", () => {
-  it("uses the per-user data folder of each platform", () => {
-    expect(packagedDataRoot({}, "darwin", "/Users/ada"))
-      .toBe("/Users/ada/Library/Application Support/screenshot-studio");
-    expect(packagedDataRoot({}, "linux", "/home/ada")).toBe("/home/ada/.local/share/screenshot-studio");
-    expect(packagedDataRoot({ XDG_DATA_HOME: "/data" }, "linux", "/home/ada")).toBe("/data/screenshot-studio");
-    expect(packagedDataRoot({ LOCALAPPDATA: "C:\\Users\\ada\\AppData\\Local" }, "win32", "C:\\Users\\ada"))
-      .toBe("C:\\Users\\ada\\AppData\\Local\\screenshot-studio");
-  });
-
-  it("resolves an explicit SCREENSHOT_STUDIO_DATA_ROOT against the launch directory", () => {
-    expect(packagedDataRoot({ SCREENSHOT_STUDIO_DATA_ROOT: "studio-data" }, "darwin", "/Users/ada"))
-      .toBe(join(process.cwd(), "studio-data"));
-  });
-});
-
-describe("materializeSharpRuntime", () => {
-  it("finds the installed platform package even when package.json is not exported", async () => {
-    const directory = await mkdtemp(join(tmpdir(), "sharp-runtime-installed-"));
-    const copied = await materializeSharpRuntime(directory);
-
-    expect(copied).toContain("sharp");
-    expect(copied).toContain("@img/colour");
-    expect(copied.some((name) => /^@img\/sharp-(?!libvips)/.test(name))).toBe(true);
-    await rm(directory, { recursive: true, force: true });
-  });
-
-  it("copies required and installed optional packages into the extracted host", async () => {
-    const directory = await mkdtemp(join(tmpdir(), "sharp-runtime-"));
-    const packages = join(directory, "packages");
-    const destination = join(directory, "host");
-    const manifests = new Map<string, string>();
-    for (const [name, manifest] of [
-      ["sharp", { dependencies: { "sharp-required": "1" }, optionalDependencies: { "sharp-native": "1", "sharp-missing": "1" } }],
-      ["sharp-required", {}],
-      ["sharp-native", {}],
-    ] as const) {
-      const path = join(packages, name, "package.json");
-      await mkdir(join(packages, name), { recursive: true });
-      await writeFile(path, JSON.stringify({ name, ...manifest }));
-      manifests.set(name, path);
-    }
-
-    const copied = await materializeSharpRuntime(destination, (name) => {
-      const manifest = manifests.get(name);
-      if (!manifest) throw new Error(`Missing ${name}`);
-      return manifest;
-    });
-
-    expect(copied).toEqual(["sharp", "sharp-native", "sharp-required"]);
-    await expect(readFile(join(destination, "node_modules", "sharp", "package.json"), "utf8"))
-      .resolves.toContain('"name":"sharp"');
-    await expect(readFile(join(destination, "node_modules", "sharp-native", "package.json"), "utf8"))
-      .resolves.toContain('"name":"sharp-native"');
-    await rm(directory, { recursive: true, force: true });
   });
 });
 
@@ -324,6 +153,7 @@ describe("createServerController", () => {
     vi.stubEnv("APP_STORE_CONNECT_ISSUER_ID", "issuer-id");
     vi.stubEnv("app_store_connect_key_path", "/keys/AuthKey.p8");
     vi.stubEnv("GOOGLE_PLAY_SERVICE_ACCOUNT_PATH", "/keys/play.json");
+    vi.stubEnv("Microsoft_Store_Credentials_Path", "/keys/msstore.json");
     vi.stubEnv("SCREENSHOT_STUDIO_DATA_ROOT", "/data");
     const child = new FakeChild();
     const spawn = vi.fn((_cmd: string, _args: string[], _options: unknown) => child as never);
@@ -339,7 +169,7 @@ describe("createServerController", () => {
     }
 
     const env = (spawn.mock.calls[0]?.[2] as { env: Record<string, string> }).env;
-    expect(Object.keys(env).filter((name) => /store_connect|google_play/i.test(name))).toEqual([]);
+    expect(Object.keys(env).filter((name) => /store_connect|google_play|microsoft_store/i.test(name))).toEqual([]);
     expect(env.SCREENSHOT_STUDIO_DATA_ROOT).toBe("/data");
     expect(env.PATH).toBe(process.env.PATH);
   });

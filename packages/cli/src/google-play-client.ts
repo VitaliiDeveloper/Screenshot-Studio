@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 import { createPrivateKey, sign, type KeyObject } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import type { GooglePlayImageType, RemoteImage } from "./store-upload-plan.js";
+import type { GooglePlayImageType } from "./google-play-upload-plan.js";
+import { signedJwt } from "./signed-jwt.js";
+import { StoreRequestError, storeRequests } from "./store-request.js";
+import type { RemoteImage } from "./store-upload-plan-core.js";
 
 /** Production endpoints are fixed in code; only tests inject others, never the environment. */
 export interface GooglePlayEndpoints {
@@ -15,8 +18,6 @@ export const GOOGLE_PLAY_ENDPOINTS: GooglePlayEndpoints = {
 };
 
 const ANDROID_PUBLISHER_SCOPE = "https://www.googleapis.com/auth/androidpublisher";
-/** A stalled request must not hold an edit open forever; an abort is reported as no response. */
-const DEFAULT_REQUEST_TIMEOUT_MS = 60_000;
 
 export interface GooglePlayServiceAccount {
   clientEmail: string;
@@ -45,65 +46,20 @@ export async function readGooglePlayServiceAccount(path: string): Promise<Google
   try {
     return { clientEmail, privateKey: createPrivateKey(privateKey) };
   } catch {
+    // No cause: a key parser message could quote the private key.
     throw new Error("The Google Play service account private_key is not a valid PEM key");
   }
 }
 
-/** `responded` is false when no HTTP response arrived, so the request may or may not have taken effect. */
-export class GooglePlayRequestError extends Error {
-  constructor(message: string, readonly responded: boolean) {
-    super(message);
-  }
-}
+/** A failed Google Play request; `responded` says whether any HTTP response arrived. */
+export class GooglePlayRequestError extends StoreRequestError {}
 
-function base64url(value: string | Buffer): string {
-  return Buffer.from(value).toString("base64url");
-}
+const { send, readJson, failure: storeFailure } = storeRequests("Google Play", GooglePlayRequestError);
 
-async function failure(operation: string, response: Response): Promise<GooglePlayRequestError> {
-  let detail = "";
-  try {
-    const body = await response.json() as { error?: { message?: unknown } | string; error_description?: unknown };
-    const message = typeof body.error === "object" ? body.error.message : body.error_description ?? body.error;
-    if (typeof message === "string") detail = ` ${message.slice(0, 500)}`;
-  } catch {
-    // A non-JSON error body adds nothing the status does not already say.
-  }
-  return new GooglePlayRequestError(`Google Play ${operation} failed: ${response.status}${detail}`, true);
-}
-
-/** A body that cannot be read or parsed leaves the outcome unknown, like a request without a response. */
-async function readJson<T>(operation: string, response: Response): Promise<T> {
-  try {
-    const text = await response.text();
-    return (text ? JSON.parse(text) : {}) as T;
-  } catch (error) {
-    // A JSON.parse message quotes the body, so only the kind of failure is reported.
-    const name = (error as Error).name;
-    const reason = name === "TimeoutError" || name === "AbortError" ? "network error (timeout)" : "unreadable response";
-    throw new GooglePlayRequestError(`Google Play ${operation} failed: ${reason}`, false);
-  }
-}
-
-async function send(
-  fetchImpl: typeof fetch,
-  operation: string,
-  url: string,
-  init: RequestInit,
-  timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
-): Promise<Response> {
-  try {
-    return await fetchImpl(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
-  } catch (error) {
-    // Node's fetch cause carries the host; only the operation and the reason are reported.
-    const reason = (error as Error).name === "TimeoutError"
-      ? "timeout"
-      : (error as { cause?: { code?: unknown } }).cause?.code;
-    throw new GooglePlayRequestError(
-      `Google Play ${operation} failed: network error${typeof reason === "string" ? ` (${reason})` : ""}`,
-      false,
-    );
-  }
+/** Google API errors nest their message; OAuth token errors carry an error code and description. */
+function failure(operation: string, response: Response): Promise<GooglePlayRequestError> {
+  return storeFailure(operation, response, (body: { error?: { message?: unknown } | string; error_description?: unknown }) =>
+    typeof body.error === "object" ? body.error.message : body.error_description ?? body.error);
 }
 
 /** OAuth 2.0 service-account flow: an RS256-signed JWT exchanged for a one-hour access token. */
@@ -112,17 +68,11 @@ export async function googlePlayAccessToken(
   options: { tokenUrl: string; fetch: typeof fetch; now?: () => number; timeoutMs?: number },
 ): Promise<string> {
   const issuedAt = Math.floor((options.now ?? Date.now)() / 1000);
-  const unsigned = [
-    base64url(JSON.stringify({ alg: "RS256", typ: "JWT" })),
-    base64url(JSON.stringify({
-      iss: account.clientEmail,
-      scope: ANDROID_PUBLISHER_SCOPE,
-      aud: options.tokenUrl,
-      iat: issuedAt,
-      exp: issuedAt + 3600,
-    })),
-  ].join(".");
-  const assertion = `${unsigned}.${base64url(sign("RSA-SHA256", Buffer.from(unsigned), account.privateKey))}`;
+  const assertion = signedJwt(
+    { alg: "RS256", typ: "JWT" },
+    { iss: account.clientEmail, scope: ANDROID_PUBLISHER_SCOPE, aud: options.tokenUrl, iat: issuedAt, exp: issuedAt + 3600 },
+    (unsigned) => sign("RSA-SHA256", unsigned, account.privateKey),
+  );
   const response = await send(options.fetch, "token exchange", options.tokenUrl, {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },

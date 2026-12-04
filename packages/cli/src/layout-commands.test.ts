@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdtemp, readFile, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { parseProject, type Project } from "@screenshot-studio/core/model";
+import { DURABLE_SCENARIO_TIMEOUT_MS, makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   formatLayoutList,
   resolveLayoutAction,
@@ -45,6 +45,8 @@ function project(): Project {
     }],
   });
 }
+
+afterEach(removeTempRoots);
 
 describe("layout command parsing", () => {
   it("parses the approved lifecycle forms", () => {
@@ -112,9 +114,10 @@ describe("layout mutation selection", () => {
   });
 });
 
-describe("runLayoutCommand", () => {
+describe("runLayoutCommand", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
+
   it("persists add, duplicate, rename, prefer, and remove in array order", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "layout-command-"));
+    const dir = await makeTempRoot("layout-command-");
     const path = join(dir, "app-store-screenshots.json");
     await writeFile(path, `${JSON.stringify(project(), null, 2)}\n`);
 

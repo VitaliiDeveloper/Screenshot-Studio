@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { existsSync } from "node:fs";
-import { link, lstat, mkdir, mkdtemp, readdir, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { link, lstat, mkdir, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import type { AgentRenderRequest } from "@screenshot-studio/core/agent-render";
 import { MISSING_CHROMIUM_MESSAGE, MissingImagesError } from "@screenshot-studio/cli/render-driver";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { runRenderJob, type RenderJobContext } from "./agent-render-job.server.js";
 
 const STORE_SPECS = resolve(fileURLToPath(new URL("../../../../store-specs.json", import.meta.url)));
@@ -35,7 +35,7 @@ let keyFile: string;
 let png: Buffer;
 
 beforeEach(async () => {
-  root = await realpath(await mkdtemp(join(tmpdir(), "render-job-")));
+  root = await await makeTempRoot("render-job-");
   projectDir = join(root, "project");
   projectFile = join(projectDir, "app-store-screenshots.json");
   keyFile = join(root, "keys", "key.json");
@@ -48,7 +48,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   vi.unstubAllEnvs();
-  await rm(root, { recursive: true, force: true });
+  await removeTempRoots();
 });
 
 function context(overrides: Partial<RenderJobContext> = {}): RenderJobContext {

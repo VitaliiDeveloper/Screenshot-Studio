@@ -168,10 +168,10 @@ export function hasOtherFiles(otherFiles: AgentOtherFiles | null): boolean {
 export type AgentNotice =
   | { kind: "loading" }
   | { kind: "no-agent" }
-  | { kind: "unsupported-platform" }
   | {
     kind: "not-signed-in" | "ephemeral-sign-in" | "wrong-auth-mode" | "unsupported-version" | "check-failed"
-      | "not-installed" | "unavailable" | "no-adapter" | "consent-required";
+      | "not-installed" | "unavailable" | "no-adapter" | "consent-required" | "unsupported-platform"
+      | "sandbox-unavailable";
     agent: AgentStatus;
   };
 
@@ -194,14 +194,13 @@ export function policyLevelLabel(agent: AgentStatus): string {
 /** Why the selected agent cannot run (mockup 7c); null when it is ready. */
 export function agentNotice(agents: AgentStatus[] | null, selected: AgentStatus | undefined): AgentNotice | null {
   if (agents === null) return { kind: "loading" };
-  // Checked before no-agent: on such a platform no agent is probed, so none reads as installed.
-  if (selected?.state === "unsupported-platform" || agents.some((agent) => agent.state === "unsupported-platform")) {
-    return { kind: "unsupported-platform" };
-  }
-  // Agents that are never probed report `installed: null`, which does not count as installed.
+  // Agents that are never probed report `installed: null`, which does not count as installed; that
+  // includes one this operating system cannot run.
   if (!agents.some((agent) => agent.installed === true)) return { kind: "no-agent" };
   if (!selected) return null;
-  if (selected.state === "unavailable" || selected.state === "no-adapter") return { kind: selected.state, agent: selected };
+  if (selected.state === "unavailable" || selected.state === "no-adapter" || selected.state === "unsupported-platform") {
+    return { kind: selected.state, agent: selected };
+  }
   // The warning comes before every readiness notice: consent is the first thing an at-own-risk agent needs.
   if (selected.policy.level === "at-own-risk" && selected.consented !== true) return { kind: "consent-required", agent: selected };
   return selected.state === "ready" ? null : { kind: selected.state, agent: selected };
@@ -229,7 +228,9 @@ export function agentStateLabel(agent: AgentStatus): string {
     case "no-adapter":
       return "Not supported in the editor yet";
     case "unsupported-platform":
-      return "Not supported on Windows yet";
+      return "Not supported on this system";
+    case "sandbox-unavailable":
+      return "Sandbox unavailable";
   }
 }
 

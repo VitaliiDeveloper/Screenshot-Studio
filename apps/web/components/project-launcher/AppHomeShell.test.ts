@@ -25,7 +25,7 @@ const claude: AgentStatus = {
   state: "ready", authMode: "subscription", policy, consented: null,
   models: [{ id: "claude-sonnet-5-5", label: "Sonnet 5.5" }, { id: "claude-haiku-5-5", label: "Haiku 5.5" }],
   efforts: [{ id: "medium", label: "Medium" }, { id: "high", label: "High" }], defaultEffort: "high",
-  setupUrl: "https://code.claude.com/docs/en/setup", signInCommand: "claude",
+  setupUrl: "https://code.claude.com/docs/en/setup", signInCommand: "claude", platformReason: null,
 };
 const signedOut: AgentStatus = {
   ...claude, id: "codex", name: "Codex", state: "not-signed-in", models: [], efforts: [], defaultEffort: null,

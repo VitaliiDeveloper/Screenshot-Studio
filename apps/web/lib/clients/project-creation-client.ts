@@ -8,6 +8,7 @@ import type {
   ActiveProjectSelection,
 } from "./project-session.js";
 import { readJsonBody, responseErrorMessage } from "@web/lib/json-response.js";
+import { MANAGED_PROJECT_ID_PATTERN } from "@web/lib/project-ids.js";
 
 export type ProjectCreationTransport = (
   input: ProjectCreationInput,
@@ -16,8 +17,6 @@ export type ProjectCreationTransport = (
 export interface CreateProjectOptions {
   transport?: ProjectCreationTransport;
 }
-
-const MANAGED_PROJECT_ID_PATTERN = /^project_[0-9a-f]{32}$/;
 
 export class ProjectCreationClientError extends Error {
   constructor(message: string, readonly code: string) {

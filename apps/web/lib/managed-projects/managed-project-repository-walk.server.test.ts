@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, expect, it, vi } from "vitest";
 import { readProjectSnapshot } from "@screenshot-studio/core/storage";
+import { DURABLE_SCENARIO_TIMEOUT_MS, makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { ManagedProjectCatalogStore } from "./managed-project-catalog.server.js";
 import { resolveManagedProjectStorageConfig } from "./managed-project-config.server.js";
 import { ManagedProjectImportService } from "./managed-project-import.server.js";
@@ -27,11 +27,9 @@ vi.mock("node:fs/promises", async (importOriginal) => {
   };
 });
 
-const roots: string[] = [];
-
 afterEach(async () => {
   vanishing.name = "";
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
+  await removeTempRoots();
 });
 
 function importProject(repository: ManagedProjectRepository) {
@@ -57,9 +55,8 @@ function importProject(repository: ManagedProjectRepository) {
   });
 }
 
-it("validates a published project while a lock entry disappears mid-walk", async () => {
-  const root = await mkdtemp(join(tmpdir(), "managed-project-walk-"));
-  roots.push(root);
+it("validates a published project while a lock entry disappears mid-walk", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, async () => {
+  const root = await makeTempRoot("managed-project-walk-");
   const repository = new ManagedProjectRepository(resolveManagedProjectStorageConfig({
     SCREENSHOT_STUDIO_DATA_ROOT: root,
   }));
@@ -70,9 +67,8 @@ it("validates a published project while a lock entry disappears mid-walk", async
   await expect(repository.open(imported.id)).resolves.toMatchObject({ id: imported.id });
 });
 
-it("quarantines a reserved deletion while a lock entry disappears mid-walk", async () => {
-  const root = await mkdtemp(join(tmpdir(), "managed-project-walk-"));
-  roots.push(root);
+it("quarantines a reserved deletion while a lock entry disappears mid-walk", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, async () => {
+  const root = await makeTempRoot("managed-project-walk-");
   const config = resolveManagedProjectStorageConfig({ SCREENSHOT_STUDIO_DATA_ROOT: root });
   const repository = new ManagedProjectRepository(config);
   const imported = await importProject(repository);

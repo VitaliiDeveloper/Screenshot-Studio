@@ -26,19 +26,31 @@ export const COMMAND_FLAG_SPECS = {
   },
   dev: { value: ["project", "store-specs", "port"], boolean: [] },
   import: { value: ["project", "store-specs", "layout"], boolean: ["refresh"] },
-  font: { value: ["project", "weight", "google", "family"], boolean: [] },
+  capture: {
+    value: ["project", "store-specs", "layout", "locale", "name", "device", "udid", "serial", "delay", "save-raw"],
+    boolean: ["refresh", "json"],
+  },
+  font: { value: ["project", "weight", "google", "family", "locale"], boolean: [] },
   theme: { value: ["project", "layout"], boolean: ["built-in", "pack"] },
   locale: { value: ["project", "from", "direction", "to", "layout"], boolean: [] },
-  asset: { value: ["project", "threshold", "background", "tolerance"], boolean: [] },
+  asset: { value: ["project", "threshold", "background", "tolerance", "width"], boolean: [] },
   layout: { value: ["project", "name", "mode"], boolean: [] },
   setup: { value: [], boolean: [] },
   template: { value: ["project", "store-specs", "locale", "layout", "out"], boolean: ["built-in", "pack", "force", "json"] },
-  element: { value: ["project", "layout", "screen", "locale", "json", "type"], boolean: ["all-sizes"] },
+  element: {
+    value: [
+      "project", "layout", "screen", "locale", "json", "type",
+      "screenshot", "screen-area", "screen-radius", "x", "y", "width",
+    ],
+    boolean: ["all-sizes"],
+  },
   copy: { value: ["project", "layout", "locale", "out"], boolean: ["force", "json"] },
-  upload: { value: ["project", "store-specs", "store", "layout", "service-account", "version", "key-id", "issuer-id", "key-path"], boolean: ["dry-run", "json", "changes-not-sent-for-review"] },
-  "store-key": { value: ["store", "service-account", "key-id", "issuer-id", "key-path"], boolean: [] },
-  publishing: { value: ["project", "google-package", "apple-app-id"], boolean: ["json"] },
+  translate: { value: ["project", "layout", "locale", "out"], boolean: ["all", "dry-run", "render", "strict", "force", "json"] },
+  upload: { value: ["project", "store-specs", "store", "layout", "service-account", "version", "key-id", "issuer-id", "key-path", "credentials"], boolean: ["dry-run", "json", "changes-not-sent-for-review"] },
+  "store-key": { value: ["store", "service-account", "key-id", "issuer-id", "key-path", "credentials"], boolean: [] },
+  publishing: { value: ["project", "google-package", "apple-app-id", "microsoft-store-id"], boolean: ["json"] },
   schema: { value: [], boolean: ["help"] },
+  mcp: { value: ["project", "store-specs"], boolean: ["read-only"] },
 } as const satisfies Record<string, CommandFlagSpec>;
 
 export type CliCommand = keyof typeof COMMAND_FLAG_SPECS;
@@ -54,6 +66,7 @@ const MAX_POSITIONALS: Partial<Record<CliCommand, number>> = {
   check: 0,
   dev: 0,
   setup: 0,
+  mcp: 0,
   import: 1,
   screen: 2,
 };
@@ -70,11 +83,26 @@ export function rejectUnexpectedPositionals(command: CliCommand, args: readonly 
 
 /** Value flags that only some subcommands take, so a dangling one can say which. */
 const VALUE_FLAG_SCOPES: Partial<Record<CliCommand, Record<string, readonly string[]>>> = {
-  element: { json: ["set", "add"] },
+  element: {
+    json: ["set", "add"],
+    screenshot: ["bezel"],
+    "screen-area": ["bezel"],
+    "screen-radius": ["bezel"],
+    x: ["bezel"],
+    y: ["bezel"],
+    width: ["bezel"],
+  },
+};
+
+/** Value flags that take a comma-separated list, so a repeated one can show the list form instead. */
+const LIST_VALUE_FLAGS: Partial<Record<CliCommand, readonly string[]>> = {
+  capture: ["name", "device", "udid", "serial"],
+  copy: ["locale"],
+  translate: ["locale"],
 };
 
 export function parseCliCommandFlags(command: CliCommand, argv: string[]): ParsedCommandFlags {
-  return parseCommandFlags(argv, COMMAND_FLAG_SPECS[command], command, VALUE_FLAG_SCOPES[command]);
+  return parseCommandFlags(argv, COMMAND_FLAG_SPECS[command], command, VALUE_FLAG_SCOPES[command], LIST_VALUE_FLAGS[command]);
 }
 
 function outsideSubcommandError(command: string, flag: string, subcommands: readonly string[]): Error {
@@ -87,6 +115,7 @@ export function parseCommandFlags(
   spec: CommandFlagSpec,
   command?: string,
   valueScopes: Record<string, readonly string[]> = {},
+  listFlags: readonly string[] = [],
 ): ParsedCommandFlags {
   const valueOptions = new Set(spec.value);
   const booleanOptions = new Set(spec.boolean);
@@ -118,6 +147,13 @@ export function parseCommandFlags(
       const owners = valueScopes[option];
       if (command && owners && !owners.includes(args[0] ?? "")) throw outsideSubcommandError(command, option, owners);
       throw new Error(`--${option} requires a value`);
+    }
+    // A value flag holds one value; keeping only the last of several would drop the others unseen.
+    const previous = flags[option];
+    if (previous !== undefined) {
+      throw new Error(listFlags.includes(option)
+        ? `--${option} is given more than once; list every value in one flag: --${option} ${previous},${value}`
+        : `--${option} is given more than once ("${previous}" and "${value}"); pass it once`);
     }
     flags[option] = value;
     index += 1;

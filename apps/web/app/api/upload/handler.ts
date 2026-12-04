@@ -11,6 +11,7 @@ import {
   runAppStoreUploadCommand,
 } from "@screenshot-studio/cli/app-store-upload";
 import { exportBundle, type ExportBundleProgress } from "@screenshot-studio/cli/export";
+import { runMicrosoftStoreUploadCommand } from "@screenshot-studio/cli/microsoft-store-upload";
 import { createRenderBrowserSession } from "@screenshot-studio/cli/render-driver";
 import { runUploadCommand } from "@screenshot-studio/cli/upload";
 import { errorText, ProjectRevisionConflictError } from "@screenshot-studio/core/storage";
@@ -20,7 +21,11 @@ import { exportProgressRegistry, type ExportProgressRegistry } from "@web/lib/ex
 import { isRecord } from "@web/lib/json-guards.js";
 import { projectRevisionConflictResponse } from "@web/lib/session/project-request-fence.server.js";
 import type { LocalProjectSession } from "@web/lib/session/project-session.server.js";
-import { sharedStoreCredentialStore, type StoreCredentialStore } from "@web/lib/store-credentials.server.js";
+import {
+  sharedStoreCredentialStore,
+  storeCredentialStatuses,
+  type StoreCredentialStore,
+} from "@web/lib/store-credentials.server.js";
 import { resolveStoreSpecsPath } from "@web/lib/store-specs-path.js";
 import { isUploadStore, uploadImageCount, type UploadPlanResponse } from "@web/lib/store-upload.js";
 import {
@@ -37,6 +42,7 @@ export interface UploadRouteDependencies {
   plans?: UploadPlanRegistry;
   runUploadCommand?: typeof runUploadCommand;
   runAppStoreUploadCommand?: typeof runAppStoreUploadCommand;
+  runMicrosoftStoreUploadCommand?: typeof runMicrosoftStoreUploadCommand;
   /** Tests point App Store Connect at a loopback mock; production always uses Apple's API root. */
   appStoreApiRoot?: string;
   exportBundle?: typeof exportBundle;
@@ -57,7 +63,7 @@ class StalePlanError extends Error {}
 async function requestBody(req: Request): Promise<UploadRequest | Response> {
   const body: unknown = await req.json().catch(() => null);
   if (!isRecord(body)) return jsonError(400, "request body must be a JSON object");
-  if (!isUploadStore(body.store)) return jsonError(422, "Unsupported store; use google or apple");
+  if (!isUploadStore(body.store)) return jsonError(422, "Unsupported store; use google, apple or microsoft");
   if (body.layout !== undefined && typeof body.layout !== "string") return jsonError(422, "layout must be a layout id");
   if (body.version !== undefined && typeof body.version !== "string") return jsonError(422, "version must be a version string");
   return body;
@@ -93,7 +99,7 @@ async function plan(
       session.projectId,
       store,
       body.layout as string | undefined,
-      (await credentials.status())[store].configured,
+      (await storeCredentialStatuses(credentials))[store].configured,
       store === "apple" ? await appStorePlanOptions(credentials, body, appStoreApiRoot) : undefined,
     );
   } catch (error) {
@@ -105,8 +111,8 @@ async function plan(
 }
 
 /**
- * Plan for review; the returned `planHash` is what `/api/upload` must be confirmed with. A Google plan
- * is offline; an Apple plan also reads the editable versions with the stored key.
+ * Plan for review; the returned `planHash` is what `/api/upload` must be confirmed with. Google and
+ * Microsoft Store plans are offline; an Apple plan also reads the editable versions with the stored key.
  */
 export async function handleUploadPlanPost(
   session: LocalProjectSession,
@@ -140,6 +146,7 @@ export async function handleUploadPost(
     plans = uploadPlanRegistry,
     runUploadCommand: runUpload = runUploadCommand,
     runAppStoreUploadCommand: runAppStoreUpload = runAppStoreUploadCommand,
+    runMicrosoftStoreUploadCommand: runMicrosoftStoreUpload = runMicrosoftStoreUploadCommand,
     appStoreApiRoot = APP_STORE_CONNECT_API_ROOT,
     exportBundle: exportBundleOutputs = exportBundle,
     progressRegistry = exportProgressRegistry,
@@ -170,6 +177,12 @@ export async function handleUploadPost(
     const accountPath = await credentials.googleServiceAccountPath();
     if (!accountPath) return jsonError(409, "Google Play is not configured; add its service account key in Stores", "not-configured");
     flags = { "service-account": accountPath };
+  } else if (current.store === "microsoft") {
+    const credentialsPath = await credentials.microsoftCredentialsPath();
+    if (!credentialsPath) {
+      return jsonError(409, "The Microsoft Store is not configured; add its Azure AD client credentials in Stores", "not-configured");
+    }
+    flags = { credentials: credentialsPath };
   } else {
     const apple = await credentials.appleCredentials();
     if (!apple || current.versions === null) {
@@ -218,9 +231,12 @@ export async function handleUploadPost(
   try {
     const commandFlags = { project: session.projectPath, store: current.store, layout: current.layoutId, ...flags, json: "true" };
     // An Apple run that stops part-way still returns its per-set report, so it is a result, not an error.
+    // Google and Microsoft Store runs commit once or throw.
     const { output, exitCode } = current.store === "google"
       ? { output: await runUpload(commandFlags, resolveStoreSpecsPath(), dependencies), exitCode: 0 }
-      : await runAppStoreUpload(commandFlags, resolveStoreSpecsPath(), { ...dependencies, apiRoot: appStoreApiRoot });
+      : current.store === "microsoft"
+        ? { output: await runMicrosoftStoreUpload(commandFlags, resolveStoreSpecsPath(), dependencies), exitCode: 0 }
+        : await runAppStoreUpload(commandFlags, resolveStoreSpecsPath(), { ...dependencies, apiRoot: appStoreApiRoot });
     if (operationId) progressRegistry.finish(operationId, exitCode === 0 ? "ready" : "failed");
     return Response.json({ report: JSON.parse(output), warnings }, { status: 201, headers: { "cache-control": "no-store" } });
   } catch (error) {

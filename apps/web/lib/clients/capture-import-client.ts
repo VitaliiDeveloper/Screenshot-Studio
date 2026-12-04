@@ -3,6 +3,7 @@ import type { ProjectScaffoldInput } from "@screenshot-studio/core/scaffold";
 import type { ActiveProjectDescriptor } from "./project-session.js";
 import { readJsonBody, responseErrorMessage } from "@web/lib/json-response.js";
 import { projectRequestHeaders } from "./save-project.js";
+import { ACTIVE_PROJECT_ID_PATTERN, MANAGED_PROJECT_ID_PATTERN } from "@web/lib/project-ids.js";
 
 export interface CaptureImportCurrentDestination {
   kind: "current-project";
@@ -250,8 +251,8 @@ export async function applyCaptureImport(
   if (!response.ok) return throwResponseError(response, body);
   const projectId = response.headers.get("x-project-id")?.trim();
   const validProjectId = request.destination.kind === "new-project"
-    ? /^project_[0-9a-f]{32}$/u.test(projectId ?? "")
-    : /^(?:project_[0-9a-f]{32}|[0-9a-f]{64})$/u.test(projectId ?? "");
+    ? MANAGED_PROJECT_ID_PATTERN.test(projectId ?? "")
+    : ACTIVE_PROJECT_ID_PATTERN.test(projectId ?? "");
   if (!validProjectDescriptor(body.project)
     || !projectId || !validProjectId
     || !Number.isSafeInteger(body.imported) || Number(body.imported) < 0) {

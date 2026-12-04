@@ -2,6 +2,7 @@
 import { parseProject, type Project } from "@screenshot-studio/core/model";
 import { responseError } from "@web/lib/json-response.js";
 import { hasExactKeys, isRecord } from "@web/lib/json-guards.js";
+import { ACTIVE_PROJECT_ID_PATTERN, LIBRARY_ENTRY_ID_PATTERN } from "@web/lib/project-ids.js";
 
 export interface ProjectLibraryEntry {
   entryId: string;
@@ -23,8 +24,6 @@ export interface ProjectLibraryResult {
 
 export type ProjectLibraryTransport = (url: string, init?: RequestInit) => Promise<Response>;
 
-const ENTRY_ID_PATTERN = /^(?:project|recent)_[0-9a-f]{32}$/;
-const PROJECT_ID_PATTERN = /^(?:project_[0-9a-f]{32}|[0-9a-f]{64})$/;
 const ENTRY_KEYS = [
   "entryId", "sourceKind", "name", "lastOpenedAt", "availability", "platforms",
   "screenCount", "layoutCount", "previewLayoutId", "previewScreenIds", "previewProject",
@@ -47,7 +46,7 @@ function boundedCount(value: unknown): value is number {
 function parseEntry(value: unknown): ProjectLibraryEntry {
   try {
     if (!isRecord(value) || !hasExactKeys(value, ENTRY_KEYS)
-      || typeof value.entryId !== "string" || !ENTRY_ID_PATTERN.test(value.entryId)
+      || typeof value.entryId !== "string" || !LIBRARY_ENTRY_ID_PATTERN.test(value.entryId)
       || (value.sourceKind !== "managed-project" && value.sourceKind !== "local-file")
       || !boundedString(value.name) || !isoTimestamp(value.lastOpenedAt)
       || (value.availability !== "available" && value.availability !== "unavailable")
@@ -109,7 +108,7 @@ export async function openProjectLibraryEntry(
   entryId: string,
   { transport = defaultTransport }: { transport?: ProjectLibraryTransport } = {},
 ): Promise<{ projectId: string }> {
-  if (!ENTRY_ID_PATTERN.test(entryId)) throw new Error("Invalid project library entry id");
+  if (!LIBRARY_ENTRY_ID_PATTERN.test(entryId)) throw new Error("Invalid project library entry id");
   const response = await transport("/api/project-library", {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -118,14 +117,14 @@ export async function openProjectLibraryEntry(
   if (!response.ok) throw await responseError(response, "Project could not be opened.");
   const value = await response.json() as unknown;
   if (!isRecord(value) || !hasExactKeys(value, ["projectId"])
-    || typeof value.projectId !== "string" || !PROJECT_ID_PATTERN.test(value.projectId)) {
+    || typeof value.projectId !== "string" || !ACTIVE_PROJECT_ID_PATTERN.test(value.projectId)) {
     throw new Error("Invalid project library response");
   }
   return { projectId: value.projectId };
 }
 
 export function projectLibraryAssetUrl(entryId: string, path: string): string {
-  if (!ENTRY_ID_PATTERN.test(entryId)) throw new Error("Invalid project library entry id");
+  if (!LIBRARY_ENTRY_ID_PATTERN.test(entryId)) throw new Error("Invalid project library entry id");
   const query = new URLSearchParams({ entryId, path });
   return `/api/project-library/asset?${query.toString()}`;
 }

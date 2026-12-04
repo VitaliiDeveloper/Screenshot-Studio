@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { readJsonBody, readJsonResponse, responseErrorMessage } from "@web/lib/json-response.js";
+import { PROJECT_DELETION_OPERATION_ID_PATTERN } from "@web/lib/project-ids.js";
 
-const OPERATION_ID_PATTERN = /^operation_[0-9a-f]{32}$/;
 const SECRET_PATTERN = /^[0-9a-f]{64}$/;
 const REVISION_PATTERN = /^[0-9a-f]{64}$/;
 
@@ -53,7 +53,7 @@ export type ProjectDeletionFetcher = (
 ) => Promise<Response>;
 
 function validateCredentials(input: ProjectDeletionCredentials): void {
-  if (!OPERATION_ID_PATTERN.test(input.operationId) || !SECRET_PATTERN.test(input.statusSecret)) {
+  if (!PROJECT_DELETION_OPERATION_ID_PATTERN.test(input.operationId) || !SECRET_PATTERN.test(input.statusSecret)) {
     throw new TypeError("Invalid project deletion credentials");
   }
 }

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 import { createHash } from "node:crypto";
-import { lstat, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { lstat, mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readProjectSnapshot } from "@screenshot-studio/core/storage";
+import { DURABLE_SCENARIO_TIMEOUT_MS, makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { startAgentRun, type AgentEvent } from "@web/lib/agents/agent-session.server.js";
 import { resolveManagedProjectStorageConfig } from "@web/lib/managed-projects/managed-project-config.server.js";
 import { ManagedProjectLifecycleService } from "@web/lib/managed-projects/managed-project-lifecycle.server.js";
@@ -26,15 +26,12 @@ const PROJECT_ID = "project_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const OPERATION_ID = "operation_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 const STATUS_SECRET = "3".repeat(64);
 const PROJECT_REVISION = "4".repeat(64);
-const roots: string[] = [];
 const noReadGuard: NonNullable<ProjectDeleteRouteDependencies["managedReadGuard"]> = (
   _session,
   operation,
 ) => operation();
 
-afterEach(async () => {
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
-});
+afterEach(removeTempRoots);
 
 function projectJson(): string {
   return JSON.stringify({
@@ -127,10 +124,9 @@ function completeEvidence() {
   };
 }
 
-describe("POST /api/project-delete", () => {
+describe("POST /api/project-delete", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("permanently deletes the exact managed session and remains queryable only by operation secret", async () => {
-    const root = await mkdtemp(join(tmpdir(), "project-delete-route-"));
-    roots.push(root);
+    const root = await makeTempRoot("project-delete-route-");
     const config = resolveManagedProjectStorageConfig({ SCREENSHOT_STUDIO_DATA_ROOT: root });
     const repository = new ManagedProjectRepository(config);
     const stage = await repository.createStage();
@@ -187,8 +183,7 @@ describe("POST /api/project-delete", () => {
   });
 
   it.skipIf(process.platform === "win32")("stops the project's agent run so its exit cannot bring the folder back", async () => {
-    const root = await mkdtemp(join(tmpdir(), "project-delete-route-"));
-    roots.push(root);
+    const root = await makeTempRoot("project-delete-route-");
     const bin = join(root, "bin");
     await mkdir(bin);
     await writeFile(join(bin, "claude"), `#!/bin/sh

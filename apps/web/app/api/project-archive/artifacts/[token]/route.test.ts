@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-import { access, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { access, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { createProjectArchiveArtifactStore, type ProjectArchiveArtifactStore } from "@web/lib/project-archive-artifacts.server.js";
 import { handleProjectArchiveArtifactGet } from "./handler.js";
 import { GET } from "./route.js";
@@ -12,7 +12,7 @@ let sourcePath: string;
 let store: ProjectArchiveArtifactStore;
 
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "project-archive-artifact-route-"));
+  root = await makeTempRoot("project-archive-artifact-route-");
   sourcePath = join(root, "source.zip");
   await writeFile(sourcePath, "project archive bytes");
   store = createProjectArchiveArtifactStore({ rootDirectory: join(root, "artifacts"), ttlMs: 60_000 });
@@ -20,7 +20,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await store.close();
-  await rm(root, { recursive: true, force: true });
+  await removeTempRoots();
 });
 
 describe("GET /api/project-archive/artifacts/[token]", () => {

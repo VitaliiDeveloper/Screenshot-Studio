@@ -116,7 +116,7 @@ The result lists what was uploaded and replaced per language and slot, or the st
 or failed attempt needs **Review again**, because each confirmation allows one attempt. When the
 project has no store identifier or the store has no key, the review says what is missing and **Open
 Stores** opens the Stores dialog; closing it returns to the review. The store menu lists only stores
-the CLI can upload to: Google Play and App Store Connect.
+the CLI can upload to: Google Play, App Store Connect, and the Microsoft Store.
 
 For App Store Connect the review is grouped per App Store platform and localization and lists each
 display type with the screens it uploads, their size, and that each touched set is replaced as a
@@ -131,11 +131,27 @@ says the versions are read once a key is in Stores. The result lists each set as
 `partial`, `failed`, or `untouched`; when a set is partial or failed, one sentence explains that App
 Store Connect has no atomic commit, so earlier sets stay replaced and later ones untouched.
 
+For the Microsoft Store the review is offline, like Google Play: it is grouped per project locale,
+which `screenshots upload --store microsoft` matches to an existing store listing at upload time, and
+lists each listing image type (desktop, Xbox, HoloLens screenshots) with the screens it uploads, their
+size, and that each touched type is replaced as a whole; the entries skipped with the plan's reason;
+the 10-desktop and 8-other limits; and that the upload creates one submission from the last published
+one, commits it once, and stops before rendering when the app already has an in-progress submission.
+The plan covers every Windows screen of the layout. The confirmed upload hands the CLI the stored key
+file's path only; the result names the committed submission, its Partner Center status, what was
+uploaded and replaced per listing and image type, and the submission's publish mode. Any failure
+before the commit deletes the submission, so a store error means the live listing is unchanged unless
+the error says the commit outcome is unknown.
+
 **Stores** in the tool rail edits the project's `publishing` identifiers (Google Play package name,
-Apple ID) with the schema's own validation, saved through the regular project save, and manages the
-upload key per store: its status (`Key configured · updated …` or `No key configured`), a file picker
-for the Google Play service-account `.json` or the App Store Connect key id, issuer id, and `.p8`, and
-**Remove key**. Stored key values are never shown or read back.
+Apple ID, Microsoft Store ID) with the schema's own validation, saved through the regular project save,
+and manages the upload key per store: its status (`Key configured · updated …` or `No key
+configured`), a file picker for the Google Play service-account `.json`, the App Store Connect key id,
+issuer id, and `.p8`, or the Microsoft Store Azure AD tenant id, client id, and client secret (a
+password field, cleared once saved), and **Remove key**. The Microsoft Store key is saved as the same
+`microsoft-store.json` that `screenshots store-key save --store microsoft` writes, and is checked with
+the upload's own parser. Stored key values are never shown or read back. Saving and removing a key are
+refused while an editor-started agent runs, like the upload routes.
 
 The Layers panel presents one **Screens → Layers** tree for the current exact-size scope. The active screen
 expands to its layers, front-most first; layer reorder applies only to the active screen, and every
@@ -220,6 +236,23 @@ top/bottom/left/right** in source pixels (each edit resizes the box to the cropp
 canvas offers no resize or rotate handles, and a drag lands on whole pixels. Every `native-placement` Issue for the layer is repeated as a warning under
 those fields, so a shot that export would reject is flagged before export.
 
+Official device artwork that is not a frame preset is composed from the multi-selection Inspector.
+Selecting exactly one top-level image layer (the bezel, with a transparent screen) and one top-level
+screenshot layer on the same screen adds a **Device bezel** section with **Compose bezel**. It
+decodes the image as the renderer draws it (EXIF orientation applied), finds the screen with the core
+`detectBezelScreenArea`, and builds the group with the core `createBezelGroup`, so the result is the
+same **Device bezel** group, with its **Screen** and **Bezel** children, that `screenshots element
+bezel <screen> <image> --screenshot <shot>` writes with `--x`, `--y`, and `--width` set to where the
+image layer shows the bezel: its aspect ratio contained and centred in the layer box. **Screen
+radius** (default 0) rounds the screenshot's corners in bezel image pixels, exactly as
+`--screen-radius`. The group keeps the image layer's rotation (placed so the rotated bezel stays
+where the layer showed it), opacity, visibility, and lock, and its **Screen** child keeps the screenshot
+layer's opacity, visibility, and lock; for layers at those defaults the group equals the CLI's. The
+group takes the stacking position of the upper of the two layers, becomes the selection, and the
+change is one undo step on that screen only. When the image has no transparent screen enclosed by
+its frame (a JPEG or a flattened PNG), or is too large to scan, the section says so in place and
+nothing changes; `screenshots element bezel --screen-area` places such a screen by hand.
+
 Text boxes expose independent horizontal (`left`, `center`, `right`) and vertical (`top`, `middle`,
 `bottom`) alignment. A **Theme role** is a semantic marker used the next time a design pack or
 project pack is applied; assigning it alone does not silently change the current color or font, and
@@ -279,6 +312,18 @@ size and offers **Go to** and a fix:
   the fixed-height box drops, or a single line taller than the box. It is reported only once every
   project font has loaded, so fallback metrics never raise it. **Fit text** sets the largest whole
   font size that fits, on that screen only, as one undo step.
+- *Missing glyphs* (warning) flags visible text set in a built-in font whose content has characters
+  that font cannot draw (see `docs/typography.md`); the row names the characters, their scripts, and
+  the font to register, or the registered font to set the text in. Its fix reads the live layer: **Use {font}** sets the locale's recommended
+  script font (for example Noto Sans JP) once the project registers it, at the registered weight
+  closest to the layer's with a tie going to the heavier weight, as `screenshots font apply` does.
+  Otherwise it sets a bundled built-in identity that draws every character, for example Studio
+  Display for Polish or Czech set in Studio Sans (which lacks Latin Extended-A), at the closest
+  weight. It changes only that layer on that screen, as one undo step. When neither exists, for
+  example a CJK locale before its font is added in Fonts, or for emoji, Go to is the only action.
+  The fix never registers a font itself. The list's footer
+  explains each fix it offers and names the font of a **Use {font}** button, for example "Use Noto
+  Sans JP sets the text layer in a font that draws all of its characters, on this screen only."
 - *Screen missing in a locale* (blocker) compares each locale with the layout's first locale. Locale
   screens have no persisted link and may be named per locale, so a locale lacks screens only where
   one of its size rows is shorter than the first locale's row. Names then pick which screens are
@@ -406,9 +451,13 @@ The model trigger names the exact model (**Sonnet 5.5** by default) and the effo
 (**High effort** by default, from Low to Max); an agent without listed models shows
 `CLI default model` and no effort picker. Changing the agent returns both to that agent's defaults. The browser remembers the last agent, model,
 and effort the user picked for the next page load while the registry still offers them; **Start with
-agent** overrides them. On Windows the editor cannot start agents yet: no CLI is probed, the
-picker is hidden, and the panel shows **Not supported on Windows yet**, pointing to running your own
-agent in the project folder with the CLI and the agent skill. When the selected agent cannot run, the panel says why and what
+agent** overrides them. On Windows the picker works as elsewhere, with two differences
+([`docs/agents-windows.md`](agents-windows.md)): Codex becomes ready only after a check that its MXC
+Windows sandbox keeps a canary folder unreadable (Windows 11 24H2 build 26100.9278, 25H2 build
+26200.9278, or later), and otherwise shows **Sandbox unavailable** with the reason and **Check again**;
+Claude Code shows **Not supported on this system**, because its Bash sandbox, which keeps the store
+upload keys out of reach, does not run on native Windows, and the panel points to running it yourself
+in the project folder (for example from WSL2). When the selected agent cannot run, the panel says why and what
 to do: **No agent found** when no CLI is installed (each links to its official setup page; the
 editor works without an agent), **Not signed in** or **Signed in with an API key** with the CLI's
 own Terminal sign-in command, **Update needed** below the verified version, **Could not be checked** when

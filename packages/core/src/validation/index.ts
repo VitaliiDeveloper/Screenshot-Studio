@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 export {
   collectLayoutIssues,
+  MISSING_GLYPH_SAMPLE_SIZE,
+  missingGlyphsMessage,
   nativePlacementMessage,
   visibleLeaves,
   type IssueChecks,
