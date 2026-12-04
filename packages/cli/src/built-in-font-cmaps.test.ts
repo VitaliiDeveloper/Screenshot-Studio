@@ -116,13 +116,34 @@ describe("built-in font coverage", () => {
     }
   });
 
-  it("gives Studio Sans's Cyrillic and Greek faces the primary face's design and vertical metrics", async () => {
+  it("draws Latin Extended-A letters from a bundled face for every built-in identity", () => {
+    const copy = [
+      "Polski: Zażółć gęślą jaźń, Łódź",
+      "Čeština: Příliš žluťoučký kůň úpěl ďábelské ódy",
+      "Slovenčina: Ľúbostná báseň, ŕ, ĺ, ô",
+      "Türkçe: Ağaç, şeker, ılık, İstanbul",
+      "Română: Știință, țară, înțelegere",
+      "Magyar: Árvíztűrő tükörfúrógép, ő",
+      "Hrvatski: Đak, čaj, ćup",
+      "Latviešu: Ģimene, ķirbis, ļoti, ņemt, ā ē ī ū",
+      "Lietuvių: ąžuolas, ėjo, įėjimas, ųsai",
+      "Malti: Ċ ġ ħ ż",
+      "Esperanto: ĉ ĝ ĥ ĵ ŝ ŭ",
+    ];
+    for (const identity of BUILT_IN_FONT_IDENTITIES) {
+      for (const text of copy) {
+        expect(uncoveredBuiltInCharacters(identity, text), `${identity.family} ${identity.weight}: ${text}`).toEqual([]);
+      }
+    }
+  });
+
+  it("gives Studio Sans's Latin Extended, Cyrillic, and Greek faces the primary face's design and vertical metrics", async () => {
     const metrics = async (file: string) => {
       const font = create(await readFile(join(BUILT_IN_FONTS_DIRECTORY, file))) as Font;
       return { family: font.familyName, unitsPerEm: font.unitsPerEm, ascent: font.ascent, descent: font.descent, lineGap: font.lineGap };
     };
     const primary = await metrics("screenshot-studio-sans-regular-v1.ttf");
-    for (const face of BUILT_IN_FONT_FACES.filter((candidate) => /^(?:cyrillic|greek)/.test(candidate.script ?? ""))) {
+    for (const face of BUILT_IN_FONT_FACES.filter((candidate) => /^(?:latin-ext|cyrillic|greek)/.test(candidate.script ?? ""))) {
       expect(await metrics(face.file), face.file).toEqual(primary);
     }
   });
@@ -148,10 +169,10 @@ describe("built-in font coverage", () => {
         .filter((codePoint) => drawn.has(codePoint) && !zeroWidthJoiners.has(codePoint));
       expect(overlap, `${face.file} over ${primary.file}`).toEqual([]);
     }
-    // Inter Display draws Cyrillic and Greek itself, so only Studio Sans takes those faces.
-    expect(BUILT_IN_FONT_FACES.filter((face) => /^(?:cyrillic|greek)/.test(face.script ?? ""))
+    // Inter Display draws Latin Extended, Cyrillic, and Greek itself, so only Studio Sans takes those faces.
+    expect(BUILT_IN_FONT_FACES.filter((face) => /^(?:latin-ext|cyrillic|greek)/.test(face.script ?? ""))
       .map((face) => `${face.family} ${face.weight}`))
-      .toEqual(Array(4).fill("Screenshot Studio Sans 400"));
+      .toEqual(Array(5).fill("Screenshot Studio Sans 400"));
   });
 
   it("reports CJK and other uncovered characters once each, ignoring whitespace and format marks", () => {

@@ -353,11 +353,18 @@ describe("missing-glyphs issues", () => {
   });
 
   it("names Latin Extended letters the default font cannot draw", () => {
-    const [issue] = glyphIssues(glyphProject("pl", [
+    // Latin Extended-A (Polish, Czech) comes from Studio Sans's bundled Noto Sans subset; Vietnamese
+    // tone letters (U+1EA0-1EF1) are a separate subset Studio Sans does not bundle.
+    expect(glyphIssues(glyphProject("pl", [
       { ...text("sans-pl", "Zażółć gęślą jaźń"), fontFamily: "Screenshot Studio Sans", weight: 400 },
+      { ...text("sans-cs", "Příliš žluťoučký kůň úpěl ďábelské ódy"), fontFamily: "Screenshot Studio Sans", weight: 400 },
+    ]))).toEqual([]);
+
+    const [issue] = glyphIssues(glyphProject("vi", [
+      { ...text("sans-vi", "Lập kế hoạch trong vài giây"), fontFamily: "Screenshot Studio Sans", weight: 400 },
     ]));
 
-    expect(issue).toMatchObject({ characters: ["ż", "ł", "ć", "ę", "ś", "ą", "ź", "ń"], scripts: ["Latin Extended"] });
+    expect(issue).toMatchObject({ characters: ["ậ", "ế", "ạ"], scripts: ["Latin Extended"] });
   });
 
   it("checks only visible built-in text and suggests any covering font outside CJK locales", () => {
