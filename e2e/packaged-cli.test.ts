@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
 import { mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { basename, delimiter, join } from "node:path";
 import JSZip from "jszip";
 import { PNG } from "pngjs";
 import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
@@ -291,12 +292,15 @@ describe("Packaged CLI", () => {
       expect({ width: png.width, height: png.height }).toEqual({ width: 96, height: 48 });
     });
 
-    // Without simulators or adb the listing degrades to "unavailable"; it must not crash.
+    // Without simulators or adb the listing degrades to "unavailable"; it must not crash. adb stays
+    // hidden: it would start its server daemon in `consumer`, and Windows cannot delete a folder that
+    // a running process uses as its working directory.
     it("lists capture devices", async () => {
-      const devices = JSON.parse((await run(bin, ["capture", "devices", "--json"], consumer)).stdout);
+      const devices = JSON.parse((await run(bin, ["capture", "devices", "--json"], consumer, undefined, withoutAdb()))
+        .stdout);
       expect(devices).toMatchObject({
         ios: { available: expect.any(Boolean) },
-        android: { available: expect.any(Boolean) },
+        android: { available: false },
       });
     });
 
@@ -399,3 +403,10 @@ describe("Packaged CLI", () => {
     }
   }, 300_000);
 });
+
+function withoutAdb(): NodeJS.ProcessEnv {
+  const adb = process.platform === "win32" ? "adb.exe" : "adb";
+  const pathKey = Object.keys(process.env).find((key) => key.toUpperCase() === "PATH") ?? "PATH";
+  const entries = (process.env[pathKey] ?? "").split(delimiter).filter((entry) => !existsSync(join(entry, adb)));
+  return { [pathKey]: entries.join(delimiter), ANDROID_HOME: "", ANDROID_SDK_ROOT: "" };
+}

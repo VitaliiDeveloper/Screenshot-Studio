@@ -14,7 +14,13 @@ export const repoRoot = resolve(fileURLToPath(new URL("../..", import.meta.url))
 export const stagedPackage = join(repoRoot, "packages", "cli", "package");
 export const stagedEditorPackage = join(repoRoot, "packages", "editor", "package");
 
-export async function run(command: string, args: string[], cwd: string, timeout = 180_000) {
+export async function run(
+  command: string,
+  args: string[],
+  cwd: string,
+  timeout = 180_000,
+  env: NodeJS.ProcessEnv = {},
+) {
   let executable = command;
   let executableArgs = args;
   if (command === "pnpm") {
@@ -33,6 +39,7 @@ export async function run(command: string, args: string[], cwd: string, timeout 
         ...process.env,
         INIT_CWD: cwd,
         PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1",
+        ...env,
       },
     });
   } catch (error) {
