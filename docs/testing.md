@@ -45,17 +45,41 @@ maintaining a second file list.
 
 | Leaf group | What it protects | Run when |
 |---|---|---|
-| `test:e2e:parity:foundation` | base renderer, fonts, screenshots, frames, RTL, connected crops | shared renderer, schema, fonts, core media |
-| `test:e2e:parity:elements` | groups, images/crop, icons, badges, consolidated element rendering, styled template packs (long text, RTL, previews), project pack export/apply round trip | one of those element contracts, a built-in pack, or project packs change |
+| `test:e2e:parity:foundation` | base renderer, fonts, screenshots, device frames (every representative recipe, a user-supplied bezel included, against the editor canvas and the CLI render), RTL, connected crops | shared renderer, schema, fonts, core media, device frame recipes or custom bezels |
+| `test:e2e:parity:elements` | groups, images/crop, icons, badges, consolidated element rendering with every device frame preset in one styling grid, styled template packs (long text, RTL, previews), project pack export/apply round trip | one of those element contracts, a device frame preset, a built-in pack, or project packs change |
 | `test:e2e:export` | CLI/UI bundles, dimensions, alpha, safe paths, `screenshots check --render` issues, CLI render host pixel parity with the editor host | export, check, or render-host orchestration |
 | `test:e2e:editor:interaction` | canvas editing, panels, inspector, history, snapping | direct interaction behavior |
-| `test:e2e:editor:workspace` | launcher/import/archive round trip, isolated/connected workspace, locale scope, responsive state, status bar and keyboard shortcuts, Agent panel run and Undo run with a fake CLI, an agent rendering through the editor with the real client | launcher, workspace, locale, or Agent panel ownership |
+| `test:e2e:editor:workspace` | launcher/import/archive round trip, isolated/connected workspace, locale scope, responsive state, status bar and keyboard shortcuts, play gallery, Agent panel run and Undo run with a fake CLI, an agent rendering through the editor with the real client | launcher, workspace, locale, gallery, or Agent panel ownership |
 | `test:e2e:editor:authoring` | fonts, themes, templates, assets, selection, groups, icons, badges, styling/frame controls | authoring entry points |
 | `test:e2e:accessibility` | serious/critical Axe findings at desktop and compact widths | semantics, dialogs, menus, responsive UI |
 | `test:e2e:browsers` | Chromium, Firefox, and WebKit author/persist/reload smoke | browser-sensitive code or release readiness |
-| `test:e2e:package` | packed CLI-only install, CLI management/export, recovery, editor package start | packaging/runtime host or release readiness |
-| `test:e2e:skill` | optional skill install and bootstrap failures | skill/package integration |
+| `test:e2e:package` | packed CLI-only install and exact file surface, CLI management/export, capture and asset import, recovery, editor package start | packaging/runtime host, a bundled CLI module, or release readiness |
+| `test:e2e:skill` | optional skill install as a thin delegate to the packaged CLI, refusal to reinitialize, and failure without fetching when the packaged CLI is missing | skill/package integration |
 | `test:e2e:examples` | current-schema example validation and exact export | examples, schema, renderer, release readiness |
+
+### Exact leaves for recent surfaces
+
+Run the exact file, not its group, when only that surface changed. The unit files come first; run
+the browser file only when the change reaches the render or interaction contract it owns.
+
+| Surface | Unit leaves | Browser leaf (group) |
+|---|---|---|
+| Device frame recipes and custom bezels | `packages/core/src/model/device-frames.test.ts`, `device-frame-realistic.test.ts`, `custom-bezel.test.ts`, `packages/core/src/engine/device-frame-node*.test.ts`, `device-frame-baseline.test.ts`, `packages/cli/src/bezel-command.test.ts` | `e2e/device-frame-parity.test.ts` (`parity:foundation`): every listed screen, including foldable, flip, island, slim tablet, and a custom bezel whose opaque ring must hide the screenshot |
+| Device frame styling | the same core frame tests | `e2e/styling-parity.test.ts` (`parity:elements`): every preset in one 9-column grid, headed against headless |
+| MCP server | `packages/cli/src/mcp-command.test.ts`, `mcp-server.test.ts` | none; the package matrix drives it from a packed install (below) |
+| SVG asset import | `packages/cli/src/svg-rasterize.test.ts`, `asset-commands.test.ts` | none; the package matrix rasterizes through the packed sharp runtime |
+| Device capture | `packages/cli/src/capture-command.test.ts`, `device-capture.test.ts`, `capture-import-transaction.test.ts` | `e2e/capture-import.test.ts` (`editor:workspace`) for the editor flow |
+| Translation exchange | `packages/cli/src/translate-commands.test.ts` | none; the package matrix runs status, export, and a dry-run import from a packed install |
+| Store keys and uploads | `packages/cli/src/store-credentials.test.ts`, `store-key-command.test.ts`, `app-store-upload-command.test.ts`, `google-play-client.test.ts`, `microsoft-store-*.test.ts` | none; `pnpm test:cli` also runs on macOS in CI |
+| Packed CLI | the unit leaf of the changed module | `e2e/packaged-cli.test.ts` (`package`) |
+| Optional skill | `scripts/skill-init-project.test.ts` | `e2e/skill-installer.test.ts` (`skill`) |
+| Editor workspace and Agent panel | the focused `apps/web` component, route, and `lib/agents` tests | the one matching file in `test:e2e:editor:workspace`: `editor-workspace`, `editor-shortcuts`, `locale-workspace`, `connected-editor`, `connected-workspace`, `play-gallery`, `agent-chat`, or `agent-render-through-editor` |
+
+For example, a change to one frame recipe runs its core unit tests, then:
+
+```bash
+pnpm exec vitest run --config vitest.e2e.config.ts e2e/device-frame-parity.test.ts
+```
 
 The full config keeps files sequential because each file owns mutable project state and usually its
 own server/browser lifecycle. Reuse a session inside one file only when isolation and fresh-page
@@ -218,11 +242,19 @@ shared renderer, or size-variant reflow changes.
 ## CI policy
 
 Feature pull requests into `dev` run only lint, typecheck, and unit tests on Linux and Windows,
-the production dependency audit, plus the golden gallery when they change its own files and the
+the CLI unit tests on macOS, a parse of the PowerShell entry points, the production dependency audit, plus the golden gallery when they change its own files and the
 `test:e2e:parity:foundation` leaf group when they change a render path (below). Unit tests that
 depend on POSIX permission bits, `O_NOFOLLOW`, or agent runs skip on Windows; build expected paths
 with `node:path` instead of writing `/` separators. The rest of browser E2E, coverage, and the
 release gates stay off them; use the cheapest exact local check for the changed behavior.
+
+The `test-windows` job parses `run.ps1`, `install.ps1`, and `clean.ps1` with the PowerShell
+parser under both PowerShell 7 and Windows PowerShell 5.1, and requires each to keep its
+comment-based `.SYNOPSIS` and `.DESCRIPTION` help (what `Get-Help` shows; the scripts take no
+parameters, so that is their only help mode). It reads the syntax tree only: running the scripts
+would install dependencies, start the editor, or delete caches. The `test-cli-macos` job runs
+`pnpm test:cli` on `macos-latest`, because store key folder permissions and file publication take
+branches on darwin that Linux and Windows never reach.
 
 The `audit` job in `ci.yml` runs `pnpm check:vulnerabilities` (`pnpm audit --prod --audit-level
 high`) on every pull request into `dev` or `main`. It reads only the lockfile, so it needs no
@@ -239,7 +271,7 @@ foundation parity tests, their `e2e/support/` helpers and fixtures, `store-specs
 editor groups still wait for the nightly run or the `dev` to `main` gate.
 
 Every job sets `timeout-minutes`, sized well above its usual runtime so it only stops a hang: 5 for
-the audit and nightly bookkeeping jobs, 10 to 20 for lint, unit, coverage, and action smoke jobs, 30
+the audit and nightly bookkeeping jobs, 10 to 20 for lint, unit (macOS CLI included), coverage, and action smoke jobs, 30
 for the parity, golden gallery, and package matrix jobs, and 60 for the full browser suite (about 35
 minutes on `ubuntu-latest`). A job that calls a reusable workflow cannot set one; the called job
 does. Every `actions/checkout` step sets `persist-credentials: false`, because no job pushes with
@@ -286,6 +318,16 @@ publication remains a separate, owner-authorized action under [`docs/releasing.m
 The `Release` workflow (`release.yml`) is that action's npm step: it has only a `workflow_dispatch`
 trigger, reruns the release gate on an existing tag, and publishes with provenance after a reviewer
 of the `npm-publish` environment approves.
+
+The `Package Matrix` workflow runs `pnpm test:e2e:package` on Ubuntu, macOS, and Windows with
+Node 22, plus Ubuntu with Node 24 (which also reruns typecheck and unit tests). After it, each
+entry packs and installs the CLI again in a temporary consumer and drives the bundled modules that
+file does not call: an MCP stdio handshake that lists the read-only tools and calls
+`inspect_project`, an SVG `asset import --width` that must come back as a PNG of the requested size
+through the external sharp runtime, `capture devices --json`, and a translation status, export, and
+dry-run import. None of these renders, so they add no render path. Besides the app and package
+sources, its path filter covers the packaging helpers that step imports
+(`scripts/packed-sharp-runtime.mjs`, `scripts/pnpm-command.mjs`) and the packaged skill files.
 
 The `Action smoke` workflow runs the root GitHub Action as a consumer would, except that it installs
 a CLI tarball packed from the tested commit instead of the npm release, so a version bump can pass
