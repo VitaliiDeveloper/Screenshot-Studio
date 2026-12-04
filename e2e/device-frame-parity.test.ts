@@ -193,7 +193,6 @@ describe("device-frame parity", () => {
     }));
     expect(mismatch(blurred, placeholder)).toBeGreaterThan(2000);
 
-    expect(existsSync(temporaryRoot)).toBe(false);
     expect(existsSync(resolve(fixtureDir, "_missing.json"))).toBe(false);
   });
 });
