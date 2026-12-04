@@ -243,7 +243,11 @@ decodes the image as the renderer draws it (EXIF orientation applied), finds the
 `detectBezelScreenArea`, and builds the group with the core `createBezelGroup`, so the result is the
 same **Device bezel** group, with its **Screen** and **Bezel** children, that `screenshots element
 bezel <screen> <image> --screenshot <shot>` writes with `--x`, `--y`, and `--width` set to where the
-image layer shows the bezel: its aspect ratio contained and centred in the layer box, upright. The
+image layer shows the bezel: its aspect ratio contained and centred in the layer box. **Screen
+radius** (default 0) rounds the screenshot's corners in bezel image pixels, exactly as
+`--screen-radius`. The group keeps the image layer's rotation (placed so the rotated bezel stays
+where the layer showed it), opacity, visibility, and lock, and its **Screen** child keeps the screenshot
+layer's opacity, visibility, and lock; for layers at those defaults the group equals the CLI's. The
 group takes the stacking position of the upper of the two layers, becomes the selection, and the
 change is one undo step on that screen only. When the image has no transparent screen enclosed by
 its frame (a JPEG or a flattened PNG), or is too large to scan, the section says so in place and

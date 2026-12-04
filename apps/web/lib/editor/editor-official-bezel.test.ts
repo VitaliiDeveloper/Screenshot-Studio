@@ -91,6 +91,20 @@ describe("bezelPlacementInBox", () => {
     expect(bezelPlacementInBox(bezelImage, BEZEL)).toEqual({ x: 150, y: 200, width: 200 });
     expect(bezelPlacementInBox({ x: 0, y: 0, width: 100, height: 400 }, BEZEL)).toEqual({ x: 0, y: 100, width: 100 });
   });
+
+  it("turns the contained corner with a rotated box, so the bezel keeps its centre", () => {
+    const box = { x: 100, y: 200, width: 300, height: 400, rotation: 30 };
+    const placement = bezelPlacementInBox(box, BEZEL);
+    const turn = (x: number, y: number) => {
+      const radians = (box.rotation * Math.PI) / 180;
+      return [x * Math.cos(radians) - y * Math.sin(radians), x * Math.sin(radians) + y * Math.cos(radians)] as const;
+    };
+    const [boxDx, boxDy] = turn(box.width / 2, box.height / 2);
+    const [groupDx, groupDy] = turn(placement.width / 2, (placement.width * BEZEL.height) / BEZEL.width / 2);
+    expect(placement.width).toBe(200);
+    expect(placement.x + groupDx).toBeCloseTo(box.x + boxDx, 9);
+    expect(placement.y + groupDy).toBeCloseTo(box.y + boxDy, 9);
+  });
 });
 
 describe("composeOfficialBezel", () => {
@@ -112,6 +126,39 @@ describe("composeOfficialBezel", () => {
     expect(group).toMatchObject({ x: 150, y: 200, width: 200, height: 400, name: "Device bezel" });
     expect(group.children.map((child) => [child.name, child.type, child.x, child.y, child.width, child.height]))
       .toEqual([["Screen", "screenshot", 20, 24, 160, 340], ["Bezel", "image", 0, 0, 200, 400]]);
+  });
+
+  it("rounds the screen with the radius screenshots element bezel takes as --screen-radius", () => {
+    const { group } = composeOfficialBezel(screen, candidate, {
+      bezelSize: BEZEL, screenArea: AREA, screenRadius: 12, createId: sequentialIds(),
+    });
+    expect(group).toEqual(createBezelGroup({
+      bezel: { assetUrl: bezelImage.assetUrl, ...BEZEL },
+      screen: AREA,
+      screenshotAssetUrl: shot.assetUrl,
+      screenRadius: 12,
+      placement: { x: 150, y: 200, width: 200 },
+      createId: sequentialIds(),
+    }));
+    expect(group.children[0]).toMatchObject({ name: "Screen", cornerRadius: 24 });
+  });
+
+  it("keeps the image layer's rotation, opacity, visibility, and lock on the group, and the screenshot's on its Screen", () => {
+    const styledBezel = { ...bezelImage, rotation: 30, opacity: 0.5, visible: false, locked: true };
+    const styledShot = { ...shot, rotation: 12, opacity: 0.8, locked: true };
+    const styledScreen = { ...screen, elements: [below, styledBezel, styledShot, above] };
+    const { group } = composeOfficialBezel(styledScreen, { screenId: "hero", bezel: styledBezel, screenshot: styledShot }, {
+      bezelSize: BEZEL, screenArea: AREA, createId: sequentialIds(),
+    });
+
+    expect(group).toMatchObject({
+      ...bezelPlacementInBox(styledBezel, BEZEL), rotation: 30, opacity: 0.5, visible: false, locked: true,
+    });
+    expect(group.children.map((child) => [child.name, child.rotation, child.opacity, child.visible, child.locked])).toEqual([
+      ["Screen", 0, 0.8, true, true],
+      ["Bezel", 0, 1, true, false],
+    ]);
+    expect(GroupElement.parse(group)).toEqual(group);
   });
 
   it("replaces both layers at the upper one's stacking position", () => {
@@ -184,6 +231,14 @@ describe("composeSelectedBezel", () => {
 
     state.undo();
     expect(elementIds()).toEqual(["below", "bezel", "shot", "above"]);
+  });
+
+  it("passes the screen radius through to the group", () => {
+    editorStore.getState().composeSelectedBezel({
+      bezelAssetUrl: bezelImage.assetUrl, bezelSize: BEZEL, screenArea: AREA, screenRadius: 5,
+    });
+    const group = editorStore.getState().project!.layouts[0]!.screens[0]!.elements[1]!;
+    expect(group.type === "group" && group.children[0]).toMatchObject({ name: "Screen", cornerRadius: 10 });
   });
 
   it("does nothing when the selection or the decoded image changed meanwhile", () => {
