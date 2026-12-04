@@ -99,20 +99,65 @@ describe("built-in font coverage", () => {
     }
   });
 
-  it("keeps script faces off characters the primary faces draw", () => {
+  it("draws Cyrillic and Greek from bundled faces for every built-in identity", () => {
+    const copy = [
+      "Привет, мир! Ёлка № 7",
+      "Ґанок, їжак, є — ціна 99 ₴",
+      "Қазақ тілі: әңгіме, өнер, ұлт, үй, һ, ғ",
+      "Српски: ђак, ћерка, џеп, љубав, њива, ј",
+      "Ελλάδα: γεια σου, καλημέρα, ΐ ΰ ς",
+      "Ἀθῆναι, ᾠδή",
+      "уда́рение",
+    ];
+    for (const identity of BUILT_IN_FONT_IDENTITIES) {
+      for (const text of copy) {
+        expect(uncoveredBuiltInCharacters(identity, text), `${identity.family} ${identity.weight}: ${text}`).toEqual([]);
+      }
+    }
+  });
+
+  it("gives Studio Sans's Cyrillic and Greek faces the primary face's design and vertical metrics", async () => {
+    const metrics = async (file: string) => {
+      const font = create(await readFile(join(BUILT_IN_FONTS_DIRECTORY, file))) as Font;
+      return { family: font.familyName, unitsPerEm: font.unitsPerEm, ascent: font.ascent, descent: font.descent, lineGap: font.lineGap };
+    };
+    const primary = await metrics("screenshot-studio-sans-regular-v1.ttf");
+    for (const face of BUILT_IN_FONT_FACES.filter((candidate) => /^(?:cyrillic|greek)/.test(candidate.script ?? ""))) {
+      expect(await metrics(face.file), face.file).toEqual(primary);
+    }
+  });
+
+  it("keeps script faces off characters the primary faces draw", async () => {
     // Hyphens and combining marks stay with Inter Display, so LTR copy keeps its pixels.
     for (const codePoint of [0x2010, 0x2011, 0x0307, 0x0308]) {
       expect(builtInFontCovers({ family: "Screenshot Studio Display", weight: 800 }, codePoint)).toBe(true);
       expect(parseUnicodeRange(BUILT_IN_SCRIPT_UNICODE_RANGES.arabic).some(([start, end]) => codePoint >= start && codePoint <= end)).toBe(false);
       expect(parseUnicodeRange(BUILT_IN_SCRIPT_UNICODE_RANGES.hebrew).some(([start, end]) => codePoint >= start && codePoint <= end)).toBe(false);
     }
+    // No script face's range meets a character its identity's primary file draws, so every glyph the
+    // primary face painted before (all Latin text) still comes from the primary face. The Arabic
+    // face's zero-width joiners are the documented exception: they paint nothing and shape Arabic.
+    const zeroWidthJoiners = new Set([0x200c, 0x200d]);
+    for (const face of BUILT_IN_FONT_FACES.filter((candidate) => candidate.script)) {
+      const primary = BUILT_IN_FONT_FACES.find((candidate) => (
+        !candidate.script && candidate.family === face.family && candidate.weight === face.weight
+      ))!;
+      const drawn = new Set((create(await readFile(join(BUILT_IN_FONTS_DIRECTORY, primary.file))) as Font).characterSet);
+      const overlap = parseUnicodeRange(BUILT_IN_SCRIPT_UNICODE_RANGES[face.script!])
+        .flatMap(([start, end]) => Array.from({ length: end - start + 1 }, (_, index) => start + index))
+        .filter((codePoint) => drawn.has(codePoint) && !zeroWidthJoiners.has(codePoint));
+      expect(overlap, `${face.file} over ${primary.file}`).toEqual([]);
+    }
+    // Inter Display draws Cyrillic and Greek itself, so only Studio Sans takes those faces.
+    expect(BUILT_IN_FONT_FACES.filter((face) => /^(?:cyrillic|greek)/.test(face.script ?? ""))
+      .map((face) => `${face.family} ${face.weight}`))
+      .toEqual(Array(4).fill("Screenshot Studio Sans 400"));
   });
 
   it("reports CJK and other uncovered characters once each, ignoring whitespace and format marks", () => {
     expect(uncoveredBuiltInCharacters({ family: "Screenshot Studio Display", weight: 800 }, "今日の予定\n今日 ‍한국어"))
       .toEqual(["今", "日", "の", "予", "定", "한", "국", "어"]);
-    // Studio Sans is a Latin-1 cut, so Cyrillic copy falls back there but not in Studio Display.
-    expect(uncoveredBuiltInCharacters({ family: "Screenshot Studio Sans", weight: 400 }, "Привет")).toHaveLength(6);
+    expect(uncoveredBuiltInCharacters({ family: "Screenshot Studio Sans", weight: 400 }, "Привет 今日")).toEqual(["今", "日"]);
     expect(uncoveredBuiltInCharacters({ family: "Screenshot Studio Display", weight: 400 }, "Привіт, Ελλάδα")).toEqual([]);
     expect(uncoveredBuiltInCharacters({ family: "Inter", weight: 400 }, "今日")).toEqual([]);
   });

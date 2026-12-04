@@ -100,6 +100,7 @@ describe("built-in font files", () => {
     expect(files.filter((name) => /\.(?:ttf|woff2)$/.test(name))).toEqual([...BUILT_IN_FONT_FILES].sort());
     expect(files.filter((name) => !/\.(?:ttf|woff2)$/.test(name))).toEqual([
       "OFL-Inter.txt",
+      "OFL-NotoSans.txt",
       "OFL-NotoSansArabic.txt",
       "OFL-NotoSansHebrew.txt",
       "OFL.txt",

@@ -535,8 +535,9 @@ Design Packs and screen packs headline weights and those scripts. Built-in packs
 carry font files, and registering a font at apply time would need the network and copy files into the
 project, so the renderer ships these bytes instead. Each built-in identity is a composite family:
 `built-in-fonts.css` adds Noto Sans Arabic and Noto Sans Hebrew faces of the same weight under the
-same family name, limited by `unicode-range` to those scripts, so the browser draws Arabic and Hebrew
-from bundled bytes while every other character keeps its primary-face pixels. `BUILT_IN_FONT_FACES`
+same family name, limited by `unicode-range` to those scripts, and gives Studio Sans, whose primary
+face stops at Latin-1, the Noto Sans Cyrillic and Greek subsets the same way. The browser draws those
+scripts from bundled bytes while every other character keeps its primary-face pixels. `BUILT_IN_FONT_FACES`
 in core mirrors those rules, and `registerProjectFonts` loads each identity with a sample that reaches
 every face, because `FontFaceSet.load` fetches only faces whose range meets its text. CJK is not
 bundled (one weight of one CJK locale is several megabytes against the CLI's 4 MB package budget): a
