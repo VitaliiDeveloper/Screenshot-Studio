@@ -84,7 +84,7 @@ the browser file only when the change reaches the render or interaction contract
 | Editor Stores dialog and Upload to store | `apps/web/components/StoresDialog.test.ts`, `StoreUploadDialog.test.ts`, `apps/web/app/api/store-credentials/route.test.ts`, `apps/web/app/api/upload/route.test.ts`, `apps/web/lib/store-credentials.server.test.ts` | none: no E2E file opens Stores or Upload to store, so these unit leaves are the whole check; run `e2e/ui-export.test.ts` (`export`) only when the Export dialog flow that leads to Upload to store changes |
 | Packed CLI | the unit leaf of the changed module | `e2e/packaged-cli.test.ts` (`package`) |
 | Optional skill | `scripts/skill-init-project.test.ts` | `e2e/skill-installer.test.ts` (`skill`) |
-| Editor workspace and Agent panel | the focused `apps/web` component, route, and `lib/agents` tests | the one matching file in `test:e2e:editor:workspace`: `editor-workspace`, `editor-shortcuts`, `locale-workspace`, `connected-editor`, `connected-workspace`, `play-gallery`, `agent-chat`, or `agent-render-through-editor` |
+| Editor workspace and Agent panel | the focused `apps/web` component, route, and `lib/agents` tests | the one matching file in `test:e2e:editor:workspace`: `editor-workspace` (loading and panels), `editor-workspace-outputs` (output sizes), `editor-workspace-canvas` (canvas views), `editor-shortcuts` (status bar, shortcuts, undo steps), `editor-focus` (keyboard and dialog focus), `editor-controls` (inspector colours, position preview, canvas toolbar, asset picker errors), `locale-workspace`, `connected-editor`, `connected-workspace`, `play-gallery`, `agent-chat`, or `agent-render-through-editor` |
 
 For example, a change to one frame recipe runs its core unit tests, then:
 
