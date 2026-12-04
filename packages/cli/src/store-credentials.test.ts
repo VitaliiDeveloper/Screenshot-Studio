@@ -76,12 +76,14 @@ describe("Windows key folder restriction", () => {
     return { calls, run };
   }
 
-  it("grants only the current user's SID, with inheritance removed, then takes ownership, as argument arrays", async () => {
+  it("removes inherited and default entries, grants only the current user's SID, then takes ownership, as argument arrays", async () => {
     const { calls, run } = fakeTools(`${folder} HOST\\user:(OI)(CI)(F)\r\n\r\nSuccessfully processed 1 files; Failed processing 0 files\r\n`);
     await restrictWindowsKeyFolder(folder, run);
     expect(calls).toEqual([
       ["whoami.exe", ["/user", "/fo", "csv", "/nh"]],
-      ["icacls.exe", [folder, "/inheritance:r", "/grant:r", `*${sid}:(OI)(CI)F`, "/q"]],
+      ["icacls.exe", [folder, "/inheritance:r", "/q"]],
+      ["icacls.exe", [folder, "/remove:g", "*S-1-5-18", "*S-1-5-32-544", `*${sid}`, "/q"]],
+      ["icacls.exe", [folder, "/grant", `*${sid}:(OI)(CI)F`, "/q"]],
       ["icacls.exe", [folder, "/setowner", `*${sid}`, "/q"]],
       ["icacls.exe", [folder]],
     ]);
@@ -170,6 +172,27 @@ describe.skipIf(!windows)("store key folder on Windows", () => {
     await store.setGoogle(fakeGoogleServiceAccount());
     expect(entries(store.directory)).toHaveLength(1);
     expect(entries(join(store.directory, "app-store-connect.json"))).toHaveLength(1);
+  });
+
+  it("drops SYSTEM and Administrators where a parent passes nothing down and the token's defaults apply", async () => {
+    const sid = /"(S-1-[0-9-]+)"\s*$/.exec(execFileSync(
+      win32.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "whoami.exe"),
+      ["/user", "/fo", "csv", "/nh"],
+      { encoding: "utf8", windowsHide: true },
+    ).trim())![1]!;
+    const isolated = join(root, "no-inheritance");
+    await mkdir(isolated);
+    // Full control for the user only, with no (OI)(CI): new folders below get explicit entries from the
+    // process token's default DACL, as on an elevated CI runner, instead of inherited ones.
+    execFileSync(
+      win32.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "icacls.exe"),
+      [isolated, "/inheritance:r", "/grant:r", `*${sid}:F`, "/q"],
+      { windowsHide: true },
+    );
+    const store = createStoreCredentialStore(isolated);
+    await store.setGoogle(fakeGoogleServiceAccount());
+    expect(entries(store.directory)).toHaveLength(1);
+    expect(entries(store.directory)[0]).toContain("(OI)(CI)(F)");
   });
 });
 

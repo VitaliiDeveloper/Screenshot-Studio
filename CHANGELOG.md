@@ -71,10 +71,10 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Saving a store key first makes the key folder private to your account and saves nothing when it
   cannot: on Linux and macOS the folders above it must not be writable by other users and the key
   folder is tightened to `0700`; on Windows the folder's access list is reduced to your account,
-  which takes ownership, and drives without file permissions (FAT32, exFAT) are refused. The
-  integrity label an elevated terminal adds grants no access and is allowed, and a refusal names the
-  accounts that still have access. Removing a key refuses a key folder that is a symbolic link or
-  junction.
+  which takes ownership, and drives without file permissions (FAT32, exFAT) are refused. This also
+  holds where the parent folder passes nothing down: the explicit SYSTEM and Administrators entries
+  that Windows then copies from the terminal's token are removed too. A refusal names the accounts
+  that still have access. Removing a key refuses a key folder that is a symbolic link or junction.
 - Agent CLIs started on Windows never run through a shell or from the project folder: the editor
   resolves each binary from absolute `PATH` entries and starts an npm, pnpm, or Yarn shim's target
   directly. Windows attachment and render-inbox folders count as private only inside your profile with

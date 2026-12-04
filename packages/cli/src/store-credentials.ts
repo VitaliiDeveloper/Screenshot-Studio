@@ -238,22 +238,29 @@ export function icaclsAccessEntries(path: string, icaclsOutput: string): string[
     .filter((entry) => entry.includes(":(") && !INTEGRITY_LABEL_POLICY.test(entry));
 }
 
+/** SYSTEM and Administrators: the entries a process token's default DACL gives a folder explicitly. */
+const DEFAULT_DACL_SIDS = ["*S-1-5-18", "*S-1-5-32-544"];
+
 /**
  * Windows ignores POSIX modes, so a new folder inherits its parent's ACL (often readable by every local
- * user). This replaces the folder's ACL with one full-control entry for the current user's SID, with
- * inheritance from the parent removed; Windows re-derives the inherited entries of the files inside.
- * The user then takes ownership, which the new entry permits without a privilege, because an owner
- * can always rewrite the ACL: another account that created or owned the folder could otherwise grant
- * itself access again. Finally exactly one entry must remain, so an entry added by hand, or in the gap
- * before ownership changed, is refused rather than kept. SYSTEM and Administrators lose their entries
- * too; an administrator can still take ownership. A drive without ACLs (FAT32, exFAT) fails here.
+ * user), or, under a parent that passes nothing down, gets explicit entries from the process token's
+ * default DACL (the user, SYSTEM, and for an elevated process Administrators). This removes the
+ * inherited entries and those explicit ones, by SID so localized account names don't matter, then
+ * grants one full-control entry to the current user's SID; Windows re-derives the inherited entries of
+ * the files inside. The user then takes ownership, which the new entry permits without a privilege,
+ * because an owner can always rewrite the ACL: another account that created or owned the folder could
+ * otherwise grant itself access again. Finally exactly one entry must remain, so any other entry, added
+ * by hand or in the gap before ownership changed, is refused rather than removed. An administrator can
+ * still take ownership. A drive without ACLs (FAT32, exFAT) fails here.
  */
 export async function restrictWindowsKeyFolder(folder: string, run: RunWindowsTool = runWindowsTool): Promise<void> {
   let entries: string[];
   try {
     const sid = /"(S-1-[0-9-]+)"\s*$/.exec((await run("whoami.exe", ["/user", "/fo", "csv", "/nh"])).trim())?.[1];
     if (!sid) throw new Error("no user SID");
-    await run("icacls.exe", [folder, "/inheritance:r", "/grant:r", `*${sid}:(OI)(CI)F`, "/q"]);
+    await run("icacls.exe", [folder, "/inheritance:r", "/q"]);
+    await run("icacls.exe", [folder, "/remove:g", ...DEFAULT_DACL_SIDS, `*${sid}`, "/q"]);
+    await run("icacls.exe", [folder, "/grant", `*${sid}:(OI)(CI)F`, "/q"]);
     await run("icacls.exe", [folder, "/setowner", `*${sid}`, "/q"]);
     entries = icaclsAccessEntries(folder, await run("icacls.exe", [folder]));
   } catch {
