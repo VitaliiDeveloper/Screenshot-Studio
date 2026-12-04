@@ -163,8 +163,10 @@ describe("resolveCaptureAction batches", () => {
       delaySeconds: 2.5,
       saveRawDir: resolve("raw"),
     });
-    expect(resolveCaptureAction(["ios"], { ...base, name: "home", udid: "A,B", device: "iphone" }))
-      .toMatchObject({ udids: ["A", "B"], devices: ["iphone"] });
+    expect(resolveCaptureAction(["ios"], { ...base, name: "home", udid: "A,B", device: "iphone,ipad" }))
+      .toMatchObject({ udids: ["A", "B"], devices: ["iphone", "ipad"] });
+    expect(resolveCaptureAction(["ios"], { ...base, name: "home", udid: "A", device: "ipad" }))
+      .toMatchObject({ udids: ["A"], devices: ["ipad"] });
     expect(resolveCaptureAction(["ios"], { ...base, name: "home", delay: "0" })).toMatchObject({ delaySeconds: 0 });
   });
 
@@ -192,9 +194,22 @@ describe("resolveCaptureAction batches", () => {
 
   it("matches a --device list to the selected devices", () => {
     expect(() => resolveCaptureAction(["android"], { ...base, name: "home", serial: "a,b,c", device: "phone,tv" }))
-      .toThrow("--device lists 2 families for 3 devices; pass one family for every device, or one per --serial entry in the same order");
+      .toThrow("--device lists 2 families for 3 devices; pass one family per --serial entry, in the same order");
     expect(() => resolveCaptureAction(["ios"], { ...base, name: "home", device: "iphone,ipad" }))
-      .toThrow(/--device lists 2 families for 1 device; .*--udid entry/u);
+      .toThrow("--device lists 2 families for 1 device; pass one family, or select several devices with --udid and pass one family per entry");
+  });
+
+  it("refuses one --device family for several devices, which would import over each other", () => {
+    // One family for every device used to pass parsing and then always fail once the devices were listed.
+    expect(() => resolveCaptureAction(["ios"], { ...base, name: "home", udid: "A,B", device: "iphone" }))
+      .toThrow("--device lists 1 family for 2 devices; pass one family per --udid entry, in the same order");
+    expect(() => resolveCaptureAction(["android"], { ...base, name: "home", serial: "a,b", device: "tablet-10" }))
+      .toThrow("--device lists 1 family for 2 devices; pass one family per --serial entry, in the same order");
+    expect(() => resolveCaptureAction(["android"], { ...base, name: "home", serial: "a,b,c", device: "phone,tv,phone" }))
+      .toThrow(
+        "--device lists phone for more than one device; one run imports one capture per family, locale, and name. "
+          + "Capture them in separate runs under different --name values.",
+      );
     expect(() => resolveCaptureAction(["ios"], { ...base, name: "home", udid: "A,B", device: "iphone,macos" }))
       .toThrow(/--device macos is not an iOS Simulator output family/u);
   });
@@ -275,7 +290,7 @@ describe("capture android batches", () => {
     ]);
   });
 
-  it("applies one --device to every device or one per serial, and explains an unclassified tablet", async () => {
+  it("maps one --device family per serial, and explains an unclassified tablet", async () => {
     const { projectPath } = await projectFolder();
     const screens = [await png("#101010"), await png("#202020")];
     const run = androidRun({ devices: "tab-a device\ntab-b device", characteristics: "tablet", screens });
