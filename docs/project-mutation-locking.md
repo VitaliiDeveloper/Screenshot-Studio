@@ -417,7 +417,7 @@ rtk pnpm exec vitest run apps/web/lib/storage-lock.server.test.ts
 CLI tests own the caller-level lost-update regression:
 
 ```bash
-rtk pnpm exec vitest run packages/cli/src/project-io.test.ts
+rtk pnpm exec vitest run packages/cli/src/project-io.concurrency.test.ts
 ```
 
 Browser E2E is not the right layer for this contract. A browser cannot add evidence about atomic

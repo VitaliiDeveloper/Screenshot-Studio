@@ -34,8 +34,8 @@ a test that passed.
 
 `packages/core/src/storage/project-lock.test.ts` owns local-filesystem lease behavior, including real
 child-process contention, `SIGKILL` recovery, stale cleanup, canonical path aliases, and bounded lock
-metadata. `packages/cli/src/project-io.test.ts` owns the caller-level proof that concurrent complete
-read-modify-write transactions preserve both changes.
+metadata. `packages/cli/src/project-io.concurrency.test.ts` owns the caller-level proof that
+concurrent complete read-modify-write transactions preserve both changes.
 
 Do not move these guarantees into browser E2E. A browser host does not add evidence about atomic
 directory creation or operating-system process death. Run editor E2E only when a separate user-visible
