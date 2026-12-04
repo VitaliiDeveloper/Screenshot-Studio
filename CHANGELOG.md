@@ -50,6 +50,10 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Studio Sans, the default text font, draws Latin Extended letters (Polish, Czech, Slovak, Turkish,
+  Romanian, Hungarian, Croatian, Baltic, and more) from a bundled Noto Sans face, so they render
+  alike on every machine and no longer raise `missing-glyphs`.
+  Vietnamese tone letters still need Studio Display or a registered font. See `docs/typography.md`.
 - **Choose frame** thumbnails show each preset over a neutral demo screen, enlarged toward its camera,
   with a finish swatch beside the name, so Island, Pinhole, and Modern phones and their finishes can
   be told apart.

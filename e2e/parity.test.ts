@@ -7,6 +7,7 @@ import { resolve } from "node:path";
 import { PNG } from "pngjs";
 import pixelmatch from "pixelmatch";
 import { startWebServer } from "@screenshot-studio/cli/server";
+import { startRenderHost } from "@screenshot-studio/cli/render-host-server";
 import { inspectPng } from "@screenshot-studio/core/export";
 import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { stripAlpha } from "./support/strip-alpha.js";
@@ -197,5 +198,71 @@ describe("render/export parity", () => {
     console.log(`[parity] display font headed vs headless mismatch: ${mismatch}/${total} = ${(mismatch / total * 100).toFixed(4)}%`);
     expect(mismatch / total).toBeLessThan(MAX_MISMATCH_FRACTION);
     expect(countMismatch(headless, sans).mismatch).toBeGreaterThan(2000);
+  });
+
+  it("draws Studio Sans Latin Extended letters from bundled bytes, alike in editor and CLI export", async () => {
+    if (!harness.interactive) throw new Error("Interactive browser is unavailable");
+    const root = await makeTempRoot("parity-latin-ext-");
+    cpSync(fixtureRoot, root, { recursive: true });
+    const projectPath = resolve(root, "app-store-screenshots.json");
+    const project = JSON.parse(readFileSync(projectPath, "utf8"));
+    for (const el of project.layouts[0].screens[0].elements) {
+      if (el.type !== "text") continue;
+      el.fontFamily = "Screenshot Studio Sans";
+      el.weight = 400;
+      el.content = el.id === "headline" ? "Zażółć gęślą jaźń" : "Příliš žluťoučký kůň · Ağaç, Știință, Árvíztűrő";
+    }
+    project.fonts = [];
+    writeFileSync(projectPath, JSON.stringify(project));
+
+    // Every letter here is in the Latin Extended face's range, so the composite family must draw it
+    // exactly as a face loaded straight from the bundled file does, and unlike the host's fallback.
+    const page = await harness.interactive.newPage();
+    try {
+      await page.goto(`${harness.server.url}/render?${new URLSearchParams({ project: projectPath, screen: screenId })}`, { waitUntil: "load" });
+      await page.waitForFunction(() => window.__stageReady === true || window.__renderError);
+      const probe = await page.evaluate(async () => {
+        const sample = "łżśęąćńźčřůőűğşțș";
+        const face = new FontFace("Latin Extended Probe", 'url("/fonts/screenshot-studio-sans-latin-ext-regular-v1.woff2")');
+        document.fonts.add(await face.load());
+        await document.fonts.load('400 96px "Screenshot Studio Sans"', sample);
+        const draw = (font: string) => {
+          const canvas = document.createElement("canvas");
+          canvas.width = 1400;
+          canvas.height = 160;
+          const context = canvas.getContext("2d")!;
+          context.font = font;
+          context.fillText(sample, 10, 120);
+          return canvas.toDataURL();
+        };
+        return {
+          composite: draw('400 96px "Screenshot Studio Sans"'),
+          bundled: draw('400 96px "Latin Extended Probe"'),
+          fallback: draw("400 96px sans-serif"),
+        };
+      });
+      expect(probe.composite).toBe(probe.bundled);
+      expect(probe.fallback).not.toBe(probe.bundled);
+    } finally {
+      await page.close();
+    }
+
+    const options = { projectPath, layoutId: "default", screenId, pixelRatio, timeoutMs: 60_000 };
+    const headed = stripAlpha(await harness.headed.renderScreenToPng({ ...options, baseUrl: harness.server.url }));
+    const headless = stripAlpha(await harness.headless.renderScreenToPng({ ...options, baseUrl: harness.server.url }));
+    const cliHost = await startRenderHost();
+    let cli: Buffer;
+    try {
+      cli = stripAlpha(await harness.headless.renderScreenToPng({ ...options, baseUrl: cliHost.url }));
+    } finally {
+      await cliHost.stop();
+    }
+    for (const png of [headed, headless, cli]) {
+      expect(inspectPng(png)).toMatchObject({ width: target.width, height: target.height, hasAlpha: false });
+    }
+    const { mismatch, total } = countMismatch(headed, headless);
+    console.log(`[parity] Latin Extended headed vs headless mismatch: ${mismatch}/${total} = ${(mismatch / total * 100).toFixed(4)}%`);
+    expect(mismatch / total).toBeLessThan(MAX_MISMATCH_FRACTION);
+    expect(cli.equals(headless)).toBe(true);
   });
 });

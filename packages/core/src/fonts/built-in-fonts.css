@@ -2,7 +2,7 @@
    The editor imports this file from globals.css; the shared render page bundles the same file.
    Each built-in identity is a primary face followed by Noto Sans Arabic and Noto Sans Hebrew faces
    of the same weight, limited by unicode-range to their scripts; Studio Sans, whose primary face is
-   Latin only, also takes the Noto Sans Cyrillic and Greek subsets. The browser picks a face per
+   Latin and Latin-1 only, also takes the Noto Sans Latin Extended, Cyrillic, and Greek subsets. The browser picks a face per
    character, so those scripts render from bundled bytes while Latin text, and Studio Display's own
    Cyrillic and Greek, keep their exact primary-face pixels. BUILT_IN_FONT_FACES in core/model
    mirrors these rules. */
@@ -108,6 +108,15 @@
   font-weight: 800;
   font-display: block;
   unicode-range: U+0590-05FF, U+FB1D-FB4F;
+}
+
+@font-face {
+  font-family: "Screenshot Studio Sans";
+  src: url("/fonts/screenshot-studio-sans-latin-ext-regular-v1.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20B3, U+20B5-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
 @font-face {
