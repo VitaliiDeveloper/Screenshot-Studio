@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { existsSync } from "node:fs";
-import { chmod, mkdir, readdir, readFile, realpath, writeFile } from "node:fs/promises";
+import { chmod, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
@@ -160,7 +160,7 @@ async function publish(): Promise<void> {
 }
 
 beforeEach(async () => {
-  root = await realpath(await makeTempRoot("render-lifecycle-"));
+  root = await await makeTempRoot("render-lifecycle-");
   binDir = join(root, "bin");
   projectDir = join(root, "project");
   await mkdir(binDir);

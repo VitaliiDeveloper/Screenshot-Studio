@@ -2,7 +2,7 @@
 import { lstat, mkdir, open, rename, rm, symlink, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { removeTempRoots } from "@screenshot-studio/core/test-support";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import type { DefinitionStoreDependencies } from "./managed-definition-store.js";
 import {
   WidgetValidationError,
@@ -10,7 +10,6 @@ import {
   errno,
   fixture,
   store,
-  temporaryDirectory,
   widgetJson,
 } from "./managed-definition-store-test-support.js";
 
@@ -25,7 +24,7 @@ describe("createDefinitionStore list", () => {
   });
 
   it("fails when the project path itself cannot be resolved", async () => {
-    const root = await temporaryDirectory("definition-store-no-project-");
+    const root = await makeTempRoot("definition-store-no-project-");
     await expect(store.list(join(root, "app-store-screenshots.json")))
       .rejects.toThrow(/Unable to resolve existing project path/);
   });
@@ -111,7 +110,7 @@ describe("createDefinitionStore list", () => {
 
   it("resolves the definitions directory beside a symlinked project file's target", async () => {
     const { projectPath } = await fixture();
-    const elsewhere = await temporaryDirectory("definition-store-link-");
+    const elsewhere = await makeTempRoot("definition-store-link-");
     const linkedProject = join(elsewhere, "app-store-screenshots.json");
     await symlink(projectPath, linkedProject);
 

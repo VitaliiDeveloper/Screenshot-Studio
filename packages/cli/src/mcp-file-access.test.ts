@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdir, realpath, symlink, writeFile } from "node:fs/promises";
+import { mkdir, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
@@ -10,9 +10,9 @@ import { cleanupMcpTests } from "./mcp-test-support.js";
 afterEach(cleanupMcpTests);
 
 async function layout() {
-  const project = await realpath(await makeTempRoot("mcp-access-project-"));
-  const shared = await realpath(await makeTempRoot("mcp-access-shared-"));
-  const outside = await realpath(await makeTempRoot("mcp-access-outside-"));
+  const project = await await makeTempRoot("mcp-access-project-");
+  const shared = await await makeTempRoot("mcp-access-shared-");
+  const outside = await await makeTempRoot("mcp-access-outside-");
   const keys = join(shared, "data", "store-credentials");
   await mkdir(join(project, "art"), { recursive: true });
   await mkdir(keys, { recursive: true });

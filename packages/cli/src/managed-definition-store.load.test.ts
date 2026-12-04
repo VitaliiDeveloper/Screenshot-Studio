@@ -3,7 +3,7 @@ import { constants } from "node:fs";
 import { mkdir, open, realpath, rename, rm, symlink, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { removeTempRoots } from "@screenshot-studio/core/test-support";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { DEFINITION_ID, type DefinitionStoreDependencies } from "./managed-definition-store.js";
 import {
   WidgetNotFoundError,
@@ -12,7 +12,6 @@ import {
   errno,
   fixture,
   store,
-  temporaryDirectory,
   widgetJson,
 } from "./managed-definition-store-test-support.js";
 
@@ -106,7 +105,7 @@ describe("createDefinitionStore load", () => {
 
   it("rejects a directory or definition whose canonical path leaves the project root", async () => {
     const { projectPath } = await fixture();
-    const outside = await temporaryDirectory("definition-store-outside-");
+    const outside = await makeTempRoot("definition-store-outside-");
     const escapeFor = (suffix: string): DefinitionStoreDependencies => ({
       realpathDefinitionPath: async (path) => (path.endsWith(suffix) ? join(outside, basename(path)) : realpath(path)),
     });

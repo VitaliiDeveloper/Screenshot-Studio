@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdirSync, realpathSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
@@ -35,7 +35,7 @@ describe("resolveEditorHost", () => {
 
   beforeEach(async () => {
     // Node resolution returns real paths; on macOS the temp folder is a symlink (/var -> /private/var).
-    directory = realpathSync(await makeTempRoot("editor-host-"));
+    directory = await makeTempRoot("editor-host-");
     cliPackageRoot = join(directory, "node_modules", "@screenshot-studio", "cli");
     editorRoot = join(directory, "node_modules", "@screenshot-studio", "editor");
     writeManifest(cliPackageRoot, "@screenshot-studio/cli", "1.2.3");
@@ -91,7 +91,7 @@ describe("findWorkspaceEditor", () => {
   }
 
   beforeEach(async () => {
-    directory = realpathSync(await makeTempRoot("workspace-editor-"));
+    directory = await makeTempRoot("workspace-editor-");
   });
 
   afterEach(removeTempRoots);

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { chmodSync, cpSync, existsSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, existsSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { delimiter, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { startWebServer, type RunningServer } from "@screenshot-studio/cli/server";
@@ -83,7 +83,7 @@ async function runAgent(commands: string[][], cookie?: string): Promise<{ result
 }
 
 beforeAll(async () => {
-  dir = realpathSync(await makeTempRoot("agent-render-e2e-"));
+  dir = await makeTempRoot("agent-render-e2e-");
   binDir = await makeTempRoot("agent-render-bin-");
   keyFile = join(await makeTempRoot("agent-render-key-"), "key.json");
   writeFileSync(keyFile, JSON.stringify({ private_key: SECRET }));
@@ -93,7 +93,7 @@ beforeAll(async () => {
   writeFileSync(join(binDir, "claude"), FAKE_CLAUDE);
   chmodSync(join(binDir, "claude"), 0o755);
   process.env.PATH = `${binDir}${delimiter}${originalPath ?? ""}`;
-  dataRoot = realpathSync(await makeTempRoot("agent-render-data-"));
+  dataRoot = await makeTempRoot("agent-render-data-");
   process.env.SCREENSHOT_STUDIO_DATA_ROOT = dataRoot;
   server = await startWebServer(undefined, { projectPath: projectFile, storeSpecsPath: resolve(repoRoot, "store-specs.json") });
 }, 180_000);

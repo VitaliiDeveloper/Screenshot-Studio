@@ -5,8 +5,7 @@ import { makeTempRoot } from "@screenshot-studio/core/test-support";
 /** Shared fixtures for the `project-io` tests. */
 
 export async function temporaryDirectory(): Promise<string> {
-  const directory = await makeTempRoot("screenshot-studio-project-io-");
-  return directory;
+  return makeTempRoot("screenshot-studio-project-io-");
 }
 
 export function sampleProject(): Project {

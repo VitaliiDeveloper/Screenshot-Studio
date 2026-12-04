@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -11,9 +11,13 @@ export const DURABLE_SCENARIO_TIMEOUT_MS = 20_000;
 
 const roots: string[] = [];
 
-/** Creates a fresh directory under the OS temp folder that {@link removeTempRoots} deletes. */
+/**
+ * Creates a fresh directory under the OS temp folder that {@link removeTempRoots} deletes, and returns
+ * its canonical path: macOS reaches the temp folder through the /var symlink and Windows CI through an
+ * 8.3 short name, while the code under test reports resolved paths.
+ */
 export async function makeTempRoot(prefix: string): Promise<string> {
-  const root = await mkdtemp(join(tmpdir(), prefix));
+  const root = await realpath(await mkdtemp(join(tmpdir(), prefix)));
   roots.push(root);
   return root;
 }

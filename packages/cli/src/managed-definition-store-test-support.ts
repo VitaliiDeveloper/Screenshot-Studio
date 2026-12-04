@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdir, realpath, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect } from "vitest";
 import { makeTempRoot } from "@screenshot-studio/core/test-support";
@@ -36,17 +36,13 @@ export const store = createDefinitionStore<Widget>({
   NotFoundError: WidgetNotFoundError,
 });
 
-export async function temporaryDirectory(prefix: string): Promise<string> {
-  return realpath(await makeTempRoot(prefix));
-}
-
 export function widgetJson(id: string, label = `Widget ${id}`): string {
   return JSON.stringify({ id, label });
 }
 
 /** A project with a canonical path and a `widgets/` directory holding `alpha` and `beta`. */
 export async function fixture() {
-  const root = await temporaryDirectory("definition-store-");
+  const root = await makeTempRoot("definition-store-");
   const projectPath = join(root, "app-store-screenshots.json");
   await writeFile(projectPath, "{}");
   const widgets = join(root, "widgets");

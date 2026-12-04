@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { existsSync } from "node:fs";
-import { link, lstat, mkdir, readdir, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
+import { link, lstat, mkdir, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
@@ -35,7 +35,7 @@ let keyFile: string;
 let png: Buffer;
 
 beforeEach(async () => {
-  root = await realpath(await makeTempRoot("render-job-"));
+  root = await await makeTempRoot("render-job-");
   projectDir = join(root, "project");
   projectFile = join(projectDir, "app-store-screenshots.json");
   keyFile = join(root, "keys", "key.json");

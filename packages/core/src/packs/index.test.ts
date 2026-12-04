@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { chmod, mkdir, realpath, rm, symlink, writeFile } from "node:fs/promises";
+import { chmod, mkdir, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { PNG } from "pngjs";
@@ -20,7 +20,7 @@ const png = PNG.sync.write(new PNG({ width: 1, height: 1 }));
 afterEach(removeTempRoots);
 
 async function projectRoot(): Promise<string> {
-  return realpath(await makeTempRoot("project-packs-"));
+  return await makeTempRoot("project-packs-");
 }
 
 const screenPack = (id: string, assetUrl = "assets/hero.png") => ({
