@@ -710,7 +710,9 @@ an arbitrary local filesystem path.
   removed later. The inspector exposes project-image Choose, Replace, and Remove actions rather
   than making users edit the persisted project-relative `assetUrl`. Frames do not change the screen
   destination, family, or output target. Preset names and thumbnails describe brand-neutral bundled
-  geometry, not official device artwork; official Apple frame artwork is not bundled.
+  geometry, not official device artwork; official Apple frame artwork is not bundled. **Choose frame**
+  thumbnails draw each preset through the shared renderer over a neutral demo screen, enlarge slim
+  devices toward their camera end, and show a finish swatch beside the name.
 - Project-image pickers combine reusable images already owned by the project with an explicit system
   file-picker import. A successful import copies the validated image into project-local `assets/`
   storage and immediately applies that resource to the current action; users never enter an asset URL
