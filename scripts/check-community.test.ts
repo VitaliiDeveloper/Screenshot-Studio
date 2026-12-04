@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, describe, expect, it } from "vitest";
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { makeTempRoot, removeTempRoots } from "../packages/core/src/test-support/index.js";
 import {
   commandCheckedPaths,
   documentedInvocations,
@@ -35,11 +35,7 @@ export const COMMAND_FLAG_SPECS = {
 } as const satisfies Record<string, CommandFlagSpec>;
 `;
 
-const roots: string[] = [];
-
-afterEach(async () => {
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
-});
+afterEach(removeTempRoots);
 
 describe("parseCommandFlagSpecs", () => {
   it("reads single-line, multi-line, and quoted command entries", () => {
@@ -175,8 +171,7 @@ describe("markdown links", () => {
   });
 
   it("reports missing files and missing heading anchors relative to the page", async () => {
-    const root = await mkdtemp(join(tmpdir(), "check-community-"));
-    roots.push(root);
+    const root = await makeTempRoot("check-community-");
     await mkdir(join(root, "docs"));
     await writeFile(join(root, "docs", "guide.md"), "# Guide\n\n## Set up\n");
     const page = "# Guide\n[ok](guide.md#set-up) [self](#guide) [gone](missing.md) [bad](guide.md#nope) [up](../docs/guide.md)";

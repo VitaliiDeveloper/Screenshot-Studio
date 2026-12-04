@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { execFile as execFileCallback } from "node:child_process";
-import { chmod, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { chmod, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
+import { makeTempRoot, removeTempRoots } from "../packages/core/src/test-support/index.js";
 import { pnpmCommand } from "./pnpm-command.mjs";
 
 const execFile = promisify(execFileCallback);
+
+afterEach(removeTempRoots);
 
 describe("pnpmCommand", () => {
   it("runs a JavaScript entry with the current Node.js", () => {
@@ -33,15 +35,10 @@ describe("pnpmCommand", () => {
 
   // Direct execFile of such a file fails with ENOEXEC on macOS; glibc's execvp falls back to sh on Linux.
   it.skipIf(process.platform === "win32")("starts a shebang-less placeholder", async () => {
-    const directory = await mkdtemp(join(tmpdir(), "pnpm-command-"));
-    try {
-      const placeholder = join(directory, "pnpm");
-      await writeFile(placeholder, 'echo "placeholder $*"\n');
-      await chmod(placeholder, 0o755);
-      const [executable, args] = pnpmCommand(["pack", "a b"], { npm_execpath: placeholder });
-      expect((await execFile(executable, args)).stdout).toBe("placeholder pack a b\n");
-    } finally {
-      await rm(directory, { recursive: true, force: true });
-    }
+    const placeholder = join(await makeTempRoot("pnpm-command-"), "pnpm");
+    await writeFile(placeholder, 'echo "placeholder $*"\n');
+    await chmod(placeholder, 0o755);
+    const [executable, args] = pnpmCommand(["pack", "a b"], { npm_execpath: placeholder });
+    expect((await execFile(executable, args)).stdout).toBe("placeholder pack a b\n");
   });
 });

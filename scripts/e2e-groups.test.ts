@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { makeTempRoot, removeTempRoots } from "../packages/core/src/test-support/index.js";
 
 interface PackageManifest {
   scripts: Record<string, string>;
@@ -59,6 +59,8 @@ function listedFiles(command: string): string[] {
   return [...command.matchAll(/e2e\/([^ ]+\.test\.ts)/g)].map((match) => match[1]!);
 }
 
+afterEach(removeTempRoots);
+
 describe("E2E group ownership", () => {
   it("uses capability names instead of completed roadmap phases", () => {
     const phaseLabels = testSourceFiles.filter((file) => (
@@ -68,17 +70,13 @@ describe("E2E group ownership", () => {
     expect(phaseLabels).toEqual([]);
   });
 
-  it("discovers E2E tests recursively", () => {
-    const directory = mkdtempSync(join(tmpdir(), "e2e-groups-"));
-    try {
-      mkdirSync(resolve(directory, "nested"));
-      writeFileSync(resolve(directory, "root.test.ts"), "");
-      writeFileSync(resolve(directory, "nested", "child.test.ts"), "");
+  it("discovers E2E tests recursively", async () => {
+    const directory = await makeTempRoot("e2e-groups-");
+    mkdirSync(resolve(directory, "nested"));
+    writeFileSync(resolve(directory, "root.test.ts"), "");
+    writeFileSync(resolve(directory, "nested", "child.test.ts"), "");
 
-      expect(discoverTestFiles(directory)).toEqual(["nested/child.test.ts", "root.test.ts"]);
-    } finally {
-      rmSync(directory, { recursive: true, force: true });
-    }
+    expect(discoverTestFiles(directory)).toEqual(["nested/child.test.ts", "root.test.ts"]);
   });
 
   it("extracts referenced E2E scripts from aggregate commands", () => {
