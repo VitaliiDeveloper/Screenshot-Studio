@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { lstat, readFile, realpath } from "node:fs/promises";
-import { basename, dirname, join, resolve, sep } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { captureImportKey } from "@screenshot-studio/core/capture-import";
 import { inspectPng, parseStoreSpecs, type StoreSpecs } from "@screenshot-studio/core/export";
 import { projectMutationLockPath, resolveExistingProjectPath } from "@screenshot-studio/core/storage";
@@ -384,11 +384,21 @@ async function canonicalPath(path: string): Promise<string> {
   }
 }
 
-/** Raw PNGs are user output: they must never land among the project's managed resources. */
+/** `path.relative` compares without case on Windows, where the filesystem does too. */
+function isSameOrInside(root: string, path: string): boolean {
+  const relation = relative(root, path);
+  return relation === "" || (relation !== ".." && !relation.startsWith(`..${sep}`) && !isAbsolute(relation));
+}
+
+/**
+ * Raw PNGs are user output: they must never land among the project's managed resources. Both sides
+ * compare canonically, so a linked `assets` directory or a differently cased path cannot slip past.
+ */
 async function resolveRawRoot(projectPath: string, directory: string): Promise<string> {
   const root = await canonicalPath(directory);
-  const assets = join(dirname(projectPath), "assets");
-  if (root === projectPath || root === projectMutationLockPath(projectPath) || root === assets || root.startsWith(assets + sep)) {
+  const assets = await canonicalPath(join(dirname(projectPath), "assets"));
+  const managed = [projectPath, projectMutationLockPath(projectPath)];
+  if (managed.some((path) => relative(path, root) === "") || isSameOrInside(assets, root)) {
     throw new Error(`--save-raw must not be the project document, its lock file, or inside project assets: ${directory}`);
   }
   const existing = await lstat(root).catch((error: NodeJS.ErrnoException) => {

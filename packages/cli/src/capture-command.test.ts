@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { createHash } from "node:crypto";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -400,6 +400,30 @@ describe("capture --save-raw", () => {
     await writeFile(file, "not a folder");
     await expect(runCaptureCommand(["android"], { project: projectPath, locale: "en", name: "home", "save-raw": file }, STORE_SPECS_PATH, context(run)))
       .rejects.toThrow(`--save-raw ${file} is not a directory`);
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("refuses a linked assets directory, through the link or by its target", async () => {
+    const { dir, projectPath } = await projectFolder();
+    const shared = await mkdtemp(join(tmpdir(), "screenshot-studio-shared-assets-"));
+    temporaryRoots.push(shared);
+    // A junction needs no privilege on Windows; other platforms ignore the type.
+    await symlink(shared, join(dir, "assets"), "junction");
+    const run = androidRun({ devices: "a device", screen: await png("#111111") });
+    for (const target of [join(dir, "assets", "raw"), join(shared, "raw"), shared]) {
+      await expect(runCaptureCommand(["android"], { project: projectPath, locale: "en", name: "home", "save-raw": target }, STORE_SPECS_PATH, context(run)), target)
+        .rejects.toThrow(/--save-raw must not be the project document, its lock file, or inside project assets/u);
+    }
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it.runIf(process.platform === "win32")("refuses project assets named in another case on Windows", async () => {
+    const { dir, projectPath } = await projectFolder();
+    const run = androidRun({ devices: "a device", screen: await png("#111111") });
+    for (const target of [join(dir, "ASSETS"), join(dir, "Assets", "raw"), projectPath.toUpperCase()]) {
+      await expect(runCaptureCommand(["android"], { project: projectPath, locale: "en", name: "home", "save-raw": target }, STORE_SPECS_PATH, context(run)), target)
+        .rejects.toThrow(/--save-raw must not be the project document, its lock file, or inside project assets/u);
+    }
     expect(run).not.toHaveBeenCalled();
   });
 
