@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, describe, expect, it } from "vitest";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  commandCheckedPaths,
   documentedInvocations,
   invocationProblem,
   linkProblems,
@@ -84,6 +85,23 @@ describe("documentedInvocations", () => {
       "screenshots export --out ./x",
     ]);
   });
+
+  it("with the command names, also collects inline spans written relative to screenshots", () => {
+    const commands = parseCommandFlagSpecs(flagSource).commands;
+    const markdown = [
+      "| Set a font | `export --out ./x` then `init [--dir <d>]` |",
+      "Plain `export` and `npm install --global x` are not invocations.",
+      `${fence}bash`,
+      "export NODE_OPTIONS=--inspect",
+      "export --out ./fenced",
+      fence,
+    ].join("\n");
+    expect(documentedInvocations(markdown)).toEqual([]);
+    expect(documentedInvocations(markdown, commands)).toEqual([
+      "screenshots export --out ./x",
+      "screenshots init [--dir <d>]",
+    ]);
+  });
 });
 
 describe("invocationProblem", () => {
@@ -110,6 +128,25 @@ describe("invocationProblem", () => {
     expect(invocationProblem("screenshots export --size 1x1", specs)).toBe('unknown option --size for "export"');
     expect(invocationProblem("screenshots . --dir x", specs)).toBe("unknown option --dir for the editor launch");
     expect(invocationProblem('screenshots init --name "A --b"', specs)).toBeUndefined();
+  });
+
+  it("checks each flag of a [--a|--b] alternative, also with a Markdown-escaped bar", () => {
+    expect(invocationProblem("screenshots export [--out|--locale]", specs)).toBeUndefined();
+    expect(invocationProblem(String.raw`screenshots export [--out\|--locale]`, specs)).toBeUndefined();
+    expect(invocationProblem(String.raw`screenshots export [--out\|--size]`, specs)).toBe('unknown option --size for "export"');
+  });
+});
+
+describe("commandCheckedPaths", () => {
+  it("checks every docs page and the agent guide bundled with the CLI", async () => {
+    const root = join(import.meta.dirname, "..");
+    const paths = await commandCheckedPaths(root);
+    const docs = (await readdir(join(root, "docs"))).filter((name) => name.endsWith(".md"));
+    expect(docs.length).toBeGreaterThan(10);
+    for (const name of docs) expect(paths).toContain(`docs/${name}`);
+    expect(paths).toContain("packages/cli/src/project-agent-guide.md");
+    expect(paths).toContain("packages/cli/README.md");
+    expect(new Set(paths).size).toBe(paths.length);
   });
 });
 

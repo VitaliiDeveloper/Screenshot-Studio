@@ -35,16 +35,29 @@ const readmeFeatureGuides = [
   "docs/comparison.md",
 ];
 
-/** User-facing pages whose `screenshots` commands and flags must exist in the CLI. */
+/**
+ * Pages outside `docs/` whose `screenshots` commands and flags must exist in the CLI; every
+ * `docs/*.md` page is added by `commandCheckedPaths`. The agent guide ships with the CLI and is the
+ * workflow contract editor-started agents follow, so a drifted command there fails a run.
+ */
 const commandCheckedDocs = [
   "README.md",
   "packages/cli/README.md",
+  "packages/cli/src/project-agent-guide.md",
   "skills/screenshot-studio/SKILL.md",
   "skills/screenshot-studio/references/art-direction.md",
   "skills/screenshot-studio/references/critic.md",
   "skills/screenshot-studio/references/translation.md",
-  "docs/comparison.md",
 ];
+
+/** Every page whose documented `screenshots` invocations are checked against the CLI parser. */
+export async function commandCheckedPaths(root) {
+  const docs = (await readdir(join(root, "docs")))
+    .filter((name) => name.endsWith(".md"))
+    .sort()
+    .map((name) => `docs/${name}`);
+  return [...commandCheckedDocs, ...docs];
+}
 
 function assertIncludes(source, expected, label) {
   if (!source.includes(expected)) throw new Error(`${label} is missing: ${expected}`);
@@ -88,10 +101,22 @@ function isInvocation(text) {
 }
 
 /**
+ * An inline span written relative to `screenshots`, as the agent guide and the MCP tool tables do
+ * (`font apply <family> --locale <l>`): its first word is a CLI command and it passes a flag.
+ */
+function bareInvocation(text, commands) {
+  if (!commands) return undefined;
+  const span = text.trim();
+  return commands.has(span.split(/\s+/)[0]) && /\s\[?--[\w-]/.test(span) ? `screenshots ${span}` : undefined;
+}
+
+/**
  * Every `screenshots` (or `ss-studio`, or `npx @screenshot-studio/cli`) invocation in fenced shell
  * blocks and inline code spans. Fenced lines join `\` continuations and drop trailing `#` comments.
+ * With `commands`, inline spans that start with one of those command names and pass a flag count
+ * too; fenced lines never do, since a shell line such as `export NAME=value` is not one.
  */
-export function documentedInvocations(markdown) {
+export function documentedInvocations(markdown, commands) {
   const invocations = [];
   let fence;
   let pending = "";
@@ -118,7 +143,8 @@ export function documentedInvocations(markdown) {
     }
     for (const span of rawLine.matchAll(/`([^`]+)`/g)) {
       const invocation = normalizeInvocation(span[1]);
-      if (isInvocation(invocation)) invocations.push(invocation);
+      const bare = isInvocation(invocation) ? invocation : bareInvocation(span[1], commands);
+      if (bare) invocations.push(bare);
     }
   }
   return invocations;
@@ -142,13 +168,16 @@ export function invocationProblem(invocation, specs) {
   }
   for (const raw of rest) {
     if (raw === "--" || raw === ">" || raw.startsWith(">")) break;
-    const token = raw.replace(/^[[(]+/, "").replace(/[\]),.]+$/, "");
-    if (!token.startsWith("--") || token === "--" || token.includes("<")) continue;
-    const flag = token.slice(2).split("=")[0];
-    if (!GLOBAL_FLAGS.has(flag) && !allowed.has(flag)) {
-      return command.startsWith("--") || allowed === specs.launch
-        ? `unknown option --${flag} for the editor launch`
-        : `unknown option --${flag} for "${command}"`;
+    // `[--built-in|--pack]` lists alternatives; a Markdown table cell escapes the bar as `\|`.
+    for (const alternative of raw.replace(/^[[(]+/, "").replace(/[\]),.]+$/, "").split(/\\?\|/)) {
+      const token = alternative.replace(/^[[(]+/, "").replace(/[\]),.]+$/, "");
+      if (!token.startsWith("--") || token === "--" || token.includes("<")) continue;
+      const flag = token.slice(2).split("=")[0];
+      if (!GLOBAL_FLAGS.has(flag) && !allowed.has(flag)) {
+        return command.startsWith("--") || allowed === specs.launch
+          ? `unknown option --${flag} for the editor launch`
+          : `unknown option --${flag} for "${command}"`;
+      }
     }
   }
   return undefined;
@@ -350,8 +379,9 @@ async function main() {
   const specs = parseCommandFlagSpecs(await readFile(join(repoRoot, "packages/cli/src/command-flags.ts"), "utf8"));
   const problems = [];
   let invocationCount = 0;
-  for (const path of commandCheckedDocs) {
-    const invocations = documentedInvocations(await readFile(join(repoRoot, path), "utf8"));
+  const commandChecked = await commandCheckedPaths(repoRoot);
+  for (const path of commandChecked) {
+    const invocations = documentedInvocations(await readFile(join(repoRoot, path), "utf8"), specs.commands);
     invocationCount += invocations.length;
     for (const invocation of invocations) {
       const problem = invocationProblem(invocation, specs);
@@ -370,7 +400,7 @@ async function main() {
   if (problems.length > 0) throw new Error(`Documentation problems:\n${problems.join("\n")}`);
 
   console.log(
-    `Verified ${requiredFiles.length} community surfaces, ${invocationCount} documented commands, and links in ${linkChecked.length} pages.`,
+    `Verified ${requiredFiles.length} community surfaces, ${invocationCount} documented commands in ${commandChecked.length} pages, and links in ${linkChecked.length} pages.`,
   );
   process.exitCode = 0;
 }
