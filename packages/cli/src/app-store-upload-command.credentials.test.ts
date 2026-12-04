@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { APP_ID, decode, ISSUER_ID, KEY_ID } from "./app-store-connect-test-support.js";
 import { runAppStoreUploadCommand } from "./app-store-upload-command.js";
-import { storeSpecsPath, setupAppStoreUploadFixture } from "./app-store-upload-command-test-fixtures.js";
+import { storeSpecsPath, setupAppStoreUploadFixture } from "./app-store-upload-command-test-support.js";
 import { createStoreCredentialStore } from "./store-credentials.js";
 
 const { mock, fixture, dependencies, expectNoSecrets } = setupAppStoreUploadFixture();

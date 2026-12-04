@@ -26,6 +26,7 @@ export const CLI_AREAS = [
     paths: [
       "packages/cli/src/init.ts",
       "packages/cli/src/*-commands.ts",
+      "packages/cli/src/translate-*.ts",
       "packages/cli/src/bezel-command.ts",
       "packages/cli/src/svg-rasterize.ts",
       "packages/cli/src/schema-command.ts",
@@ -111,6 +112,11 @@ export const CLI_AREAS = [
       "packages/cli/src/upload-command.ts",
       "packages/cli/src/app-store-upload-command.ts",
       "packages/cli/src/store-upload-plan.ts",
+      "packages/cli/src/store-upload-plan-core.ts",
+      "packages/cli/src/*-upload-plan.ts",
+      "packages/cli/src/store-locales.ts",
+      "packages/cli/src/store-request.ts",
+      "packages/cli/src/signed-jwt.ts",
       "packages/cli/src/google-play-client.ts",
       "packages/cli/src/app-store-connect-client.ts",
       "packages/cli/src/microsoft-store-client.ts",
@@ -141,7 +147,7 @@ export const CLI_AREAS = [
     paths: [
       "packages/cli/src/import-command.ts",
       "packages/cli/src/capture-import-*.ts",
-      "packages/cli/src/capture-command.ts",
+      "packages/cli/src/capture-*.ts",
       "packages/cli/src/device-capture.ts",
     ],
     doc: `${DOC}#5-resources-and-trust-boundaries`,

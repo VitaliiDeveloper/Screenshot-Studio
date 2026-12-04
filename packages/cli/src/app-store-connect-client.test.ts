@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from "vitest";
 import { APP_STORE_CONNECT_API_ROOT, EDITABLE_VERSION_STATES } from "./app-store-connect-client.js";
-import { API_ROOT, client, json, rejection, scriptedFetch } from "./app-store-connect-client-test-fixtures.js";
+import { API_ROOT, client, json, rejection, scriptedFetch } from "./app-store-connect-client-test-support.js";
 import { decode } from "./app-store-connect-test-support.js";
 
 describe("createAppStoreConnectClient", () => {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { API_ROOT, client, json, rejection, scriptedFetch } from "./app-store-connect-client-test-fixtures.js";
+import { API_ROOT, client, json, rejection, scriptedFetch } from "./app-store-connect-client-test-support.js";
 
 describe("createAppStoreConnectClient", () => {
   describe("uploadScreenshot", () => {

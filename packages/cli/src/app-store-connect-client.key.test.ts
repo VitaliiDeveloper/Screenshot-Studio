@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { appStoreConnectToken, readAppStoreConnectKey, type AppStoreConnectKey } from "./app-store-connect-client.js";
-import { fakeKeyPair, ISSUER_ID, KEY_ID } from "./app-store-connect-client-test-fixtures.js";
+import { fakeKeyPair, ISSUER_ID, KEY_ID } from "./app-store-connect-client-test-support.js";
 import { decode } from "./app-store-connect-test-support.js";
 
 const roots: string[] = [];

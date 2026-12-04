@@ -12,7 +12,7 @@ import {
   storeSpecsPath,
   TENANT,
   setupMicrosoftStoreMock,
-} from "./microsoft-store-upload-command-test-fixtures.js";
+} from "./microsoft-store-upload-command-test-support.js";
 import { createStoreCredentialStore } from "./store-credentials.js";
 import { rejectOtherStoreFlags, runUploadCommand } from "./upload-command.js";
 

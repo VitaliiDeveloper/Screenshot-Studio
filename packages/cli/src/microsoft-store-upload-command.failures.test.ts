@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from "vitest";
-import { run, setupMicrosoftStoreMock } from "./microsoft-store-upload-command-test-fixtures.js";
+import { run, setupMicrosoftStoreMock } from "./microsoft-store-upload-command-test-support.js";
 
 const { store, fixture, dependencies, expectNoSecrets } = setupMicrosoftStoreMock();
 
