@@ -11,6 +11,7 @@ import { editorStore } from "@web/lib/editor/editor-store";
 import {
   countIssues,
   issueRowCopy,
+  issuesFooterNote,
   issueSummary,
   missingGlyphsFix,
   overflowTarget,
@@ -62,7 +63,7 @@ export function IssuesDialog({
   };
   const project = useStore(editorStore, (state) => state.project);
   if (!project) return null;
-  const offersFontFix = issues.some((issue) => issue.kind === "missing-glyphs" && missingGlyphsFix(project, issue));
+  const footerNote = issuesFooterNote(project, issues);
 
   return (
     <DialogShell
@@ -140,10 +141,11 @@ export function IssuesDialog({
           })}
         </ul>
       )}
-      <p className="border-t border-[var(--editor-color-surface-muted)] bg-[var(--editor-color-surface-subtle)] px-4 py-2.5 text-[11px] leading-[1.45] text-[color:var(--editor-color-text-secondary)]">
-        Fit text sets the largest size that fits, on this screen only.
-        {offersFontFix ? " Use [font] sets that text layer in a font that draws all of its characters, on this screen only." : null}
-      </p>
+      {footerNote ? (
+        <p className="border-t border-[var(--editor-color-surface-muted)] bg-[var(--editor-color-surface-subtle)] px-4 py-2.5 text-[11px] leading-[1.45] text-[color:var(--editor-color-text-secondary)]">
+          {footerNote}
+        </p>
+      ) : null}
     </DialogShell>
   );
 }
