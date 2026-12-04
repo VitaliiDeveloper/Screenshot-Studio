@@ -177,7 +177,8 @@ Once the project registers that font, at any weight, the message asks to set the
 Elsewhere (Thai, Devanagari, emoji, Latin Extended-A letters such as Polish `ł` or Czech `č` in Studio
 Sans, and so on) it asks for any registered font that covers the characters. Cyrillic and Greek no
 longer raise it in either family: Studio Display draws them itself and Studio Sans through its Noto
-Sans script faces (see [Cyrillic and Greek in Studio Sans](#cyrillic-and-greek-in-studio-sans)). Whitespace, control, and format characters such as joiners and direction
+Sans script faces (see [Cyrillic and Greek in Studio Sans](#cyrillic-and-greek-in-studio-sans)).
+Whitespace, control, and format characters such as joiners and direction
 marks are ignored. Text in a project font is never checked, because core cannot read the font file;
 choosing a font that covers the copy is the author's responsibility there. It is a warning, so
 `screenshots check --strict` fails on it while plain export does not.

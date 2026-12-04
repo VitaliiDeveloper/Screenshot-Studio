@@ -564,10 +564,11 @@ Design pack materialization set that locale's built-in text in it when it is reg
 faces cannot draw, using code point coverage generated from the font files
 (`built-in-font-cmaps.ts`), because those characters would fall back to a machine-dependent system
 font. Project fonts are not checked; core cannot read their files. The editor's Issues row offers a
-Fix only through a registered font: it sets that one layer to the locale's recommended script font
-(for example Noto Sans JP) at the closest registered weight, as one undo step. It never switches the
-layer to another built-in identity and never registers a font itself; without a registered
-recommended font, Go to is the only action. See `docs/typography.md`.
+Fix that reads the live layer: the locale's recommended script font (for example Noto Sans JP) when
+the project registers it, at the closest registered weight; otherwise a built-in identity that draws
+every character (for example Studio Display for Polish or Czech set in Studio Sans, which lacks Latin
+Extended-A), at the closest weight. Either way it changes one layer as one undo step and never
+registers a font; when neither applies, Go to is the only action. See `docs/typography.md`.
 Importing an installed font copies the chosen file into the project as an ordinary `uploaded` font,
 so it does not make the operating system a dependency of the project.
 
