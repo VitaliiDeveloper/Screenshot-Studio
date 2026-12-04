@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
-import { access, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { access, readdir, writeFile } from "node:fs/promises";
 import { Readable } from "node:stream";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { createExportArtifactStore, type ExportArtifactStore } from "@web/lib/export-artifacts.server.js";
 import { handleExportArtifactGet } from "./handler.js";
 import { GET } from "./route.js";
@@ -24,7 +24,7 @@ async function artifactPath(): Promise<string> {
 }
 
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "artifact-route-test-"));
+  root = await makeTempRoot("artifact-route-test-");
   artifactRoot = join(root, "artifacts");
   sourcePath = join(root, "source.zip");
   await writeFile(sourcePath, "streamed zip bytes");
@@ -33,7 +33,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await store.close();
-  await rm(root, { recursive: true, force: true });
+  await removeTempRoots();
 });
 
 describe("GET /api/export/artifacts/[token]", () => {

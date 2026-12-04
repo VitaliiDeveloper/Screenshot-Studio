@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdtemp, mkdir, readFile, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { listBuiltInDesignPacks } from "@screenshot-studio/core/themes";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { resolveThemeAction, runThemeCommand } from "./theme-commands.js";
 
+afterEach(removeTempRoots);
+
 async function fixture() {
-  const dir = await mkdtemp(join(tmpdir(), "theme-command-"));
+  const dir = await makeTempRoot("theme-command-");
   const projectPath = join(dir, "app-store-screenshots.json");
   const project = {
     meta: { name: "Themes", schemaVersion: 1 }, preferredExportLayoutId: "default",

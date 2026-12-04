@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { projectRevision } from "@screenshot-studio/core/storage";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   PROJECT_SESSION_COOKIE,
   projectSessionRegistry,
@@ -16,7 +16,7 @@ let projectPath: string;
 const originalInitCwd = process.env.INIT_CWD;
 
 beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), "template-route-"));
+  dir = await makeTempRoot("template-route-");
   projectPath = join(dir, "app-store-screenshots.json");
   await mkdir(join(dir, "templates"));
   await writeFile(projectPath, JSON.stringify({
@@ -35,7 +35,7 @@ afterEach(async () => {
   delete process.env.PROJECT_PATH;
   if (originalInitCwd === undefined) delete process.env.INIT_CWD;
   else process.env.INIT_CWD = originalInitCwd;
-  await rm(dir, { recursive: true, force: true });
+  await removeTempRoots();
 });
 
 describe("/api/templates", () => {

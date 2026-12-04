@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { execFileSync } from "node:child_process";
-import { chmod, cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { chmod, cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
@@ -12,6 +12,11 @@ import {
   PACKAGE_LINKS_MANIFEST,
 } from "./package-archive.mjs";
 import { buildRenderPage } from "../packages/cli/src/render-page-build.mjs";
+import {
+  BUILT_IN_FONTS_DIRECTORY,
+  builtInFontDistributionFiles,
+} from "../packages/core/src/fonts/built-in-font-files.mjs";
+import { prerenderedBuiltInFontCopies } from "./build-editor-fonts.mjs";
 import { pnpmCommand } from "./pnpm-command.mjs";
 import {
   CLI_NOTICES_DESCRIPTION,
@@ -28,8 +33,6 @@ const editorPackageRoot = join(editorRoot, "package");
 const webRoot = join(repoRoot, "apps", "web");
 const standaloneRoot = join(webRoot, ".next", "standalone");
 const expectedServer = join(standaloneRoot, "apps", "web", "server.js");
-// Top-level renderer fonts and their licenses; the editor-only UI font lives in fonts/ui/.
-const BUILT_IN_FONT_FILE = /^(?:[a-z0-9-]+\.(?:ttf|woff2)|OFL(?:-[A-Za-z]+)?\.txt)$/;
 
 const [pnpm, webBuildArgs] = pnpmCommand(["--filter", "@screenshot-studio/web", "build"]);
 execFileSync(pnpm, webBuildArgs, {
@@ -61,24 +64,26 @@ await chmod(join(packageRoot, "dist", "index.js"), 0o755);
 await cp(join(cliRoot, "src", "project-agent-guide.md"), join(packageRoot, "dist", "project-agent-guide.md"));
 await cp(join(repoRoot, "store-specs.json"), join(packageRoot, "runtime", "store-specs.json"));
 // Editor agent runs find the skill beside the store specs; only its instructions ship, not the bootstrap.
-for (const file of ["SKILL.md", "references/art-direction.md", "references/critic.md"]) {
+for (const file of ["SKILL.md", "references/art-direction.md", "references/critic.md", "references/translation.md"]) {
   await cp(join(repoRoot, "skills", "screenshot-studio", file), join(packageRoot, "runtime", "skills", "screenshot-studio", file));
 }
 
 // The CLI's own render host serves the same page bundle the editor's /render-page.js route builds,
-// and the built-in fonts that bundle's @font-face rules load, with their licenses.
+// and the built-in fonts that bundle's @font-face rules load, with their licenses and provenance,
+// from the same core directory the editor's /fonts route serves.
 const renderPage = await buildRenderPage();
 await writeFile(join(packageRoot, "runtime", "render-page.js"), renderPage.code);
-for (const file of (await readdir(join(webRoot, "public", "fonts"), { withFileTypes: true })).filter((entry) => entry.isFile())) {
-  if (BUILT_IN_FONT_FILE.test(file.name)) {
-    await cp(join(webRoot, "public", "fonts", file.name), join(packageRoot, "runtime", "fonts", file.name));
-  }
+for (const file of await builtInFontDistributionFiles()) {
+  await cp(join(BUILT_IN_FONTS_DIRECTORY, file), join(packageRoot, "runtime", "fonts", file));
 }
 
 await readFile(expectedServer);
 
+// The editor host serves the built-in fonts from its prerendered /fonts route output, checked here
+// against the CLI render host's response, so the traced copy of the shared font files stays out.
+const tracedFontCopies = await prerenderedBuiltInFontCopies({ standaloneRoot, tracingRoot: repoRoot });
 const zip = new JSZip();
-const archiveOptions = { include: isPortableRenderHostPath };
+const archiveOptions = { include: (path) => isPortableRenderHostPath(path) && !tracedFontCopies.has(path) };
 const links = await addDirectory(zip, standaloneRoot, "", archiveOptions);
 links.push(...await addDirectory(zip, join(webRoot, ".next", "static"), "apps/web/.next/static"));
 try {

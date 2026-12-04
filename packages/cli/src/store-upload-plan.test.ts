@@ -8,11 +8,18 @@ import {
   type BundleEntry,
 } from "@screenshot-studio/core/export";
 import { Project, type Screen } from "@screenshot-studio/core/model";
-import { appStoreUploadPlan, googlePlayUploadPlan } from "./store-upload-plan.js";
+import {
+  appStoreUploadPlan,
+  googlePlayUploadPlan,
+  microsoftStoreArchiveName,
+  microsoftStoreLanguageTag,
+  microsoftStoreListing,
+  microsoftStoreUploadPlan,
+} from "./store-upload-plan.js";
 
-function entry(device: string, sizeId: string, locale: string, id: string, platform = "android"): BundleEntry {
+function entry(device: string, sizeId: string, locale: string, id: string, platform = "android", storeTargetId?: string): BundleEntry {
   return {
-    screen: { id, name: id, platform, device, locale } as Screen,
+    screen: { id, name: id, platform, device, locale, ...(storeTargetId ? { storeTargetId } : {}) } as Screen,
     target: findStoreTarget(DEFAULT_STORE_SPECS, platform, device, sizeId),
     relativePath: "unused.png",
   };
@@ -190,5 +197,84 @@ describe("appStoreUploadPlan", () => {
       .toThrow(/Locale "pt" matches several App Store Connect locales/);
     expect(() => appStoreUploadPlan([entry("iphone", "6.9", "eo", "a", "apple")], DEFAULT_STORE_SPECS))
       .toThrow(/^Locale "eo" has no App Store Connect locale code$/);
+  });
+});
+
+describe("microsoftStoreUploadPlan", () => {
+  const windows = (device: string, sizeId: string, locale: string, id: string, variant = false) =>
+    entry(device, sizeId, locale, id, "windows", variant ? sizeId : undefined);
+
+  it("plans offline by normalized locale, one slot per device family, skipping other platforms", () => {
+    const plan = microsoftStoreUploadPlan([
+      windows("desktop", "4k", "en_US", "a"),
+      windows("xbox", "full-hd", "en_US", "x"),
+      entry("phone", "phone-portrait", "en", "p"),
+      windows("desktop", "4k", "en_US", "b"),
+    ], DEFAULT_STORE_SPECS);
+
+    expect(plan.locales).toEqual([{
+      listing: null,
+      projectLocale: "en_US",
+      slots: [
+        { imageType: "Screenshot", replace: null, upload: [expect.objectContaining({ screenId: "a", relativePath: "en-us/Screenshot/01.png" }), expect.objectContaining({ screenId: "b", relativePath: "en-us/Screenshot/02.png" })] },
+        { imageType: "XboxScreenshot", replace: null, upload: [expect.objectContaining({ screenId: "x", relativePath: "en-us/XboxScreenshot/01.png" })] },
+      ],
+    }]);
+    expect(plan.untouchedListings).toBeNull();
+    expect(plan.skipped).toEqual([{ entry: expect.objectContaining({ relativePath: "unused.png" }), reason: "Not a Microsoft Store target" }]);
+    expect(microsoftStoreArchiveName(plan.locales[0]!.slots[0]!.upload[1]!)).toBe("en-us-Screenshot-02.png");
+  });
+
+  it("matches the store listings and fills replacements and untouched listings from the submission", () => {
+    const plan = microsoftStoreUploadPlan([windows("holographic", "minimum", "de", "h"), windows("desktop", "4k", "en", "d")], DEFAULT_STORE_SPECS, {
+      listings: ["en-us", "en-gb", "de-de", "fr-fr"],
+      images: new Map([["en-us/Screenshot", [{ id: "1" }, { id: "2" }]]]),
+    });
+    expect(plan.locales.map(({ listing, projectLocale, slots }) => [listing, projectLocale, slots.map(({ imageType, replace }) => [imageType, replace])]))
+      .toEqual([["de-de", "de", [["HoloLensScreenshot", []]]], ["en-us", "en", [["Screenshot", [{ id: "1" }, { id: "2" }]]]]]);
+    expect(plan.untouchedListings).toEqual(["en-gb", "fr-fr"]);
+  });
+
+  it("keeps the lead size when one family exports several sizes", () => {
+    const plan = microsoftStoreUploadPlan([
+      windows("desktop", "4k", "en", "root"),
+      windows("desktop", "full-hd", "en", "root-hd", true),
+      windows("xbox", "4k", "en", "xbox-4k", true),
+      windows("xbox", "full-hd", "en", "xbox-root"),
+    ], DEFAULT_STORE_SPECS);
+    expect(plan.entries.map(({ screen }) => screen.id)).toEqual(["root", "xbox-root"]);
+    expect(plan.skipped.map(({ entry: { screen }, reason }) => [screen.id, reason])).toEqual([
+      ["root-hd", "full-hd repeats a screen 4k already fills in Screenshot; 4k is uploaded"],
+      ["xbox-4k", "4k repeats a screen full-hd already fills in XboxScreenshot; full-hd is uploaded"],
+    ]);
+  });
+
+  it("enforces 10 desktop and 8 other screenshots per listing", () => {
+    const desktop = Array.from({ length: 11 }, (_, index) => windows("desktop", "4k", "en", `d${index}`));
+    expect(() => microsoftStoreUploadPlan(desktop, DEFAULT_STORE_SPECS)).toThrow("en Screenshot has 11 screenshots; the Microsoft Store accepts at most 10");
+    expect(() => microsoftStoreUploadPlan(desktop.slice(1), DEFAULT_STORE_SPECS)).not.toThrow();
+    const xbox = Array.from({ length: 9 }, (_, index) => windows("xbox", "full-hd", "en", `x${index}`));
+    expect(() => microsoftStoreUploadPlan(xbox, DEFAULT_STORE_SPECS)).toThrow("en XboxScreenshot has 9 screenshots; the Microsoft Store accepts at most 8");
+  });
+
+  it("lists every unmapped, ambiguous or colliding locale before anything is rendered", () => {
+    const listings = ["en-us", "en-gb", "pt-br", "pt-pt", "de-de"];
+    expect(() => microsoftStoreUploadPlan([windows("desktop", "4k", "ja", "j"), windows("desktop", "4k", "pt", "p")], DEFAULT_STORE_SPECS, { listings, images: new Map() }))
+      .toThrow(/no listing for locale "ja".*\n.*"pt" matches several Microsoft Store listings \(pt-br, pt-pt\)/);
+    expect(() => microsoftStoreUploadPlan([windows("desktop", "4k", "en", "a"), windows("desktop", "4k", "en-US", "b")], DEFAULT_STORE_SPECS, { listings, images: new Map() }))
+      .toThrow('Locales "en" and "en-US" both map to Microsoft Store listing "en-us"');
+    expect(() => microsoftStoreUploadPlan([windows("desktop", "4k", "en_US", "a"), windows("desktop", "4k", "en-US", "b")], DEFAULT_STORE_SPECS))
+      .toThrow('Locales "en_US" and "en-US" both map to Microsoft Store listing "en-us"');
+  });
+
+  it("maps locales to listings and never lets an unsafe tag reach a path", () => {
+    expect(microsoftStoreListing("de", ["de-de", "en-us"])).toBe("de-de");
+    expect(microsoftStoreListing("EN-us", ["en-US"])).toBe("en-US");
+    expect(microsoftStoreListing("en", ["en-gb", "en-us"])).toBe("en-us");
+    expect(microsoftStoreListing("de", ["de", "de-de"])).toBe("de");
+    expect(() => microsoftStoreListing("de-AT", ["de-de"])).toThrow(/no listing for locale "de-AT"/);
+    expect(() => microsoftStoreListing("en", ["en/../x", "en-us"])).not.toThrow();
+    expect(microsoftStoreListing("en", ["en-us/../../x", "en-us"])).toBe("en-us");
+    expect(() => microsoftStoreLanguageTag("../en")).toThrow('Locale "../en" is not a language tag the Microsoft Store can list');
   });
 });

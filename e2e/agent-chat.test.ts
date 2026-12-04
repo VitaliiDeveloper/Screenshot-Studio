@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { chromium, type Browser } from "playwright";
-import { chmodSync, cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { chmodSync, cpSync, existsSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { delimiter, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { startWebServer, type RunningServer } from "@screenshot-studio/cli/server";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const sample = resolve(repoRoot, "fixtures/sample/app-store-screenshots.json");
@@ -82,9 +82,9 @@ const heroName = () => (JSON.parse(readFileSync(projectFile, "utf8")) as {
 }).layouts[0]!.screens.find((screen) => screen.id === "hero")!.name;
 
 beforeAll(async () => {
-  dir = mkdtempSync(join(tmpdir(), "agent-chat-e2e-"));
-  binDir = mkdtempSync(join(tmpdir(), "agent-chat-bin-"));
-  dataRoot = mkdtempSync(join(tmpdir(), "agent-chat-data-"));
+  dir = await makeTempRoot("agent-chat-e2e-");
+  binDir = await makeTempRoot("agent-chat-bin-");
+  dataRoot = await makeTempRoot("agent-chat-data-");
   projectFile = join(dir, "app-store-screenshots.json");
   cpSync(resolve(repoRoot, "fixtures/sample/assets"), join(dir, "assets"), { recursive: true });
   writeFileSync(projectFile, readFileSync(sample, "utf8"));
@@ -109,9 +109,7 @@ afterAll(async () => {
   else process.env.SCREENSHOT_STUDIO_DATA_ROOT = originalDataRoot;
   await browser?.close();
   await server?.stop();
-  rmSync(dir, { recursive: true, force: true });
-  rmSync(binDir, { recursive: true, force: true });
-  rmSync(dataRoot, { recursive: true, force: true });
+  await removeTempRoots();
 });
 
 describe("Agent panel", () => {

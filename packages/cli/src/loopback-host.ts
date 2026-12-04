@@ -9,6 +9,7 @@ export function isLoopbackHost(host: string | null): boolean {
   try {
     return host !== null && LOOPBACK_HOSTS.has(new URL(`http://${host}`).hostname);
   } catch {
+    // A Host header that does not parse names no loopback host.
     return false;
   }
 }

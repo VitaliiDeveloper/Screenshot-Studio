@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 import { hasExactKeys, isRecord } from "@web/lib/json-guards.js";
+import {
+  MANAGED_PROJECT_ID_PATTERN,
+  PROJECT_DELETION_OPERATION_ID_PATTERN,
+} from "@web/lib/project-ids.js";
 
-export const PROJECT_ID_PATTERN = /^project_[0-9a-f]{32}$/;
-const OPERATION_ID_PATTERN = /^operation_[0-9a-f]{32}$/;
 const ID_NAMESPACE_PATTERN = /^[0-9a-f]{16}$/;
 const HASH_PATTERN = /^[0-9a-f]{64}$/;
 export const MAX_PENDING_DELETIONS = 1_000;
@@ -116,7 +118,7 @@ export function parseEntry(value: unknown): ActiveManagedProjectCatalogEntry {
     ["id", "directoryName", "name", "lifecycle", "lifecycleRevision", "createdAt", "updatedAt"],
     "catalog entry",
   );
-  if (typeof value.id !== "string" || !PROJECT_ID_PATTERN.test(value.id)) {
+  if (typeof value.id !== "string" || !MANAGED_PROJECT_ID_PATTERN.test(value.id)) {
     throw new TypeError("catalog entry id must be an opaque managed project id");
   }
   if (value.directoryName !== value.id) {
@@ -161,11 +163,11 @@ export function parseDeletion(value: unknown): ManagedProjectDeletionEvidence {
     : value.state === "cleanup-pending" ? [...commonKeys, "projectRevision", "sourceIdentity"]
     : value.state === "complete" ? [...commonKeys, "projectRevision", "completedAt"] : commonKeys;
   requireExactKeys(value, keys, "deletion evidence");
-  if (typeof value.operationId !== "string" || !OPERATION_ID_PATTERN.test(value.operationId)) {
+  if (typeof value.operationId !== "string" || !PROJECT_DELETION_OPERATION_ID_PATTERN.test(value.operationId)) {
     throw new TypeError("deletion operationId must be opaque");
   }
   if (value.operation !== "delete") throw new TypeError("deletion operation must be delete");
-  if (typeof value.projectId !== "string" || !PROJECT_ID_PATTERN.test(value.projectId)) {
+  if (typeof value.projectId !== "string" || !MANAGED_PROJECT_ID_PATTERN.test(value.projectId)) {
     throw new TypeError("deletion projectId must be opaque");
   }
   if (typeof value.statusSecretHash !== "string" || !HASH_PATTERN.test(value.statusSecretHash)) {
@@ -300,7 +302,7 @@ export function entriesMatch(
 }
 
 export function requireOperationId(operationId: string): void {
-  if (!OPERATION_ID_PATTERN.test(operationId)) {
+  if (!PROJECT_DELETION_OPERATION_ID_PATTERN.test(operationId)) {
     throw new TypeError("Deletion operation id must be opaque");
   }
 }

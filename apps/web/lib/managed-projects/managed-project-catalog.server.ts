@@ -10,7 +10,6 @@ import {
   parseDeletion,
   parseEntry,
   parseManagedProjectCatalog,
-  PROJECT_ID_PATTERN,
   projectOrdinalForNamespace,
   requireOperationId,
   requireTimestamp,
@@ -34,6 +33,7 @@ import {
 import { acquireStorageLock } from "@web/lib/storage-lock.server.js";
 import { errorCode } from "@screenshot-studio/core/storage";
 import { writePrivateJsonDocument } from "@web/lib/private-json-document.server.js";
+import { MANAGED_PROJECT_ID_PATTERN } from "@web/lib/project-ids.js";
 
 export interface ManagedProjectCatalogStoreDependencies {
   openFile?: (path: string, flags: number, mode: number) => Promise<FileHandle>;
@@ -90,7 +90,7 @@ export class ManagedProjectCatalogStore {
       const catalog = await this.#readOrInitialize();
       const ordinal = catalog.nextProjectOrdinal;
       const id = `project_${catalog.idNamespace}${ordinal.toString(16).padStart(16, "0")}`;
-      if (!PROJECT_ID_PATTERN.test(id)) throw new Error("Managed project id allocator is exhausted");
+      if (!MANAGED_PROJECT_ID_PATTERN.test(id)) throw new Error("Managed project id allocator is exhausted");
       await this.#write({
         ...catalog,
         generation: incrementSafeInteger(catalog.generation, "Managed project catalog generation"),

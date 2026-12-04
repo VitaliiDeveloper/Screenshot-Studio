@@ -8,8 +8,7 @@ import {
   withPrivateAssetPolicy,
 } from "@web/lib/project-asset.server.js";
 import { jsonError } from "@web/lib/api-error-response.server.js";
-
-const ENTRY_ID_PATTERN = /^(?:project|recent)_[0-9a-f]{32}$/;
+import { LIBRARY_ENTRY_ID_PATTERN } from "@web/lib/project-ids.js";
 
 export async function handleProjectLibraryAssetGet(
   request: Request,
@@ -20,7 +19,7 @@ export async function handleProjectLibraryAssetGet(
   const entryId = url.searchParams.get("entryId")?.trim();
   const relativePath = url.searchParams.get("path");
   const finish = (response: Response) => withPrivateAssetPolicy(response, true);
-  if (!entryId || !ENTRY_ID_PATTERN.test(entryId) || !relativePath) {
+  if (!entryId || !LIBRARY_ENTRY_ID_PATTERN.test(entryId) || !relativePath) {
     return finish(jsonError(400, "entryId and path are required"));
   }
   try {

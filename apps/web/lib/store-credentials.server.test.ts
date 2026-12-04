@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
-import { chmod, mkdir, mkdtemp, readdir, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { chmod, mkdir, readdir, readFile, stat, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   assertCredentialsOutsideProject,
   createStoreCredentialStore,
   StoreCredentialError,
+  storeCredentialStatuses,
 } from "./store-credentials.server.js";
-import { testAppleCredentials, testGoogleServiceAccount } from "./store-credentials-test-support.js";
+import { testAppleCredentials, testGoogleServiceAccount, testMicrosoftCredentials } from "./store-credentials-test-support.js";
 
 // Windows has no POSIX permission bits (Node reports 0o666), so modes are checked on POSIX only.
 const posixModes = process.platform !== "win32";
@@ -19,12 +20,10 @@ async function expectMode(path: string, mode: number): Promise<void> {
 let root: string;
 
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "store-credentials-"));
+  root = await makeTempRoot("store-credentials-");
 });
 
-afterEach(async () => {
-  await rm(root, { recursive: true, force: true });
-});
+afterEach(removeTempRoots);
 
 describe("store credential store", () => {
   it("reports nothing configured when the files are missing", async () => {
@@ -76,6 +75,29 @@ describe("store credential store", () => {
     const status = await store.status();
     expect(status.google).toEqual({ configured: false, updatedAt: null });
     expect(status.apple.configured).toBe(true);
+  });
+
+  it("saves the Microsoft Store key privately, outside the editor status, and validates it", async () => {
+    const store = createStoreCredentialStore(root);
+    const secret = "fake-sentinel-client-secret";
+    const valid = JSON.stringify({ tenantId: "11111111-2222-4333-8444-555555555555", clientId: "66666666-7777-4888-9999-000000000000", clientSecret: secret });
+    await expect(store.setMicrosoft(`{"clientSecret":"${secret}`)).rejects.toThrow(StoreCredentialError);
+    const invalid = await store.setMicrosoft(JSON.stringify({ tenantId: "x/y", clientId: "a", clientSecret: secret })).catch((error: Error) => error);
+    expect(invalid).toBeInstanceOf(StoreCredentialError);
+    expect((invalid as Error).message).not.toContain(secret);
+    expect(await store.microsoftCredentialsPath()).toBeUndefined();
+
+    await store.setMicrosoft(valid);
+    const path = await store.microsoftCredentialsPath();
+    expect(path).toBe(join(root, "store-credentials", "microsoft-store.json"));
+    expect(await readFile(path!, "utf8")).toBe(valid);
+    await expectMode(path!, 0o600);
+    expect(Object.keys(await store.status())).toEqual(["google", "apple"]);
+
+    await writeFile(path!, "{not json");
+    expect(await store.microsoftCredentialsPath()).toBeUndefined();
+    await store.clear("microsoft");
+    await expect(stat(path!)).rejects.toThrow();
   });
 
   it("treats a malformed or unreadable file as not configured", async () => {
@@ -135,5 +157,23 @@ describe("store credential store", () => {
     const planted = createStoreCredentialStore(join(root, "data"));
     await expect(planted.setGoogle(testGoogleServiceAccount())).rejects.toThrow("symbolic link");
     expect(await readdir(join(root, "target"))).toEqual([]);
+  });
+});
+
+describe("editor store credential statuses", () => {
+  it("adds the Microsoft Store key's status, configured only while the upload could read it", async () => {
+    const store = createStoreCredentialStore(root);
+    const none = { configured: false, updatedAt: null };
+    expect(await storeCredentialStatuses(store)).toEqual({ google: none, apple: none, microsoft: none });
+
+    await store.setMicrosoft(JSON.stringify(testMicrosoftCredentials()));
+    const configured = await storeCredentialStatuses(store);
+    expect(configured).toEqual({ google: none, apple: none, microsoft: { configured: true, updatedAt: expect.any(String) } });
+    expect(JSON.stringify(configured)).not.toContain(testMicrosoftCredentials().clientSecret);
+
+    await writeFile((await store.microsoftCredentialsPath())!, "{not json");
+    expect((await storeCredentialStatuses(store)).microsoft).toEqual(none);
+    await store.clear("microsoft");
+    expect((await storeCredentialStatuses(store)).microsoft).toEqual(none);
   });
 });

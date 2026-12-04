@@ -1,80 +1,18 @@
 // SPDX-License-Identifier: Apache-2.0
-import { lock as acquireFileLock, type LockOptions } from "proper-lockfile";
 import { realpathSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
-import { errorCode } from "./errors.js";
+import {
+  acquireLockDirectory,
+  resolveLockDirectoryTimings,
+  StorageLockTimeoutError,
+  type LockDirectoryTimings,
+} from "./lock-directory.js";
 
-const DEFAULT_TIMEOUT_MS = 30_000;
-const DEFAULT_STALE_AFTER_MS = 30_000;
-const DEFAULT_RETRY_DELAY_MS = 50;
-const DEFAULT_HEARTBEAT_MS = 10_000;
-const MINIMUM_STALE_AFTER_MS = 5_000;
-const MINIMUM_HEARTBEAT_MS = 1_000;
-
-export interface ProjectLockOptions {
-  /** Maximum time spent waiting for another local writer. Zero makes one immediate attempt. */
-  timeoutMs?: number;
-  /** Age after which an unrefreshed lock may be recovered following a process crash. */
-  staleAfterMs?: number;
-  /** Constant delay between acquisition attempts. */
-  retryDelayMs?: number;
-  /** Interval used to refresh the active lock lease. */
-  heartbeatMs?: number;
-}
+export type ProjectLockOptions = LockDirectoryTimings;
 
 export interface ProjectMutationLock {
   /** Releases the lease. Repeated or concurrent calls share one cleanup operation. */
   release(): Promise<void>;
-}
-
-interface NormalizedProjectLockOptions {
-  timeoutMs: number;
-  staleAfterMs: number;
-  retryDelayMs: number;
-  heartbeatMs: number;
-}
-
-function checkedDuration(value: number, name: keyof ProjectLockOptions, minimum: number): number {
-  if (!Number.isFinite(value) || value < minimum) {
-    throw new RangeError(`${name} must be a finite number greater than or equal to ${minimum}`);
-  }
-  return value;
-}
-
-function normalizeOptions(options: ProjectLockOptions): NormalizedProjectLockOptions {
-  const timeoutMs = checkedDuration(options.timeoutMs ?? DEFAULT_TIMEOUT_MS, "timeoutMs", 0);
-  const staleAfterMs = checkedDuration(
-    options.staleAfterMs ?? DEFAULT_STALE_AFTER_MS,
-    "staleAfterMs",
-    MINIMUM_STALE_AFTER_MS,
-  );
-  const retryDelayMs = checkedDuration(
-    options.retryDelayMs ?? DEFAULT_RETRY_DELAY_MS,
-    "retryDelayMs",
-    1,
-  );
-  const defaultHeartbeatMs = Math.min(DEFAULT_HEARTBEAT_MS, Math.floor(staleAfterMs / 2));
-  const heartbeatMs = checkedDuration(
-    options.heartbeatMs ?? defaultHeartbeatMs,
-    "heartbeatMs",
-    MINIMUM_HEARTBEAT_MS,
-  );
-  if (heartbeatMs > staleAfterMs / 2) {
-    throw new RangeError("heartbeatMs must be less than or equal to staleAfterMs / 2");
-  }
-  return { timeoutMs, staleAfterMs, retryDelayMs, heartbeatMs };
-}
-
-function retryOptions(options: NormalizedProjectLockOptions): LockOptions["retries"] {
-  const retries = Math.floor(options.timeoutMs / options.retryDelayMs);
-  if (retries === 0) return 0;
-  return {
-    retries,
-    factor: 1,
-    minTimeout: options.retryDelayMs,
-    maxTimeout: options.retryDelayMs,
-    randomize: false,
-  };
 }
 
 function lockPathForCanonicalProject(canonicalProjectPath: string): string {
@@ -90,15 +28,16 @@ export function projectMutationLockPath(projectPath: string): string {
 
 /**
  * Acquires the local filesystem lease used to serialize complete project read-modify-write
- * transactions. Application code owns this adapter API; `proper-lockfile` remains an implementation
- * detail that can be replaced without changing CLI or editor services.
+ * transactions. Timeouts, retries, heartbeat, and stale recovery come from the shared
+ * `acquireLockDirectory()` primitive, so the CLI, the editor, and editor-only storage locks recover
+ * crashed owners identically.
  */
 export async function acquireProjectMutationLock(
   projectPath: string,
   options: ProjectLockOptions = {},
 ): Promise<ProjectMutationLock> {
   const absoluteProjectPath = resolve(projectPath);
-  const normalized = normalizeOptions(options);
+  const timings = resolveLockDirectoryTimings(options);
   let canonicalProjectPath: string;
   try {
     canonicalProjectPath = realpathSync(absoluteProjectPath);
@@ -107,24 +46,15 @@ export async function acquireProjectMutationLock(
       cause: error,
     });
   }
-  const lockPath = lockPathForCanonicalProject(canonicalProjectPath);
   let releaseFileLock: () => Promise<void>;
 
   try {
-    releaseFileLock = await acquireFileLock(canonicalProjectPath, {
-      lockfilePath: lockPath,
-      realpath: false,
-      stale: normalized.staleAfterMs,
-      update: normalized.heartbeatMs,
-      retries: retryOptions(normalized),
-      onCompromised(error) {
-        // Exclusive ownership is a persistence invariant. Continuing after a compromised heartbeat
-        // could let two processes write the same project, so this intentionally remains fail-fast.
-        throw error;
-      },
-    });
+    releaseFileLock = await acquireLockDirectory(
+      lockPathForCanonicalProject(canonicalProjectPath),
+      timings,
+    );
   } catch (error) {
-    if (errorCode(error) === "ELOCKED") {
+    if (error instanceof StorageLockTimeoutError) {
       throw new Error(
         `Timed out waiting for the project mutation lock for ${absoluteProjectPath}; another local process may be editing it`,
         { cause: error },

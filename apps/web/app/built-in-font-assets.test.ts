@@ -4,11 +4,16 @@ import { readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { BUILT_IN_FONT_IDENTITIES } from "@screenshot-studio/core/model";
+import {
+  BUILT_IN_FONT_FACES,
+  BUILT_IN_FONT_IDENTITIES,
+  BUILT_IN_SCRIPT_UNICODE_RANGES,
+} from "@screenshot-studio/core/model";
 import { readFontkitMetadata } from "@screenshot-studio/cli/system-fonts";
+import { BUILT_IN_FONTS_DIRECTORY } from "@screenshot-studio/core/fonts/files";
 
 const appRoot = dirname(fileURLToPath(import.meta.url));
-const fontRoot = resolve(appRoot, "../public/fonts");
+const fontRoot = BUILT_IN_FONTS_DIRECTORY;
 const builtInFontsCss = resolve(appRoot, "../../../packages/core/src/fonts/built-in-fonts.css");
 
 const FONT_FILES = [
@@ -44,12 +49,29 @@ const FONT_FILES = [
 
 const DISPLAY_FILES = FONT_FILES.filter(({ family }) => family === "Screenshot Studio Display");
 
+/** Noto Sans Arabic, Hebrew, Latin Extended, Cyrillic, and Greek script faces; see packages/core/assets/fonts/README.md for provenance. */
+const SCRIPT_FILES = [
+  { filename: "screenshot-studio-arabic-regular-v1.woff2", family: "Noto Sans Arabic", weight: 400, sha256: "4e2ca0745c908761dc5c5db951662873887c59366fa1a5693ad22c0864abf1bd" },
+  { filename: "screenshot-studio-arabic-semibold-v1.woff2", family: "Noto Sans Arabic", weight: 600, sha256: "52a2cd4b0ff37ac84ef9af585af2eca0a300d49ea4934cf023827de54fdc354f" },
+  { filename: "screenshot-studio-arabic-extrabold-v1.woff2", family: "Noto Sans Arabic", weight: 800, sha256: "5920e36f0f5b480d673d8136ef4ebe420ffaca08219074d8d37ee90c9160eb1f" },
+  // The upstream instancer names every Hebrew cut after the variable font's Thin default.
+  { filename: "screenshot-studio-hebrew-regular-v1.woff2", family: "Noto Sans Hebrew Thin", weight: 400, sha256: "330b5c315ebac6a102bea95898207a4fdae4a6180d27783dfbb2a700deb61845" },
+  { filename: "screenshot-studio-hebrew-semibold-v1.woff2", family: "Noto Sans Hebrew Thin", weight: 600, sha256: "6d5ef398060957c6eada76470717c23f1e3286f677ef15c1aa3064549eb05aa1" },
+  { filename: "screenshot-studio-hebrew-extrabold-v1.woff2", family: "Noto Sans Hebrew Thin", weight: 800, sha256: "0ca80bf7c302dd6aecd0946e8d072b24a6f463085271f72a32e07d2a284018f0" },
+  // Studio Sans only: Noto Sans subsets of the same design as its Latin primary face.
+  { filename: "screenshot-studio-sans-latin-ext-regular-v1.woff2", family: "Noto Sans", weight: 400, sha256: "c8e6bf928ae88c948ebc49dbe1df01ea5505d12408904ea3302309b26487fbca" },
+  { filename: "screenshot-studio-sans-cyrillic-regular-v1.woff2", family: "Noto Sans", weight: 400, sha256: "05af9e705d3b63aedba67197d19fb448b97353e1386930716c7e835b08f126ba" },
+  { filename: "screenshot-studio-sans-cyrillic-ext-regular-v1.woff2", family: "Noto Sans", weight: 400, sha256: "fa8331498f2c20fe4e4288eb00ed832c9ebcd8f5e7529a45a557e870baeaed93" },
+  { filename: "screenshot-studio-sans-greek-regular-v1.woff2", family: "Noto Sans", weight: 400, sha256: "c7c42b4b60ab0553cabd0a22b12d7ac595ae1fb90f4dff814e1a42e4eb95d0d6" },
+  { filename: "screenshot-studio-sans-greek-ext-regular-v1.woff2", family: "Noto Sans", weight: 400, sha256: "cf9669423c4b33c00dca35269187661f7311d23c753190afb7af9f36d701e5ba" },
+] as const;
+
 function fontFaces(css: string): string[] {
   return css.split("@font-face").slice(1);
 }
 
 describe("built-in renderer font assets", () => {
-  it.each(FONT_FILES)("pins $filename to exact checked-in bytes", async ({ filename, sha256 }) => {
+  it.each([...FONT_FILES, ...SCRIPT_FILES])("pins $filename to exact checked-in bytes", async ({ filename, sha256 }) => {
     const bytes = await readFile(resolve(fontRoot, filename));
 
     expect(createHash("sha256").update(bytes).digest("hex")).toBe(sha256);
@@ -64,28 +86,67 @@ describe("built-in renderer font assets", () => {
 
     expect(BUILT_IN_FONT_IDENTITIES.map(({ family, weight }) => ({ family, weight })))
       .toEqual(FONT_FILES.map(({ family, weight }) => ({ family, weight })));
-    expect(faces).toHaveLength(FONT_FILES.length);
-    for (const font of FONT_FILES) {
-      expect(faces).toContainEqual(expect.stringContaining(`font-family: "${font.family}";
-  src: url("/fonts/${font.filename}") format("${font.format}");
-  font-style: normal;
-  font-weight: ${font.weight};`));
+    expect(BUILT_IN_FONT_FACES.filter((face) => !face.script).map(({ family, weight, file, format }) => ({ family, weight, file, format })))
+      .toEqual(FONT_FILES.map(({ family, weight, filename, format }) => ({ family, weight, file: filename, format })));
+    expect(new Set(BUILT_IN_FONT_FACES.filter((face) => face.script).map((face) => face.file)))
+      .toEqual(new Set(SCRIPT_FILES.map((file) => file.filename)));
+    // Declaration order matters: the browser checks later faces of a family first.
+    expect(faces).toHaveLength(BUILT_IN_FONT_FACES.length);
+    BUILT_IN_FONT_FACES.forEach((face, index) => {
+      const lines = [
+        ` {`,
+        `  font-family: "${face.family}";`,
+        `  src: url("/fonts/${face.file}") format("${face.format}");`,
+        `  font-style: normal;`,
+        `  font-weight: ${face.weight};`,
+        `  font-display: block;`,
+        ...(face.script ? [`  unicode-range: ${BUILT_IN_SCRIPT_UNICODE_RANGES[face.script]};`] : []),
+        `}`,
+      ];
+      expect(faces[index]!.trimEnd()).toBe(lines.join("\n"));
+    });
+    for (const identity of BUILT_IN_FONT_IDENTITIES) {
+      const scripts = BUILT_IN_FONT_FACES
+        .filter((face) => face.family === identity.family && face.weight === identity.weight)
+        .map((face) => face.script ?? "primary");
+      expect(scripts, `${identity.family} ${identity.weight}`).toEqual(identity.family === "Screenshot Studio Sans"
+        ? ["primary", "arabic", "hebrew", "latin-ext", "cyrillic", "cyrillic-ext", "greek", "greek-ext"]
+        : ["primary", "arabic", "hebrew"]);
     }
     expect(css).not.toContain("node_modules");
     expect(globals).toContain('@import "../../../packages/core/src/fonts/built-in-fonts.css";');
   });
 
   it("ships the license of each built-in family", async () => {
-    const [noto, inter] = await Promise.all([
-      readFile(resolve(fontRoot, "OFL.txt"), "utf8"),
-      readFile(resolve(fontRoot, "OFL-Inter.txt"), "utf8"),
+    const license = (name: string) => readFile(resolve(fontRoot, name), "utf8");
+    const [noto, inter, arabic, hebrew, notoScripts] = await Promise.all([
+      license("OFL.txt"),
+      license("OFL-Inter.txt"),
+      license("OFL-NotoSansArabic.txt"),
+      license("OFL-NotoSansHebrew.txt"),
+      license("OFL-NotoSans.txt"),
     ]);
 
     expect(noto).toContain("Copyright 2015-2021 Google LLC. All Rights Reserved.");
     expect(noto).toContain("SIL OPEN FONT LICENSE Version 1.1");
     expect(inter).toContain("Copyright (c) 2016 The Inter Project Authors");
     expect(inter).toContain("SIL OPEN FONT LICENSE Version 1.1");
-    expect(inter.split("\n")[0]).not.toMatch(/Reserved Font Name/i);
+    const firstLine = (text: string) => text.split(/\r?\n/, 1)[0] ?? "";
+    expect(firstLine(inter)).not.toMatch(/Reserved Font Name/i);
+    expect(firstLine(arabic)).toBe("Copyright 2022 The Noto Project Authors (https://github.com/notofonts/arabic)");
+    expect(firstLine(hebrew)).toBe("Copyright 2024 The Noto Project Authors (https://github.com/notofonts/hebrew)");
+    expect(firstLine(notoScripts)).toBe("Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)");
+    for (const text of [arabic, hebrew, notoScripts]) {
+      expect(text).toContain("SIL OPEN FONT LICENSE Version 1.1");
+      // No Reserved Font Name in the header, so the renderer may expose the faces under its own names.
+      expect(firstLine(text)).not.toMatch(/Reserved Font Name/i);
+    }
+  });
+
+  it.each(SCRIPT_FILES)("$filename is a static, embeddable $weight script face", async ({ filename, family, weight }) => {
+    const [metadata] = readFontkitMetadata(await readFile(resolve(fontRoot, filename)), filename);
+
+    expect(metadata).toMatchObject({ family, weight, italic: false, variable: false, collection: false, restrictedEmbedding: false });
   });
 
   it.each(DISPLAY_FILES)("$filename is a static, embeddable $weight face with Cyrillic and Latin Extended-A", async ({ filename, weight }) => {

@@ -3,10 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
-import { link, lstat, mkdir, mkdtemp, readdir, readFile, rename, rm, stat, symlink, utimes, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { link, lstat, mkdir, readdir, readFile, rename, rm, stat, symlink, utimes, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { AgentRenderRequest, AgentRenderResponse } from "@screenshot-studio/core/agent-render";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { sweepStaleRunFolders } from "./agent-attachment-store.server.js";
 import { startRenderBroker, type RenderBroker, type RenderBrokerOptions } from "./agent-render-broker.server.js";
 import { renderInboxRoot } from "./agent-render-inbox.server.js";
@@ -24,7 +24,7 @@ let jobs: Array<{ request: AgentRenderRequest; context: RenderJobContext }>;
 const host = { origin: "http://127.0.0.1:1", guard: <T>(operation: () => Promise<T>) => operation() };
 
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "render-broker-"));
+  root = await makeTempRoot("render-broker-");
   keyFile = join(root, "key.json");
   await writeFile(keyFile, JSON.stringify({ private_key: SECRET }));
   jobs = [];
@@ -32,7 +32,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await broker?.stop();
-  await rm(root, { recursive: true, force: true });
+  await removeTempRoots();
 });
 
 async function start(

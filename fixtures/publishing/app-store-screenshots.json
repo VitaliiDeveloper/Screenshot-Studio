@@ -37,6 +37,9 @@
     },
     "google": {
       "packageName": "com.example.screenshots"
+    },
+    "microsoft": {
+      "storeId": "9NBLGGH4R315"
     }
   }
 }

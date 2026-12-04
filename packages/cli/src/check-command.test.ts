@@ -1,23 +1,22 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createImageElement, createTextElement } from "@screenshot-studio/core/model";
 import type { ProjectIssue } from "@screenshot-studio/core/validation";
+import { DURABLE_SCENARIO_TIMEOUT_MS, makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { runCheckCommand, type CheckCommandDependencies, type CheckReport } from "./check-command.js";
 import { dispatchCommand } from "./command-dispatch.js";
 import { runElementCommand } from "./element-commands.js";
 import { runScreenCommand } from "./screen-commands.js";
 
 const storeSpecsPath = fileURLToPath(new URL("../../../store-specs.json", import.meta.url));
-const temporaryRoots: string[] = [];
 
 afterEach(async () => {
   vi.restoreAllMocks();
   process.exitCode = undefined;
-  await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
+  await removeTempRoots();
 });
 
 function screen(id: string, name: string, locale: string, elements: unknown[] = [], overrides: object = {}) {
@@ -36,8 +35,7 @@ function screen(id: string, name: string, locale: string, elements: unknown[] = 
 }
 
 async function projectWith(screens: unknown[], extra: object = {}): Promise<string> {
-  const root = await mkdtemp(join(tmpdir(), "check-command-"));
-  temporaryRoots.push(root);
+  const root = await makeTempRoot("check-command-");
   await mkdir(join(root, "assets"));
   await writeFile(join(root, "assets", "present.png"), "png");
   const path = join(root, "app-store-screenshots.json");
@@ -71,7 +69,7 @@ function parse(output: string): CheckReport {
   return JSON.parse(output) as CheckReport;
 }
 
-describe("screenshots check", () => {
+describe("screenshots check", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("fails on a missing image and a screen missing in a locale without a browser", async () => {
     const project = await brokenProject();
     const dependencies = noBrowser();
@@ -159,6 +157,39 @@ describe("screenshots check", () => {
     ]);
     expect(strict.exitCode).toBe(1);
     expect(parse(strict.output)).toMatchObject({ ok: false, strict: true, counts: { blockers: 0, warnings: 1 } });
+  });
+
+  it("warns about CJK copy in a built-in font with the commands that register a script font", async () => {
+    const headline = { ...createTextElement({}), id: "headline", content: "今日の予定", fontFamily: "Screenshot Studio Display", weight: 800 };
+    const project = await projectWith([screen("hero-ja", "Hero", "ja", [headline])]);
+
+    const result = await runCheckCommand({ project, json: "true" }, storeSpecsPath, noBrowser());
+
+    expect(result.exitCode).toBe(0);
+    expect(parse(result.output).issues).toEqual([expect.objectContaining({
+      kind: "missing-glyphs",
+      level: "warning",
+      message: "Studio Display · ExtraBold has no glyphs for \"今日の予定\" (CJK ideographs, Japanese kana), which would render in a "
+        + "machine-dependent system font; register Noto Sans JP for this locale: screenshots font add --google \"Noto Sans JP\" "
+        + "--weight 800, then screenshots font apply \"Noto Sans JP\" --locale ja",
+      screenId: "hero-ja",
+      locale: "ja",
+      elementId: "headline",
+    })]);
+  });
+
+  it("asks only to apply the script font when the project already registers it", async () => {
+    const headline = { ...createTextElement({}), id: "headline", content: "今日の予定", fontFamily: "Screenshot Studio Display", weight: 800 };
+    const project = await projectWith([screen("hero-ja", "Hero", "ja", [headline])], {
+      fonts: [{ family: "Noto Sans JP", source: "google", path: "assets/fonts/noto-sans-jp-400.ttf", weight: 400 }],
+    });
+
+    const result = await runCheckCommand({ project, json: "true" }, storeSpecsPath, noBrowser());
+
+    expect(parse(result.output).issues.filter((issue) => issue.kind === "missing-glyphs")).toEqual([expect.objectContaining({
+      message: "Studio Display · ExtraBold has no glyphs for \"今日の予定\" (CJK ideographs, Japanese kana), which would render in a "
+        + "machine-dependent system font; set this text in Noto Sans JP: screenshots font apply \"Noto Sans JP\" --locale ja",
+    })]);
   });
 
   it("warns when a re-added Sync sizes screen gets layers on its primary size only", async () => {

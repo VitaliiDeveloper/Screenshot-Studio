@@ -44,23 +44,50 @@ export interface CopyImportReport {
   warnings: string[];
 }
 
+/** `copy` and `translate` exchange files share these formats, key columns, and CSV rules. */
+export type ExchangeFormat = "csv" | "json";
+
 const FIXED_COLUMNS = ["screen", "element", "source"] as const;
+
+/** Spreadsheets need it to read a UTF-8 CSV as UTF-8; every exchange CSV starts with one. */
+export const BYTE_ORDER_MARK = String.fromCharCode(0xfeff);
+
 const USAGE = [
   "Usage: screenshots copy <command>",
   "  export [--layout <id>] [--locale <code>[,<code>...]] --out <file.csv|file.json> [--force]",
   "  import <file.csv|file.json> [--layout <id>] [--force]",
 ].join("\n");
 
-export { USAGE as COPY_USAGE };
+export { FIXED_COLUMNS as EXCHANGE_FIXED_COLUMNS, USAGE as COPY_USAGE };
 
-function formatOf(file: string): "csv" | "json" {
+/** The exchange format a file's extension names; `kind` ("Copy", "Translation") labels the error. */
+export function exchangeFormatOf(file: string, kind: string): ExchangeFormat {
   const extension = extname(file).toLowerCase();
   if (extension === ".csv") return "csv";
   if (extension === ".json") return "json";
-  throw new Error(`Copy file must end in .csv or .json: ${file}`);
+  throw new Error(`${kind} file must end in .csv or .json: ${file}`);
 }
 
-function sameSizeRow(left: Screen, right: Screen): boolean {
+/**
+ * The non-blank data records of an exchange CSV, each checked to have `width` cells. Error row
+ * numbers count the header as row 1; `kind` ("Copy", "Translation") labels the error.
+ */
+export function exchangeCsvRecords(records: readonly string[][], width: number, kind: string): string[][] {
+  return records.filter((record) => record.some((cell) => cell !== "")).map((record, index) => {
+    if (record.length !== width) {
+      throw new Error(`${kind} CSV row ${index + 2} has ${record.length} columns; expected ${width}`);
+    }
+    return record;
+  });
+}
+
+/** The comma-separated `--locale` list, trimmed and without empty entries. */
+export function requestedLocales(value: string | undefined): string[] | undefined {
+  return value?.split(",").map((locale) => locale.trim()).filter(Boolean);
+}
+
+/** Screens of one size row share platform, device, and exact-size store target. */
+export function sameSizeRow(left: Screen, right: Screen): boolean {
   return left.platform === right.platform
     && left.device === right.device
     && left.storeTargetId === right.storeTargetId;
@@ -88,7 +115,11 @@ function pairedScreen(layout: DesignLayout, base: Screen, locale: string): Scree
   return target?.name === base.name ? target : undefined;
 }
 
-function counterpartText(layout: DesignLayout, base: Screen, elementId: string, locale: string) {
+/**
+ * The target-locale text layer paired with a base-locale layer, or undefined when the pairing is
+ * ambiguous; `locked` names what keeps an import from writing it.
+ */
+export function counterpartText(layout: DesignLayout, base: Screen, elementId: string, locale: string) {
   const screen = pairedScreen(layout, base, locale);
   const element = screen && slotCounterpart(base, elementId, screen);
   if (!screen || element?.type !== "text") return undefined;
@@ -96,7 +127,19 @@ function counterpartText(layout: DesignLayout, base: Screen, elementId: string, 
   return { screen, element, locked: element.locked ? "layer" : parent?.locked ? "group" : undefined };
 }
 
-function layoutLocalesSplit(layout: DesignLayout): { base: string; others: string[] } {
+/** The base-locale text layer an exchange row addresses, or undefined when the row names none. */
+export function baseTextLayer(
+  layout: DesignLayout,
+  base: string,
+  screenId: string,
+  elementId: string,
+): { screen: Screen; leaf: TextElement } | undefined {
+  const screen = layout.screens.find((candidate) => candidate.id === screenId && candidate.locale === base);
+  const leaf = screen && findElementLocation(screen, elementId)?.element;
+  return screen && leaf?.type === "text" ? { screen, leaf } : undefined;
+}
+
+export function layoutLocalesSplit(layout: DesignLayout): { base: string; others: string[] } {
   const [base, ...others] = layoutLocales(layout);
   if (!base) throw new Error("Layout has no screens");
   return { base, others };
@@ -123,9 +166,9 @@ export function buildCopyTable(layout: DesignLayout, requested?: readonly string
   return { layout: layout.id, base, locales, rows };
 }
 
-export function serializeCopyTable(table: CopyTable, format: "csv" | "json"): string {
+export function serializeCopyTable(table: CopyTable, format: ExchangeFormat): string {
   if (format === "json") return `${JSON.stringify(table, null, 2)}\n`;
-  return `\uFEFF${formatCsv([
+  return `${BYTE_ORDER_MARK}${formatCsv([
     [...FIXED_COLUMNS, ...table.locales],
     ...table.rows.map((row) => [row.screen, row.element, row.source, ...table.locales.map((locale) => row.text[locale] ?? "")]),
   ])}`;
@@ -166,17 +209,14 @@ function parseCsvTable(text: string): CopyTable {
   if (new Set(locales).size !== locales.length) throw new Error("Copy CSV repeats a locale column");
   return {
     locales,
-    rows: records.filter((record) => record.some((cell) => cell !== "")).map((record, index) => {
-      if (record.length !== header.length) {
-        throw new Error(`Copy CSV row ${index + 2} has ${record.length} columns; expected ${header.length}`);
-      }
+    rows: exchangeCsvRecords(records, header.length, "Copy").map((record) => {
       const [screen, element, source, ...cells] = record as [string, string, string, ...string[]];
       return { screen, element, source, text: Object.fromEntries(locales.map((locale, column) => [locale, cells[column]!])) };
     }),
   };
 }
 
-export function parseCopyTable(text: string, format: "csv" | "json"): CopyTable {
+export function parseCopyTable(text: string, format: ExchangeFormat): CopyTable {
   return format === "json" ? parseJsonTable(text) : parseCsvTable(text);
 }
 
@@ -204,15 +244,14 @@ export function applyCopyTable(
   const seen = new Set<string>();
   const resolved = table.rows.map((row) => {
     const key = `${row.screen}/${row.element}`;
-    const screen = layout.screens.find((candidate) => candidate.id === row.screen && candidate.locale === base);
-    const leaf = screen && findElementLocation(screen, row.element)?.element;
-    if (!screen || leaf?.type !== "text") {
+    const layer = baseTextLayer(layout, base, row.screen, row.element);
+    if (!layer) {
       unknown.push(key);
       return undefined;
     }
     if (seen.has(key)) throw new Error(`Copy file repeats row ${key}`);
     seen.add(key);
-    return { row, screen, leaf };
+    return { row, ...layer };
   });
   if (unknown.length > 0) {
     throw new Error(`Unknown base-locale text layers (nothing written): ${unknown.join(", ")}`);
@@ -257,11 +296,13 @@ export function applyCopyTable(
   return { project: report.written === 0 ? project : parseProject(next), report };
 }
 
-/** The exchange file must never replace the project document, its lock file, or project assets. */
+/** Resolves links in the longest existing prefix, so a not-yet-created file compares canonically. */
 async function canonicalPath(path: string): Promise<string> {
   try {
     return await realpath(path);
-  } catch {
+  } catch (error) {
+    // Only a not-yet-created path falls back to its parent; anything else leaves the guard unproven.
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
     const parent = dirname(path);
     return parent === path ? path : join(await canonicalPath(parent), basename(path));
   }
@@ -275,6 +316,28 @@ async function assertOutsideProject(projectPath: string, out: string): Promise<v
   if (canonicalOut === project || canonicalOut === projectMutationLockPath(project) || canonicalOut.startsWith(assets)) {
     throw new Error(`--out must not target the project document, its lock file, or project assets: ${out}`);
   }
+}
+
+/**
+ * Refuses an exchange-file target that is the project document, its lock file, or under `assets/`,
+ * and an existing file unless `force` is set. Run before reading the project, so a refusal is cheap.
+ */
+export async function assertExchangeTarget(projectPath: string, out: string, force: boolean): Promise<void> {
+  await assertOutsideProject(projectPath, out);
+  if (!force && await lstat(out).then(() => true, () => false)) {
+    throw new Error(`${out} already exists; pass --force to replace it`);
+  }
+}
+
+/** Publishes an exchange file through the safe publisher; returns the published path. */
+export async function publishExchangeFile(out: string, text: string): Promise<string> {
+  const publication = await publishFileSafely({
+    root: dirname(out),
+    relativePath: basename(out),
+    bytes: new TextEncoder().encode(text),
+    replace: true,
+  });
+  return publication.path;
 }
 
 function formatReport(report: CopyImportReport): string {
@@ -292,27 +355,18 @@ export async function runCopyCommand(
   if (subcommand === "export" && file === undefined) {
     if (!flags.out) throw new Error("copy export requires --out <file.csv|file.json>");
     const out = resolve(flags.out);
-    const format = formatOf(out);
-    await assertOutsideProject(projectPath, out);
-    if (flags.force !== "true" && await lstat(out).then(() => true, () => false)) {
-      throw new Error(`${out} already exists; pass --force to replace it`);
-    }
+    const format = exchangeFormatOf(out, "Copy");
+    await assertExchangeTarget(projectPath, out, flags.force === "true");
     const layout = resolveMutationLayout(await loadProjectFile(projectPath), flags.layout);
-    const requested = flags.locale?.split(",").map((locale) => locale.trim()).filter(Boolean);
-    const table = buildCopyTable(layout, requested);
-    const publication = await publishFileSafely({
-      root: dirname(out),
-      relativePath: basename(out),
-      bytes: new TextEncoder().encode(serializeCopyTable(table, format)),
-      replace: true,
-    });
-    if (json) return JSON.stringify({ file: publication.path, layout: layout.id, base: table.base, locales: table.locales, rows: table.rows.length });
-    return `Exported ${table.rows.length} text layers x ${table.locales.length} locales to ${publication.path}`;
+    const table = buildCopyTable(layout, requestedLocales(flags.locale));
+    const published = await publishExchangeFile(out, serializeCopyTable(table, format));
+    if (json) return JSON.stringify({ file: published, layout: layout.id, base: table.base, locales: table.locales, rows: table.rows.length });
+    return `Exported ${table.rows.length} text layers x ${table.locales.length} locales to ${published}`;
   }
   if (subcommand === "import" && file && extra === undefined) {
     if (flags.out !== undefined || flags.locale !== undefined) throw new Error("--out and --locale apply only to copy export");
     const path = resolve(file);
-    const table = parseCopyTable(await readFile(path, "utf8"), formatOf(path));
+    const table = parseCopyTable(await readFile(path, "utf8"), exchangeFormatOf(path, "Copy"));
     const { value } = await updateProjectFile(projectPath, (project) => {
       const layout = resolveMutationLayout(project, flags.layout ?? table.layout);
       const result = applyCopyTable(project, layout, table, flags.force === "true");

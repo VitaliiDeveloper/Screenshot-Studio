@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { loadProjectImages, type ImageCache } from "@screenshot-studio/core/assets";
 import type { Project } from "@screenshot-studio/core/model";
 import type { ProjectLibraryEntry } from "@web/lib/clients/project-library-client";
@@ -9,7 +9,9 @@ import { projectLibraryAssetUrl } from "@web/lib/clients/project-library-client"
 import { ScreenThumbnail } from "@web/components/ScreenThumbnail";
 
 export function ProjectPreviewStrip({ entry }: { entry: ProjectLibraryEntry }) {
-  const screenIdsKey = entry.previewScreenIds.join("\u0000");
+  const screenIdsKey = JSON.stringify(entry.previewScreenIds);
+  // Keyed by content, so a refetched entry with the same screens keeps its loaded preview.
+  const previewScreenIds = useMemo(() => JSON.parse(screenIdsKey) as string[], [screenIdsKey]);
   const previewIdentity = `${entry.entryId}\u0000${entry.lastOpenedAt}\u0000${entry.previewLayoutId ?? ""}\u0000${screenIdsKey}`;
   const [preview, setPreview] = useState<{
     entryId: string;
@@ -34,14 +36,14 @@ export function ProjectPreviewStrip({ entry }: { entry: ProjectLibraryEntry }) {
 
   useEffect(() => {
     let active = true;
-    if (!entry.previewProject || !entry.previewLayoutId || entry.previewScreenIds.length === 0) return;
+    if (!entry.previewProject || !entry.previewLayoutId || previewScreenIds.length === 0) return;
     const project = entry.previewProject;
     const layoutId = entry.previewLayoutId;
     void loadProjectImages(
       project,
       layoutId,
       (path) => projectLibraryAssetUrl(entry.entryId, path),
-      entry.previewScreenIds,
+      previewScreenIds,
     ).then((loaded) => {
       if (active) {
         setPreview({
@@ -66,7 +68,7 @@ export function ProjectPreviewStrip({ entry }: { entry: ProjectLibraryEntry }) {
       }
     });
     return () => { active = false; };
-  }, [entry.entryId, entry.previewLayoutId, entry.previewScreenIds.length, entry.previewProject, screenIdsKey]);
+  }, [entry.entryId, entry.previewLayoutId, entry.previewProject, previewScreenIds, screenIdsKey]);
 
   const canRender = Boolean(
     entry.previewProject

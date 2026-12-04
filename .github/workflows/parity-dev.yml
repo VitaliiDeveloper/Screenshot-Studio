@@ -1,0 +1,76 @@
+name: Parity (dev)
+
+# Feature pull requests into dev otherwise get no browser render check before the nightly run or the
+# dev-to-main gate. This runs the foundation parity leaf group only when a change can move shared
+# render pixels: the core renderer, schema, and fonts, the CLI render host, the web render routes,
+# the parity tests and fixtures, or the dependency set that pins Playwright and Chromium.
+on:
+  pull_request:
+    branches:
+      - "dev"
+    paths:
+      - ".github/workflows/parity-dev.yml"
+      - "packages/core/src/**"
+      - "packages/cli/src/render-*"
+      - "packages/cli/src/server.ts"
+      - "packages/cli/src/packaged-render-host.ts"
+      - "packages/cli/src/loopback-host.ts"
+      - "packages/cli/src/project-asset.ts"
+      - "packages/cli/src/browser-setup.ts"
+      - "apps/web/app/render/**"
+      - "apps/web/app/render-page.js/**"
+      - "apps/web/app/fonts/**"
+      - "packages/core/assets/fonts/**"
+      - "e2e/parity.test.ts"
+      - "e2e/screenshot-parity.test.ts"
+      - "e2e/device-frame-parity.test.ts"
+      - "e2e/rtl-parity.test.ts"
+      - "e2e/connected-canvas-parity.test.ts"
+      - "e2e/support/**"
+      - "fixtures/sample/**"
+      - "fixtures/regressions/connected-canvas/**"
+      - "fixtures/regressions/device-frame-parity/**"
+      - "fixtures/regressions/rtl-parity/**"
+      - "fixtures/regressions/screenshot-parity/**"
+      - "store-specs.json"
+      - "vitest.e2e.config.ts"
+      # Paths filters are per file, so any package.json change runs it, not only the parity script.
+      - "package.json"
+      - "pnpm-lock.yaml"
+      # Unit tests beside the sources cannot change rendered output.
+      - "!packages/**/*.test.ts"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: parity-dev-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  parity-foundation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: sudo grep -rlZ 'packages.microsoft.com' /etc/apt/sources.list.d/ | sudo xargs -0 -r rm -f
+      - run: pnpm exec playwright install --with-deps chromium
+      - shell: bash # pipefail, so a failing suite still fails the step behind tee
+        run: |
+          mkdir -p test-results/parity
+          xvfb-run -a pnpm test:e2e:parity:foundation 2>&1 | tee test-results/parity/output.log
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: parity-foundation-results-${{ github.sha }}
+          path: test-results/parity/
+          if-no-files-found: ignore
+          retention-days: 14

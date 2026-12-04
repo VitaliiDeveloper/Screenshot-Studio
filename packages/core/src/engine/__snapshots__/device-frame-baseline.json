@@ -1,0 +1,6482 @@
+{
+ "iphone": {
+  "empty": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-iphone",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#1A1A1C",
+      "cornerRadius": 85.82000000000001
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 21.455000000000002,
+      "y": 36.316,
+      "width": 570.09,
+      "height": 1224.368,
+      "fill": "#000000",
+      "cornerRadius": 57.00900000000001
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 67.0622,
+      "y": 550.55056,
+      "width": 478.8756,
+      "height": 195.89888,
+      "fill": "#374151",
+      "stroke": "#9CA3AF",
+      "strokeWidth": 2.452,
+      "dash": [
+       9.195,
+       6.13
+      ],
+      "cornerRadius": 14.252250000000002
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 208.42000000000002,
+      "y": 28.534,
+      "width": 196.16,
+      "height": 23.345999999999997,
+      "fill": "#1A1A1C",
+      "cornerRadius": 11.672999999999998
+     }
+    }
+   ]
+  },
+  "filled": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-iphone",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#1A1A1C",
+      "cornerRadius": 85.82000000000001
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 21.455000000000002,
+      "y": 36.316,
+      "width": 570.09,
+      "height": 1224.368,
+      "fill": "#000000",
+      "cornerRadius": 57.00900000000001
+     }
+    },
+    {
+     "konva": "Image",
+     "config": {
+      "x": 21.455000000000002,
+      "y": 36.316,
+      "width": 570.09,
+      "height": 1224.368,
+      "image": "<image>",
+      "cornerRadius": 57.00900000000001,
+      "cropX": 0,
+      "cropY": 15.952018102404963,
+      "cropWidth": 1206,
+      "cropHeight": 2590.09596379519
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 208.42000000000002,
+      "y": 28.534,
+      "width": 196.16,
+      "height": 23.345999999999997,
+      "fill": "#1A1A1C",
+      "cornerRadius": 11.672999999999998
+     }
+    }
+   ]
+  }
+ },
+ "android-phone": {
+  "empty": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-android-phone",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#202124",
+      "cornerRadius": 67.43
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 17.164,
+      "y": 31.128,
+      "width": 578.672,
+      "height": 1234.744,
+      "fill": "#000000",
+      "cornerRadius": 43.4004
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 63.45776000000001,
+      "y": 549.72048,
+      "width": 486.08448,
+      "height": 197.55903999999998,
+      "fill": "#374151",
+      "stroke": "#9CA3AF",
+      "strokeWidth": 2.452,
+      "dash": [
+       9.195,
+       6.13
+      ],
+      "cornerRadius": 14.466800000000001
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 295.7725,
+      "y": 15.564,
+      "width": 21.455000000000002,
+      "height": 20.752,
+      "fill": "#202124",
+      "cornerRadius": 10.376
+     }
+    }
+   ]
+  },
+  "filled": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-android-phone",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#202124",
+      "cornerRadius": 67.43
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 17.164,
+      "y": 31.128,
+      "width": 578.672,
+      "height": 1234.744,
+      "fill": "#000000",
+      "cornerRadius": 43.4004
+     }
+    },
+    {
+     "konva": "Image",
+     "config": {
+      "x": 17.164,
+      "y": 31.128,
+      "width": 578.672,
+      "height": 1234.744,
+      "image": "<image>",
+      "cornerRadius": 43.4004,
+      "cropX": 0,
+      "cropY": 24.346019852351674,
+      "cropWidth": 1206,
+      "cropHeight": 2573.3079602952967
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 295.7725,
+      "y": 15.564,
+      "width": 21.455000000000002,
+      "height": 20.752,
+      "fill": "#202124",
+      "cornerRadius": 10.376
+     }
+    }
+   ]
+  }
+ },
+ "tablet": {
+  "empty": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-tablet",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#242426",
+      "cornerRadius": 33.715
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 21.455000000000002,
+      "y": 45.395,
+      "width": 570.09,
+      "height": 1206.21,
+      "fill": "#000000",
+      "cornerRadius": 14.252250000000002
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 67.0622,
+      "y": 552.0032,
+      "width": 478.8756,
+      "height": 192.99360000000001,
+      "fill": "#374151",
+      "stroke": "#9CA3AF",
+      "strokeWidth": 2.452,
+      "dash": [
+       9.195,
+       6.13
+      ],
+      "cornerRadius": 14.252250000000002
+     }
+    }
+   ]
+  },
+  "filled": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-tablet",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#242426",
+      "cornerRadius": 33.715
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 21.455000000000002,
+      "y": 45.395,
+      "width": 570.09,
+      "height": 1206.21,
+      "fill": "#000000",
+      "cornerRadius": 14.252250000000002
+     }
+    },
+    {
+     "konva": "Image",
+     "config": {
+      "x": 21.455000000000002,
+      "y": 45.395,
+      "width": 570.09,
+      "height": 1206.21,
+      "image": "<image>",
+      "cornerRadius": 14.252250000000002,
+      "cropX": 0,
+      "cropY": 35.158238172920164,
+      "cropWidth": 1206,
+      "cropHeight": 2551.6835236541597
+     }
+    }
+   ]
+  }
+ },
+ "desktop": {
+  "empty": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-desktop",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#25262A",
+      "cornerRadius": 15.325000000000001
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 15.325000000000001,
+      "y": 45.395,
+      "width": 582.35,
+      "height": 1147.845,
+      "fill": "#000000",
+      "cornerRadius": 6.988200000000001
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 61.913000000000004,
+      "y": 527.4899,
+      "width": 489.174,
+      "height": 183.6552,
+      "fill": "#374151",
+      "stroke": "#9CA3AF",
+      "strokeWidth": 2.452,
+      "dash": [
+       9.195,
+       6.13
+      ],
+      "cornerRadius": 14.558750000000002
+     }
+    }
+   ]
+  },
+  "filled": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-desktop",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#25262A",
+      "cornerRadius": 15.325000000000001
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 15.325000000000001,
+      "y": 45.395,
+      "width": 582.35,
+      "height": 1147.845,
+      "fill": "#000000",
+      "cornerRadius": 6.988200000000001
+     }
+    },
+    {
+     "konva": "Image",
+     "config": {
+      "x": 15.325000000000001,
+      "y": 45.395,
+      "width": 582.35,
+      "height": 1147.845,
+      "image": "<image>",
+      "cornerRadius": 6.988200000000001,
+      "cropX": 0,
+      "cropY": 122.452674508457,
+      "cropWidth": 1206,
+      "cropHeight": 2377.094650983086
+     }
+    }
+   ]
+  }
+ },
+ "laptop": {
+  "empty": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-laptop",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#202124",
+      "cornerRadius": 13.485999999999999
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 18.39,
+      "y": 45.395,
+      "width": 576.22,
+      "height": 1154.33,
+      "fill": "#000000",
+      "cornerRadius": 5.7622
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 64.4876,
+      "y": 530.2135999999999,
+      "width": 484.0248,
+      "height": 184.6928,
+      "fill": "#374151",
+      "stroke": "#9CA3AF",
+      "strokeWidth": 2.452,
+      "dash": [
+       9.195,
+       6.13
+      ],
+      "cornerRadius": 14.405500000000002
+     }
+    }
+   ]
+  },
+  "filled": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-laptop",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#202124",
+      "cornerRadius": 13.485999999999999
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 18.39,
+      "y": 45.395,
+      "width": 576.22,
+      "height": 1154.33,
+      "fill": "#000000",
+      "cornerRadius": 5.7622
+     }
+    },
+    {
+     "konva": "Image",
+     "config": {
+      "x": 18.39,
+      "y": 45.395,
+      "width": 576.22,
+      "height": 1154.33,
+      "image": "<image>",
+      "cornerRadius": 5.7622,
+      "cropX": 0,
+      "cropY": 103.02216167436063,
+      "cropWidth": 1206,
+      "cropHeight": 2415.9556766512787
+     }
+    }
+   ]
+  }
+ },
+ "browser": {
+  "empty": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-browser",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#D1D5DB",
+      "cornerRadius": 15.325000000000001
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 7.356,
+      "y": 103.76,
+      "width": 598.288,
+      "height": 1169.894,
+      "fill": "#000000",
+      "cornerRadius": 4.786304
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 55.21904000000001,
+      "y": 595.11548,
+      "width": 502.56192,
+      "height": 187.18304,
+      "fill": "#374151",
+      "stroke": "#9CA3AF",
+      "strokeWidth": 2.452,
+      "dash": [
+       9.195,
+       6.13
+      ],
+      "cornerRadius": 14.9572
+     }
+    }
+   ]
+  },
+  "filled": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-browser",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#D1D5DB",
+      "cornerRadius": 15.325000000000001
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 7.356,
+      "y": 103.76,
+      "width": 598.288,
+      "height": 1169.894,
+      "fill": "#000000",
+      "cornerRadius": 4.786304
+     }
+    },
+    {
+     "konva": "Image",
+     "config": {
+      "x": 7.356,
+      "y": 103.76,
+      "width": 598.288,
+      "height": 1169.894,
+      "image": "<image>",
+      "cornerRadius": 4.786304,
+      "cropX": 0,
+      "cropY": 131.892142245875,
+      "cropWidth": 1206,
+      "cropHeight": 2358.21571550825
+     }
+    }
+   ]
+  }
+ },
+ "tv": {
+  "empty": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-tv",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#17181B",
+      "cornerRadius": 11.033999999999999
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 15.325000000000001,
+      "y": 32.425000000000004,
+      "width": 582.35,
+      "height": 1193.24,
+      "fill": "#000000",
+      "cornerRadius": 4.6588
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 61.913000000000004,
+      "y": 533.5858,
+      "width": 489.174,
+      "height": 190.9184,
+      "fill": "#374151",
+      "stroke": "#9CA3AF",
+      "strokeWidth": 2.452,
+      "dash": [
+       9.195,
+       6.13
+      ],
+      "cornerRadius": 14.558750000000002
+     }
+    }
+   ]
+  },
+  "filled": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-tv",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#17181B",
+      "cornerRadius": 11.033999999999999
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 15.325000000000001,
+      "y": 32.425000000000004,
+      "width": 582.35,
+      "height": 1193.24,
+      "fill": "#000000",
+      "cornerRadius": 4.6588
+     }
+    },
+    {
+     "konva": "Image",
+     "config": {
+      "x": 15.325000000000001,
+      "y": 32.425000000000004,
+      "width": 582.35,
+      "height": 1193.24,
+      "image": "<image>",
+      "cornerRadius": 4.6588,
+      "cropX": 0,
+      "cropY": 75.44797802009111,
+      "cropWidth": 1206,
+      "cropHeight": 2471.104043959818
+     }
+    }
+   ]
+  }
+ },
+ "watch": {
+  "empty": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-watch",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#1E1E20",
+      "cornerRadius": 140.99
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 33.715,
+      "y": 58.364999999999995,
+      "width": 545.5699999999999,
+      "height": 1180.27,
+      "fill": "#000000",
+      "cornerRadius": 98.20259999999999
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 77.3606,
+      "y": 554.0784,
+      "width": 458.27879999999993,
+      "height": 188.8432,
+      "fill": "#374151",
+      "stroke": "#9CA3AF",
+      "strokeWidth": 2.452,
+      "dash": [
+       9.195,
+       6.13
+      ],
+      "cornerRadius": 13.639249999999999
+     }
+    }
+   ]
+  },
+  "filled": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-watch",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#1E1E20",
+      "cornerRadius": 140.99
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 33.715,
+      "y": 58.364999999999995,
+      "width": 545.5699999999999,
+      "height": 1180.27,
+      "fill": "#000000",
+      "cornerRadius": 98.20259999999999
+     }
+    },
+    {
+     "konva": "Image",
+     "config": {
+      "x": 33.715,
+      "y": 58.364999999999995,
+      "width": 545.5699999999999,
+      "height": 1180.27,
+      "image": "<image>",
+      "cornerRadius": 98.20259999999999,
+      "cropX": 0,
+      "cropY": 6.487636783547487,
+      "cropWidth": 1206,
+      "cropHeight": 2609.024726432905
+     }
+    }
+   ]
+  }
+ },
+ "phone-modern-dark": {
+  "empty": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-phone-modern-dark",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#151518",
+      "cornerRadius": 85.82000000000001,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 19.616,
+      "y": 33.722,
+      "width": 573.768,
+      "height": 1229.556,
+      "fill": "#000000",
+      "cornerRadius": 57.3768
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 65.51744,
+      "y": 550.1355199999999,
+      "width": 481.96512,
+      "height": 196.72896,
+      "fill": "#374151",
+      "stroke": "#9CA3AF",
+      "strokeWidth": 2.452,
+      "dash": [
+       9.195,
+       6.13
+      ],
+      "cornerRadius": 14.3442
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 229.875,
+      "y": 16.861,
+      "width": 153.25,
+      "height": 23.345999999999997,
+      "fill": "#09090B",
+      "cornerRadius": 11.672999999999998
+     }
+    }
+   ]
+  },
+  "filled": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-phone-modern-dark",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#151518",
+      "cornerRadius": 85.82000000000001,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 19.616,
+      "y": 33.722,
+      "width": 573.768,
+      "height": 1229.556,
+      "fill": "#000000",
+      "cornerRadius": 57.3768
+     }
+    },
+    {
+     "konva": "Image",
+     "config": {
+      "x": 19.616,
+      "y": 33.722,
+      "width": 573.768,
+      "height": 1229.556,
+      "image": "<image>",
+      "cornerRadius": 57.3768,
+      "cropX": 0,
+      "cropY": 18.801292508470397,
+      "cropWidth": 1206,
+      "cropHeight": 2584.397414983059
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 229.875,
+      "y": 16.861,
+      "width": 153.25,
+      "height": 23.345999999999997,
+      "fill": "#09090B",
+      "cornerRadius": 11.672999999999998
+     }
+    }
+   ]
+  }
+ },
+ "phone-modern-light": {
+  "empty": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-phone-modern-light",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#E8E8EA",
+      "cornerRadius": 85.82000000000001,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 19.616,
+      "y": 33.722,
+      "width": 573.768,
+      "height": 1229.556,
+      "fill": "#000000",
+      "cornerRadius": 57.3768
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 65.51744,
+      "y": 550.1355199999999,
+      "width": 481.96512,
+      "height": 196.72896,
+      "fill": "#374151",
+      "stroke": "#9CA3AF",
+      "strokeWidth": 2.452,
+      "dash": [
+       9.195,
+       6.13
+      ],
+      "cornerRadius": 14.3442
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 229.875,
+      "y": 16.861,
+      "width": 153.25,
+      "height": 23.345999999999997,
+      "fill": "#202124",
+      "cornerRadius": 11.672999999999998
+     }
+    }
+   ]
+  },
+  "filled": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-phone-modern-light",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#E8E8EA",
+      "cornerRadius": 85.82000000000001,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 19.616,
+      "y": 33.722,
+      "width": 573.768,
+      "height": 1229.556,
+      "fill": "#000000",
+      "cornerRadius": 57.3768
+     }
+    },
+    {
+     "konva": "Image",
+     "config": {
+      "x": 19.616,
+      "y": 33.722,
+      "width": 573.768,
+      "height": 1229.556,
+      "image": "<image>",
+      "cornerRadius": 57.3768,
+      "cropX": 0,
+      "cropY": 18.801292508470397,
+      "cropWidth": 1206,
+      "cropHeight": 2584.397414983059
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 229.875,
+      "y": 16.861,
+      "width": 153.25,
+      "height": 23.345999999999997,
+      "fill": "#202124",
+      "cornerRadius": 11.672999999999998
+     }
+    }
+   ]
+  }
+ },
+ "phone-punch-hole-dark": {
+  "empty": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-phone-punch-hole-dark",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#18191C",
+      "cornerRadius": 67.43,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 15.937999999999999,
+      "y": 31.128,
+      "width": 581.124,
+      "height": 1234.744,
+      "fill": "#000000",
+      "cornerRadius": 43.5843
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 62.42792,
+      "y": 549.72048,
+      "width": 488.14416,
+      "height": 197.55903999999998,
+      "fill": "#374151",
+      "stroke": "#9CA3AF",
+      "strokeWidth": 2.452,
+      "dash": [
+       9.195,
+       6.13
+      ],
+      "cornerRadius": 14.528100000000002
+     }
+    },
+    {
+     "konva": "Ellipse",
+     "config": {
+      "x": 306.5,
+      "y": 23.345999999999997,
+      "radiusX": 5.5169999999999995,
+      "radiusY": 5.60304,
+      "fill": "#08090A"
+     }
+    }
+   ]
+  },
+  "filled": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-phone-punch-hole-dark",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#18191C",
+      "cornerRadius": 67.43,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 15.937999999999999,
+      "y": 31.128,
+      "width": 581.124,
+      "height": 1234.744,
+      "fill": "#000000",
+      "cornerRadius": 43.5843
+     }
+    },
+    {
+     "konva": "Image",
+     "config": {
+      "x": 15.937999999999999,
+      "y": 31.128,
+      "width": 581.124,
+      "height": 1234.744,
+      "image": "<image>",
+      "cornerRadius": 43.5843,
+      "cropX": 0,
+      "cropY": 29.774939599810068,
+      "cropWidth": 1206,
+      "cropHeight": 2562.45012080038
+     }
+    },
+    {
+     "konva": "Ellipse",
+     "config": {
+      "x": 306.5,
+      "y": 23.345999999999997,
+      "radiusX": 5.5169999999999995,
+      "radiusY": 5.60304,
+      "fill": "#08090A"
+     }
+    }
+   ]
+  }
+ },
+ "phone-outline": {
+  "empty": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-phone-outline",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#00000000",
+      "cornerRadius": 85.82000000000001
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 4.904,
+      "y": 4.904,
+      "width": 603.192,
+      "height": 1287.192,
+      "stroke": "#313238",
+      "strokeWidth": 4.904,
+      "cornerRadius": 80.91600000000001
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 12.26,
+      "y": 25.94,
+      "width": 588.48,
+      "height": 1245.12,
+      "fill": "#000000",
+      "cornerRadius": 61.7904
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 59.3384,
+      "y": 548.8904,
+      "width": 494.3232,
+      "height": 199.2192,
+      "fill": "#374151",
+      "stroke": "#9CA3AF",
+      "strokeWidth": 2.452,
+      "dash": [
+       9.195,
+       6.13
+      ],
+      "cornerRadius": 14.712000000000002
+     }
+    }
+   ]
+  },
+  "filled": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-phone-outline",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#00000000",
+      "cornerRadius": 85.82000000000001
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 4.904,
+      "y": 4.904,
+      "width": 603.192,
+      "height": 1287.192,
+      "stroke": "#313238",
+      "strokeWidth": 4.904,
+      "cornerRadius": 80.91600000000001
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 12.26,
+      "y": 25.94,
+      "width": 588.48,
+      "height": 1245.12,
+      "fill": "#000000",
+      "cornerRadius": 61.7904
+     }
+    },
+    {
+     "konva": "Image",
+     "config": {
+      "x": 12.26,
+      "y": 25.94,
+      "width": 588.48,
+      "height": 1245.12,
+      "image": "<image>",
+      "cornerRadius": 61.7904,
+      "cropX": 0,
+      "cropY": 35.158238172920164,
+      "cropWidth": 1206,
+      "cropHeight": 2551.6835236541597
+     }
+    }
+   ]
+  }
+ },
+ "frameless-phone": {
+  "empty": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-frameless-phone",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#000000",
+      "cornerRadius": 64.365,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#00000000",
+      "cornerRadius": 64.365
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#000000",
+      "cornerRadius": 64.365
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 49.04,
+      "y": 544.74,
+      "width": 514.92,
+      "height": 207.52,
+      "fill": "#374151",
+      "stroke": "#9CA3AF",
+      "strokeWidth": 2.452,
+      "dash": [
+       9.195,
+       6.13
+      ],
+      "cornerRadius": 15.325000000000001
+     }
+    }
+   ]
+  },
+  "filled": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-frameless-phone",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#000000",
+      "cornerRadius": 64.365,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#00000000",
+      "cornerRadius": 64.365
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#000000",
+      "cornerRadius": 64.365
+     }
+    },
+    {
+     "konva": "Image",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "image": "<image>",
+      "cornerRadius": 64.365,
+      "cropX": 0,
+      "cropY": 35.15823817291994,
+      "cropWidth": 1206,
+      "cropHeight": 2551.68352365416
+     }
+    }
+   ]
+  }
+ },
+ "tablet-rounded-dark": {
+  "empty": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-tablet-rounded-dark",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#202124",
+      "cornerRadius": 33.715,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 17.164,
+      "y": 36.316,
+      "width": 578.672,
+      "height": 1224.368,
+      "fill": "#000000",
+      "cornerRadius": 14.466800000000001
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 63.45776000000001,
+      "y": 550.55056,
+      "width": 486.08448,
+      "height": 195.89888,
+      "fill": "#374151",
+      "stroke": "#9CA3AF",
+      "strokeWidth": 2.452,
+      "dash": [
+       9.195,
+       6.13
+      ],
+      "cornerRadius": 14.466800000000001
+     }
+    },
+    {
+     "konva": "Ellipse",
+     "config": {
+      "x": 306.5,
+      "y": 18.158,
+      "radiusX": 2.452,
+      "radiusY": 3.891,
+      "fill": "#73767D"
+     }
+    }
+   ]
+  },
+  "filled": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-tablet-rounded-dark",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#202124",
+      "cornerRadius": 33.715,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 17.164,
+      "y": 36.316,
+      "width": 578.672,
+      "height": 1224.368,
+      "fill": "#000000",
+      "cornerRadius": 14.466800000000001
+     }
+    },
+    {
+     "konva": "Image",
+     "config": {
+      "x": 17.164,
+      "y": 36.316,
+      "width": 578.672,
+      "height": 1224.368,
+      "image": "<image>",
+      "cornerRadius": 14.466800000000001,
+      "cropX": 0,
+      "cropY": 35.158238172920164,
+      "cropWidth": 1206,
+      "cropHeight": 2551.6835236541597
+     }
+    },
+    {
+     "konva": "Ellipse",
+     "config": {
+      "x": 306.5,
+      "y": 18.158,
+      "radiusX": 2.452,
+      "radiusY": 3.891,
+      "fill": "#73767D"
+     }
+    }
+   ]
+  }
+ },
+ "tablet-rounded-light": {
+  "empty": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-tablet-rounded-light",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#E6E7E9",
+      "cornerRadius": 33.715,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 17.164,
+      "y": 36.316,
+      "width": 578.672,
+      "height": 1224.368,
+      "fill": "#000000",
+      "cornerRadius": 14.466800000000001
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 63.45776000000001,
+      "y": 550.55056,
+      "width": 486.08448,
+      "height": 195.89888,
+      "fill": "#374151",
+      "stroke": "#9CA3AF",
+      "strokeWidth": 2.452,
+      "dash": [
+       9.195,
+       6.13
+      ],
+      "cornerRadius": 14.466800000000001
+     }
+    },
+    {
+     "konva": "Ellipse",
+     "config": {
+      "x": 306.5,
+      "y": 18.158,
+      "radiusX": 2.452,
+      "radiusY": 3.891,
+      "fill": "#44464A"
+     }
+    }
+   ]
+  },
+  "filled": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-tablet-rounded-light",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#E6E7E9",
+      "cornerRadius": 33.715,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 17.164,
+      "y": 36.316,
+      "width": 578.672,
+      "height": 1224.368,
+      "fill": "#000000",
+      "cornerRadius": 14.466800000000001
+     }
+    },
+    {
+     "konva": "Image",
+     "config": {
+      "x": 17.164,
+      "y": 36.316,
+      "width": 578.672,
+      "height": 1224.368,
+      "image": "<image>",
+      "cornerRadius": 14.466800000000001,
+      "cropX": 0,
+      "cropY": 35.158238172920164,
+      "cropWidth": 1206,
+      "cropHeight": 2551.6835236541597
+     }
+    },
+    {
+     "konva": "Ellipse",
+     "config": {
+      "x": 306.5,
+      "y": 18.158,
+      "radiusX": 2.452,
+      "radiusY": 3.891,
+      "fill": "#44464A"
+     }
+    }
+   ]
+  }
+ },
+ "tablet-outline": {
+  "empty": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-tablet-outline",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#00000000",
+      "cornerRadius": 33.715
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 3.678,
+      "y": 3.678,
+      "width": 605.644,
+      "height": 1289.644,
+      "stroke": "#313238",
+      "strokeWidth": 3.678,
+      "cornerRadius": 30.037000000000003
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 11.033999999999999,
+      "y": 23.345999999999997,
+      "width": 590.932,
+      "height": 1250.308,
+      "fill": "#000000",
+      "cornerRadius": 17.72796
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 58.30856,
+      "y": 548.47536,
+      "width": 496.38288,
+      "height": 200.04928,
+      "fill": "#374151",
+      "stroke": "#9CA3AF",
+      "strokeWidth": 2.452,
+      "dash": [
+       9.195,
+       6.13
+      ],
+      "cornerRadius": 14.7733
+     }
+    }
+   ]
+  },
+  "filled": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-tablet-outline",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#00000000",
+      "cornerRadius": 33.715
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 3.678,
+      "y": 3.678,
+      "width": 605.644,
+      "height": 1289.644,
+      "stroke": "#313238",
+      "strokeWidth": 3.678,
+      "cornerRadius": 30.037000000000003
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 11.033999999999999,
+      "y": 23.345999999999997,
+      "width": 590.932,
+      "height": 1250.308,
+      "fill": "#000000",
+      "cornerRadius": 17.72796
+     }
+    },
+    {
+     "konva": "Image",
+     "config": {
+      "x": 11.033999999999999,
+      "y": 23.345999999999997,
+      "width": 590.932,
+      "height": 1250.308,
+      "image": "<image>",
+      "cornerRadius": 17.72796,
+      "cropX": 0,
+      "cropY": 35.158238172920164,
+      "cropWidth": 1206,
+      "cropHeight": 2551.6835236541597
+     }
+    }
+   ]
+  }
+ },
+ "frameless-tablet": {
+  "empty": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-frameless-tablet",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#000000",
+      "cornerRadius": 18.39,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#00000000",
+      "cornerRadius": 18.39
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#000000",
+      "cornerRadius": 18.39
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 49.04,
+      "y": 544.74,
+      "width": 514.92,
+      "height": 207.52,
+      "fill": "#374151",
+      "stroke": "#9CA3AF",
+      "strokeWidth": 2.452,
+      "dash": [
+       9.195,
+       6.13
+      ],
+      "cornerRadius": 15.325000000000001
+     }
+    }
+   ]
+  },
+  "filled": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-frameless-tablet",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#000000",
+      "cornerRadius": 18.39,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#00000000",
+      "cornerRadius": 18.39
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#000000",
+      "cornerRadius": 18.39
+     }
+    },
+    {
+     "konva": "Image",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "image": "<image>",
+      "cornerRadius": 18.39,
+      "cropX": 0,
+      "cropY": 35.15823817291994,
+      "cropWidth": 1206,
+      "cropHeight": 2551.68352365416
+     }
+    }
+   ]
+  }
+ },
+ "browser-light": {
+  "empty": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-browser-light",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#ECEFF3",
+      "cornerRadius": 15.325000000000001,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 7.356,
+      "y": 103.76,
+      "width": 598.288,
+      "height": 1169.894,
+      "fill": "#000000",
+      "cornerRadius": 4.786304
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 55.21904000000001,
+      "y": 595.11548,
+      "width": 502.56192,
+      "height": 187.18304,
+      "fill": "#374151",
+      "stroke": "#9CA3AF",
+      "strokeWidth": 2.452,
+      "dash": [
+       9.195,
+       6.13
+      ],
+      "cornerRadius": 14.9572
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 88.19600000000001,
+      "fill": "#ECEFF3",
+      "cornerRadius": [
+       15.325000000000001,
+       15.325000000000001,
+       0,
+       0
+      ]
+     }
+    },
+    {
+     "konva": "Ellipse",
+     "config": {
+      "x": 15.325000000000001,
+      "y": 44.098000000000006,
+      "radiusX": 3.678,
+      "radiusY": 3.678,
+      "fill": "#9CA1AA"
+     }
+    },
+    {
+     "konva": "Ellipse",
+     "config": {
+      "x": 30.037,
+      "y": 44.098000000000006,
+      "radiusX": 3.678,
+      "radiusY": 3.678,
+      "fill": "#9CA1AA"
+     }
+    },
+    {
+     "konva": "Ellipse",
+     "config": {
+      "x": 44.749,
+      "y": 44.098000000000006,
+      "radiusX": 3.678,
+      "radiusY": 3.678,
+      "fill": "#9CA1AA"
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 110.33999999999999,
+      "y": 23.345999999999997,
+      "width": 487.33500000000004,
+      "height": 41.504,
+      "fill": "#DDE0E5",
+      "cornerRadius": 4.904
+     }
+    }
+   ]
+  },
+  "filled": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-browser-light",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#ECEFF3",
+      "cornerRadius": 15.325000000000001,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 7.356,
+      "y": 103.76,
+      "width": 598.288,
+      "height": 1169.894,
+      "fill": "#000000",
+      "cornerRadius": 4.786304
+     }
+    },
+    {
+     "konva": "Image",
+     "config": {
+      "x": 7.356,
+      "y": 103.76,
+      "width": 598.288,
+      "height": 1169.894,
+      "image": "<image>",
+      "cornerRadius": 4.786304,
+      "cropX": 0,
+      "cropY": 131.892142245875,
+      "cropWidth": 1206,
+      "cropHeight": 2358.21571550825
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 88.19600000000001,
+      "fill": "#ECEFF3",
+      "cornerRadius": [
+       15.325000000000001,
+       15.325000000000001,
+       0,
+       0
+      ]
+     }
+    },
+    {
+     "konva": "Ellipse",
+     "config": {
+      "x": 15.325000000000001,
+      "y": 44.098000000000006,
+      "radiusX": 3.678,
+      "radiusY": 3.678,
+      "fill": "#9CA1AA"
+     }
+    },
+    {
+     "konva": "Ellipse",
+     "config": {
+      "x": 30.037,
+      "y": 44.098000000000006,
+      "radiusX": 3.678,
+      "radiusY": 3.678,
+      "fill": "#9CA1AA"
+     }
+    },
+    {
+     "konva": "Ellipse",
+     "config": {
+      "x": 44.749,
+      "y": 44.098000000000006,
+      "radiusX": 3.678,
+      "radiusY": 3.678,
+      "fill": "#9CA1AA"
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 110.33999999999999,
+      "y": 23.345999999999997,
+      "width": 487.33500000000004,
+      "height": 41.504,
+      "fill": "#DDE0E5",
+      "cornerRadius": 4.904
+     }
+    }
+   ]
+  }
+ },
+ "browser-dark": {
+  "empty": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-browser-dark",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#25262B",
+      "cornerRadius": 15.325000000000001,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 7.356,
+      "y": 103.76,
+      "width": 598.288,
+      "height": 1169.894,
+      "fill": "#000000",
+      "cornerRadius": 4.786304
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 55.21904000000001,
+      "y": 595.11548,
+      "width": 502.56192,
+      "height": 187.18304,
+      "fill": "#374151",
+      "stroke": "#9CA3AF",
+      "strokeWidth": 2.452,
+      "dash": [
+       9.195,
+       6.13
+      ],
+      "cornerRadius": 14.9572
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 88.19600000000001,
+      "fill": "#25262B",
+      "cornerRadius": [
+       15.325000000000001,
+       15.325000000000001,
+       0,
+       0
+      ]
+     }
+    },
+    {
+     "konva": "Ellipse",
+     "config": {
+      "x": 15.325000000000001,
+      "y": 44.098000000000006,
+      "radiusX": 3.678,
+      "radiusY": 3.678,
+      "fill": "#858992"
+     }
+    },
+    {
+     "konva": "Ellipse",
+     "config": {
+      "x": 30.037,
+      "y": 44.098000000000006,
+      "radiusX": 3.678,
+      "radiusY": 3.678,
+      "fill": "#858992"
+     }
+    },
+    {
+     "konva": "Ellipse",
+     "config": {
+      "x": 44.749,
+      "y": 44.098000000000006,
+      "radiusX": 3.678,
+      "radiusY": 3.678,
+      "fill": "#858992"
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 110.33999999999999,
+      "y": 23.345999999999997,
+      "width": 487.33500000000004,
+      "height": 41.504,
+      "fill": "#34363C",
+      "cornerRadius": 4.904
+     }
+    }
+   ]
+  },
+  "filled": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-browser-dark",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#25262B",
+      "cornerRadius": 15.325000000000001,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 7.356,
+      "y": 103.76,
+      "width": 598.288,
+      "height": 1169.894,
+      "fill": "#000000",
+      "cornerRadius": 4.786304
+     }
+    },
+    {
+     "konva": "Image",
+     "config": {
+      "x": 7.356,
+      "y": 103.76,
+      "width": 598.288,
+      "height": 1169.894,
+      "image": "<image>",
+      "cornerRadius": 4.786304,
+      "cropX": 0,
+      "cropY": 131.892142245875,
+      "cropWidth": 1206,
+      "cropHeight": 2358.21571550825
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 88.19600000000001,
+      "fill": "#25262B",
+      "cornerRadius": [
+       15.325000000000001,
+       15.325000000000001,
+       0,
+       0
+      ]
+     }
+    },
+    {
+     "konva": "Ellipse",
+     "config": {
+      "x": 15.325000000000001,
+      "y": 44.098000000000006,
+      "radiusX": 3.678,
+      "radiusY": 3.678,
+      "fill": "#858992"
+     }
+    },
+    {
+     "konva": "Ellipse",
+     "config": {
+      "x": 30.037,
+      "y": 44.098000000000006,
+      "radiusX": 3.678,
+      "radiusY": 3.678,
+      "fill": "#858992"
+     }
+    },
+    {
+     "konva": "Ellipse",
+     "config": {
+      "x": 44.749,
+      "y": 44.098000000000006,
+      "radiusX": 3.678,
+      "radiusY": 3.678,
+      "fill": "#858992"
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 110.33999999999999,
+      "y": 23.345999999999997,
+      "width": 487.33500000000004,
+      "height": 41.504,
+      "fill": "#34363C",
+      "cornerRadius": 4.904
+     }
+    }
+   ]
+  }
+ },
+ "browser-minimal": {
+  "empty": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-browser-minimal",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#F5F6F8",
+      "cornerRadius": 11.033999999999999
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 1.839,
+      "y": 1.839,
+      "width": 609.322,
+      "height": 1293.322,
+      "stroke": "#9CA1AA",
+      "strokeWidth": 1.839,
+      "cornerRadius": 9.194999999999999
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 4.904,
+      "y": 71.335,
+      "width": 603.192,
+      "height": 1212.695,
+      "fill": "#000000",
+      "cornerRadius": 3.619152
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 53.15936000000001,
+      "y": 580.6668999999999,
+      "width": 506.68128,
+      "height": 194.03119999999998,
+      "fill": "#374151",
+      "stroke": "#9CA3AF",
+      "strokeWidth": 2.452,
+      "dash": [
+       9.195,
+       6.13
+      ],
+      "cornerRadius": 15.0798
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 64.85000000000001,
+      "fill": "#F5F6F8",
+      "cornerRadius": [
+       11.033999999999999,
+       11.033999999999999,
+       0,
+       0
+      ]
+     }
+    },
+    {
+     "konva": "Ellipse",
+     "config": {
+      "x": 12.26,
+      "y": 32.425000000000004,
+      "radiusX": 2.452,
+      "radiusY": 2.452,
+      "fill": "#A6AAB2"
+     }
+    },
+    {
+     "konva": "Ellipse",
+     "config": {
+      "x": 22.680999999999997,
+      "y": 32.425000000000004,
+      "radiusX": 2.452,
+      "radiusY": 2.452,
+      "fill": "#A6AAB2"
+     }
+    },
+    {
+     "konva": "Ellipse",
+     "config": {
+      "x": 33.102,
+      "y": 32.425000000000004,
+      "radiusX": 2.452,
+      "radiusY": 2.452,
+      "fill": "#A6AAB2"
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 79.69,
+      "y": 18.158,
+      "width": 522.2760000000001,
+      "height": 28.534,
+      "fill": "#E3E5E9",
+      "cornerRadius": 3.678
+     }
+    }
+   ]
+  },
+  "filled": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-browser-minimal",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#F5F6F8",
+      "cornerRadius": 11.033999999999999
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 1.839,
+      "y": 1.839,
+      "width": 609.322,
+      "height": 1293.322,
+      "stroke": "#9CA1AA",
+      "strokeWidth": 1.839,
+      "cornerRadius": 9.194999999999999
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 4.904,
+      "y": 71.335,
+      "width": 603.192,
+      "height": 1212.695,
+      "fill": "#000000",
+      "cornerRadius": 3.619152
+     }
+    },
+    {
+     "konva": "Image",
+     "config": {
+      "x": 4.904,
+      "y": 71.335,
+      "width": 603.192,
+      "height": 1212.695,
+      "image": "<image>",
+      "cornerRadius": 3.619152,
+      "cropX": 0,
+      "cropY": 98.69100883300848,
+      "cropWidth": 1206,
+      "cropHeight": 2424.617982333983
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 64.85000000000001,
+      "fill": "#F5F6F8",
+      "cornerRadius": [
+       11.033999999999999,
+       11.033999999999999,
+       0,
+       0
+      ]
+     }
+    },
+    {
+     "konva": "Ellipse",
+     "config": {
+      "x": 12.26,
+      "y": 32.425000000000004,
+      "radiusX": 2.452,
+      "radiusY": 2.452,
+      "fill": "#A6AAB2"
+     }
+    },
+    {
+     "konva": "Ellipse",
+     "config": {
+      "x": 22.680999999999997,
+      "y": 32.425000000000004,
+      "radiusX": 2.452,
+      "radiusY": 2.452,
+      "fill": "#A6AAB2"
+     }
+    },
+    {
+     "konva": "Ellipse",
+     "config": {
+      "x": 33.102,
+      "y": 32.425000000000004,
+      "radiusX": 2.452,
+      "radiusY": 2.452,
+      "fill": "#A6AAB2"
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 79.69,
+      "y": 18.158,
+      "width": 522.2760000000001,
+      "height": 28.534,
+      "fill": "#E3E5E9",
+      "cornerRadius": 3.678
+     }
+    }
+   ]
+  }
+ },
+ "frameless-browser": {
+  "empty": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-frameless-browser",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#00000000",
+      "cornerRadius": 9.195
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#000000",
+      "cornerRadius": 9.195
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 49.04,
+      "y": 544.74,
+      "width": 514.92,
+      "height": 207.52,
+      "fill": "#374151",
+      "stroke": "#9CA3AF",
+      "strokeWidth": 2.452,
+      "dash": [
+       9.195,
+       6.13
+      ],
+      "cornerRadius": 15.325000000000001
+     }
+    }
+   ]
+  },
+  "filled": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-frameless-browser",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#00000000",
+      "cornerRadius": 9.195
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#000000",
+      "cornerRadius": 9.195
+     }
+    },
+    {
+     "konva": "Image",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "image": "<image>",
+      "cornerRadius": 9.195,
+      "cropX": 0,
+      "cropY": 35.15823817291994,
+      "cropWidth": 1206,
+      "cropHeight": 2551.68352365416
+     }
+    }
+   ]
+  }
+ },
+ "laptop-silver": {
+  "empty": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-laptop-silver",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#C9CDD2",
+      "cornerRadius": 13.485999999999999,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 6.1299999999999955,
+      "y": 1251.605,
+      "width": 600.74,
+      "height": 45.395,
+      "fill": "#B8BDC3",
+      "cornerRadius": 6.13
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 18.39,
+      "y": 45.395,
+      "width": 576.22,
+      "height": 1154.33,
+      "fill": "#000000",
+      "cornerRadius": 5.7622
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 64.4876,
+      "y": 530.2135999999999,
+      "width": 484.0248,
+      "height": 184.6928,
+      "fill": "#374151",
+      "stroke": "#9CA3AF",
+      "strokeWidth": 2.452,
+      "dash": [
+       9.195,
+       6.13
+      ],
+      "cornerRadius": 14.405500000000002
+     }
+    }
+   ]
+  },
+  "filled": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-laptop-silver",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#C9CDD2",
+      "cornerRadius": 13.485999999999999,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 6.1299999999999955,
+      "y": 1251.605,
+      "width": 600.74,
+      "height": 45.395,
+      "fill": "#B8BDC3",
+      "cornerRadius": 6.13
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 18.39,
+      "y": 45.395,
+      "width": 576.22,
+      "height": 1154.33,
+      "fill": "#000000",
+      "cornerRadius": 5.7622
+     }
+    },
+    {
+     "konva": "Image",
+     "config": {
+      "x": 18.39,
+      "y": 45.395,
+      "width": 576.22,
+      "height": 1154.33,
+      "image": "<image>",
+      "cornerRadius": 5.7622,
+      "cropX": 0,
+      "cropY": 103.02216167436063,
+      "cropWidth": 1206,
+      "cropHeight": 2415.9556766512787
+     }
+    }
+   ]
+  }
+ },
+ "laptop-dark": {
+  "empty": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-laptop-dark",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#1B1C20",
+      "cornerRadius": 13.485999999999999,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 6.1299999999999955,
+      "y": 1251.605,
+      "width": 600.74,
+      "height": 45.395,
+      "fill": "#121317",
+      "cornerRadius": 6.13
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 18.39,
+      "y": 45.395,
+      "width": 576.22,
+      "height": 1154.33,
+      "fill": "#000000",
+      "cornerRadius": 5.7622
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 64.4876,
+      "y": 530.2135999999999,
+      "width": 484.0248,
+      "height": 184.6928,
+      "fill": "#374151",
+      "stroke": "#9CA3AF",
+      "strokeWidth": 2.452,
+      "dash": [
+       9.195,
+       6.13
+      ],
+      "cornerRadius": 14.405500000000002
+     }
+    }
+   ]
+  },
+  "filled": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-laptop-dark",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#1B1C20",
+      "cornerRadius": 13.485999999999999,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 6.1299999999999955,
+      "y": 1251.605,
+      "width": 600.74,
+      "height": 45.395,
+      "fill": "#121317",
+      "cornerRadius": 6.13
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 18.39,
+      "y": 45.395,
+      "width": 576.22,
+      "height": 1154.33,
+      "fill": "#000000",
+      "cornerRadius": 5.7622
+     }
+    },
+    {
+     "konva": "Image",
+     "config": {
+      "x": 18.39,
+      "y": 45.395,
+      "width": 576.22,
+      "height": 1154.33,
+      "image": "<image>",
+      "cornerRadius": 5.7622,
+      "cropX": 0,
+      "cropY": 103.02216167436063,
+      "cropWidth": 1206,
+      "cropHeight": 2415.9556766512787
+     }
+    }
+   ]
+  }
+ },
+ "display-stand": {
+  "empty": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-display-stand",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#202124",
+      "cornerRadius": 11.033999999999999,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 232.94,
+      "y": 1245.12,
+      "width": 147.12,
+      "height": 51.88,
+      "fill": "#292B30",
+      "cornerRadius": 6.13
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 15.325000000000001,
+      "y": 32.425000000000004,
+      "width": 582.35,
+      "height": 1193.24,
+      "fill": "#000000",
+      "cornerRadius": 4.6588
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 61.913000000000004,
+      "y": 533.5858,
+      "width": 489.174,
+      "height": 190.9184,
+      "fill": "#374151",
+      "stroke": "#9CA3AF",
+      "strokeWidth": 2.452,
+      "dash": [
+       9.195,
+       6.13
+      ],
+      "cornerRadius": 14.558750000000002
+     }
+    }
+   ]
+  },
+  "filled": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-display-stand",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#202124",
+      "cornerRadius": 11.033999999999999,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 232.94,
+      "y": 1245.12,
+      "width": 147.12,
+      "height": 51.88,
+      "fill": "#292B30",
+      "cornerRadius": 6.13
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 15.325000000000001,
+      "y": 32.425000000000004,
+      "width": 582.35,
+      "height": 1193.24,
+      "fill": "#000000",
+      "cornerRadius": 4.6588
+     }
+    },
+    {
+     "konva": "Image",
+     "config": {
+      "x": 15.325000000000001,
+      "y": 32.425000000000004,
+      "width": 582.35,
+      "height": 1193.24,
+      "image": "<image>",
+      "cornerRadius": 4.6588,
+      "cropX": 0,
+      "cropY": 75.44797802009111,
+      "cropWidth": 1206,
+      "cropHeight": 2471.104043959818
+     }
+    }
+   ]
+  }
+ },
+ "display-minimal": {
+  "empty": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-display-minimal",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#00000000",
+      "cornerRadius": 7.356
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 2.452,
+      "y": 2.452,
+      "width": 608.096,
+      "height": 1292.096,
+      "stroke": "#414349",
+      "strokeWidth": 2.452,
+      "cornerRadius": 4.904
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 7.356,
+      "y": 15.564,
+      "width": 598.288,
+      "height": 1265.872,
+      "fill": "#000000",
+      "cornerRadius": 4.786304
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 55.21904000000001,
+      "y": 547.23024,
+      "width": 502.56192,
+      "height": 202.53952,
+      "fill": "#374151",
+      "stroke": "#9CA3AF",
+      "strokeWidth": 2.452,
+      "dash": [
+       9.195,
+       6.13
+      ],
+      "cornerRadius": 14.9572
+     }
+    }
+   ]
+  },
+  "filled": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-display-minimal",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#00000000",
+      "cornerRadius": 7.356
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 2.452,
+      "y": 2.452,
+      "width": 608.096,
+      "height": 1292.096,
+      "stroke": "#414349",
+      "strokeWidth": 2.452,
+      "cornerRadius": 4.904
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 7.356,
+      "y": 15.564,
+      "width": 598.288,
+      "height": 1265.872,
+      "fill": "#000000",
+      "cornerRadius": 4.786304
+     }
+    },
+    {
+     "konva": "Image",
+     "config": {
+      "x": 7.356,
+      "y": 15.564,
+      "width": 598.288,
+      "height": 1265.872,
+      "image": "<image>",
+      "cornerRadius": 4.786304,
+      "cropX": 0,
+      "cropY": 35.15823817291994,
+      "cropWidth": 1206,
+      "cropHeight": 2551.68352365416
+     }
+    }
+   ]
+  }
+ },
+ "tv-flat": {
+  "empty": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-tv-flat",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#18191C",
+      "cornerRadius": 4.904,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 11.033999999999999,
+      "y": 23.345999999999997,
+      "width": 590.932,
+      "height": 1234.744,
+      "fill": "#000000",
+      "cornerRadius": 2.363728
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 58.30856,
+      "y": 541.9384799999999,
+      "width": 496.38288,
+      "height": 197.55903999999998,
+      "fill": "#374151",
+      "stroke": "#9CA3AF",
+      "strokeWidth": 2.452,
+      "dash": [
+       9.195,
+       6.13
+      ],
+      "cornerRadius": 14.7733
+     }
+    }
+   ]
+  },
+  "filled": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-tv-flat",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#18191C",
+      "cornerRadius": 4.904,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 11.033999999999999,
+      "y": 23.345999999999997,
+      "width": 590.932,
+      "height": 1234.744,
+      "fill": "#000000",
+      "cornerRadius": 2.363728
+     }
+    },
+    {
+     "konva": "Image",
+     "config": {
+      "x": 11.033999999999999,
+      "y": 23.345999999999997,
+      "width": 590.932,
+      "height": 1234.744,
+      "image": "<image>",
+      "cornerRadius": 2.363728,
+      "cropX": 0,
+      "cropY": 51.04008583051882,
+      "cropWidth": 1206,
+      "cropHeight": 2519.9198283389624
+     }
+    }
+   ]
+  }
+ },
+ "watch-rounded": {
+  "empty": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-watch-rounded",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#202124",
+      "cornerRadius": 196.16,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 33.715,
+      "y": 71.335,
+      "width": 545.5699999999999,
+      "height": 1154.33,
+      "fill": "#000000",
+      "cornerRadius": 152.7596
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 77.3606,
+      "y": 556.1536,
+      "width": 458.27879999999993,
+      "height": 184.6928,
+      "fill": "#374151",
+      "stroke": "#9CA3AF",
+      "strokeWidth": 2.452,
+      "dash": [
+       9.195,
+       6.13
+      ],
+      "cornerRadius": 13.639249999999999
+     }
+    }
+   ]
+  },
+  "filled": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-watch-rounded",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#202124",
+      "cornerRadius": 196.16,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 33.715,
+      "y": 71.335,
+      "width": 545.5699999999999,
+      "height": 1154.33,
+      "fill": "#000000",
+      "cornerRadius": 152.7596
+     }
+    },
+    {
+     "konva": "Image",
+     "config": {
+      "x": 33.715,
+      "y": 71.335,
+      "width": 545.5699999999999,
+      "height": 1154.33,
+      "image": "<image>",
+      "cornerRadius": 152.7596,
+      "cropX": 0,
+      "cropY": 35.15823817291994,
+      "cropWidth": 1206,
+      "cropHeight": 2551.68352365416
+     }
+    }
+   ]
+  }
+ },
+ "watch-square": {
+  "empty": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-watch-square",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#202124",
+      "cornerRadius": 140.99,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 7.356,
+      "y": 7.356,
+      "width": 598.288,
+      "height": 1282.288,
+      "stroke": "#34363A",
+      "strokeWidth": 7.356,
+      "cornerRadius": 133.63400000000001
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 33.715,
+      "y": 58.364999999999995,
+      "width": 545.5699999999999,
+      "height": 1180.27,
+      "fill": "#000000",
+      "cornerRadius": 98.20259999999999
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 77.3606,
+      "y": 554.0784,
+      "width": 458.27879999999993,
+      "height": 188.8432,
+      "fill": "#374151",
+      "stroke": "#9CA3AF",
+      "strokeWidth": 2.452,
+      "dash": [
+       9.195,
+       6.13
+      ],
+      "cornerRadius": 13.639249999999999
+     }
+    }
+   ]
+  },
+  "filled": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-watch-square",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#202124",
+      "cornerRadius": 140.99,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 7.356,
+      "y": 7.356,
+      "width": 598.288,
+      "height": 1282.288,
+      "stroke": "#34363A",
+      "strokeWidth": 7.356,
+      "cornerRadius": 133.63400000000001
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 33.715,
+      "y": 58.364999999999995,
+      "width": 545.5699999999999,
+      "height": 1180.27,
+      "fill": "#000000",
+      "cornerRadius": 98.20259999999999
+     }
+    },
+    {
+     "konva": "Image",
+     "config": {
+      "x": 33.715,
+      "y": 58.364999999999995,
+      "width": 545.5699999999999,
+      "height": 1180.27,
+      "image": "<image>",
+      "cornerRadius": 98.20259999999999,
+      "cropX": 0,
+      "cropY": 6.487636783547487,
+      "cropWidth": 1206,
+      "cropHeight": 2609.024726432905
+     }
+    }
+   ]
+  }
+ },
+ "frameless-watch": {
+  "empty": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-frameless-watch",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#00000000",
+      "cornerRadius": 0
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#000000",
+      "cornerRadius": 0
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 49.04,
+      "y": 544.74,
+      "width": 514.92,
+      "height": 207.52,
+      "fill": "#374151",
+      "stroke": "#9CA3AF",
+      "strokeWidth": 2.452,
+      "dash": [
+       9.195,
+       6.13
+      ],
+      "cornerRadius": 15.325000000000001
+     }
+    }
+   ]
+  },
+  "filled": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-frameless-watch",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#00000000",
+      "cornerRadius": 0
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#000000",
+      "cornerRadius": 0
+     }
+    },
+    {
+     "konva": "Image",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "image": "<image>",
+      "cornerRadius": 0,
+      "cropX": 0,
+      "cropY": 35.15823817291994,
+      "cropWidth": 1206,
+      "cropHeight": 2551.68352365416
+     }
+    }
+   ]
+  }
+ },
+ "foldable": {
+  "empty": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-foldable",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#222328",
+      "cornerRadius": 33.715,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 3.678,
+      "y": 3.678,
+      "width": 605.644,
+      "height": 1289.644,
+      "stroke": "#404248",
+      "strokeWidth": 3.678,
+      "cornerRadius": 30.037000000000003
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 21.455000000000002,
+      "y": 32.425000000000004,
+      "width": 570.09,
+      "height": 1232.15,
+      "fill": "#000000",
+      "cornerRadius": 19.953150000000004
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 67.0622,
+      "y": 549.928,
+      "width": 478.8756,
+      "height": 197.144,
+      "fill": "#374151",
+      "stroke": "#9CA3AF",
+      "strokeWidth": 2.452,
+      "dash": [
+       9.195,
+       6.13
+      ],
+      "cornerRadius": 14.252250000000002
+     }
+    }
+   ]
+  },
+  "filled": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-foldable",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#222328",
+      "cornerRadius": 33.715,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 3.678,
+      "y": 3.678,
+      "width": 605.644,
+      "height": 1289.644,
+      "stroke": "#404248",
+      "strokeWidth": 3.678,
+      "cornerRadius": 30.037000000000003
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 21.455000000000002,
+      "y": 32.425000000000004,
+      "width": 570.09,
+      "height": 1232.15,
+      "fill": "#000000",
+      "cornerRadius": 19.953150000000004
+     }
+    },
+    {
+     "konva": "Image",
+     "config": {
+      "x": 21.455000000000002,
+      "y": 32.425000000000004,
+      "width": 570.09,
+      "height": 1232.15,
+      "image": "<image>",
+      "cornerRadius": 19.953150000000004,
+      "cropX": 0,
+      "cropY": 7.720780929326793,
+      "cropWidth": 1206,
+      "cropHeight": 2606.5584381413464
+     }
+    }
+   ]
+  }
+ },
+ "foldable-tall": {
+  "empty": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-foldable-tall",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#222328",
+      "cornerRadius": 30.650000000000002,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 3.678,
+      "y": 3.678,
+      "width": 605.644,
+      "height": 1289.644,
+      "stroke": "#404248",
+      "strokeWidth": 3.678,
+      "cornerRadius": 26.972
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 15.325000000000001,
+      "y": 23.345999999999997,
+      "width": 582.35,
+      "height": 1250.308,
+      "fill": "#000000",
+      "cornerRadius": 20.382250000000003
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 61.913000000000004,
+      "y": 548.47536,
+      "width": 489.174,
+      "height": 200.04928,
+      "fill": "#374151",
+      "stroke": "#9CA3AF",
+      "strokeWidth": 2.452,
+      "dash": [
+       9.195,
+       6.13
+      ],
+      "cornerRadius": 14.558750000000002
+     }
+    }
+   ]
+  },
+  "filled": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-foldable-tall",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#222328",
+      "cornerRadius": 30.650000000000002,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 3.678,
+      "y": 3.678,
+      "width": 605.644,
+      "height": 1289.644,
+      "stroke": "#404248",
+      "strokeWidth": 3.678,
+      "cornerRadius": 26.972
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 15.325000000000001,
+      "y": 23.345999999999997,
+      "width": 582.35,
+      "height": 1250.308,
+      "fill": "#000000",
+      "cornerRadius": 20.382250000000003
+     }
+    },
+    {
+     "konva": "Image",
+     "config": {
+      "x": 15.325000000000001,
+      "y": 23.345999999999997,
+      "width": 582.35,
+      "height": 1250.308,
+      "image": "<image>",
+      "cornerRadius": 20.382250000000003,
+      "cropX": 0,
+      "cropY": 16.356359577573812,
+      "cropWidth": 1206,
+      "cropHeight": 2589.2872808448524
+     }
+    }
+   ]
+  }
+ },
+ "phone-flip": {
+  "empty": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-phone-flip",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#18191C",
+      "cornerRadius": 73.56,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 4.904,
+      "y": 4.904,
+      "width": 603.192,
+      "height": 1287.192,
+      "stroke": "#34363A",
+      "strokeWidth": 4.904,
+      "cornerRadius": 68.656
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 18.39,
+      "y": 22.6975,
+      "width": 576.22,
+      "height": 1251.605,
+      "fill": "#000000",
+      "cornerRadius": 51.8598
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 64.4876,
+      "y": 548.3716,
+      "width": 484.0248,
+      "height": 200.2568,
+      "fill": "#374151",
+      "stroke": "#9CA3AF",
+      "strokeWidth": 2.452,
+      "dash": [
+       9.195,
+       6.13
+      ],
+      "cornerRadius": 14.405500000000002
+     }
+    },
+    {
+     "konva": "Ellipse",
+     "config": {
+      "x": 306.5,
+      "y": 38.91,
+      "radiusX": 9.195,
+      "radiusY": 8.5602,
+      "fill": "#08090A"
+     }
+    }
+   ]
+  },
+  "filled": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-phone-flip",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#18191C",
+      "cornerRadius": 73.56,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 4.904,
+      "y": 4.904,
+      "width": 603.192,
+      "height": 1287.192,
+      "stroke": "#34363A",
+      "strokeWidth": 4.904,
+      "cornerRadius": 68.656
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 18.39,
+      "y": 22.6975,
+      "width": 576.22,
+      "height": 1251.605,
+      "fill": "#000000",
+      "cornerRadius": 51.8598
+     }
+    },
+    {
+     "konva": "Image",
+     "config": {
+      "x": 18.39,
+      "y": 22.6975,
+      "width": 576.22,
+      "height": 1251.605,
+      "image": "<image>",
+      "cornerRadius": 51.8598,
+      "cropX": 0,
+      "cropY": 1.2262764222000442,
+      "cropWidth": 1206,
+      "cropHeight": 2619.5474471556
+     }
+    },
+    {
+     "konva": "Ellipse",
+     "config": {
+      "x": 306.5,
+      "y": 38.91,
+      "radiusX": 9.195,
+      "radiusY": 8.5602,
+      "fill": "#08090A"
+     }
+    }
+   ]
+  }
+ },
+ "automotive-display": {
+  "empty": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-automotive-display",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#202124",
+      "cornerRadius": 27.584999999999997,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 4.904,
+      "y": 4.904,
+      "width": 603.192,
+      "height": 1287.192,
+      "stroke": "#34363A",
+      "strokeWidth": 4.904,
+      "cornerRadius": 22.680999999999997
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 13.485999999999999,
+      "y": 58.364999999999995,
+      "width": 586.028,
+      "height": 1180.27,
+      "fill": "#000000",
+      "cornerRadius": 14.6507
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 60.36824,
+      "y": 554.0784,
+      "width": 492.26351999999997,
+      "height": 188.8432,
+      "fill": "#374151",
+      "stroke": "#9CA3AF",
+      "strokeWidth": 2.452,
+      "dash": [
+       9.195,
+       6.13
+      ],
+      "cornerRadius": 14.6507
+     }
+    }
+   ]
+  },
+  "filled": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-automotive-display",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#202124",
+      "cornerRadius": 27.584999999999997,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 4.904,
+      "y": 4.904,
+      "width": 603.192,
+      "height": 1287.192,
+      "stroke": "#34363A",
+      "strokeWidth": 4.904,
+      "cornerRadius": 22.680999999999997
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 13.485999999999999,
+      "y": 58.364999999999995,
+      "width": 586.028,
+      "height": 1180.27,
+      "fill": "#000000",
+      "cornerRadius": 14.6507
+     }
+    },
+    {
+     "konva": "Image",
+     "config": {
+      "x": 13.485999999999999,
+      "y": 58.364999999999995,
+      "width": 586.028,
+      "height": 1180.27,
+      "image": "<image>",
+      "cornerRadius": 14.6507,
+      "cropX": 0,
+      "cropY": 96.54811374200563,
+      "cropWidth": 1206,
+      "cropHeight": 2428.9037725159887
+     }
+    }
+   ]
+  }
+ },
+ "xr-viewport": {
+  "empty": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-xr-viewport",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#000000",
+      "cornerRadius": 49.04,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#00000000",
+      "cornerRadius": 49.04
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#000000",
+      "cornerRadius": 49.04
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 49.04,
+      "y": 544.74,
+      "width": 514.92,
+      "height": 207.52,
+      "fill": "#374151",
+      "stroke": "#9CA3AF",
+      "strokeWidth": 2.452,
+      "dash": [
+       9.195,
+       6.13
+      ],
+      "cornerRadius": 15.325000000000001
+     }
+    }
+   ]
+  },
+  "filled": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-xr-viewport",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#000000",
+      "cornerRadius": 49.04,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#00000000",
+      "cornerRadius": 49.04
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "fill": "#000000",
+      "cornerRadius": 49.04
+     }
+    },
+    {
+     "konva": "Image",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 613,
+      "height": 1297,
+      "image": "<image>",
+      "cornerRadius": 49.04,
+      "cropX": 0,
+      "cropY": 35.15823817291994,
+      "cropWidth": 1206,
+      "cropHeight": 2551.68352365416
+     }
+    }
+   ]
+  }
+ },
+ "phone-island-dark": {
+  "empty": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-phone-island-dark",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 3.810082872928177,
+      "y": 0,
+      "width": 605.3798342541437,
+      "height": 1297,
+      "fill": "#050506",
+      "cornerRadius": 101.60220994475138,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 7.620165745856354,
+      "y": 3.810082872928177,
+      "width": 597.7596685082874,
+      "height": 1289.3798342541436,
+      "stroke": "#3A3B3F",
+      "strokeWidth": 7.620165745856354,
+      "cornerRadius": 97.7921270718232
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 268.7633689839572,
+      "width": 3.810082872928177,
+      "height": 65.02339572192513,
+      "cornerRadius": [
+       3.810082872928177,
+       0,
+       0,
+       3.810082872928177
+      ],
+      "fill": "#2C2D30"
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 407.4799465240642,
+      "width": 3.810082872928177,
+      "height": 104.03743315508022,
+      "cornerRadius": [
+       3.810082872928177,
+       0,
+       0,
+       3.810082872928177
+      ],
+      "fill": "#2C2D30"
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 541.8616310160428,
+      "width": 3.810082872928177,
+      "height": 104.03743315508022,
+      "cornerRadius": [
+       3.810082872928177,
+       0,
+       0,
+       3.810082872928177
+      ],
+      "fill": "#2C2D30"
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 609.1899171270719,
+      "y": 424.8195187165776,
+      "width": 3.810082872928092,
+      "height": 156.05614973262033,
+      "cornerRadius": [
+       0,
+       3.810082872928092,
+       3.810082872928092,
+       0
+      ],
+      "fill": "#2C2D30"
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 24.55386740331494,
+      "y": 20.80748663101597,
+      "width": 563.8922651933701,
+      "height": 1255.385026737968,
+      "fill": "#000000",
+      "cornerRadius": 81.2817679558011
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 69.66524861878455,
+      "y": 548.0691978609625,
+      "width": 473.6695027624309,
+      "height": 200.86160427807488,
+      "fill": "#374151",
+      "stroke": "#9CA3AF",
+      "strokeWidth": 2.452,
+      "dash": [
+       9.195,
+       6.13
+      ],
+      "cornerRadius": 14.097306629834254
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 218.86809392265195,
+      "y": 36.41310160427807,
+      "width": 175.2638121546961,
+      "height": 52.88569518716577,
+      "fill": "#000000",
+      "cornerRadius": 26.442847593582886
+     }
+    }
+   ]
+  },
+  "filled": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-phone-island-dark",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 3.810082872928177,
+      "y": 0,
+      "width": 605.3798342541437,
+      "height": 1297,
+      "fill": "#050506",
+      "cornerRadius": 101.60220994475138,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 7.620165745856354,
+      "y": 3.810082872928177,
+      "width": 597.7596685082874,
+      "height": 1289.3798342541436,
+      "stroke": "#3A3B3F",
+      "strokeWidth": 7.620165745856354,
+      "cornerRadius": 97.7921270718232
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 268.7633689839572,
+      "width": 3.810082872928177,
+      "height": 65.02339572192513,
+      "cornerRadius": [
+       3.810082872928177,
+       0,
+       0,
+       3.810082872928177
+      ],
+      "fill": "#2C2D30"
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 407.4799465240642,
+      "width": 3.810082872928177,
+      "height": 104.03743315508022,
+      "cornerRadius": [
+       3.810082872928177,
+       0,
+       0,
+       3.810082872928177
+      ],
+      "fill": "#2C2D30"
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 541.8616310160428,
+      "width": 3.810082872928177,
+      "height": 104.03743315508022,
+      "cornerRadius": [
+       3.810082872928177,
+       0,
+       0,
+       3.810082872928177
+      ],
+      "fill": "#2C2D30"
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 609.1899171270719,
+      "y": 424.8195187165776,
+      "width": 3.810082872928092,
+      "height": 156.05614973262033,
+      "cornerRadius": [
+       0,
+       3.810082872928092,
+       3.810082872928092,
+       0
+      ],
+      "fill": "#2C2D30"
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 24.55386740331494,
+      "y": 20.80748663101597,
+      "width": 563.8922651933701,
+      "height": 1255.385026737968,
+      "fill": "#000000",
+      "cornerRadius": 81.2817679558011
+     }
+    },
+    {
+     "konva": "Image",
+     "config": {
+      "x": 24.55386740331494,
+      "y": 20.80748663101597,
+      "width": 563.8922651933701,
+      "height": 1255.385026737968,
+      "image": "<image>",
+      "cornerRadius": 81.2817679558011,
+      "cropX": 14.126671162048297,
+      "cropY": 0,
+      "cropWidth": 1177.7466576759034,
+      "cropHeight": 2622
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 218.86809392265195,
+      "y": 36.41310160427807,
+      "width": 175.2638121546961,
+      "height": 52.88569518716577,
+      "fill": "#000000",
+      "cornerRadius": 26.442847593582886
+     }
+    }
+   ]
+  }
+ },
+ "phone-island-silver": {
+  "empty": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-phone-island-silver",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 3.810082872928177,
+      "y": 0,
+      "width": 605.3798342541437,
+      "height": 1297,
+      "fill": "#050506",
+      "cornerRadius": 101.60220994475138,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 7.620165745856354,
+      "y": 3.810082872928177,
+      "width": 597.7596685082874,
+      "height": 1289.3798342541436,
+      "stroke": "#C9CACE",
+      "strokeWidth": 7.620165745856354,
+      "cornerRadius": 97.7921270718232
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 268.7633689839572,
+      "width": 3.810082872928177,
+      "height": 65.02339572192513,
+      "cornerRadius": [
+       3.810082872928177,
+       0,
+       0,
+       3.810082872928177
+      ],
+      "fill": "#B4B6BA"
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 407.4799465240642,
+      "width": 3.810082872928177,
+      "height": 104.03743315508022,
+      "cornerRadius": [
+       3.810082872928177,
+       0,
+       0,
+       3.810082872928177
+      ],
+      "fill": "#B4B6BA"
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 541.8616310160428,
+      "width": 3.810082872928177,
+      "height": 104.03743315508022,
+      "cornerRadius": [
+       3.810082872928177,
+       0,
+       0,
+       3.810082872928177
+      ],
+      "fill": "#B4B6BA"
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 609.1899171270719,
+      "y": 424.8195187165776,
+      "width": 3.810082872928092,
+      "height": 156.05614973262033,
+      "cornerRadius": [
+       0,
+       3.810082872928092,
+       3.810082872928092,
+       0
+      ],
+      "fill": "#B4B6BA"
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 24.55386740331494,
+      "y": 20.80748663101597,
+      "width": 563.8922651933701,
+      "height": 1255.385026737968,
+      "fill": "#000000",
+      "cornerRadius": 81.2817679558011
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 69.66524861878455,
+      "y": 548.0691978609625,
+      "width": 473.6695027624309,
+      "height": 200.86160427807488,
+      "fill": "#374151",
+      "stroke": "#9CA3AF",
+      "strokeWidth": 2.452,
+      "dash": [
+       9.195,
+       6.13
+      ],
+      "cornerRadius": 14.097306629834254
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 218.86809392265195,
+      "y": 36.41310160427807,
+      "width": 175.2638121546961,
+      "height": 52.88569518716577,
+      "fill": "#000000",
+      "cornerRadius": 26.442847593582886
+     }
+    }
+   ]
+  },
+  "filled": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-phone-island-silver",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 3.810082872928177,
+      "y": 0,
+      "width": 605.3798342541437,
+      "height": 1297,
+      "fill": "#050506",
+      "cornerRadius": 101.60220994475138,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 7.620165745856354,
+      "y": 3.810082872928177,
+      "width": 597.7596685082874,
+      "height": 1289.3798342541436,
+      "stroke": "#C9CACE",
+      "strokeWidth": 7.620165745856354,
+      "cornerRadius": 97.7921270718232
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 268.7633689839572,
+      "width": 3.810082872928177,
+      "height": 65.02339572192513,
+      "cornerRadius": [
+       3.810082872928177,
+       0,
+       0,
+       3.810082872928177
+      ],
+      "fill": "#B4B6BA"
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 407.4799465240642,
+      "width": 3.810082872928177,
+      "height": 104.03743315508022,
+      "cornerRadius": [
+       3.810082872928177,
+       0,
+       0,
+       3.810082872928177
+      ],
+      "fill": "#B4B6BA"
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 541.8616310160428,
+      "width": 3.810082872928177,
+      "height": 104.03743315508022,
+      "cornerRadius": [
+       3.810082872928177,
+       0,
+       0,
+       3.810082872928177
+      ],
+      "fill": "#B4B6BA"
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 609.1899171270719,
+      "y": 424.8195187165776,
+      "width": 3.810082872928092,
+      "height": 156.05614973262033,
+      "cornerRadius": [
+       0,
+       3.810082872928092,
+       3.810082872928092,
+       0
+      ],
+      "fill": "#B4B6BA"
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 24.55386740331494,
+      "y": 20.80748663101597,
+      "width": 563.8922651933701,
+      "height": 1255.385026737968,
+      "fill": "#000000",
+      "cornerRadius": 81.2817679558011
+     }
+    },
+    {
+     "konva": "Image",
+     "config": {
+      "x": 24.55386740331494,
+      "y": 20.80748663101597,
+      "width": 563.8922651933701,
+      "height": 1255.385026737968,
+      "image": "<image>",
+      "cornerRadius": 81.2817679558011,
+      "cropX": 14.126671162048297,
+      "cropY": 0,
+      "cropWidth": 1177.7466576759034,
+      "cropHeight": 2622
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 218.86809392265195,
+      "y": 36.41310160427807,
+      "width": 175.2638121546961,
+      "height": 52.88569518716577,
+      "fill": "#000000",
+      "cornerRadius": 26.442847593582886
+     }
+    }
+   ]
+  }
+ },
+ "phone-pinhole-dark": {
+  "empty": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-phone-pinhole-dark",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 608.7724137931034,
+      "height": 1297,
+      "fill": "#050506",
+      "cornerRadius": 93.00689655172414,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 3.3820689655172416,
+      "y": 3.3820689655172416,
+      "width": 602.0082758620689,
+      "height": 1290.2358620689656,
+      "stroke": "#3A3B3F",
+      "strokeWidth": 6.764137931034483,
+      "cornerRadius": 89.62482758620689
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 608.7724137931034,
+      "y": 364.9934554973822,
+      "width": 4.2275862068966035,
+      "height": 84.88219895287958,
+      "cornerRadius": [
+       0,
+       4.2275862068966035,
+       4.2275862068966035,
+       0
+      ],
+      "fill": "#2C2D30"
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 608.7724137931034,
+      "y": 492.31675392670155,
+      "width": 4.2275862068966035,
+      "height": 186.74083769633506,
+      "cornerRadius": [
+       0,
+       4.2275862068966035,
+       4.2275862068966035,
+       0
+      ],
+      "fill": "#2C2D30"
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 29.593103448275862,
+      "y": 29.284358638743477,
+      "width": 549.5862068965517,
+      "height": 1238.431282722513,
+      "fill": "#000000",
+      "cornerRadius": 64.25931034482758
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 73.56,
+      "y": 549.425497382199,
+      "width": 461.65241379310345,
+      "height": 198.1490052356021,
+      "fill": "#374151",
+      "stroke": "#9CA3AF",
+      "strokeWidth": 2.452,
+      "dash": [
+       9.195,
+       6.13
+      ],
+      "cornerRadius": 13.739655172413794
+     }
+    },
+    {
+     "konva": "Ellipse",
+     "config": {
+      "x": 304.3862068965517,
+      "y": 61.96400523560209,
+      "radiusX": 13.951034482758619,
+      "radiusY": 14.00556282722513,
+      "fill": "#000000"
+     }
+    }
+   ]
+  },
+  "filled": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-phone-pinhole-dark",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 608.7724137931034,
+      "height": 1297,
+      "fill": "#050506",
+      "cornerRadius": 93.00689655172414,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 3.3820689655172416,
+      "y": 3.3820689655172416,
+      "width": 602.0082758620689,
+      "height": 1290.2358620689656,
+      "stroke": "#3A3B3F",
+      "strokeWidth": 6.764137931034483,
+      "cornerRadius": 89.62482758620689
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 608.7724137931034,
+      "y": 364.9934554973822,
+      "width": 4.2275862068966035,
+      "height": 84.88219895287958,
+      "cornerRadius": [
+       0,
+       4.2275862068966035,
+       4.2275862068966035,
+       0
+      ],
+      "fill": "#2C2D30"
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 608.7724137931034,
+      "y": 492.31675392670155,
+      "width": 4.2275862068966035,
+      "height": 186.74083769633506,
+      "cornerRadius": [
+       0,
+       4.2275862068966035,
+       4.2275862068966035,
+       0
+      ],
+      "fill": "#2C2D30"
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 29.593103448275862,
+      "y": 29.284358638743477,
+      "width": 549.5862068965517,
+      "height": 1238.431282722513,
+      "fill": "#000000",
+      "cornerRadius": 64.25931034482758
+     }
+    },
+    {
+     "konva": "Image",
+     "config": {
+      "x": 29.593103448275862,
+      "y": 29.284358638743477,
+      "width": 549.5862068965517,
+      "height": 1238.431282722513,
+      "image": "<image>",
+      "cornerRadius": 64.25931034482758,
+      "cropX": 21.2095306431155,
+      "cropY": 0,
+      "cropWidth": 1163.580938713769,
+      "cropHeight": 2622
+     }
+    },
+    {
+     "konva": "Ellipse",
+     "config": {
+      "x": 304.3862068965517,
+      "y": 61.96400523560209,
+      "radiusX": 13.951034482758619,
+      "radiusY": 14.00556282722513,
+      "fill": "#000000"
+     }
+    }
+   ]
+  }
+ },
+ "phone-pinhole-silver": {
+  "empty": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-phone-pinhole-silver",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 608.7724137931034,
+      "height": 1297,
+      "fill": "#050506",
+      "cornerRadius": 93.00689655172414,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 3.3820689655172416,
+      "y": 3.3820689655172416,
+      "width": 602.0082758620689,
+      "height": 1290.2358620689656,
+      "stroke": "#C9CACE",
+      "strokeWidth": 6.764137931034483,
+      "cornerRadius": 89.62482758620689
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 608.7724137931034,
+      "y": 364.9934554973822,
+      "width": 4.2275862068966035,
+      "height": 84.88219895287958,
+      "cornerRadius": [
+       0,
+       4.2275862068966035,
+       4.2275862068966035,
+       0
+      ],
+      "fill": "#B4B6BA"
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 608.7724137931034,
+      "y": 492.31675392670155,
+      "width": 4.2275862068966035,
+      "height": 186.74083769633506,
+      "cornerRadius": [
+       0,
+       4.2275862068966035,
+       4.2275862068966035,
+       0
+      ],
+      "fill": "#B4B6BA"
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 29.593103448275862,
+      "y": 29.284358638743477,
+      "width": 549.5862068965517,
+      "height": 1238.431282722513,
+      "fill": "#000000",
+      "cornerRadius": 64.25931034482758
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 73.56,
+      "y": 549.425497382199,
+      "width": 461.65241379310345,
+      "height": 198.1490052356021,
+      "fill": "#374151",
+      "stroke": "#9CA3AF",
+      "strokeWidth": 2.452,
+      "dash": [
+       9.195,
+       6.13
+      ],
+      "cornerRadius": 13.739655172413794
+     }
+    },
+    {
+     "konva": "Ellipse",
+     "config": {
+      "x": 304.3862068965517,
+      "y": 61.96400523560209,
+      "radiusX": 13.951034482758619,
+      "radiusY": 14.00556282722513,
+      "fill": "#000000"
+     }
+    }
+   ]
+  },
+  "filled": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-phone-pinhole-silver",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 608.7724137931034,
+      "height": 1297,
+      "fill": "#050506",
+      "cornerRadius": 93.00689655172414,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 3.3820689655172416,
+      "y": 3.3820689655172416,
+      "width": 602.0082758620689,
+      "height": 1290.2358620689656,
+      "stroke": "#C9CACE",
+      "strokeWidth": 6.764137931034483,
+      "cornerRadius": 89.62482758620689
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 608.7724137931034,
+      "y": 364.9934554973822,
+      "width": 4.2275862068966035,
+      "height": 84.88219895287958,
+      "cornerRadius": [
+       0,
+       4.2275862068966035,
+       4.2275862068966035,
+       0
+      ],
+      "fill": "#B4B6BA"
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 608.7724137931034,
+      "y": 492.31675392670155,
+      "width": 4.2275862068966035,
+      "height": 186.74083769633506,
+      "cornerRadius": [
+       0,
+       4.2275862068966035,
+       4.2275862068966035,
+       0
+      ],
+      "fill": "#B4B6BA"
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 29.593103448275862,
+      "y": 29.284358638743477,
+      "width": 549.5862068965517,
+      "height": 1238.431282722513,
+      "fill": "#000000",
+      "cornerRadius": 64.25931034482758
+     }
+    },
+    {
+     "konva": "Image",
+     "config": {
+      "x": 29.593103448275862,
+      "y": 29.284358638743477,
+      "width": 549.5862068965517,
+      "height": 1238.431282722513,
+      "image": "<image>",
+      "cornerRadius": 64.25931034482758,
+      "cropX": 21.2095306431155,
+      "cropY": 0,
+      "cropWidth": 1163.580938713769,
+      "cropHeight": 2622
+     }
+    },
+    {
+     "konva": "Ellipse",
+     "config": {
+      "x": 304.3862068965517,
+      "y": 61.96400523560209,
+      "radiusX": 13.951034482758619,
+      "radiusY": 14.00556282722513,
+      "fill": "#000000"
+     }
+    }
+   ]
+  }
+ },
+ "tablet-slim-dark": {
+  "empty": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-tablet-slim-dark",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 2.298830202056008,
+      "width": 611.5810185185185,
+      "height": 1294.701169797944,
+      "fill": "#050506",
+      "cornerRadius": 41.15046296296297,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0.993287037037037,
+      "y": 3.292117239093045,
+      "width": 609.5944444444444,
+      "height": 1292.71459572387,
+      "stroke": "#3A3B3F",
+      "strokeWidth": 1.986574074074074,
+      "cornerRadius": 40.157175925925934
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 496.64351851851853,
+      "y": 0,
+      "width": 56.75925925925926,
+      "height": 2.298830202056008,
+      "cornerRadius": [
+       2.298830202056008,
+       2.298830202056008,
+       0,
+       0
+      ],
+      "fill": "#2C2D30"
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 611.5810185185185,
+      "y": 103.44735909252037,
+      "width": 1.4189814814815236,
+      "height": 64.36724565756823,
+      "cornerRadius": [
+       0,
+       1.4189814814815236,
+       1.4189814814815236,
+       0
+      ],
+      "fill": "#2C2D30"
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 611.5810185185185,
+      "y": 186.20524636653667,
+      "width": 1.4189814814815236,
+      "height": 64.36724565756823,
+      "cornerRadius": [
+       0,
+       1.4189814814815236,
+       1.4189814814815236,
+       0
+      ],
+      "fill": "#2C2D30"
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 23.980787037037043,
+      "y": 40.919177596596974,
+      "width": 563.6194444444444,
+      "height": 1217.460475008862,
+      "fill": "#000000",
+      "cornerRadius": 17.02777777777778
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 69.0703425925926,
+      "y": 552.2525771003191,
+      "width": 473.4403333333333,
+      "height": 194.7936760014179,
+      "fill": "#374151",
+      "stroke": "#9CA3AF",
+      "strokeWidth": 2.452,
+      "dash": [
+       9.195,
+       6.13
+      ],
+      "cornerRadius": 14.090486111111112
+     }
+    },
+    {
+     "konva": "Ellipse",
+     "config": {
+      "x": 305.7905092592593,
+      "y": 21.609003899326478,
+      "radiusX": 3.1217592592592593,
+      "radiusY": 5.057426444523219,
+      "fill": "#1C1D20"
+     }
+    }
+   ]
+  },
+  "filled": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-tablet-slim-dark",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 2.298830202056008,
+      "width": 611.5810185185185,
+      "height": 1294.701169797944,
+      "fill": "#050506",
+      "cornerRadius": 41.15046296296297,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0.993287037037037,
+      "y": 3.292117239093045,
+      "width": 609.5944444444444,
+      "height": 1292.71459572387,
+      "stroke": "#3A3B3F",
+      "strokeWidth": 1.986574074074074,
+      "cornerRadius": 40.157175925925934
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 496.64351851851853,
+      "y": 0,
+      "width": 56.75925925925926,
+      "height": 2.298830202056008,
+      "cornerRadius": [
+       2.298830202056008,
+       2.298830202056008,
+       0,
+       0
+      ],
+      "fill": "#2C2D30"
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 611.5810185185185,
+      "y": 103.44735909252037,
+      "width": 1.4189814814815236,
+      "height": 64.36724565756823,
+      "cornerRadius": [
+       0,
+       1.4189814814815236,
+       1.4189814814815236,
+       0
+      ],
+      "fill": "#2C2D30"
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 611.5810185185185,
+      "y": 186.20524636653667,
+      "width": 1.4189814814815236,
+      "height": 64.36724565756823,
+      "cornerRadius": [
+       0,
+       1.4189814814815236,
+       1.4189814814815236,
+       0
+      ],
+      "fill": "#2C2D30"
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 23.980787037037043,
+      "y": 40.919177596596974,
+      "width": 563.6194444444444,
+      "height": 1217.460475008862,
+      "fill": "#000000",
+      "cornerRadius": 17.02777777777778
+     }
+    },
+    {
+     "konva": "Image",
+     "config": {
+      "x": 23.980787037037043,
+      "y": 40.919177596596974,
+      "width": 563.6194444444444,
+      "height": 1217.460475008862,
+      "image": "<image>",
+      "cornerRadius": 17.02777777777778,
+      "cropX": 0,
+      "cropY": 8.474557227227933,
+      "cropWidth": 1206,
+      "cropHeight": 2605.050885545544
+     }
+    },
+    {
+     "konva": "Ellipse",
+     "config": {
+      "x": 305.7905092592593,
+      "y": 21.609003899326478,
+      "radiusX": 3.1217592592592593,
+      "radiusY": 5.057426444523219,
+      "fill": "#1C1D20"
+     }
+    }
+   ]
+  }
+ },
+ "tablet-slim-silver": {
+  "empty": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-tablet-slim-silver",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 2.298830202056008,
+      "width": 611.5810185185185,
+      "height": 1294.701169797944,
+      "fill": "#050506",
+      "cornerRadius": 41.15046296296297,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0.993287037037037,
+      "y": 3.292117239093045,
+      "width": 609.5944444444444,
+      "height": 1292.71459572387,
+      "stroke": "#C9CACE",
+      "strokeWidth": 1.986574074074074,
+      "cornerRadius": 40.157175925925934
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 496.64351851851853,
+      "y": 0,
+      "width": 56.75925925925926,
+      "height": 2.298830202056008,
+      "cornerRadius": [
+       2.298830202056008,
+       2.298830202056008,
+       0,
+       0
+      ],
+      "fill": "#B4B6BA"
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 611.5810185185185,
+      "y": 103.44735909252037,
+      "width": 1.4189814814815236,
+      "height": 64.36724565756823,
+      "cornerRadius": [
+       0,
+       1.4189814814815236,
+       1.4189814814815236,
+       0
+      ],
+      "fill": "#B4B6BA"
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 611.5810185185185,
+      "y": 186.20524636653667,
+      "width": 1.4189814814815236,
+      "height": 64.36724565756823,
+      "cornerRadius": [
+       0,
+       1.4189814814815236,
+       1.4189814814815236,
+       0
+      ],
+      "fill": "#B4B6BA"
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 23.980787037037043,
+      "y": 40.919177596596974,
+      "width": 563.6194444444444,
+      "height": 1217.460475008862,
+      "fill": "#000000",
+      "cornerRadius": 17.02777777777778
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 69.0703425925926,
+      "y": 552.2525771003191,
+      "width": 473.4403333333333,
+      "height": 194.7936760014179,
+      "fill": "#374151",
+      "stroke": "#9CA3AF",
+      "strokeWidth": 2.452,
+      "dash": [
+       9.195,
+       6.13
+      ],
+      "cornerRadius": 14.090486111111112
+     }
+    },
+    {
+     "konva": "Ellipse",
+     "config": {
+      "x": 305.7905092592593,
+      "y": 21.609003899326478,
+      "radiusX": 3.1217592592592593,
+      "radiusY": 5.057426444523219,
+      "fill": "#1C1D20"
+     }
+    }
+   ]
+  },
+  "filled": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-tablet-slim-silver",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 2.298830202056008,
+      "width": 611.5810185185185,
+      "height": 1294.701169797944,
+      "fill": "#050506",
+      "cornerRadius": 41.15046296296297,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0.993287037037037,
+      "y": 3.292117239093045,
+      "width": 609.5944444444444,
+      "height": 1292.71459572387,
+      "stroke": "#C9CACE",
+      "strokeWidth": 1.986574074074074,
+      "cornerRadius": 40.157175925925934
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 496.64351851851853,
+      "y": 0,
+      "width": 56.75925925925926,
+      "height": 2.298830202056008,
+      "cornerRadius": [
+       2.298830202056008,
+       2.298830202056008,
+       0,
+       0
+      ],
+      "fill": "#B4B6BA"
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 611.5810185185185,
+      "y": 103.44735909252037,
+      "width": 1.4189814814815236,
+      "height": 64.36724565756823,
+      "cornerRadius": [
+       0,
+       1.4189814814815236,
+       1.4189814814815236,
+       0
+      ],
+      "fill": "#B4B6BA"
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 611.5810185185185,
+      "y": 186.20524636653667,
+      "width": 1.4189814814815236,
+      "height": 64.36724565756823,
+      "cornerRadius": [
+       0,
+       1.4189814814815236,
+       1.4189814814815236,
+       0
+      ],
+      "fill": "#B4B6BA"
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 23.980787037037043,
+      "y": 40.919177596596974,
+      "width": 563.6194444444444,
+      "height": 1217.460475008862,
+      "fill": "#000000",
+      "cornerRadius": 17.02777777777778
+     }
+    },
+    {
+     "konva": "Image",
+     "config": {
+      "x": 23.980787037037043,
+      "y": 40.919177596596974,
+      "width": 563.6194444444444,
+      "height": 1217.460475008862,
+      "image": "<image>",
+      "cornerRadius": 17.02777777777778,
+      "cropX": 0,
+      "cropY": 8.474557227227933,
+      "cropWidth": 1206,
+      "cropHeight": 2605.050885545544
+     }
+    },
+    {
+     "konva": "Ellipse",
+     "config": {
+      "x": 305.7905092592593,
+      "y": 21.609003899326478,
+      "radiusX": 3.1217592592592593,
+      "radiusY": 5.057426444523219,
+      "fill": "#1C1D20"
+     }
+    }
+   ]
+  }
+ },
+ "tablet-widescreen-dark": {
+  "empty": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-tablet-widescreen-dark",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 611.1917404129794,
+      "height": 1297,
+      "fill": "#050506",
+      "cornerRadius": 47.014749262536874,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 1.2657817109144542,
+      "y": 1.2657817109144542,
+      "width": 608.6601769911505,
+      "height": 1294.4684365781711,
+      "stroke": "#3A3B3F",
+      "strokeWidth": 2.5315634218289085,
+      "cornerRadius": 45.74896755162242
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 611.1917404129794,
+      "y": 150.81395348837208,
+      "width": 1.8082595870206433,
+      "height": 60.325581395348834,
+      "cornerRadius": [
+       0,
+       1.8082595870206433,
+       1.8082595870206433,
+       0
+      ],
+      "fill": "#2C2D30"
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 611.1917404129794,
+      "y": 251.35658914728683,
+      "width": 1.8082595870206433,
+      "height": 110.5968992248062,
+      "cornerRadius": [
+       0,
+       1.8082595870206433,
+       1.8082595870206433,
+       0
+      ],
+      "fill": "#2C2D30"
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 39.42005899705016,
+      "y": 56.303875968992266,
+      "width": 532.3516224188791,
+      "height": 1184.3922480620154,
+      "fill": "#000000",
+      "cornerRadius": 9.041297935103247
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 82.0081887905605,
+      "y": 553.7486201550387,
+      "width": 447.1753628318584,
+      "height": 189.50275968992247,
+      "fill": "#374151",
+      "stroke": "#9CA3AF",
+      "strokeWidth": 2.452,
+      "dash": [
+       9.195,
+       6.13
+      ],
+      "cornerRadius": 13.308790560471977
+     }
+    },
+    {
+     "konva": "Ellipse",
+     "config": {
+      "x": 305.5958702064897,
+      "y": 27.397868217054267,
+      "radiusX": 4.3398230088495575,
+      "radiusY": 6.032558139534884,
+      "fill": "#1C1D20"
+     }
+    }
+   ]
+  },
+  "filled": {
+   "konva": "Group",
+   "config": {
+    "id": "frame-tablet-widescreen-dark",
+    "x": 37,
+    "y": 91,
+    "rotation": 0,
+    "opacity": 1,
+    "width": 613,
+    "height": 1297
+   },
+   "children": [
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 0,
+      "y": 0,
+      "width": 611.1917404129794,
+      "height": 1297,
+      "fill": "#050506",
+      "cornerRadius": 47.014749262536874,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.24,
+      "shadowBlur": 21.455000000000002,
+      "shadowOffsetX": 0,
+      "shadowOffsetY": 23.345999999999997,
+      "shadowEnabled": true
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 1.2657817109144542,
+      "y": 1.2657817109144542,
+      "width": 608.6601769911505,
+      "height": 1294.4684365781711,
+      "stroke": "#3A3B3F",
+      "strokeWidth": 2.5315634218289085,
+      "cornerRadius": 45.74896755162242
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 611.1917404129794,
+      "y": 150.81395348837208,
+      "width": 1.8082595870206433,
+      "height": 60.325581395348834,
+      "cornerRadius": [
+       0,
+       1.8082595870206433,
+       1.8082595870206433,
+       0
+      ],
+      "fill": "#2C2D30"
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 611.1917404129794,
+      "y": 251.35658914728683,
+      "width": 1.8082595870206433,
+      "height": 110.5968992248062,
+      "cornerRadius": [
+       0,
+       1.8082595870206433,
+       1.8082595870206433,
+       0
+      ],
+      "fill": "#2C2D30"
+     }
+    },
+    {
+     "konva": "Rect",
+     "config": {
+      "x": 39.42005899705016,
+      "y": 56.303875968992266,
+      "width": 532.3516224188791,
+      "height": 1184.3922480620154,
+      "fill": "#000000",
+      "cornerRadius": 9.041297935103247
+     }
+    },
+    {
+     "konva": "Image",
+     "config": {
+      "x": 39.42005899705016,
+      "y": 56.303875968992266,
+      "width": 532.3516224188791,
+      "height": 1184.3922480620154,
+      "image": "<image>",
+      "cornerRadius": 9.041297935103247,
+      "cropX": 13.741687871459817,
+      "cropY": 0,
+      "cropWidth": 1178.5166242570804,
+      "cropHeight": 2622
+     }
+    },
+    {
+     "konva": "Ellipse",
+     "config": {
+      "x": 305.5958702064897,
+      "y": 27.397868217054267,
+      "radiusX": 4.3398230088495575,
+      "radiusY": 6.032558139534884,
+      "fill": "#1C1D20"
+     }
+    }
+   ]
+  }
+ }
+}

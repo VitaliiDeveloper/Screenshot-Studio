@@ -1,20 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 import { constants, type BigIntStats } from "node:fs";
-import {
-  lstat,
-  mkdtemp,
-  mkdir,
-  open,
-  readFile,
-  realpath,
-  rename,
-  rm,
-  symlink,
-  writeFile,
-} from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { lstat, mkdir, open, readFile, realpath, rename, rm, symlink, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { updateProjectFile } from "./project-io.js";
 import {
   createTemplateScreen,
@@ -24,8 +13,6 @@ import {
   TemplateNotFoundError,
   TemplateValidationError,
 } from "./template-service.js";
-
-const temporaryRoots: string[] = [];
 
 interface DefinitionHandle {
   stat: (options: { bigint: true }) => Promise<BigIntStats>;
@@ -52,18 +39,10 @@ type ListTemplatesWithDependencies = (
 
 const listTemplatesWithDependencies = listTemplates as unknown as ListTemplatesWithDependencies;
 
-afterEach(async () => {
-  await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
-});
-
-async function temporaryDirectory(prefix: string): Promise<string> {
-  const directory = await mkdtemp(join(tmpdir(), prefix));
-  temporaryRoots.push(directory);
-  return directory;
-}
+afterEach(removeTempRoots);
 
 async function fixture() {
-  const dir = await temporaryDirectory("template-service-");
+  const dir = await makeTempRoot("template-service-");
   const projectPath = join(dir, "app-store-screenshots.json");
   const template = {
     id: "accent-card", name: "Accent card", platform: "apple", device: "iphone",
@@ -165,7 +144,7 @@ describe("template-service", () => {
 
   it("rejects a symlinked definitions directory outside the project root", async () => {
     const { dir, projectPath, template } = await fixture();
-    const outside = await temporaryDirectory("template-service-outside-directory-");
+    const outside = await makeTempRoot("template-service-outside-directory-");
     await writeFile(join(outside, "accent-card.json"), JSON.stringify(template));
     await rm(join(dir, "templates"), { recursive: true });
     await symlink(outside, join(dir, "templates"), "dir");
@@ -178,7 +157,7 @@ describe("template-service", () => {
 
   it("rejects a definition symlink outside the project root", async () => {
     const { dir, projectPath, template } = await fixture();
-    const outside = await temporaryDirectory("template-service-outside-file-");
+    const outside = await makeTempRoot("template-service-outside-file-");
     const outsideTemplate = join(outside, "accent-card.json");
     await writeFile(outsideTemplate, JSON.stringify(template));
     await rm(join(dir, "templates/accent-card.json"));
@@ -192,7 +171,7 @@ describe("template-service", () => {
 
   it("does not follow a definition symlink introduced immediately before open", async () => {
     const { projectPath, template } = await fixture();
-    const outside = await temporaryDirectory("template-service-open-race-");
+    const outside = await makeTempRoot("template-service-open-race-");
     const outsideTemplate = join(outside, "accent-card.json");
     await writeFile(outsideTemplate, JSON.stringify({ ...template, name: "Outside" }));
     let openFlags = 0;
@@ -218,7 +197,7 @@ describe("template-service", () => {
 
   it("rejects a moved inode reached through a leaf symlink when open ignores flags", async () => {
     const { projectPath } = await fixture();
-    const outside = await temporaryDirectory("template-service-ignored-nofollow-");
+    const outside = await makeTempRoot("template-service-ignored-nofollow-");
     const movedTemplate = join(outside, "accent-card.json");
     let readCalled = false;
 
@@ -243,7 +222,7 @@ describe("template-service", () => {
 
   it("rejects a definitions-directory swap before reading an opened file", async () => {
     const { dir, projectPath, template } = await fixture();
-    const outside = await temporaryDirectory("template-service-directory-race-");
+    const outside = await makeTempRoot("template-service-directory-race-");
     await writeFile(
       join(outside, "accent-card.json"),
       JSON.stringify({ ...template, name: "Outside" }),
@@ -299,7 +278,7 @@ describe("template-service", () => {
 
   it("resolves list, load, and create resources beside a symlinked project target", async () => {
     const { projectPath } = await fixture();
-    const aliasDir = await temporaryDirectory("template-service-alias-");
+    const aliasDir = await makeTempRoot("template-service-alias-");
     const aliasPath = join(aliasDir, "project-alias.json");
     await symlink(projectPath, aliasPath);
 

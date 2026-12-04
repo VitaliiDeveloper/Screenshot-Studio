@@ -9,13 +9,14 @@ import {
   type RgbColor,
 } from "./asset-service.js";
 import { rejectFlagsOutsideSubcommand } from "./command-flags.js";
+import { looksLikeSvg, rasterizeSvg } from "./svg-rasterize.js";
 import {
   importProjectImageMutation,
   MAX_PROJECT_IMAGE_BYTES,
   ProjectImageValidationError,
 } from "./project-image-service.js";
 
-const IMPORT_USAGE = "Usage: screenshots asset import <file> (relative paths resolve from the current directory)";
+const IMPORT_USAGE = "Usage: screenshots asset import <file> [--width <px>] (relative paths resolve from the current directory; --width rasterizes an SVG)";
 const AUTO_CROP_USAGE = "Usage: screenshots asset auto-crop <file> [--threshold 0..255]";
 const REMOVE_BACKGROUND_USAGE = "Usage: screenshots asset remove-background <file> [--background RRGGBB] [--tolerance 0..255]";
 
@@ -27,6 +28,13 @@ function parseByteFlag(value: string | undefined, name: string): number | undefi
   if (!Number.isInteger(parsed) || parsed < 0 || parsed > 255) {
     throw new Error(`--${name} must be an integer from 0 to 255`);
   }
+  return parsed;
+}
+
+function parseWidthFlag(value: string | undefined): number | undefined {
+  if (value === undefined) return undefined;
+  const parsed = /^\d+$/.test(value) ? Number(value) : Number.NaN;
+  if (!Number.isSafeInteger(parsed) || parsed < 1) throw new Error("--width must be a positive whole number of pixels");
   return parsed;
 }
 
@@ -73,17 +81,19 @@ export async function runAssetCommand(
   const [command, source, ...extra] = args;
   rejectFlagsOutsideSubcommand("asset", command, flags, {
     threshold: ["auto-crop"],
+    width: ["import"],
     background: ["remove-background"],
     tolerance: ["remove-background"],
   });
   if (command === "import") {
     if (!source || extra.length > 0) throw new Error(IMPORT_USAGE);
     const file = resolve(source);
-    const { asset } = await importProjectImageMutation(projectPath, {
-      filename: basename(file),
-      bytes: await readImportSource(file),
-    });
-    return `Imported ${asset.path}`;
+    const sourceBytes = await readImportSource(file);
+    const svg = looksLikeSvg(file, sourceBytes);
+    if (flags.width !== undefined && !svg) throw new Error("--width applies only to SVG sources");
+    const bytes = svg ? await rasterizeSvg(sourceBytes, parseWidthFlag(flags.width)) : sourceBytes;
+    const { asset } = await importProjectImageMutation(projectPath, { filename: basename(file), bytes });
+    return svg ? `Imported ${asset.path} (rasterized from SVG)` : `Imported ${asset.path}`;
   }
   if (command === "auto-crop") {
     if (!source || extra.length > 0) throw new Error(AUTO_CROP_USAGE);

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import { spawn, type ChildProcess } from "node:child_process";
+import { win32 } from "node:path";
 import { errorCode } from "@screenshot-studio/core/storage";
+import { AgentCommandError, resolveAgentCommand, windowsEnvValue, type CommandFileSystem } from "./agent-command.server.js";
 
 /** VTL-51 policy levels: `at-own-risk` needs stored consent, `unavailable` never runs. */
 export type AgentPolicyLevel = "supported" | "at-own-risk" | "unavailable";
@@ -44,6 +46,12 @@ export interface AgentDefinition {
   setupUrl?: string;
   /** The Terminal command that starts the CLI's own subscription sign-in. */
   signInCommand?: string;
+  /**
+   * Operating systems where the editor cannot start this CLI with its security settings intact,
+   * each with the reason shown to the user. Detection reports `unsupported-platform` there without
+   * starting the CLI.
+   */
+  unsupportedPlatforms?: Partial<Record<NodeJS.Platform, string>>;
   policy: AgentPolicy;
 }
 
@@ -75,6 +83,12 @@ export const AGENT_DEFINITIONS: readonly AgentDefinition[] = [
     defaultEffort: "high",
     setupUrl: "https://code.claude.com/docs/en/setup",
     signInCommand: "claude",
+    // https://code.claude.com/docs/en/sandboxing: on native Windows the sandbox does not run, and with
+    // `failIfUnavailable` Claude Code exits at startup. The run needs both (see the adapter), because
+    // the sandbox is what keeps Bash out of the store-key folders.
+    unsupportedPlatforms: {
+      win32: "Claude Code's sandbox does not run on native Windows, and the editor starts Claude Code only inside it, so that its commands cannot read your store upload keys.",
+    },
     policy: {
       level: "supported",
       reason: "Runs the official Claude Code CLI that you installed and signed in to with your own Claude subscription.",
@@ -142,6 +156,9 @@ const PASSTHROUGH_ENV = new Set([
   "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY", "NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE", "SSL_CERT_DIR",
   "SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "PROGRAMDATA",
   "HOMEDRIVE", "HOMEPATH",
+  // Windows system locations and machine facts that Node, Rust and cmd.exe tools read; none is a secret.
+  "SYSTEMDRIVE", "PROGRAMFILES", "PROGRAMFILES(X86)", "PROGRAMW6432", "PROCESSOR_ARCHITECTURE",
+  "NUMBER_OF_PROCESSORS", "USERNAME",
 ]);
 const PASSTHROUGH_PREFIXES = ["LC_", "XDG_"];
 
@@ -169,21 +186,32 @@ export interface AgentSpawnOptions {
   cwd?: string;
   /** Written to stdin, so user text never becomes an argv token the CLI could parse as a flag. */
   input?: string;
+  /** Defaults to the server's platform; tests pass another one. */
+  platform?: NodeJS.Platform;
+  /** File access for Windows command resolution; tests model a Windows disk with it. */
+  fs?: CommandFileSystem;
 }
 
-/** Spawns an agent CLI without a shell, as its own process group so the whole tree can be killed. */
+/**
+ * Spawns an agent CLI without a shell, as its own process group on POSIX so the whole tree can be
+ * killed. On Windows the binary is first resolved to an absolute executable (see
+ * `resolveAgentCommand`), so neither cmd.exe nor the project folder takes part in finding it.
+ * Throws `AgentCommandError` when the CLI is missing or cannot be started without a shell.
+ */
 export function spawnAgentProcess(
   binary: string,
   args: readonly string[],
   options: AgentSpawnOptions,
 ): ChildProcess {
-  // shortcut: no shell, so Windows npm `.cmd` shims are not resolved; detection therefore reports
-  // Windows as `unsupported-platform` until a PATHEXT resolver adds Windows agent runs.
-  const child = spawn(binary, args, {
+  const platform = options.platform ?? process.platform;
+  const { command, args: argv } = resolveAgentCommand(binary, args, { env: options.env, platform, fs: options.fs });
+  const child = spawn(command, argv, {
     cwd: options.cwd,
     env: options.env,
     stdio: [options.input === undefined ? "ignore" : "pipe", "pipe", "pipe"],
-    detached: process.platform !== "win32",
+    // A detached Windows child gets a console of its own; taskkill reaches the tree without it.
+    detached: platform !== "win32",
+    shell: false,
     windowsHide: true,
   });
   // A CLI that exits before reading stdin raises EPIPE here; its exit is reported by the child.
@@ -191,13 +219,35 @@ export function spawnAgentProcess(
   return child;
 }
 
-/** Kills the child and everything it started; a tree that already exited is not an error. */
-export function killProcessTree(child: ChildProcess): void {
-  if (child.pid === undefined) return;
-  if (process.platform === "win32") {
-    spawn("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore", windowsHide: true })
-      .on("error", () => child.kill("SIGKILL"));
-    return;
+/** taskkill by absolute path, so neither PATH nor the working directory chooses the program. */
+export function taskkillPath(env: NodeJS.ProcessEnv = process.env): string {
+  return win32.join(windowsEnvValue(env, "SYSTEMROOT") ?? "C:\\Windows", "System32", "taskkill.exe");
+}
+
+/**
+ * Kills the child and everything it started; a tree that already exited is not an error. Resolves
+ * once the tree is gone: at once on POSIX, where SIGKILL to the group is final, and when taskkill
+ * exits on Windows, so a caller can read files the tree was writing only after it is dead.
+ */
+export function killProcessTree(child: ChildProcess, platform: NodeJS.Platform = process.platform): Promise<void> {
+  if (child.pid === undefined) return Promise.resolve();
+  if (platform === "win32") {
+    // An exited child's PID may already belong to another process, and taskkill /T finds the tree
+    // only through living parents, so there is nothing safe left to kill.
+    if (child.exitCode !== null || child.signalCode !== null) return Promise.resolve();
+    return new Promise((resolve) => {
+      const fallback = () => {
+        child.kill("SIGKILL");
+        resolve();
+      };
+      try {
+        spawn(taskkillPath(), ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore", windowsHide: true, shell: false })
+          .once("error", fallback)
+          .once("close", () => resolve());
+      } catch {
+        fallback();
+      }
+    });
   }
   try {
     process.kill(-child.pid, "SIGKILL");
@@ -205,6 +255,7 @@ export function killProcessTree(child: ChildProcess): void {
     // macOS reports EPERM, not ESRCH, for a group whose only member is an unreaped zombie.
     if (errorCode(error) !== "ESRCH" && errorCode(error) !== "EPERM") throw error;
   }
+  return Promise.resolve();
 }
 
 export type AgentProbeResult =
@@ -225,8 +276,8 @@ export function runAgentProbe(
     let child: ChildProcess;
     try {
       child = spawnAgentProcess(binary, args, options);
-    } catch {
-      resolve({ kind: "failed" });
+    } catch (error) {
+      resolve(error instanceof AgentCommandError && error.reason === "missing" ? { kind: "missing" } : { kind: "failed" });
       return;
     }
     let stdout = "";
@@ -238,7 +289,7 @@ export function runAgentProbe(
       stderr = (stderr + chunk).slice(0, PROBE_OUTPUT_LIMIT);
     });
     const timer = setTimeout(() => {
-      killProcessTree(child);
+      void killProcessTree(child, options.platform);
       child.stdout?.destroy();
       child.stderr?.destroy();
       resolve({ kind: "timeout" });

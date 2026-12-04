@@ -38,6 +38,7 @@ export function artboardTargetStatuses(screen: Screen, specs: StoreSpecs): Artbo
     return listStoreTargets(specs, screen.platform, screen.device)
       .map((target) => ({ target, status: artboardTargetStatus(screen.artboard, target) }));
   } catch {
+    // Store specs throw for a device or size they do not list; such a screen has no target to show.
     return [];
   }
 }

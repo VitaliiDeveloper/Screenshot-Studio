@@ -1,22 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { access, chmod, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { access, chmod, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { projectRevision } from "@screenshot-studio/core/storage";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   PROJECT_SESSION_COOKIE,
   projectSessionRegistry,
 } from "@web/lib/session/project-session.server.js";
+import { CHILD_PROCESS_TIMEOUT_MS, SUCCESS_FIXTURE } from "@web/lib/agents/agent-session-test-fixtures.js";
 import { PUT as putProject } from "@web/app/api/project/route.js";
 import { handleAgentSessionPost } from "./handler.js";
 import { DELETE, POST } from "./route.js";
-
-// A fake `claude` on a PATH that holds only the fake directory; the real CLI never runs here.
-const SUCCESS_FIXTURE = fileURLToPath(
-  new URL("../../../../lib/agents/fixtures/claude-stream-success.ndjson", import.meta.url),
-);
 
 let dir: string;
 let binDir: string;
@@ -24,7 +19,7 @@ let projectPath: string;
 const originalPath = process.env.PATH;
 
 beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), "agent-session-route-"));
+  dir = await makeTempRoot("agent-session-route-");
   binDir = join(dir, "bin");
   await mkdir(binDir);
   projectPath = join(dir, "app-store-screenshots.json");
@@ -38,7 +33,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   process.env.PATH = originalPath;
-  await rm(dir, { recursive: true, force: true });
+  await removeTempRoots();
 });
 
 async function fakeClaude(scenario: string): Promise<void> {
@@ -171,7 +166,7 @@ describe.skipIf(process.platform === "win32")("/api/agents/session", () => {
 
     expect(await response.text()).toContain('"status":"cancelled"');
     expect((await DELETE(await sessionRequest("DELETE"))).status).toBe(404);
-  }, 20_000);
+  }, CHILD_PROCESS_TIMEOUT_MS);
 
   it("sends keep-alive comments while a run is silent and stops them when it ends", async () => {
     await fakeClaude("exec /bin/sleep 30");
@@ -194,7 +189,7 @@ describe.skipIf(process.platform === "win32")("/api/agents/session", () => {
     }), { heartbeatMs: 10 });
     expect(await finished.text()).toContain('"status":"completed"');
     await new Promise((resolve) => setTimeout(resolve, 100));
-  }, 20_000);
+  }, CHILD_PROCESS_TIMEOUT_MS);
 
   it("refuses editor saves while the agent runs, then cancels it through DELETE", async () => {
     await fakeClaude("exec /bin/sleep 30");
@@ -212,7 +207,7 @@ describe.skipIf(process.platform === "win32")("/api/agents/session", () => {
 
     expect(await response.text()).toContain('"status":"cancelled"');
     expect((await DELETE(await sessionRequest("DELETE"))).status).toBe(404);
-  }, 20_000);
+  }, CHILD_PROCESS_TIMEOUT_MS);
 
   describe("image attachments", () => {
     it("streams a run that received the images and leaves no trace in the project folder", async () => {

@@ -1,18 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { syncDirectoryBestEffort, type DirectoryHandle } from "./directory-sync.js";
 
 describe("syncDirectoryBestEffort", () => {
+  afterEach(removeTempRoots);
+
   it("syncs a real directory with the default opener", async () => {
-    const directory = await mkdtemp(join(tmpdir(), "directory-sync-"));
-    try {
-      await expect(syncDirectoryBestEffort(directory)).resolves.toBeUndefined();
-    } finally {
-      await rm(directory, { recursive: true, force: true });
-    }
+    const directory = await makeTempRoot("directory-sync-");
+    await expect(syncDirectoryBestEffort(directory)).resolves.toBeUndefined();
   });
 
   it("swallows an open failure", async () => {

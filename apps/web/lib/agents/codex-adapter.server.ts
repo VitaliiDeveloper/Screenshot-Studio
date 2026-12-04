@@ -49,12 +49,24 @@ export function tomlString(value: string): string {
   return JSON.stringify(value.replace(LONE_SURROGATE, "\uFFFD")).replaceAll("\u007f", "\\u007F");
 }
 
+/**
+ * Pins Codex's native Windows sandbox to MXC. Without a selection Codex may fall back to the
+ * `unelevated` sandbox, which does not enforce denied read paths, so the store-key folders would be
+ * readable; an explicit `mxc` fails instead when the device or policy cannot provide it.
+ * `--ignore-user-config` drops the user's own `[windows]` choice, so the run always states it.
+ */
+export function windowsSandboxOverride(platform: NodeJS.Platform): string[] {
+  return platform === "win32" ? ["-c", 'windows.sandbox="mxc"'] : [];
+}
+
+export const STUDIO_PERMISSION_PROFILE = "studio";
+
 /** The workspace-write profile plus folders the sandbox can neither read nor write. */
-function storeKeysClosed(directories: string[]): string[] {
+export function storeKeysClosed(directories: readonly string[]): string[] {
   return [
-    "-c", 'default_permissions="studio"',
-    "-c", 'permissions.studio.extends=":workspace"',
-    "-c", `permissions.studio.filesystem={${directories.map((directory) => `${tomlString(directory)}="none"`).join(",")}}`,
+    "-c", `default_permissions="${STUDIO_PERMISSION_PROFILE}"`,
+    "-c", `permissions.${STUDIO_PERMISSION_PROFILE}.extends=":workspace"`,
+    "-c", `permissions.${STUDIO_PERMISSION_PROFILE}.filesystem={${directories.map((directory) => `${tomlString(directory)}="none"`).join(",")}}`,
   ];
 }
 
@@ -84,7 +96,7 @@ function itemEvents(event: unknown, item: Record<string, unknown>): AgentEvent[]
 /** Codex `exec --json` (ThreadEvent JSONL), sandboxed to the project folder as `workspace-write` is. */
 export const codexAdapter: AgentAdapter = {
   agentId: "codex",
-  args(request) {
+  args(request, platform = process.platform) {
     return [
       "exec",
       "--json",
@@ -101,6 +113,7 @@ export const codexAdapter: AgentAdapter = {
       // `--dangerously-bypass-approvals-and-sandbox`, and no `--add-dir`: it adds writable roots,
       // while the sandbox already reads the skill. No `--sandbox`: it overrides this profile.
       ...storeKeysClosed(request.context.storeCredentialsDirs),
+      ...windowsSandboxOverride(platform),
       "-c", 'approval_policy="never"',
       "-c", 'web_search="disabled"',
       // No budget for the project's AGENTS.md, which an imported project may ship as instructions.

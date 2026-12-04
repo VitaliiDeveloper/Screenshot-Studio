@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { execFile as execFileCallback } from "node:child_process";
-import { cp, mkdtemp, readFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { cp, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { pnpmCommand } from "../scripts/pnpm-command.mjs";
 
 const execFile = promisify(execFileCallback);
@@ -40,15 +40,13 @@ async function run(command: string, args: string[], cwd: string, timeout = 180_0
 
 beforeAll(async () => {
   await run("pnpm", ["build:cli-package"], repoRoot, 300_000);
-  directory = await mkdtemp(join(tmpdir(), "screenshot-studio-skill-"));
+  directory = await makeTempRoot("screenshot-studio-skill-");
   installedSkill = join(directory, "skills-home", "skills", "screenshot-studio");
   projectDirectory = join(directory, "clean-project");
   await cp(sourceSkill, installedSkill, { recursive: true });
 }, 300_000);
 
-afterAll(async () => {
-  await rm(directory, { recursive: true, force: true });
-});
+afterAll(removeTempRoots);
 
 describe("optional skill", () => {
   it("installs as a thin delegating skill and initializes a clean project with the packaged CLI", async () => {

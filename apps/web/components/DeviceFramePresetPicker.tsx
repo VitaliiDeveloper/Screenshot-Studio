@@ -12,7 +12,7 @@ import {
 } from "@screenshot-studio/core/model";
 import { deviceFrameContextForScreen } from "@web/lib/editor/device-frame-context";
 import { DialogShell, editorUi } from "./editor-ui";
-import { DeviceFramePresetThumbnail } from "./DeviceFramePresetThumbnail";
+import { DeviceFrameFinishSwatch, DeviceFramePresetThumbnail } from "./DeviceFramePresetThumbnail";
 
 type DeviceFrameScreenContext = Pick<Screen, "platform" | "device" | "artboard">;
 
@@ -184,7 +184,8 @@ export function DeviceFramePresetCatalog({
                     onClick={() => onSelect(preset.id)}
                   >
                     <DeviceFramePresetThumbnail preset={preset} />
-                    <span className="mt-2 block text-xs font-semibold text-[color:var(--editor-color-text-strong)]">
+                    <span className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-[color:var(--editor-color-text-strong)]">
+                      <DeviceFrameFinishSwatch preset={preset} />
                       {preset.label}
                     </span>
                     {recommended ? (

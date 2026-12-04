@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdtemp, open, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { open, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { ManagedProjectCatalogStore } from "@web/lib/managed-projects/managed-project-catalog.server.js";
 import { resolveManagedProjectStorageConfig } from "@web/lib/managed-projects/managed-project-config.server.js";
 import {
@@ -12,11 +12,8 @@ import {
 } from "./recent-projects.server.js";
 import type { ProjectSession, ProjectSessionRegistry } from "./project-session.server.js";
 
-const roots: string[] = [];
-
 async function config() {
-  const root = await mkdtemp(join(tmpdir(), "recent-projects-"));
-  roots.push(root);
+  const root = await makeTempRoot("recent-projects-");
   return resolveManagedProjectStorageConfig({ SCREENSHOT_STUDIO_DATA_ROOT: root });
 }
 
@@ -80,7 +77,7 @@ function localSession(index: number, path = `/Users/alex/private-${index}/app-st
 
 afterEach(async () => {
   vi.restoreAllMocks();
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
+  await removeTempRoots();
 });
 
 describe("RecentProjectsStore", () => {

@@ -20,6 +20,7 @@ import {
   UPLOAD_STORES,
   type AppStoreUploadReport,
   type GooglePlayUploadReport,
+  type MicrosoftStoreUploadReport,
   type UploadPlanResponse,
   type UploadPlanSkipped,
   type UploadReport,
@@ -37,6 +38,9 @@ const SLOT_LABELS: Record<string, string> = {
   tvScreenshots: "TV screenshots",
   wearScreenshots: "Wear OS screenshots",
   featureGraphic: "Feature graphic",
+  Screenshot: "Desktop screenshots",
+  XboxScreenshot: "Xbox screenshots",
+  HoloLensScreenshot: "HoloLens screenshots",
 };
 
 const slotLabel = (imageType: string) => SLOT_LABELS[imageType] ?? imageType;
@@ -67,7 +71,58 @@ export function UploadPlanReview({ plan, onVersion, disabled = false }: {
   onVersion: (version: string) => void;
   disabled?: boolean;
 }) {
-  return plan.store === "google" ? <GooglePlayPlanReview plan={plan} /> : <AppStorePlanReview plan={plan} onVersion={onVersion} disabled={disabled} />;
+  if (plan.store === "google") return <GooglePlayPlanReview plan={plan} />;
+  if (plan.store === "microsoft") return <MicrosoftStorePlanReview plan={plan} />;
+  return <AppStorePlanReview plan={plan} onVersion={onVersion} disabled={disabled} />;
+}
+
+/**
+ * Per project locale and listing image type, from the offline plan. The CLI matches each locale to an
+ * existing store listing and reads the published submission at upload time, before rendering.
+ */
+function MicrosoftStorePlanReview({ plan }: { plan: Extract<UploadPlanResponse, { store: "microsoft" }> }) {
+  const { locales, untouchedListings, skipped } = plan.plan;
+  return (
+    <div className="flex flex-col gap-3 text-xs text-[color:var(--editor-color-text-default)]">
+      <p>
+        Store ID <span className="font-mono">{plan.identifier}</span> · layout <span className="font-mono">{plan.layoutId}</span>
+      </p>
+      <ul aria-label="Upload plan" className="flex flex-col gap-2">
+        {locales.map((locale) => (
+          <li key={locale.listing ?? locale.projectLocale} className={editorUi.formPanel}>
+            <h4 className="font-semibold text-[color:var(--editor-color-text-strong)]">
+              {locale.listing ?? locale.projectLocale}{" "}
+              <span className="font-normal text-[color:var(--editor-color-text-secondary)]">
+                {locale.listing === null ? "project locale, matched to its store listing at upload time" : `from project locale ${locale.projectLocale}`}
+              </span>
+            </h4>
+            <ul className="flex flex-col gap-1">
+              {locale.slots.map((slot) => (
+                <li key={slot.imageType}>
+                  <span className="font-medium">{slotLabel(slot.imageType)}</span>: uploads {plural(slot.upload.length, "screenshot")} at {[...new Set(slot.upload.map(({ sizeId }) => sizeId))].join(", ")} ({slot.upload.map(({ screenName }) => screenName).join(", ")}),{" "}
+                  {slot.replace === null ? "replacing every current screenshot of this type" : `replacing ${plural(slot.replace.length, "current screenshot")}`}
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ul>
+      <p className="text-[color:var(--editor-color-text-secondary)]">
+        {untouchedListings === null || untouchedListings.length === 0
+          ? "Other listings and image types are left as they are."
+          : `Left as they are: ${untouchedListings.join(", ")}`}
+      </p>
+      {skipped.length > 0 ? (
+        <ul aria-label="Not uploaded" className="flex flex-col gap-1 text-[color:var(--editor-color-text-secondary)]">
+          {skippedReasons(skipped).map((line) => <li key={line}>Not uploaded, {line}</li>)}
+        </ul>
+      ) : null}
+      <p className="text-[color:var(--editor-color-text-secondary)]">
+        {UPLOAD_SLOT_LIMITS.microsoft} The upload creates one submission from the last published one, replaces the touched image types in it, and commits it once; it stops before rendering when the app has an in-progress submission. The upload covers every Windows screen in this layout, not only the sizes and locales checked for export.
+      </p>
+      {plan.warnings.map((warning) => <StatusMessage key={warning} tone="warning">{warning}</StatusMessage>)}
+    </div>
+  );
 }
 
 /** Per App Store version, localization and display type; the versions are read from App Store Connect. */
@@ -187,9 +242,36 @@ function GooglePlayPlanReview({ plan }: { plan: Extract<UploadPlanResponse, { st
 
 /** The CLI's final report. */
 export function UploadReportView({ report, warnings }: { report: UploadReport; warnings: readonly string[] }) {
-  return report.store === "google"
-    ? <GooglePlayReportView report={report} warnings={warnings} />
-    : <AppStoreReportView report={report} warnings={warnings} />;
+  if (report.store === "google") return <GooglePlayReportView report={report} warnings={warnings} />;
+  if (report.store === "microsoft") return <MicrosoftStoreReportView report={report} warnings={warnings} />;
+  return <AppStoreReportView report={report} warnings={warnings} />;
+}
+
+/** One committed submission, which Partner Center then certifies and publishes per its publish mode. */
+function MicrosoftStoreReportView({ report, warnings }: { report: MicrosoftStoreUploadReport; warnings: readonly string[] }) {
+  const images = uploadImageCount(report);
+  const { submission } = report;
+  return (
+    <div className="flex flex-col gap-2 text-xs">
+      <p role="status" className={editorUi.statusProgress}>
+        {report.committed && submission
+          ? `Committed submission ${submission.id} to ${report.storeId}: ${plural(images, "screenshot")} in ${plural(report.locales.length, "listing")}. Partner Center status: ${submission.status}.`
+          : "Nothing was committed."}
+      </p>
+      <ul aria-label="Upload result" className="flex flex-col gap-1">
+        {report.locales.flatMap((locale) => locale.slots.map((slot) => (
+          <li key={`${locale.listing ?? locale.projectLocale}/${slot.imageType}`}>
+            {locale.listing ?? locale.projectLocale} {slotLabel(slot.imageType)}: uploaded {slot.upload.length}
+            {slot.replace === null ? "" : `, replaced ${slot.replace.length}`}
+          </li>
+        )))}
+      </ul>
+      {submission?.targetPublishMode ? (
+        <p className="text-[color:var(--editor-color-text-secondary)]">After certification the submission is published per its publish mode: {submission.targetPublishMode}.</p>
+      ) : null}
+      {warnings.map((warning) => <StatusMessage key={warning} tone="warning">{warning}</StatusMessage>)}
+    </div>
+  );
 }
 
 /** One state per screenshot set, since App Store Connect changes them one at a time. */
@@ -242,14 +324,16 @@ function GooglePlayReportView({ report, warnings }: { report: GooglePlayUploadRe
 
 type UploadError = { message: string; code?: string };
 
+const MISSING_KEY: Record<UploadStoreId, string> = {
+  google: "Add the Google Play service account key in Stores before uploading.",
+  apple: "Add the App Store Connect API key in Stores before uploading.",
+  microsoft: "Add the Microsoft Store Azure AD client credentials in Stores before uploading.",
+};
+
 /** What blocks a confirm, with the Stores dialog as the place to fix it. */
 export function missingStoreSetup(plan: UploadPlanResponse | null, error: UploadError | null): string | null {
   if (error?.code === "missing-identifier" || error?.code === "not-configured") return error.message;
-  if (plan && !plan.credentialsConfigured) {
-    return plan.store === "google"
-      ? "Add the Google Play service account key in Stores before uploading."
-      : "Add the App Store Connect API key in Stores before uploading.";
-  }
+  if (plan && !plan.credentialsConfigured) return MISSING_KEY[plan.store];
   return null;
 }
 
@@ -260,7 +344,7 @@ export function versionToReview(error: UploadError | null, version: string | und
 
 /** What else keeps the confirm disabled: an App Store version that is missing or not picked yet. */
 export function uploadBlocked(plan: UploadPlanResponse): string | null {
-  if (plan.store === "google" || plan.versions === null) return null;
+  if (plan.store !== "apple" || plan.versions === null) return null;
   if (plan.blocked) return plan.blocked;
   return plan.versions.some(({ selected }) => selected === null) ? "Pick the App Store version to upload to." : null;
 }

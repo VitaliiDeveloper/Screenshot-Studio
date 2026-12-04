@@ -1,20 +1,18 @@
 // SPDX-License-Identifier: Apache-2.0
-import { lstat, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { lstat, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_STORE_SPECS } from "@screenshot-studio/core/export";
 import { createProjectScaffold } from "@screenshot-studio/core/scaffold";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { resolveManagedProjectStorageConfig } from "./managed-project-config.server.js";
 import { ManagedProjectRepository } from "./managed-project-repository.server.js";
 import { ManagedProjectCreationService } from "./managed-project-creation.server.js";
 
-const roots: string[] = [];
 const specs = DEFAULT_STORE_SPECS;
 
 async function repository(dependencies: ConstructorParameters<typeof ManagedProjectRepository>[1] = {}) {
-  const root = await mkdtemp(join(tmpdir(), "managed-project-creation-"));
-  roots.push(root);
+  const root = await makeTempRoot("managed-project-creation-");
   return new ManagedProjectRepository(resolveManagedProjectStorageConfig({
     SCREENSHOT_STUDIO_DATA_ROOT: root,
     SCREENSHOT_STUDIO_MAX_PROJECT_FILES: "20",
@@ -24,7 +22,7 @@ async function repository(dependencies: ConstructorParameters<typeof ManagedProj
 
 afterEach(async () => {
   vi.restoreAllMocks();
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
+  await removeTempRoots();
 });
 
 describe("ManagedProjectCreationService", () => {

@@ -215,6 +215,118 @@
               "fit": "cover"
             }
           ]
+        },
+        {
+          "id": "phone-island-dark",
+          "name": "Island Phone",
+          "platform": "apple",
+          "device": "iphone",
+          "locale": "en",
+          "artboard": { "width": 660, "height": 1434 },
+          "background": { "type": "solid", "color": "#101010" },
+          "elements": [
+            {
+              "id": "island-phone-frame",
+              "type": "device-frame",
+              "x": 30,
+              "y": 97,
+              "width": 600,
+              "height": 1239.78,
+              "deviceType": "phone-island-dark",
+              "assetUrl": "assets/shot.png",
+              "fit": "cover"
+            }
+          ]
+        },
+        {
+          "id": "tablet-slim-silver",
+          "name": "Slim Tablet",
+          "platform": "apple",
+          "device": "iphone",
+          "locale": "en",
+          "artboard": { "width": 660, "height": 1434 },
+          "background": { "type": "solid", "color": "#101010" },
+          "elements": [
+            {
+              "id": "slim-tablet-frame",
+              "type": "device-frame",
+              "x": 30,
+              "y": 325,
+              "width": 600,
+              "height": 783.61,
+              "deviceType": "tablet-slim-silver",
+              "assetUrl": "assets/shot.png",
+              "fit": "cover"
+            }
+          ]
+        },
+        {
+          "id": "phone-island-dark-landscape",
+          "name": "Island Phone Landscape",
+          "platform": "apple",
+          "device": "iphone",
+          "locale": "en",
+          "artboard": { "width": 660, "height": 1434 },
+          "background": { "type": "solid", "color": "#101010" },
+          "elements": [
+            {
+              "id": "island-phone-landscape-frame",
+              "type": "device-frame",
+              "x": 30,
+              "y": 571.81,
+              "width": 600,
+              "height": 290.37,
+              "deviceType": "phone-island-dark-landscape",
+              "assetUrl": "assets/shot.png",
+              "fit": "cover"
+            }
+          ]
+        },
+        {
+          "id": "custom-bezel",
+          "name": "Custom Bezel",
+          "platform": "apple",
+          "device": "iphone",
+          "locale": "en",
+          "artboard": { "width": 660, "height": 1434 },
+          "background": { "type": "solid", "color": "#101010" },
+          "elements": [
+            {
+              "id": "custom-bezel-group",
+              "type": "group",
+              "name": "Device bezel",
+              "x": 30,
+              "y": 97,
+              "width": 600,
+              "height": 1240,
+              "children": [
+                {
+                  "id": "custom-bezel-screen",
+                  "type": "screenshot",
+                  "name": "Screen",
+                  "x": 36,
+                  "y": 36,
+                  "width": 528,
+                  "height": 1168,
+                  "assetUrl": "assets/shot.png",
+                  "fit": "cover",
+                  "cornerRadius": 0
+                },
+                {
+                  "id": "custom-bezel-image",
+                  "type": "image",
+                  "name": "Bezel",
+                  "x": 0,
+                  "y": 0,
+                  "width": 600,
+                  "height": 1240,
+                  "assetUrl": "assets/bezel.png",
+                  "fit": "contain",
+                  "cornerRadius": 0
+                }
+              ]
+            }
+          ]
         }
       ]
     }

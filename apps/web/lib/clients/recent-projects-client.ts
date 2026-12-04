@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import { responseError } from "@web/lib/json-response.js";
 import { hasExactKeys, isRecord } from "@web/lib/json-guards.js";
+import { ACTIVE_PROJECT_ID_PATTERN, RECENT_PROJECT_ID_PATTERN } from "@web/lib/project-ids.js";
+
 export type RecentProjectSummary = {
   recentId: string;
   sourceKind: "managed-project" | "local-file";
@@ -16,14 +18,10 @@ export type RecentProjectsTransport = (
   init?: RequestInit,
 ) => Promise<Response>;
 
-const RECENT_ID_PATTERN = /^recent_[0-9a-f]{32}$/;
-const PROJECT_ID_PATTERN = /^project_[0-9a-f]{32}$/;
-const LOCAL_PROJECT_ID_PATTERN = /^[0-9a-f]{64}$/;
-
 function parseSummary(value: unknown): RecentProjectSummary {
   if (!isRecord(value) || !hasExactKeys(value, [
     "recentId", "sourceKind", "name", "lastOpenedAt", "availability",
-  ]) || typeof value.recentId !== "string" || !RECENT_ID_PATTERN.test(value.recentId)
+  ]) || typeof value.recentId !== "string" || !RECENT_PROJECT_ID_PATTERN.test(value.recentId)
     || (value.sourceKind !== "managed-project" && value.sourceKind !== "local-file")
     || typeof value.name !== "string" || value.name.length === 0 || value.name.length > 200
     || typeof value.lastOpenedAt !== "string"
@@ -63,7 +61,7 @@ async function mutateRecent(
   recentId: string,
   transport: RecentProjectsTransport,
 ): Promise<Response> {
-  if (!RECENT_ID_PATTERN.test(recentId)) throw new Error("Invalid recent project id");
+  if (!RECENT_PROJECT_ID_PATTERN.test(recentId)) throw new Error("Invalid recent project id");
   return transport(url, {
     method,
     headers: { "content-type": "application/json" },
@@ -80,7 +78,7 @@ export async function openRecentProject(
   const value = await response.json() as unknown;
   if (!isRecord(value) || !hasExactKeys(value, ["projectId"])
     || typeof value.projectId !== "string"
-    || (!PROJECT_ID_PATTERN.test(value.projectId) && !LOCAL_PROJECT_ID_PATTERN.test(value.projectId))) {
+    || !ACTIVE_PROJECT_ID_PATTERN.test(value.projectId)) {
     throw new Error("Invalid recent project response");
   }
   return { projectId: value.projectId };

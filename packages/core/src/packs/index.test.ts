@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
-import { chmod, mkdir, mkdtemp, realpath, rm, symlink, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { chmod, mkdir, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { PNG } from "pngjs";
 import { parseProject, type Project } from "@screenshot-studio/core/model";
 import { findBuiltInDesignPack } from "@screenshot-studio/core/themes";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   listProjectPacks,
   loadProjectPack,
@@ -17,15 +17,10 @@ import {
 } from "./index.js";
 
 const png = PNG.sync.write(new PNG({ width: 1, height: 1 }));
-const roots: string[] = [];
-afterEach(async () => {
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
-});
+afterEach(removeTempRoots);
 
 async function projectRoot(): Promise<string> {
-  const root = await realpath(await mkdtemp(join(tmpdir(), "project-packs-")));
-  roots.push(root);
-  return root;
+  return await makeTempRoot("project-packs-");
 }
 
 const screenPack = (id: string, assetUrl = "assets/hero.png") => ({

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { chmod, copyFile, mkdir, mkdtemp, readFile, rm, symlink, truncate, utimes, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { chmod, copyFile, mkdir, readFile, rm, symlink, truncate, utimes, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { FontValidationError, MAX_FONT_BYTES } from "./font-validation.js";
 import {
   createSystemFontScanner,
@@ -17,7 +17,7 @@ import {
 const fixtures = new URL("../../../", import.meta.url);
 const pacifico = new URL("fixtures/sample/assets/fonts/Pacifico-Regular.ttf", fixtures);
 const notoArabic = new URL("fixtures/regressions/rtl-parity/assets/fonts/noto-sans-arabic-700.ttf", fixtures);
-const studioSans = new URL("apps/web/public/fonts/screenshot-studio-sans-regular-v1.ttf", fixtures);
+const studioSans = new URL("packages/core/assets/fonts/screenshot-studio-sans-regular-v1.ttf", fixtures);
 
 const latinOnly: SystemFontCoverage = { latin: true, latinExtA: false, cyrillic: false, greek: false };
 
@@ -45,16 +45,14 @@ let user: string;
 let system: string;
 
 beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), "system-fonts-"));
+  dir = await makeTempRoot("system-fonts-");
   user = join(dir, "user");
   system = join(dir, "system");
   await mkdir(user, { recursive: true });
   await mkdir(system, { recursive: true });
 });
 
-afterEach(async () => {
-  await rm(dir, { recursive: true, force: true });
-});
+afterEach(removeTempRoots);
 
 async function stub(root: string, name: string, bytes = "x"): Promise<void> {
   await mkdir(join(root, name, ".."), { recursive: true });

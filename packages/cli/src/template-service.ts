@@ -265,7 +265,9 @@ export async function createProjectTemplatePackScreens(
 async function canonicalOutPath(path: string): Promise<string> {
   try {
     return await realpath(path);
-  } catch {
+  } catch (error) {
+    // Only a not-yet-created path falls back to its parent; anything else leaves the guard unproven.
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
     const parent = dirname(path);
     return parent === path ? path : join(await canonicalOutPath(parent), basename(path));
   }

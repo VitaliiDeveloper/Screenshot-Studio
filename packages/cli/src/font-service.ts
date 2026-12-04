@@ -2,6 +2,7 @@
 import { readFile } from "node:fs/promises";
 import { dirname, extname } from "node:path";
 import {
+  applyFontToLocale,
   archivableResourceStem,
   countProjectFontUsage,
   DEFAULT_FONT_WEIGHT,
@@ -380,4 +381,23 @@ export async function removeFont(
   dependencies: FontServiceDependencies = {},
 ): Promise<ProjectModel> {
   return (await removeFontMutation(projectPath, input, dependencies)).project;
+}
+
+/**
+ * Move a locale's built-in-font text to a registered family, at the closest registered weight.
+ * A CJK locale uses this after `font add --google` registers its script font (docs/typography.md).
+ */
+export async function applyFontToProjectLocale(
+  projectPath: string,
+  input: { family: string; locale: string },
+  dependencies: FontServiceDependencies = {},
+): Promise<{ project: ProjectModel; changed: number }> {
+  const family = fontFamily(input.family);
+  let changed = 0;
+  const updated = await updateProjectFile(projectPath, (project) => {
+    const result = applyFontToLocale(project, family, input.locale);
+    changed = result.changed;
+    return { project: result.project, value: undefined };
+  }, dependencies.lockOptions, dependencies.fileDependencies);
+  return { project: updated.project, changed };
 }

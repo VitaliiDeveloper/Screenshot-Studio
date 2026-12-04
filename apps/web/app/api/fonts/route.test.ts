@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { tmpdir } from "node:os";
 import { projectRevision } from "@screenshot-studio/core/storage";
+import { DURABLE_SCENARIO_TIMEOUT_MS, makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   PROJECT_SESSION_COOKIE,
   projectSessionRegistry,
@@ -37,7 +37,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), "font-route-"));
+  dir = await makeTempRoot("font-route-");
   projectPath = join(dir, "app-store-screenshots.json");
   await writeFile(projectPath, JSON.stringify(validProject));
 });
@@ -46,7 +46,7 @@ afterEach(async () => {
   delete process.env.PROJECT_PATH;
   if (originalInitCwd === undefined) delete process.env.INIT_CWD;
   else process.env.INIT_CWD = originalInitCwd;
-  await rm(dir, { recursive: true, force: true });
+  await removeTempRoots();
 });
 
 function uploadRequest(family = "Inter", weight = "700"): Request {
@@ -57,7 +57,7 @@ function uploadRequest(family = "Inter", weight = "700"): Request {
   return new Request("http://localhost/api/fonts", { method: "POST", body: form });
 }
 
-describe("/api/fonts", () => {
+describe("/api/fonts", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("uploads, lists, and removes a custom font", async () => {
     const added = await handleFontPost(projectPath, uploadRequest());
     expect(added.status).toBe(201);

@@ -14,6 +14,8 @@ import { defaultDeviceFrameInputForScreen, deviceFrameContextForScreen } from "@
 Object.assign(globalThis, { React });
 vi.mock("./DeviceFramePresetThumbnail.js", () => ({
   DeviceFramePresetThumbnail: () => React.createElement("span", { "aria-hidden": "true" }),
+  DeviceFrameFinishSwatch: ({ preset }: { preset: { id: string } }) =>
+    React.createElement("span", { "aria-hidden": "true", "data-swatch-for": preset.id }),
 }));
 
 const phoneScreen = {
@@ -44,12 +46,18 @@ describe("DeviceFramePresetPicker catalog", () => {
         label: "Phone",
         presetIds: [
           "phone-modern-dark", "phone-modern-light", "phone-punch-hole-dark", "phone-outline",
-          "frameless-phone",
+          "frameless-phone", "phone-island-dark", "phone-island-silver", "phone-pinhole-dark",
+          "phone-pinhole-silver", "phone-island-dark-landscape", "phone-island-silver-landscape",
+          "phone-pinhole-dark-landscape", "phone-pinhole-silver-landscape",
         ],
       },
       {
         label: "Tablet",
-        presetIds: ["tablet-rounded-dark", "tablet-rounded-light", "tablet-outline", "frameless-tablet"],
+        presetIds: [
+          "tablet-rounded-dark", "tablet-rounded-light", "tablet-outline", "frameless-tablet",
+          "tablet-slim-dark", "tablet-slim-silver", "tablet-widescreen-dark",
+          "tablet-slim-dark-landscape", "tablet-slim-silver-landscape", "tablet-widescreen-dark-landscape",
+        ],
       },
       {
         label: "Browser",
@@ -104,6 +112,13 @@ describe("DeviceFramePresetPicker catalog", () => {
       .map(({ groupLabel }) => groupLabel)).toEqual(["Computer", "TV"]);
     expect(new Set(occurrences.map(({ occurrenceKey }) => occurrenceKey)).size)
       .toBe(occurrences.length);
+  });
+
+  it("puts the finish swatch beside each card label", () => {
+    const markup = renderCatalog("island phone — silver");
+    expect(markup).toMatch(
+      /<span[^>]*data-swatch-for="phone-island-silver"[^>]*><\/span>Island Phone — Silver</,
+    );
   });
 
   it("searches human labels and tags, not internal preset IDs, and explains an empty result", () => {

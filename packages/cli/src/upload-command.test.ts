@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 import { generateKeyPairSync, verify, type KeyObject } from "node:crypto";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import sharp from "sharp";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { exportBundle } from "./export.js";
 import type { ExportCommandDependencies } from "./export-command.js";
 import type { RenderOptions } from "./render-driver.js";
@@ -31,7 +31,6 @@ interface MockPlay {
   commitQueries: string[];
 }
 
-let roots: string[] = [];
 let server: Server;
 let play: MockPlay;
 let publicKey: KeyObject;
@@ -107,13 +106,11 @@ beforeEach(async () => {
 afterEach(async () => {
   server.closeAllConnections();
   await new Promise((done) => server.close(done));
-  await Promise.all(roots.map((root) => rm(root, { recursive: true, force: true })));
-  roots = [];
+  await removeTempRoots();
 });
 
 async function fixture(publishing: unknown = { google: { packageName: PACKAGE } }) {
-  const root = await mkdtemp(join(tmpdir(), "upload-command-"));
-  roots.push(root);
+  const root = await makeTempRoot("upload-command-");
   const projectPath = join(root, "app-store-screenshots.json");
   const project = JSON.parse(await readFile(new URL("../../../examples/connected-launch/app-store-screenshots.json", import.meta.url), "utf8"));
   const android = project.layouts[0].screens.find((screen: { platform: string }) => screen.platform === "android");
@@ -295,7 +292,7 @@ describe("runUploadCommand --store google", () => {
     await expect(runUploadCommand({ project: projectPath, store: "google" }, storeSpecsPath, dependencies()))
       .rejects.toThrow(/Set GOOGLE_PLAY_SERVICE_ACCOUNT_PATH .* or pass --service-account <path>/);
     await expect(runUploadCommand({ project: projectPath, store: "apple", "dry-run": "true" }, storeSpecsPath, dependencies()))
-      .rejects.toThrow(/use --store google or --store apple/);
+      .rejects.toThrow(/use --store google, --store apple or --store microsoft/);
     expect(play.calls).toEqual([]);
   });
 

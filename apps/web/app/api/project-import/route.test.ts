@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import JSZip from "jszip";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { resolveManagedProjectStorageConfig } from "@web/lib/managed-projects/managed-project-config.server.js";
 import { ManagedProjectRepository } from "@web/lib/managed-projects/managed-project-repository.server.js";
 import { ProjectSessionRegistry } from "@web/lib/session/project-session.server.js";
@@ -67,7 +66,7 @@ function uploadRequest(kind: "folder" | "archive" | "json", files: Array<[string
 }
 
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "project-import-route-"));
+  root = await makeTempRoot("project-import-route-");
   repository = new ManagedProjectRepository(resolveManagedProjectStorageConfig({
     SCREENSHOT_STUDIO_DATA_ROOT: root,
     SCREENSHOT_STUDIO_MAX_PROJECT_FILES: "20",
@@ -77,9 +76,7 @@ beforeEach(async () => {
   registry = new ProjectSessionRegistry({ createSessionId: () => "imported-session" });
 });
 
-afterEach(async () => {
-  await rm(root, { recursive: true, force: true });
-});
+afterEach(removeTempRoots);
 
 describe("POST /api/project-import", () => {
   it("imports standalone JSON into a managed copy and activates its opaque session", async () => {

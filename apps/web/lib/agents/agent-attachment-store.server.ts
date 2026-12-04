@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 import { lstat, mkdir, mkdtemp, readdir, realpath, rm, writeFile } from "node:fs/promises";
 import { rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import type { Stats } from "node:fs";
+import { homedir, tmpdir } from "node:os";
+import { join, win32 } from "node:path";
 import { ATTACHMENT_EXTENSIONS, type AgentAttachment } from "./agent-attachments.js";
 
 const ROOT_NAME = "screenshot-studio-agent-attachments";
@@ -21,10 +22,36 @@ const ownFolder = () => join(attachmentRoot(), String(process.pid));
 // Agent runs end with their process tree, but a server that exits mid-run skips every other cleanup.
 process.once("exit", () => rmSync(ownFolder(), { recursive: true, force: true }));
 
+export interface PrivacyContext {
+  platform: NodeJS.Platform;
+  uid: number | undefined;
+  /** The user's profile folder, symlinks resolved. */
+  home: string;
+}
+
+/**
+ * Whether a directory only this user can enter. POSIX reads the owner and mode bits. Windows has
+ * neither (Node reports uid 0 and mode 0o666/0o777), and its per-user access lives in ACLs that
+ * Node cannot read; a folder inside the user's own profile inherits the profile's ACL, which grants
+ * only the user, SYSTEM and Administrators, so there the folder must resolve inside that profile.
+ * The default temp folder (`%LOCALAPPDATA%\Temp`) does; a temp folder moved to a shared drive does
+ * not, and is refused rather than trusted.
+ */
+export function isPrivateDirectory(info: Stats, realPath: string, context: PrivacyContext): boolean {
+  if (!info.isDirectory() || info.isSymbolicLink()) return false;
+  if (context.platform === "win32") {
+    const inside = win32.relative(context.home.toLowerCase(), realPath.toLowerCase());
+    return inside !== "" && !inside.startsWith("..") && !win32.isAbsolute(inside);
+  }
+  return (context.uid === undefined || info.uid === context.uid) && (info.mode & 0o077) === 0;
+}
+
 /** A real directory (never a symlink) that only this user can enter, or an error. */
 async function requirePrivateDirectory(path: string): Promise<void> {
   const info = await lstat(path);
-  if (!info.isDirectory() || (uid !== undefined && info.uid !== uid) || (info.mode & 0o077) !== 0) {
+  const realPath = info.isDirectory() ? await realpath(path) : path;
+  const home = process.platform === "win32" ? await realpath(homedir()) : homedir();
+  if (!isPrivateDirectory(info, realPath, { platform: process.platform, uid, home })) {
     throw new Error(`${path} is not a private directory of this user`);
   }
 }

@@ -85,6 +85,8 @@ export function screenRowWarning(
         return onSize(issue.screenId, "image missing");
       case "text-overflow":
         return onSize(issue.screenId, "text overflows");
+      case "missing-glyphs":
+        return onSize(issue.screenId, "font lacks characters");
       case "unequal-connected-artboard":
         return onSize(issue.screenId, "size differs from strip");
       case "empty-variant":

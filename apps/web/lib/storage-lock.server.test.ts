@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 import * as fs from "node:fs";
-import { mkdir, mkdtemp, rm, utimes } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, rm, stat, utimes } from "node:fs/promises";
 import { join } from "node:path";
+import {
+  acquireLockDirectory,
+  StorageLockTimeoutError as CoreStorageLockTimeoutError,
+} from "@screenshot-studio/core/storage";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { acquireStorageLock, StorageLockTimeoutError } from "./storage-lock.server.js";
 
 type Acquire = typeof acquireStorageLock;
@@ -14,13 +18,13 @@ let lockPath: string;
 const quiet = { stale: 30_000, update: 10_000, retryDelayMs: 5, onCompromised() {} };
 
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "storage-lock-"));
+  root = await makeTempRoot("storage-lock-");
   lockPath = join(root, ".test.lock");
 });
 
 afterEach(async () => {
   vi.resetModules();
-  await rm(root, { recursive: true, force: true });
+  await removeTempRoots();
 });
 
 /**
@@ -94,5 +98,42 @@ describe("acquireStorageLock", () => {
     await rm(root, { recursive: true, force: true });
     await expect(acquireStorageLock(lockPath, { ...quiet, timeoutMs: 0 }))
       .rejects.toMatchObject({ code: "ENOENT" });
+  });
+});
+
+describe("acquireStorageLock on the shared core primitive", () => {
+  const viaCore: Acquire = (path, { stale, update, ...options }) =>
+    acquireLockDirectory(path, { ...options, staleAfterMs: stale, heartbeatMs: update });
+
+  it("throws the core timeout error, so every storage lock timeout is classified alike", async () => {
+    expect(StorageLockTimeoutError).toBe(CoreStorageLockTimeoutError);
+    await mkdir(lockPath);
+
+    await expect(acquireStorageLock(lockPath, { ...quiet, timeoutMs: 0 }))
+      .rejects.toBeInstanceOf(CoreStorageLockTimeoutError);
+  });
+
+  it("recovers an abandoned lock past the stale threshold and keeps a live one", async () => {
+    await mkdir(lockPath);
+    const pastThreshold = new Date(Date.now() - 31_000);
+    await utimes(lockPath, pastThreshold, pastThreshold);
+
+    const release = await acquireStorageLock(lockPath, { ...quiet, timeoutMs: 0 });
+    await expect(acquireStorageLock(lockPath, { ...quiet, timeoutMs: 0 }))
+      .rejects.toBeInstanceOf(StorageLockTimeoutError);
+    await release();
+    await expect(stat(lockPath)).rejects.toMatchObject({ code: "ENOENT" });
+  });
+
+  it("shares the stale-break attempt queue with the core primitive", async () => {
+    const results = await raceForStaleLock(acquireStorageLock, viaCore);
+
+    expect(results.map(({ status }) => status).sort()).toEqual(["fulfilled", "rejected"]);
+  });
+
+  it("applies the shared timing validation before touching the filesystem", async () => {
+    await expect(acquireStorageLock(lockPath, { ...quiet, stale: 4_999, timeoutMs: 0 }))
+      .rejects.toThrow(/staleAfterMs/);
+    await expect(stat(lockPath)).rejects.toMatchObject({ code: "ENOENT" });
   });
 });

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdtemp, readFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { discoverCaptureImport } from "@screenshot-studio/core/capture-import";
 import { DEFAULT_STORE_SPECS } from "@screenshot-studio/core/export";
+import { DURABLE_SCENARIO_TIMEOUT_MS, makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { resolveManagedProjectStorageConfig } from "./managed-project-config.server.js";
 import { ManagedProjectCreationService } from "./managed-project-creation.server.js";
 import { ManagedProjectRepository } from "./managed-project-repository.server.js";
@@ -13,17 +13,15 @@ import {
   previewManagedProjectCaptureImport,
 } from "./managed-capture-import.server.js";
 
-const roots: string[] = [];
 const specs = DEFAULT_STORE_SPECS;
 
 afterEach(async () => {
   vi.restoreAllMocks();
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
+  await removeTempRoots();
 });
 
 async function setup() {
-  const root = await mkdtemp(join(tmpdir(), "managed-capture-import-"));
-  roots.push(root);
+  const root = await makeTempRoot("managed-capture-import-");
   const repository = new ManagedProjectRepository(resolveManagedProjectStorageConfig({
     SCREENSHOT_STUDIO_DATA_ROOT: root,
     SCREENSHOT_STUDIO_MAX_PROJECT_FILES: "20",
@@ -33,7 +31,7 @@ async function setup() {
   return { repository, service };
 }
 
-describe("createManagedProjectFromCaptureImport", () => {
+describe("createManagedProjectFromCaptureImport", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("previews without staging or catalog writes and requires that exact confirmation on apply", async () => {
     const { repository, service } = await setup();
     const png = new Uint8Array(await readFile(new URL(

@@ -1,24 +1,22 @@
 // SPDX-License-Identifier: Apache-2.0
 import { request as httpRequest } from "node:http";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { buildRenderPage } from "./render-page-build.mjs";
 import { loadRenderPageScript, startRenderHost } from "./render-host-server.js";
 import type { RunningServer } from "./server.js";
 
-const roots: string[] = [];
 const servers: RunningServer[] = [];
 
 afterEach(async () => {
   await Promise.all(servers.splice(0).map((server) => server.stop()));
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
+  await removeTempRoots();
 });
 
 async function fixture(): Promise<{ projectPath: string; fontsDir: string }> {
-  const root = await mkdtemp(join(tmpdir(), "render-host-server-"));
-  roots.push(root);
+  const root = await makeTempRoot("render-host-server-");
   const projectPath = join(root, "project", "app-store-screenshots.json");
   await mkdir(join(root, "project", "assets"), { recursive: true });
   await writeFile(projectPath, `${JSON.stringify({
@@ -110,6 +108,23 @@ describe("startRenderHost", () => {
     expect((await get(asset("../../secret.png"), "localhost")).status).toBe(400);
     expect((await get(`${server.url}/api/asset?${new URLSearchParams({ path: "assets/shot.png" })}`, "localhost")).status)
       .toBe(400);
+  });
+
+  it("answers an asset path the filesystem cannot name as a client error, not a 500", async () => {
+    const { projectPath, fontsDir } = await fixture();
+    const server = await start(fontsDir);
+    const asset = (project: string, path: string) => `${server.url}/api/asset?${new URLSearchParams({ project, path })}`;
+
+    // A segment past the 255-byte name limit: ENAMETOOLONG on Linux and macOS, ENOENT on Windows.
+    const tooLong = await get(asset(projectPath, `assets/${"a".repeat(1_000)}.png`), "localhost");
+    expect([tooLong.status, JSON.parse(tooLong.body)]).toEqual([404, { error: "not found" }]);
+    const longProject = await get(asset(join(projectPath, "..", `${"p".repeat(1_000)}.json`), "assets/shot.png"), "localhost");
+    expect([longProject.status, JSON.parse(longProject.body)]).toEqual([404, { error: "project not found" }]);
+    for (const [project, path] of [[projectPath, "assets/shot\0.png"], [`${projectPath}\0`, "assets/shot.png"]]) {
+      const nul = await get(asset(project!, path!), "localhost");
+      expect([nul.status, JSON.parse(nul.body)]).toEqual([400, { error: "invalid path" }]);
+      expect(nul.headers["cache-control"]).toBe("private, no-store");
+    }
   });
 
   it("serves only top-level built-in font files", async () => {

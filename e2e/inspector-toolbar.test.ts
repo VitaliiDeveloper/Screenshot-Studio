@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { chromium, type Browser } from "playwright";
-import { cpSync, readFileSync, writeFileSync, mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { startWebServer, type RunningServer } from "@screenshot-studio/cli/server";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 /**
  * Slice 5 behavioral gate: a toolbar insert and an inspector edit both round-trip through the
@@ -21,7 +21,7 @@ let dir: string;
 let projectFile: string;
 
 beforeAll(async () => {
-  dir = mkdtempSync(join(tmpdir(), "inspector-e2e-"));
+  dir = await makeTempRoot("inspector-e2e-");
   projectFile = join(dir, "app-store-screenshots.json");
   writeFileSync(projectFile, readFileSync(sample, "utf8"));
   cpSync(sampleAssets, join(dir, "assets"), { recursive: true });
@@ -35,7 +35,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await browser?.close();
   await server?.stop();
-  rmSync(dir, { recursive: true, force: true });
+  await removeTempRoots();
 });
 
 function elements(): Array<{

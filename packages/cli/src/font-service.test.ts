@@ -1,16 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-import {
-  mkdir,
-  mkdtemp,
-  readFile,
-  realpath,
-  rm,
-  symlink,
-  writeFile,
-} from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, readFile, realpath, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   addGoogleFont,
   addUploadedFont,
@@ -42,26 +34,19 @@ const baseProject = {
   }],
 };
 
-const temporaryDirectories: string[] = [];
 let validTtf: Buffer;
 
 beforeAll(async () => {
   validTtf = await readFile(new URL("../../../fixtures/sample/assets/fonts/Pacifico-Regular.ttf", import.meta.url));
 });
 
-afterEach(async () => {
-  await Promise.all(temporaryDirectories.splice(0).map((path) => rm(path, {
-    recursive: true,
-    force: true,
-  })));
-});
+afterEach(removeTempRoots);
 
 async function projectFile(options: {
   fonts?: unknown[];
   elements?: unknown[];
 } = {}) {
-  const dir = await mkdtemp(join(tmpdir(), "font-service-"));
-  temporaryDirectories.push(dir);
+  const dir = await makeTempRoot("font-service-");
   const path = join(dir, "app-store-screenshots.json");
   await writeFile(path, JSON.stringify({
     ...baseProject,

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { chromium, type Browser } from "playwright";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { startWebServer, type RunningServer } from "@screenshot-studio/cli/server";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 
@@ -15,7 +15,7 @@ let directory: string;
 let projectPath: string;
 
 beforeAll(async () => {
-  directory = mkdtempSync(join(tmpdir(), "icon-authoring-"));
+  directory = await makeTempRoot("icon-authoring-");
   projectPath = join(directory, "app-store-screenshots.json");
   writeFileSync(projectPath, JSON.stringify({
     meta: { name: "Icon authoring", schemaVersion: 1 },
@@ -39,7 +39,7 @@ afterAll(async () => {
   await browser?.close();
   await server?.stop();
   delete process.env.PROJECT_PATH;
-  rmSync(directory, { recursive: true, force: true });
+  await removeTempRoots();
 });
 
 function elements() {

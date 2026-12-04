@@ -2,26 +2,17 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-  AREAS,
-  EXTERNALS,
-  GROUPS,
-  OUTPUT_PATH,
-  REGENERATE_COMMAND,
-  RUNTIME_EDGES,
-  areasOf,
-  buildGraph,
-  graphStructure,
-  parseGraphData,
-  repoRoot,
-} from "./architecture-graph.mjs";
+import { AREAS, EXTERNALS, GROUPS, RUNTIME_EDGES } from "./architecture-graph/areas.mjs";
+import { areasOf, buildGraph } from "./architecture-graph/build-graph.mjs";
+import { graphStructure, parseGraphData } from "./architecture-graph/graph-data.mjs";
+import { OUTPUT_PATH, REGENERATE_COMMAND, repoRoot } from "./architecture-graph/locations.mjs";
 
 const graph = buildGraph();
 
 describe("architecture graph", () => {
   it("assigns every source file to exactly one area and resolves every internal import", () => {
-    expect(graph.unmapped, "Add these files to an area in scripts/architecture-graph.mjs").toEqual([]);
-    expect(graph.ambiguous, "Make the area patterns in scripts/architecture-graph.mjs disjoint").toEqual([]);
+    expect(graph.unmapped, "Add these files to an area in scripts/architecture-graph/").toEqual([]);
+    expect(graph.ambiguous, "Make the area patterns in scripts/architecture-graph/ disjoint").toEqual([]);
     expect(graph.unresolved, "Teach resolveSpecifier this import form").toEqual([]);
   });
 

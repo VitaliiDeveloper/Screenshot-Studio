@@ -12,15 +12,19 @@ import {
   rejectUnexpectedPositionals,
   type CliCommand,
 } from "./command-flags.js";
+import { CAPTURE_USAGE, runCaptureCommand } from "./capture-command.js";
 import { COPY_USAGE, runCopyCommand } from "./copy-commands.js";
 import { resolveImportOptions, runDevCommand, runImportCommand } from "./dev-command.js";
+import { defaultCaptureContext } from "./device-capture.js";
 import { resolveElementAction, runElementCommand } from "./element-commands.js";
 import { runExportCommand } from "./export-command.js";
 import { resolveFontAction, runFontCommand } from "./font-commands.js";
 import { initProjectFolder } from "./init.js";
+import { MCP_USAGE, runMcpCommand } from "./mcp-command.js";
 import { defaultLaunchDependencies, runLaunchCommand, type LaunchDependencies } from "./launch-command.js";
 import { resolveLayoutAction, runLayoutCommand } from "./layout-commands.js";
 import { resolveLocaleAction, runLocaleCommand } from "./locale-commands.js";
+import { runMicrosoftStoreUploadCommand } from "./microsoft-store-upload-command.js";
 import { resolveProjectPath } from "./project-io.js";
 import { PUBLISHING_USAGE, runPublishingCommand } from "./publishing-commands.js";
 import { terminalSavedStoreKeys } from "./saved-store-keys.js";
@@ -32,6 +36,7 @@ import { readOwnVersion } from "./update-check.js";
 import { readableProjectError } from "@screenshot-studio/core/model";
 import { editorRenderInbox, renderThroughEditor, type EditorRenderCommand } from "./render-through-editor.js";
 import { STORE_KEY_USAGE, runStoreKeyCommand } from "./store-key-command.js";
+import { TRANSLATE_USAGE, createTextMeasure, runTranslateCommand } from "./translate-commands.js";
 import { UPLOAD_USAGE, runUploadCommand } from "./upload-command.js";
 
 const HELP_FLAGS: ReadonlySet<string> = new Set(["--help", "-h"]);
@@ -86,7 +91,7 @@ async function runEditorRender(command: EditorRenderCommand, flags: Record<strin
 
 const USAGE = [
   "Usage: screenshots [./project-folder] [--port <port>] [--no-open] [--app]",
-  "       screenshots <init|export|check|screen|dev|import|font|theme|locale|asset|layout|setup|template|element|copy|publishing|schema|upload|store-key> [flags]",
+  "       screenshots <init|export|check|screen|dev|import|capture|font|theme|locale|asset|layout|setup|template|element|copy|translate|publishing|schema|mcp|upload|store-key> [flags]",
   "       screenshots -h, --help | -v, --version",
   "ss-studio is another name for screenshots.",
 ].join("\n");
@@ -139,6 +144,7 @@ function thrownUsage(resolve: () => unknown): string {
 const COMMAND_USAGE: Partial<Record<CliCommand, () => string>> = {
   screen: () => thrownUsage(() => resolveScreenAction([], {})),
   import: () => thrownUsage(() => resolveImportOptions([], {})),
+  capture: () => CAPTURE_USAGE,
   font: () => thrownUsage(() => resolveFontAction([], {})),
   theme: () => thrownUsage(() => resolveThemeAction([])),
   locale: () => thrownUsage(() => resolveLocaleAction([], {})),
@@ -147,9 +153,11 @@ const COMMAND_USAGE: Partial<Record<CliCommand, () => string>> = {
   template: () => thrownUsage(() => resolveTemplateAction([], {})),
   element: () => thrownUsage(() => resolveElementAction([], {})),
   copy: () => COPY_USAGE,
+  translate: () => TRANSLATE_USAGE,
   publishing: () => PUBLISHING_USAGE,
   upload: () => UPLOAD_USAGE,
   "store-key": () => STORE_KEY_USAGE,
+  mcp: () => MCP_USAGE,
 };
 
 /** `-h` counts only alone, because after a subcommand it can be text, such as `element text`'s content. */
@@ -237,6 +245,12 @@ async function runCommand(
     case "import":
       await runImportCommand(args, flags, defaults.storeSpecsPath);
       break;
+    case "capture": {
+      const { output, warnings } = await runCaptureCommand(args, flags, defaults.storeSpecsPath, defaultCaptureContext());
+      for (const warning of warnings) console.warn(warning);
+      console.log(output);
+      break;
+    }
     case "font":
       await runFontManagementCommand(args, flags);
       break;
@@ -268,6 +282,20 @@ async function runCommand(
     case "copy":
       console.log(await runCopyCommand(resolveProjectPath(flags), args, flags));
       break;
+    case "translate": {
+      const projectPath = resolveProjectPath(flags);
+      // Inside an editor run the editor measures; in a terminal the CLI's own render host does.
+      const { prepare, measure } = createTextMeasure({
+        projectPath,
+        storeSpecsPath: defaults.storeSpecsPath,
+        inbox,
+        prepareRender: async () => { await ensureRenderBrowsers("required", defaults.browserSetup); },
+      });
+      const result = await runTranslateCommand(projectPath, args, flags, { measure, prepareMeasure: prepare });
+      console.log(result.output);
+      if (result.exitCode !== 0) process.exitCode = result.exitCode;
+      break;
+    }
     case "upload": {
       const prepareRender = async () => { await ensureRenderBrowsers("required", defaults.browserSetup, resolveBrowserChoice(undefined)); };
       const savedKeys = terminalSavedStoreKeys();
@@ -275,6 +303,8 @@ async function runCommand(
         const result = await runAppStoreUploadCommand(flags, defaults.storeSpecsPath, { prepareRender, savedKeys });
         console.log(result.output);
         if (result.exitCode !== 0) process.exitCode = result.exitCode;
+      } else if (flags.store === "microsoft") {
+        console.log(await runMicrosoftStoreUploadCommand(flags, defaults.storeSpecsPath, { prepareRender, savedKeys }));
       } else {
         console.log(await runUploadCommand(flags, defaults.storeSpecsPath, { prepareRender, savedKeys }));
       }
@@ -288,6 +318,9 @@ async function runCommand(
       break;
     case "schema":
       console.log(runSchemaCommand(args, flags));
+      break;
+    case "mcp":
+      await runMcpCommand(flags, defaults.storeSpecsPath);
       break;
   }
 }

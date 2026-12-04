@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
-import { access, cp, mkdtemp, readFile, rm } from "node:fs/promises";
+import { access, cp, readFile } from "node:fs/promises";
 import { randomBytes } from "node:crypto";
 import { join, resolve } from "node:path";
-import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import JSZip from "jszip";
 import { afterEach, describe, expect, it } from "vitest";
@@ -10,6 +9,7 @@ import { chromium } from "playwright";
 import { parseProjectJson } from "@screenshot-studio/core/model";
 import { buildBundleEntries, findStoreTarget, inspectPng, parseStoreSpecs } from "@screenshot-studio/core/export";
 import { startWebServer } from "@screenshot-studio/cli/server";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { selectExportEntries } from "../apps/web/lib/export-selection";
 
 const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
@@ -29,11 +29,13 @@ afterEach(() => {
   delete process.env.STORE_SPECS_PATH;
 });
 
+afterEach(removeTempRoots);
+
 describe("multi-locale UI export", () => {
   it("exports safe per-group-numbered paths with exact dims and no alpha", async () => {
     // Copy the whole fixture (assets resolve relative to the project dir) into a temp workspace and
     // point the server's resolveProjectPath at it. Browser export must not publish beside the project.
-    const workspace = await mkdtemp(join(tmpdir(), "ui-export-"));
+    const workspace = await makeTempRoot("ui-export-");
     const operationId = `export_${randomBytes(16).toString("hex")}`;
     await cp(fixtureDir, workspace, { recursive: true });
     const projectPath = join(workspace, "app-store-screenshots.json");
@@ -122,14 +124,13 @@ describe("multi-locale UI export", () => {
       expect(await consumed.json()).toEqual({ error: "Export artifact not found" });
     } finally {
       await server?.stop();
-      await rm(workspace, { recursive: true, force: true });
     }
   }, 180_000);
 
   it("sends the dialog's checked sizes and locales and shows the exported and failed files", async () => {
     // The source-checkout dev host reloads an open editor while the render host runs an export, so
     // the real export runs from Node and the dialog's request is answered with its result.
-    const workspace = await mkdtemp(join(tmpdir(), "ui-export-dialog-"));
+    const workspace = await makeTempRoot("ui-export-dialog-");
     await cp(fixtureDir, workspace, { recursive: true });
     const projectPath = join(workspace, "app-store-screenshots.json");
     const project = parseProjectJson(await readFile(projectPath, "utf8"));
@@ -236,7 +237,6 @@ describe("multi-locale UI export", () => {
     } finally {
       await browser?.close();
       await server?.stop();
-      await rm(workspace, { recursive: true, force: true });
     }
   }, 180_000);
 });

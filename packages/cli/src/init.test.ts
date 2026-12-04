@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdtemp, readFile, stat, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readFile, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { parseStoreSpecs } from "@screenshot-studio/core/export";
 import {
   DEVICE_FRAME_IDS,
@@ -14,6 +13,7 @@ import {
   projectScaffoldFiles,
   recommendedDeviceForPlatform,
 } from "@screenshot-studio/core/scaffold";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { runInit } from "./init.js";
 
 const storeSpecs = parseStoreSpecs(JSON.parse(
@@ -41,9 +41,12 @@ const captureDestinationPaths = Object.entries(SCREEN_DEVICES_BY_PLATFORM)
     (device) => `screenshots/${platform}/${device}/{locale}/NN.png`,
   ));
 
+afterEach(removeTempRoots);
+
 describe("runInit", () => {
+
   it("creates a valid project, standard directories, and agent workflow guides", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "screenshot-studio-init-"));
+    const dir = await makeTempRoot("screenshot-studio-init-");
 
     await runInit(dir, "Launch Deck", storeSpecs);
 
@@ -108,7 +111,7 @@ describe("runInit", () => {
     const customSpecs = structuredClone(storeSpecs);
     Object.assign(customSpecs.platforms.apple.families.iphone, { recommended: false });
     Object.assign(customSpecs.platforms.apple.families.ipad, { recommended: true });
-    const dir = await mkdtemp(join(tmpdir(), "screenshot-studio-init-custom-catalog-"));
+    const dir = await makeTempRoot("screenshot-studio-init-custom-catalog-");
 
     await runInit(dir, "Tablet launch", customSpecs);
 
@@ -127,7 +130,7 @@ describe("runInit", () => {
   });
 
   it("refuses to overwrite an existing agent control file before writing the project", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "screenshot-studio-init-conflict-"));
+    const dir = await makeTempRoot("screenshot-studio-init-conflict-");
     const existingGuide = "# Existing project instructions\n";
     await writeFile(join(dir, "AGENTS.md"), existingGuide, "utf8");
 
@@ -137,7 +140,7 @@ describe("runInit", () => {
   });
 
   it("keeps the existing project-file overwrite guard", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "screenshot-studio-init-project-conflict-"));
+    const dir = await makeTempRoot("screenshot-studio-init-project-conflict-");
     const existingProject = "{}\n";
     await writeFile(join(dir, "app-store-screenshots.json"), existingProject, "utf8");
 

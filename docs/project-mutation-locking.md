@@ -91,6 +91,19 @@ directly. Keeping the dependency behind core gives us three properties:
 2. Tests protect Screenshot Studio behavior rather than the package's raw API.
 3. The package can be upgraded or replaced without changing callers.
 
+Exactly one module wraps the package: `acquireLockDirectory()` in
+`packages/core/src/storage/lock-directory.ts`. It owns option validation and defaults, the bounded
+retry loop, heartbeat, stale detection and recovery, fail-fast compromise handling, and the
+`StorageLockTimeoutError` thrown when the budget runs out. Two thin layers sit on top of it:
+
+| Layer | Lock directory | Adds |
+|---|---|---|
+| `withProjectMutation()` / `acquireProjectMutationLock()` (core) | Hidden sibling of the canonical project document | Project path resolution, project-specific error messages, idempotent release |
+| `acquireStorageLock()` (`apps/web/lib/storage-lock.server.ts`) | Editor-owned paths: the managed catalog, recent projects, and managed-project lifecycle locks | Only the `stale` / `update` option names its callers use |
+
+Because both layers share the primitive, an abandoned project lock and an abandoned editor storage
+lock recover after a crash in exactly the same way.
+
 The dependency is intentionally pinned to the `4.1.x` line. Version 4.1.2 is mature but old, written
 in JavaScript, and uses separate community TypeScript declarations. That is a real maintenance risk,
 but it is contained behind a small adapter and real process-level regression tests. It avoids owning
@@ -114,6 +127,10 @@ The adapter resolves the project through the filesystem before choosing that dir
 similar to standardizing/resolving a file URL before using it as a coordination identity. Two paths
 that resolve to the same physical project file, including a symlink alias, therefore contend for the
 same lock instead of creating two independent critical sections.
+
+`proper-lockfile` tracks the locks a process owns by its `file` argument, so the primitive uses the
+canonical lock directory path itself as that identity. Several lock directories therefore never share
+one in-process heartbeat or release record.
 
 The project document must already exist before mutation locking. Project creation has its own
 creation flow and must not manufacture a second lock identity for a not-yet-existing path.
@@ -153,6 +170,14 @@ Another writer follows this sequence:
 3. Before the stale deadline, it treats the owner as active and keeps waiting.
 4. After the stale deadline, it removes the abandoned directory and attempts atomic acquisition again.
 
+Steps 2 to 4 are a stat, an `rmdir`, and an `mkdir`, so two attempts that overlap could both see the
+same stale directory and the slower one could remove the faster one's fresh lease. Inside one process
+the primitive prevents this with an attempt queue keyed by the canonical lock path: single acquisition
+attempts for one lock directory run one at a time, while retry delays and the owner's critical
+section stay outside the queue. The queue lives on a process-wide registry, so the separately bundled
+copies of core that a Next.js server may load still share it. It is an in-process refinement only;
+it does not replace the filesystem lease between processes.
+
 The default stale threshold is 30 seconds. Recovery is deliberately not immediate: a busy or paused
 process must not be mistaken for a dead writer merely because one heartbeat was delayed.
 
@@ -173,6 +198,9 @@ mutation result.
 
 ## Defaults and customization
 
+These defaults and constraints belong to the shared primitive and apply to every Screenshot Studio
+lock. The editor storage adapter calls `staleAfterMs` `stale` and `heartbeatMs` `update`.
+
 | Option | Default | Meaning |
 |---|---:|---|
 | `timeoutMs` | 30,000 ms | Maximum configured retry window before acquisition fails |
@@ -182,7 +210,8 @@ mutation result.
 
 Constraints enforced before touching the filesystem:
 
-- `timeoutMs` is finite and at least `0`; zero means one immediate attempt.
+- `timeoutMs` is finite and at least `0`; zero means one immediate attempt. A further attempt starts
+  only when the retry delay still fits inside the budget.
 - `staleAfterMs` is at least `5,000` ms.
 - `retryDelayMs` is finite and at least `1` ms.
 - `heartbeatMs` is at least `1,000` ms and no more than half of `staleAfterMs`.
@@ -328,8 +357,10 @@ It must not reuse this adapter and imply guarantees Screenshot Studio has not te
 
 ### Acquisition timeout
 
-The caller receives an error containing the operation path and an underlying library error in
-`cause`. Treat it as a conflict with another local writer:
+The caller receives an error containing the operation path. Its `cause` is the primitive's
+`StorageLockTimeoutError`, whose own `cause` is the underlying library error. Editor storage locks
+throw `StorageLockTimeoutError` directly, and the editor answers `423 project-busy` for it. Treat it
+as a conflict with another local writer:
 
 1. Let the active CLI/editor operation finish.
 2. Retry the complete operation from a fresh project snapshot.
@@ -367,16 +398,26 @@ after confirming that no Screenshot Studio CLI or editor process is still writin
 Core tests own the coordination contract:
 
 ```bash
-rtk pnpm exec vitest run packages/core/src/storage/project-lock.test.ts
+rtk pnpm exec vitest run packages/core/src/storage/lock-directory.test.ts packages/core/src/storage/project-lock.test.ts
 ```
 
-They cover bounded metadata, timeouts, stale recovery, idempotent cleanup, symlink aliases, real
-child-process exclusion, `SIGKILL` recovery, and multiple concurrent writer processes.
+The primitive tests cover stale recovery, the live-lease boundary, the same-process stale-break race
+(including separately bundled module copies and the project lock contending with another lock on the
+same directory), per-waiter budgets, and timing validation. The project lock tests cover bounded
+metadata, timeouts, idempotent cleanup, symlink aliases, real child-process exclusion, `SIGKILL`
+recovery, and multiple concurrent writer processes.
+
+The editor adapter tests prove that `acquireStorageLock()` delegates to the primitive: they share its
+timeout error class, stale recovery, attempt queue, and validation:
+
+```bash
+rtk pnpm exec vitest run apps/web/lib/storage-lock.server.test.ts
+```
 
 CLI tests own the caller-level lost-update regression:
 
 ```bash
-rtk pnpm exec vitest run packages/cli/src/project-io.test.ts
+rtk pnpm exec vitest run packages/cli/src/project-io.concurrency.test.ts
 ```
 
 Browser E2E is not the right layer for this contract. A browser cannot add evidence about atomic
@@ -389,6 +430,7 @@ Completion checks for lock changes are:
 ```bash
 rtk pnpm test:core
 rtk pnpm test:cli
+rtk pnpm test:web
 rtk proxy pnpm typecheck
 ```
 
@@ -398,6 +440,8 @@ rtk proxy pnpm typecheck
 - Is every awaited operation inside the critical section necessary to calculate or persist the change?
 - Does failure release through `withProjectMutation()` or `finally`?
 - Does the operation restart from a fresh snapshot after timeout or compromise?
-- Are all callers using the core adapter instead of importing `proper-lockfile`?
+- Are all callers using the core adapter instead of importing `proper-lockfile`? A new lock directory
+  goes through `acquireLockDirectory()` (or the editor's `acquireStorageLock()`), never a second
+  wrapper with its own retry or stale handling.
 - Does any new storage topology exceed the documented local-filesystem boundary?
 - Is the behavior covered by core/CLI process tests rather than generic browser E2E?

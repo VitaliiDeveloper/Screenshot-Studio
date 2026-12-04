@@ -4,7 +4,7 @@ import type { ProjectLockOptions } from "@screenshot-studio/core/storage";
 import { rejectFlagsOutsideSubcommand } from "./command-flags.js";
 import { loadProjectFile, updateProjectFile } from "./project-io.js";
 
-const USAGE = "Usage: screenshots publishing <show|set|clear> [--google-package <name>] [--apple-app-id <id>] [--json]";
+const USAGE = "Usage: screenshots publishing <show|set|clear> [--google-package <name>] [--apple-app-id <id>] [--microsoft-store-id <id>] [--json]";
 
 export { USAGE as PUBLISHING_USAGE };
 
@@ -14,6 +14,7 @@ function formatPublishing(project: Project, json: boolean): string {
   return [
     `google packageName=${publishing.google?.packageName ?? "(not set)"}`,
     `apple appId=${publishing.apple?.appId ?? "(not set)"}`,
+    `microsoft storeId=${publishing.microsoft?.storeId ?? "(not set)"}`,
   ].join("\n");
 }
 
@@ -28,6 +29,7 @@ export async function runPublishingCommand(
   rejectFlagsOutsideSubcommand("publishing", subcommand, flags, {
     "google-package": ["set"],
     "apple-app-id": ["set"],
+    "microsoft-store-id": ["set"],
   });
   const json = flags.json === "true";
   if (subcommand === "show") {
@@ -41,10 +43,15 @@ export async function runPublishingCommand(
     patch = {
       ...(flags["google-package"] !== undefined ? { google: { packageName: flags["google-package"] } } : {}),
       ...(flags["apple-app-id"] !== undefined ? { apple: { appId: flags["apple-app-id"] } } : {}),
+      ...(flags["microsoft-store-id"] !== undefined ? { microsoft: { storeId: flags["microsoft-store-id"] } } : {}),
     };
-    if (!patch.google && !patch.apple) throw new Error("publishing set requires --google-package or --apple-app-id");
+    if (!patch.google && !patch.apple && !patch.microsoft) {
+      throw new Error("publishing set requires --google-package, --apple-app-id or --microsoft-store-id");
+    }
   } else if (subcommand === "clear") {
-    if ((store !== "google" && store !== "apple") || extra) throw new Error("Usage: screenshots publishing clear <google|apple>");
+    if ((store !== "google" && store !== "apple" && store !== "microsoft") || extra) {
+      throw new Error("Usage: screenshots publishing clear <google|apple|microsoft>");
+    }
     patch = { [store]: null };
   } else {
     throw new Error(USAGE);

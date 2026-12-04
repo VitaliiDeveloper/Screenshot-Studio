@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { copyFile, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { copyFile, mkdir, readFile, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { projectRevision } from "@screenshot-studio/core/storage";
 import {
@@ -9,6 +8,7 @@ import {
   readFontkitMetadata,
   type SystemFontScanner,
 } from "@screenshot-studio/cli/system-fonts";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   PROJECT_SESSION_COOKIE,
   projectSessionRegistry,
@@ -65,7 +65,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), "system-font-route-"));
+  dir = await makeTempRoot("system-font-route-");
   fontDir = join(dir, "installed");
   await mkdir(fontDir, { recursive: true });
   await copyFile(pacifico, join(fontDir, "Pacifico-Regular.ttf"));
@@ -86,7 +86,7 @@ afterEach(async () => {
   delete process.env.PROJECT_PATH;
   if (originalInitCwd === undefined) delete process.env.INIT_CWD;
   else process.env.INIT_CWD = originalInitCwd;
-  await rm(dir, { recursive: true, force: true });
+  await removeTempRoots();
 });
 
 async function idOf(family: string): Promise<string> {

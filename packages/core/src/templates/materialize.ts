@@ -10,6 +10,7 @@ import {
   fitElementsToArtboard,
   getLayout,
   isBuiltInFontIdentity,
+  localizeBuiltInText,
   replaceLayout,
   setScreenDirection,
   type CreateScreenInput,
@@ -52,8 +53,10 @@ export function createScreenFromTemplate(
   specs?: StoreSpecs,
   options: { exactTargetMode?: "paired" | "standalone" } = {},
 ): { project: ProjectModel; screen: Screen } {
-  const template = ScreenTemplate.parse(input);
+  const parsed = ScreenTemplate.parse(input);
   if (!locale.trim()) throw new Error("Template screen locale must not be empty");
+  // A CJK locale sets built-in text in the project's registered script font (docs/typography.md).
+  const template: ScreenTemplate = { ...parsed, elements: localizeBuiltInText(parsed.elements, project.fonts, locale) };
   assertTemplateFontsRegistered(project, template);
   const append = (
     sourceProject: ProjectModel,

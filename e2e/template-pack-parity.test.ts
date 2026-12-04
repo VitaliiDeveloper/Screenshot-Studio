@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { chromium } from "playwright";
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 import { PNG } from "pngjs";
 import pixelmatch from "pixelmatch";
 import { startWebServer } from "@screenshot-studio/cli/server";
 import { inspectPng, parseStoreSpecs } from "@screenshot-studio/core/export";
-import { stripAlpha } from "./support/strip-alpha.js";
 import { mapElementLeaves, parseProject, type Project, type TextElement } from "@screenshot-studio/core/model";
 import { createScreensFromTemplatePack, listBuiltInTemplatePacks } from "@screenshot-studio/core/templates";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
+import { stripAlpha } from "./support/strip-alpha.js";
 import {
   closeParityRenderHarness,
   startParityRenderHarness,
@@ -47,13 +47,13 @@ let harness: ParityRenderHarness;
 let root: string;
 
 beforeAll(async () => {
-  root = mkdtempSync(resolve(tmpdir(), "template-pack-parity-"));
+  root = await makeTempRoot("template-pack-parity-");
   harness = await startParityRenderHarness(() => startWebServer(undefined, { storeSpecsPath: specsPath }), () => chromium.launch());
 }, 180_000);
 
 afterAll(async () => {
   await closeParityRenderHarness(harness);
-  rmSync(root, { recursive: true, force: true });
+  await removeTempRoots();
 });
 
 function writeProject(name: string, locale: string, direction: "ltr" | "rtl", text?: (leaf: TextElement) => Partial<TextElement>): string {

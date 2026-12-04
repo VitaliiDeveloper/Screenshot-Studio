@@ -6,6 +6,91 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-04
+
+### Added
+
+- `screenshots upload --store microsoft` replaces the Windows desktop, Xbox, and HoloLens screenshots
+  of a Microsoft Store listing through the Partner Center submission API, in one committed submission.
+  Set the app with `screenshots publishing set --microsoft-store-id <id>` and the key with
+  `--credentials <path>`, `MICROSOFT_STORE_CREDENTIALS_PATH`, or
+  `screenshots store-key save --store microsoft`. See `docs/microsoft-store-upload.md`.
+- `screenshots capture ios|android` takes a screenshot of a booted iOS Simulator (macOS with Xcode)
+  or a connected Android device or emulator (`adb`) and imports it like `screenshots import`, with
+  `--refresh` to swap new pixels into the same screens. `screenshots capture devices` lists what can
+  be captured. See `docs/capture.md`.
+- `screenshots translate status|export|import` runs a translation job for one locale: a CSV or JSON
+  file with only the strings that still need translating and the text-box facts a translator needs,
+  then an import that reports text that cannot fit (`--render` measures it with the export renderer).
+  The agent skill gains a translation guide that editor agents read when asked to translate. See
+  `docs/localization.md`.
+- `screenshots mcp` runs a Model Context Protocol server on stdio, so MCP clients can inspect, check,
+  export, and edit a project through the CLI's own validated, locked writes. It has no upload or
+  store-key tool, and `--read-only` registers only tools that never write. See `docs/mcp.md`.
+- Seven realistic, brand-neutral device frame presets: Island Phone and Pinhole Phone (dark and
+  silver), Slim Tablet (dark and silver), and Widescreen Tablet (dark), whose screens match
+  full-screen captures of current devices.
+- `screenshots element bezel` places a screenshot under your own device artwork, inside its detected
+  transparent screen opening, as an ordinary group. `screenshots asset import` also accepts SVG files
+  and rasterizes them to PNG at `--width`. See `docs/device-frames.md`.
+- The built-in Studio Sans and Studio Display families draw Arabic and Hebrew from bundled Noto Sans
+  Arabic and Noto Sans Hebrew faces (about 0.18 MB), so that copy no longer falls back to a system font.
+- In a Chinese, Japanese, or Korean locale with a registered Noto font, added templates and screen
+  packs set their text in that font, and `screenshots font apply <family> --locale <locale>` moves
+  existing text to it. See `docs/typography.md`.
+- `screenshots check` and the editor's Issues warn (`missing-glyphs`) when text in a built-in font has
+  characters that font cannot draw, naming the font to register for a CJK locale.
+- On Windows the editor's Agent panel runs Codex, after its MXC sandbox passes a check on the device
+  (Windows 11 24H2 build 26100.9278, 25H2 build 26200.9278, or later). Claude Code stays unavailable
+  on native Windows because its sandbox does not run there. See `docs/agents-windows.md`.
+- Native PowerShell source-checkout scripts, `run.ps1`, `install.ps1`, and `clean.ps1`, for Windows
+  PowerShell 5.1 and PowerShell 7.
+- Guides for device frames, capture, localization, typography, the MCP server, the Microsoft Store
+  upload, and the Agent panel on Windows, and a store key storage section in `SECURITY.md`.
+- A dispatch-only release workflow publishes both packages to npm through trusted publishing with
+  provenance, after the release gate and a required reviewer.
+
+### Changed
+
+- Studio Sans, the default text font, draws Latin Extended letters (Polish, Czech, Slovak, Turkish,
+  Romanian, Hungarian, Croatian, Baltic, and more) from a bundled Noto Sans face, so they render
+  alike on every machine and no longer raise `missing-glyphs`.
+  Vietnamese tone letters still need Studio Display or a registered font. See `docs/typography.md`.
+- **Choose frame** thumbnails show each preset over a neutral demo screen, enlarged toward its camera,
+  with a finish swatch beside the name, so Island, Pinhole, and Modern phones and their finishes can
+  be told apart.
+- Panorama screen packs are supported in right-to-left locales: the strip mirrors as one, so its
+  seams stay continuous.
+- The README leads with its audience, the npm quick start, a feature list, and platform support; the
+  export, screen, upload, and key-storage reference moved to the CLI package README.
+- Pull requests run a production dependency audit, render-path changes into `dev` run the foundation
+  parity group, unit coverage has per-package floors, and every CI job has a time limit and no
+  persisted checkout credentials.
+
+### Fixed
+
+- The project library keeps a loaded preview when the list refreshes with the same screens.
+- `screenshots init` and template commands report an unexpected file error, such as a permission
+  error, instead of treating the path as missing.
+
+### Security
+
+- `next` 16.4.6 and `cross-spawn` 7.1.2 clear the critical, high, and moderate advisories in
+  production dependencies.
+- Saving a store key first makes the key folder private to your account and saves nothing when it
+  cannot: on Linux and macOS the folders above it must not be writable by other users and the key
+  folder is tightened to `0700`; on Windows the folder's access list is reduced to your account,
+  which takes ownership, and drives without file permissions (FAT32, exFAT) are refused. This also
+  holds where the parent folder passes nothing down: the explicit SYSTEM and Administrators entries
+  that Windows then copies from the terminal's token are removed too. A refusal names the accounts
+  that still have access. Removing a key refuses a key folder that is a symbolic link or junction.
+- Agent CLIs started on Windows never run through a shell or from the project folder: the editor
+  resolves each binary from absolute `PATH` entries and starts an npm, pnpm, or Yarn shim's target
+  directly. Windows attachment and render-inbox folders count as private only inside your profile with
+  an access list limited to you, SYSTEM, and Administrators.
+- A packaged CLI never starts an editor from a neighbouring source folder; a source checkout's editor
+  is accepted only by its workspace package name.
+
 ## [0.1.2] - 2026-12-03
 
 ### Added
@@ -126,7 +211,8 @@ First public release: the Screenshot Studio editor and CLI in one npm package.
   automatic network calls are the Chromium download you approve and an optional daily update
   check that `SCREENSHOTS_NO_UPDATE_CHECK=1` turns off.
 
-[Unreleased]: https://github.com/VitaliiDeveloper/Screenshot-Studio/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/VitaliiDeveloper/Screenshot-Studio/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/VitaliiDeveloper/Screenshot-Studio/releases/tag/v0.2.0
 [0.1.2]: https://github.com/VitaliiDeveloper/Screenshot-Studio/releases/tag/v0.1.2
 [0.1.1]: https://github.com/VitaliiDeveloper/Screenshot-Studio/releases/tag/v0.1.1
 [0.1.0]: https://github.com/VitaliiDeveloper/Screenshot-Studio/releases/tag/v0.1.0

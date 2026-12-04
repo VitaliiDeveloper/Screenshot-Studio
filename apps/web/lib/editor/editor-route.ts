@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { ActiveProjectSelection } from "@web/lib/clients/project-session.js";
 import { openProjectLibraryEntry } from "@web/lib/clients/project-library-client.js";
-
-const MANAGED_ENTRY_ID_PATTERN = /^project_[0-9a-f]{32}$/;
-const RECENT_ENTRY_ID_PATTERN = /^recent_[0-9a-f]{32}$/;
-const LOCAL_PROJECT_ID_PATTERN = /^[0-9a-f]{64}$/;
+import {
+  LIBRARY_ENTRY_ID_PATTERN,
+  LOCAL_PROJECT_ID_PATTERN,
+  MANAGED_PROJECT_ID_PATTERN,
+  RECENT_PROJECT_ID_PATTERN,
+} from "@web/lib/project-ids.js";
 
 export function isProjectLibraryEntryId(value: string): boolean {
-  return MANAGED_ENTRY_ID_PATTERN.test(value) || RECENT_ENTRY_ID_PATTERN.test(value);
+  return LIBRARY_ENTRY_ID_PATTERN.test(value);
 }
 
 export function editorProjectUrl(entryId: string, intent?: string): string {
@@ -18,7 +20,7 @@ export function editorProjectUrl(entryId: string, intent?: string): string {
 
 export function projectInfoUrl(projectId: string, entryId: string): string {
   const searchParams = new URLSearchParams({ project: projectId });
-  if (MANAGED_ENTRY_ID_PATTERN.test(entryId) && entryId === projectId) {
+  if (MANAGED_PROJECT_ID_PATTERN.test(entryId) && entryId === projectId) {
     searchParams.set("entry", entryId);
   }
   return `/home?${searchParams.toString()}`;
@@ -46,10 +48,10 @@ export async function activateEditorRouteEntry(
     throw new Error("This workspace link does not contain a valid project entry id.");
   }
   const activated = await activate(entryId);
-  if (MANAGED_ENTRY_ID_PATTERN.test(entryId) && activated.projectId !== entryId) {
+  if (MANAGED_PROJECT_ID_PATTERN.test(entryId) && activated.projectId !== entryId) {
     throw new Error("The workspace link activated a different project.");
   }
-  if (RECENT_ENTRY_ID_PATTERN.test(entryId)
+  if (RECENT_PROJECT_ID_PATTERN.test(entryId)
     && !LOCAL_PROJECT_ID_PATTERN.test(activated.projectId)) {
     throw new Error("The workspace link returned an invalid local project identity.");
   }
@@ -60,7 +62,7 @@ export function canonicalEditorUrlForSelection(
   selection: ActiveProjectSelection,
 ): string | null {
   return selection.sourceKind === "managed-project"
-    && MANAGED_ENTRY_ID_PATTERN.test(selection.projectId)
+    && MANAGED_PROJECT_ID_PATTERN.test(selection.projectId)
     ? editorProjectUrl(selection.projectId)
     : null;
 }

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { chromium, type Browser } from "playwright";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { startWebServer, type RunningServer } from "@screenshot-studio/cli/server";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const sample = resolve(repoRoot, "fixtures/sample/app-store-screenshots.json");
@@ -18,7 +18,7 @@ let projectFile: string;
 let initialScreenCount: number;
 
 beforeAll(async () => {
-  dir = mkdtempSync(join(tmpdir(), "template-library-e2e-"));
+  dir = await makeTempRoot("template-library-e2e-");
   projectFile = join(dir, "app-store-screenshots.json");
   const project = JSON.parse(readFileSync(sample, "utf8"));
   project.layouts[0].screens[0] = {
@@ -67,7 +67,7 @@ afterAll(async () => {
   await browser?.close();
   await server?.stop();
   delete process.env.PROJECT_PATH;
-  rmSync(dir, { recursive: true, force: true });
+  await removeTempRoots();
 });
 
 function project() {

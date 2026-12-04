@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { chromium, type Browser } from "playwright";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { startWebServer, type RunningServer } from "@screenshot-studio/cli/server";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const fontSource = resolve(repoRoot, "fixtures/sample/assets/fonts/Pacifico-Regular.ttf");
@@ -17,7 +17,7 @@ let directory: string;
 let projectPath: string;
 
 beforeAll(async () => {
-  directory = mkdtempSync(join(tmpdir(), "badge-authoring-"));
+  directory = await makeTempRoot("badge-authoring-");
   mkdirSync(join(directory, "assets", "fonts"), { recursive: true });
   cpSync(fontSource, join(directory, "assets", "fonts", "pacifico.ttf"));
   cpSync(imageSource, join(directory, "assets", "store-badge.png"));
@@ -44,7 +44,7 @@ afterAll(async () => {
   await browser?.close();
   await server?.stop();
   delete process.env.PROJECT_PATH;
-  rmSync(directory, { recursive: true, force: true });
+  await removeTempRoots();
 });
 
 function project() {

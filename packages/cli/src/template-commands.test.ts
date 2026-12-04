@@ -1,18 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
-import { cp, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { cp, mkdir, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import sharp from "sharp";
 import { DEFAULT_STORE_SPECS } from "@screenshot-studio/core/export";
 import { MAX_PACK_ASSET_BYTES } from "@screenshot-studio/core/packs";
+import { DURABLE_SCENARIO_TIMEOUT_MS, makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { MAX_PROJECT_IMAGE_BYTES } from "./project-image-service.js";
 import { resolveTemplateAction, runTemplateCommand } from "./template-commands.js";
 
-const roots: string[] = [];
-afterEach(async () => {
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
-});
+afterEach(removeTempRoots);
 
 const layout = (id: string, name: string) => ({
   id, name, mode: "isolated",
@@ -20,8 +17,7 @@ const layout = (id: string, name: string) => ({
 });
 
 async function fixture(layouts: { id: string }[] = [layout("default", "Default")]) {
-  const dir = await mkdtemp(join(tmpdir(), "template-command-"));
-  roots.push(dir);
+  const dir = await makeTempRoot("template-command-");
   const projectPath = join(dir, "app-store-screenshots.json");
   const specsPath = join(dir, "store-specs.json");
   await mkdir(join(dir, "templates"));
@@ -72,7 +68,7 @@ describe("resolveTemplateAction", () => {
   });
 });
 
-describe("runTemplateCommand", () => {
+describe("runTemplateCommand", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("lists built-in and project templates with their source", async () => {
     const { projectPath, specsPath } = await fixture();
     const lines = (await runTemplateCommand(projectPath, specsPath, ["list"], {})).split("\n");
@@ -305,8 +301,7 @@ describe("runTemplateCommand", () => {
       await expect(runTemplateCommand(projectPath, specsPath, ["export-pack", "default"], { out: join(dir, "packs/linked"), force: "true" }))
         .rejects.toThrow("--out must not be a symbolic link");
 
-      const outside = await mkdtemp(join(tmpdir(), "template-outside-"));
-      roots.push(outside);
+      const outside = await makeTempRoot("template-outside-");
       for (const out of [join(outside, "packs/launch"), join(dir, "launch"), join(dir, "packs/launch/nested"), join(dir, "packs/Bad Name"), "../packs/launch"]) {
         await expect(runTemplateCommand(projectPath, specsPath, ["export-pack", "default"], { out }))
           .rejects.toThrow(/--out must be packs\/<lowercase-slug> inside the project folder/);

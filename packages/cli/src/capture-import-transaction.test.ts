@@ -1,23 +1,19 @@
 // SPDX-License-Identifier: Apache-2.0
 import { createHash } from "node:crypto";
-import { lstat, mkdir, mkdtemp, readFile, readdir, realpath, rm, symlink, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { lstat, mkdir, readFile, readdir, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { discoverCaptureImport } from "@screenshot-studio/core/capture-import";
 import { type Project } from "@screenshot-studio/core/model";
 import { projectRevision, serializeProject } from "@screenshot-studio/core/storage";
+import { DURABLE_SCENARIO_TIMEOUT_MS, makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   applyCaptureImportToProject,
   CaptureImportCrashSimulation,
 } from "./capture-import-transaction.js";
 import { captureImportIntentPath, reconcileCaptureImport } from "./capture-import-recovery.js";
 
-const roots: string[] = [];
-
-afterEach(async () => {
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
-});
+afterEach(removeTempRoots);
 
 function project(): Project {
   return {
@@ -35,8 +31,7 @@ function project(): Project {
 }
 
 async function setup() {
-  const root = await mkdtemp(join(tmpdir(), "capture-import-transaction-"));
-  roots.push(root);
+  const root = await makeTempRoot("capture-import-transaction-");
   const projectPath = join(root, "app-store-screenshots.json");
   const bytes = serializeProject(project());
   await writeFile(projectPath, bytes);
@@ -54,7 +49,7 @@ async function setup() {
   };
 }
 
-describe("capture import transaction", () => {
+describe("capture import transaction", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("conditionally publishes resources and the strict target-layout Project as one transaction", async () => {
     const input = await setup();
 
@@ -166,8 +161,7 @@ describe("capture import transaction", () => {
 
   it("surfaces an unsafe destination ancestor instead of reporting different bytes", async () => {
     const input = await setup();
-    const outside = await mkdtemp(join(tmpdir(), "capture-import-outside-"));
-    roots.push(outside);
+    const outside = await makeTempRoot("capture-import-outside-");
     await symlink(outside, join(input.root, "assets"));
 
     await expect(applyCaptureImportToProject({

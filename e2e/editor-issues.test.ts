@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { chromium, type Browser, type Locator } from "playwright";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { startWebServer, type RunningServer } from "@screenshot-studio/cli/server";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { ISSUES_FIXTURE_IDS, writeIssuesFixture } from "./support/issues-fixture.js";
 
 const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
@@ -18,7 +18,7 @@ let directory: string;
 let projectPath: string;
 
 beforeAll(async () => {
-  directory = mkdtempSync(join(tmpdir(), "editor-issues-"));
+  directory = await makeTempRoot("editor-issues-");
   projectPath = writeIssuesFixture(directory);
   process.env.PROJECT_PATH = projectPath;
   server = await startWebServer(undefined, { storeSpecsPath: resolve(repoRoot, "store-specs.json") });
@@ -29,7 +29,7 @@ afterAll(async () => {
   await browser?.close();
   await server?.stop();
   delete process.env.PROJECT_PATH;
-  rmSync(directory, { recursive: true, force: true });
+  await removeTempRoots();
 });
 
 function savedProject() {

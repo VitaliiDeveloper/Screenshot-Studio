@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 import { createServer as createHttpServer, type IncomingHttpHeaders, type Server } from "node:http";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createServer as createTcpServer, type AddressInfo, type Socket } from "node:net";
 import { spawn } from "node:child_process";
 import { EventEmitter } from "node:events";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   DEFAULT_LAUNCH_PORT,
   openInAppWindow,
@@ -26,16 +26,14 @@ vi.mock("node:child_process", async (importOriginal) => ({
 }));
 
 const servers: Array<{ close: (callback: () => void) => void }> = [];
-const tempDirs: string[] = [];
 
 afterEach(async () => {
   await Promise.all(servers.splice(0).map((server) => new Promise<void>((resolve) => server.close(() => resolve()))));
-  await Promise.all(tempDirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
+  await removeTempRoots();
 });
 
 async function tempDir(): Promise<string> {
-  const dir = await mkdtemp(join(tmpdir(), "launch-project-"));
-  tempDirs.push(dir);
+  const dir = await makeTempRoot("launch-project-");
   return dir;
 }
 

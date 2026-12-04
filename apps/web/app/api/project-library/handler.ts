@@ -10,13 +10,12 @@ import {
 import { projectSessionResponseHeaders } from "@web/app/api/project-session/handler.js";
 import { jsonError } from "@web/lib/api-error-response.server.js";
 import { isRecord } from "@web/lib/json-guards.js";
-
-const ENTRY_ID_PATTERN = /^(?:project|recent)_[0-9a-f]{32}$/;
+import { LIBRARY_ENTRY_ID_PATTERN } from "@web/lib/project-ids.js";
 
 async function entryIdFromBody(request: Request): Promise<string> {
   const value = await request.json() as unknown;
   if (!isRecord(value) || Object.keys(value).length !== 1
-    || typeof value.entryId !== "string" || !ENTRY_ID_PATTERN.test(value.entryId)) {
+    || typeof value.entryId !== "string" || !LIBRARY_ENTRY_ID_PATTERN.test(value.entryId)) {
     throw new TypeError("Invalid project library request");
   }
   return value.entryId;

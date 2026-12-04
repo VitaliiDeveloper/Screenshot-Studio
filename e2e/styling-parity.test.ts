@@ -1,13 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { chromium, type Locator } from "playwright";
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PNG } from "pngjs";
 import pixelmatch from "pixelmatch";
-import { stripAlpha } from "./support/strip-alpha.js";
 import {
   DEVICE_FRAME_IDS,
   DEVICE_FRAME_SPECS,
@@ -16,6 +14,8 @@ import {
   type Project,
 } from "@screenshot-studio/core/model";
 import { startWebServer } from "@screenshot-studio/cli/server";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
+import { stripAlpha } from "./support/strip-alpha.js";
 import {
   closeParityRenderHarness,
   startParityRenderHarness,
@@ -29,12 +29,12 @@ const artboard = { width: 1320, height: 2868 };
 const magentaAssetUrl = "assets/semantic-magenta.png";
 // The whole frame catalog sits below the ellipse and shadow probes (which end near y=1212).
 const frameGrid = {
-  columns: 7,
+  columns: 9,
   originX: 30,
   originY: 1260,
-  columnPitch: 180,
+  columnPitch: 140,
   rowGap: 20,
-  frameWidth: 170,
+  frameWidth: 135,
 } as const;
 // Each row is as tall as its tallest frame, so the growing catalog still fits the artboard.
 let nextRowY: number = frameGrid.originY;
@@ -87,13 +87,14 @@ function assertFrameRegionsInsideArtboard(): void {
   }
 }
 
-// Camera, outline, browser-chrome and base layers paint over parts of the bezel and frameless
+// Camera, outline, button, browser-chrome and base layers paint over or beside the bezel and frameless
 // recipes have none, so only plain opaque bezels get a solid-color probe; the headed/headless pixel
 // diff still covers every recipe.
 function hasPlainBezel(deviceType: DeviceFrameId): boolean {
   const recipe = deviceFramePreset(deviceType).recipe;
   return /^#[\da-f]{6}$/iu.test(recipe.spec.bezelColor)
-    && !recipe.camera && !recipe.outline && !recipe.browserChrome && !recipe.base;
+    && !recipe.camera && !recipe.outline && !recipe.browserChrome && !recipe.base
+    && !recipe.buttons && !recipe.bodyInset;
 }
 
 function bezelProbe(frame: (typeof frameRegions)[number]): LogicalPoint {
@@ -262,7 +263,7 @@ async function canvasRaster(canvas: Locator): Promise<PNG> {
 
 beforeAll(async () => {
   assertFrameRegionsInsideArtboard();
-  directory = mkdtempSync(join(tmpdir(), "styling-parity-"));
+  directory = await makeTempRoot("styling-parity-");
   cpSync(fixtureRoot, directory, { recursive: true });
   projectPath = join(directory, "app-store-screenshots.json");
   const project = JSON.parse(readFileSync(projectPath, "utf8")) as Project;
@@ -332,7 +333,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await closeParityRenderHarness(harness);
-  if (directory) rmSync(directory, { recursive: true, force: true });
+  await removeTempRoots();
 });
 
 describe("Expanded renderer styling parity", () => {

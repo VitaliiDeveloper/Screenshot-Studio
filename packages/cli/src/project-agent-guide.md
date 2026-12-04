@@ -49,7 +49,7 @@ here. `--project` takes this project's JSON or its folder.
 - Keep each exported artboard useful by itself and preserve render/export parity.
 - Store upload is a human-only action. Never run `screenshots upload` or
   `screenshots store-key`, never ask for or handle store keys, and never set
-  `GOOGLE_PLAY_SERVICE_ACCOUNT_PATH` or `APP_STORE_CONNECT_*` variables. When the user wants to publish, do everything up to the upload: set the app identifiers with
+  `GOOGLE_PLAY_SERVICE_ACCOUNT_PATH`, `MICROSOFT_STORE_CREDENTIALS_PATH`, or `APP_STORE_CONNECT_*` variables. When the user wants to publish, do everything up to the upload: set the app identifiers with
   `screenshots publishing set`, run `screenshots check`, and hand over two commands for them to run in
   their own terminal, with the absolute project folder filled in and the key values left as
   placeholders:
@@ -59,7 +59,8 @@ here. `--project` takes this project's JSON or its folder.
   screenshots upload --store apple --project "/abs/project-folder" --key-id KEY_ID --issuer-id ISSUER_ID --key-path "/path/to/AuthKey.p8"
   ```
 
-  For Google Play use `--store google` and `--service-account "/path/to/key.json"`. The first command
+  For Google Play use `--store google` and `--service-account "/path/to/key.json"`; for the Microsoft
+  Store use `--store microsoft` and `--credentials "/path/to/msstore.json"`. The first command
   only prints the plan and needs no key. A user who saved the key, once, with
   `screenshots store-key save` (same key flags) or in the editor's **Stores** leaves the key flags out of
   the second: it then shows the plan and waits for a typed `yes`. That answer is the
@@ -78,7 +79,7 @@ Project
 ├── meta: { name, appIcon?, schemaVersion: 1 }
 ├── fonts: FontAsset[]                    # file-backed project fonts
 ├── preferredExportLayoutId: string
-├── publishing?: { apple?: { appId }, google?: { packageName } }  # store app ids only, never keys
+├── publishing?: { apple?: { appId }, google?: { packageName }, microsoft?: { storeId } }  # store app ids only, never keys
 └── layouts: DesignLayout[]
     ├── id, name, mode: isolated | connected
     ├── screenSetPolicies?: ScreenSetPolicy[] # per output family/locale; independent | synchronized
@@ -152,8 +153,31 @@ foldable-tall
 phone-flip
 automotive-display
 xr-viewport
+phone-island-dark
+phone-island-silver
+phone-pinhole-dark
+phone-pinhole-silver
+tablet-slim-dark
+tablet-slim-silver
+tablet-widescreen-dark
+phone-island-dark-landscape
+phone-island-silver-landscape
+phone-pinhole-dark-landscape
+phone-pinhole-silver-landscape
+tablet-slim-dark-landscape
+tablet-slim-silver-landscape
+tablet-widescreen-dark-landscape
 ```
 <!-- DEVICE_FRAME_IDS:END -->
+
+The `phone-island-*`, `phone-pinhole-*`, `tablet-slim-*`, and `tablet-widescreen-dark*` presets are
+realistic, brand-neutral drawings whose screens match native phone and tablet captures; each
+`-landscape` id is the same device turned sideways for a landscape capture. When the user
+supplies official bezel artwork, never download or invent it; import their file (`screenshots asset
+import <file>`, adding `--width <px>` for an SVG) and run `screenshots element bezel <screen-id>
+<bezel-path> --screenshot <screenshot-path>`, which adds a group with the screenshot under the bezel's
+detected transparent screen area. Pass `--screen-area x,y,width,height` in bezel pixels when
+detection explains that it cannot find the screen.
 
 Background literals are strict. `solid` stores `color`; `linear-gradient` stores `from`, `to`, and
 an `angle` from 0 to 360; `image` stores a project-relative `assetUrl`, `cover | contain` fit, and
@@ -182,8 +206,8 @@ Selecting a cross-screen element resolves to its owner screen, and transforms st
 
 The recipes below omit `--layout` only for a one-layout project. In a multi-layout project, first
 run `screenshots layout list`, choose the intended id or full name, and add
-`--layout <id-or-full-name>` to every screen, template, element, locale, theme, import, check, and
-export command.
+`--layout <id-or-full-name>` to every screen, template, element, locale, theme, import, capture,
+check, and export command.
 
 ## Command map
 
@@ -223,8 +247,10 @@ screenshots element get <screen-id> <element-id> --project ./app-store-screensho
 | Mirror screens across sizes, or stop | `screen sync-sizes <screen-id> --mode <synchronized\|independent>` |
 | Reorder or remove screens | `screen reorder <id> --to <n>` (`n` counts every screen of the layout, or only the family's primary screens when `synchronized`), `screen rm <id> [--cascade]` |
 | Register a font | `font add <file> --family <family> [--weight <100..900>]` |
+| Set CJK copy in a bundled-byte font | `font add --google "Noto Sans JP" --weight 800` (SC, TC, HK, KR likewise; one per weight the text uses), then `font apply "Noto Sans JP" --locale ja` (fixes `missing-glyphs`) |
 | Import raw captures | `import <dir>` |
 | Refresh re-captured screens | `import <dir> --refresh` |
+| Capture a booted iOS Simulator (macOS) or an adb device or emulator | `capture devices`, then `capture <ios\|android> --locale <l> --name <name>[,...] [--udid <udid>[,...]\|--serial <serial>[,...]] [--device <d>[,...]] [--delay <s>] [--save-raw <dir>] [--refresh]`; several names need `--delay` |
 | Find problems before export | `check --render [--json] [--strict]` |
 | JSON Schema of the project file | `schema` (no `--project`; `check` stays the authoritative validation) |
 | Export a bundle | `export [--locale <l>] [--platform <p> --device <d>]` (writes every good slide, prints a `Failed:` line for each other one, and exits 1 if any failed) |
@@ -416,6 +442,25 @@ of issues.
    root through `variantOf`. If any of that differs (reordered, renamed, added or removed screens),
    or the layer type sequence differs, the cell is skipped with a warning. The layer match compares
    only the type sequence, so swapping two same-type layers in one locale is not detected.
+
+   For one target locale, prefer the translation job, which uses the same pairing and import rules
+   and adds fit checks:
+
+   ```bash
+   screenshots translate status
+   screenshots translate export --locale es --out translations/es.json
+   screenshots translate import translations/es.json --dry-run
+   screenshots translate import translations/es.json --render
+   ```
+
+   Export lists only untranslated layers (`--all` adds translated ones). Each row's `context` gives
+   the target layer ids, the box size, the font size, `maxLines` (the renderer drops any further
+   line), and an advisory `lengthHint`. Fill only `translation` and leave a cell empty to skip it.
+   Import exits 1 when a translation has more lines than its box holds or, with `--render`,
+   overflows when measured by the export renderer. Without `--dry-run` the text is written anyway,
+   so shorten it and import again; a `not-measured` error means `--render` could not measure after
+   writing. Exit 2 means nothing was written. Without file-editing tools,
+   write each row with `screenshots element text <targetScreen> <targetElement> -- "<text>"` instead.
 4. Replace screenshots or other media only when a locale-specific asset exists (see the media
    recipe). Shared asset paths are intentional until then.
 5. Verify that every target glyph is covered by the registered file-backed font. If a different font

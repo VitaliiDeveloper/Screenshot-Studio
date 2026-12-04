@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdtemp, rename, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { resolveManagedProjectStorageConfig } from "./managed-project-config.server.js";
 import { acquireManagedProjectLifecycleLock } from "./managed-project-lifecycle-lock.server.js";
 import { ManagedProjectRepository } from "./managed-project-repository.server.js";
@@ -12,8 +12,6 @@ import {
 } from "./managed-project-mutation-guard.server.js";
 import { StorageLockTimeoutError } from "@web/lib/storage-lock.server.js";
 import type { ProjectSession } from "@web/lib/session/project-session.server.js";
-
-const roots: string[] = [];
 
 function validProjectJson() {
   return JSON.stringify({
@@ -25,14 +23,11 @@ function validProjectJson() {
   });
 }
 
-afterEach(async () => {
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
-});
+afterEach(removeTempRoots);
 
 describe("withManagedProjectMutationGuard", () => {
   it("rejects stale sessions and excludes mutations while a lifecycle owner is active", async () => {
-    const root = await mkdtemp(join(tmpdir(), "managed-mutation-guard-"));
-    roots.push(root);
+    const root = await makeTempRoot("managed-mutation-guard-");
     const config = resolveManagedProjectStorageConfig({ SCREENSHOT_STUDIO_DATA_ROOT: root });
     const repository = new ManagedProjectRepository(config);
     const stage = await repository.createStage();

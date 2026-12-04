@@ -2,21 +2,17 @@
 import { lstat, mkdir, realpath } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { ManagedProjectStorageConfig } from "./managed-project-config.server.js";
-import { acquireStorageLock, StorageLockTimeoutError } from "@web/lib/storage-lock.server.js";
-import { errorCode } from "@screenshot-studio/core/storage";
+import {
+  acquireLockDirectory,
+  errorCode,
+  resolveLockDirectoryTimings,
+  StorageLockTimeoutError,
+  type LockDirectoryTimings,
+} from "@screenshot-studio/core/storage";
+import { MANAGED_PROJECT_ID_PATTERN } from "@web/lib/project-ids.js";
 
-const PROJECT_ID_PATTERN = /^project_[0-9a-f]{32}$/;
-const DEFAULT_TIMEOUT_MS = 30_000;
-const DEFAULT_STALE_AFTER_MS = 30_000;
-const DEFAULT_RETRY_DELAY_MS = 50;
-const DEFAULT_HEARTBEAT_MS = 10_000;
-
-export interface ManagedProjectLifecycleLockOptions {
-  timeoutMs?: number;
-  staleAfterMs?: number;
-  retryDelayMs?: number;
-  heartbeatMs?: number;
-}
+/** Lease timings; defaults and validation belong to the shared core lock primitive. */
+export type ManagedProjectLifecycleLockOptions = LockDirectoryTimings;
 
 export interface ManagedProjectLifecycleLock {
   readonly projectId: string;
@@ -43,14 +39,7 @@ export function assertManagedProjectLifecycleLockHeld(
 }
 
 function requireProjectId(id: string): void {
-  if (!PROJECT_ID_PATTERN.test(id)) throw new TypeError("Invalid managed project id");
-}
-
-function duration(value: number, property: string, minimum: number): number {
-  if (!Number.isFinite(value) || value < minimum) {
-    throw new RangeError(`${property} must be a finite number greater than or equal to ${minimum}`);
-  }
-  return value;
+  if (!MANAGED_PROJECT_ID_PATTERN.test(id)) throw new TypeError("Invalid managed project id");
 }
 
 export async function ensureManagedStorageRoot(config: ManagedProjectStorageConfig): Promise<string> {
@@ -99,27 +88,16 @@ export async function acquireManagedProjectLifecycleLock(
   options: ManagedProjectLifecycleLockOptions = {},
 ): Promise<ManagedProjectLifecycleLock> {
   requireProjectId(id);
-  const timeoutMs = duration(options.timeoutMs ?? DEFAULT_TIMEOUT_MS, "timeoutMs", 0);
-  const staleAfterMs = duration(options.staleAfterMs ?? DEFAULT_STALE_AFTER_MS, "staleAfterMs", 5_000);
-  const retryDelayMs = duration(options.retryDelayMs ?? DEFAULT_RETRY_DELAY_MS, "retryDelayMs", 1);
-  const heartbeatMs = duration(
-    options.heartbeatMs ?? Math.min(DEFAULT_HEARTBEAT_MS, Math.floor(staleAfterMs / 2)),
-    "heartbeatMs",
-    1_000,
-  );
-  if (heartbeatMs > staleAfterMs / 2) throw new RangeError("heartbeatMs must not exceed staleAfterMs / 2");
+  // Unsafe timings are a caller bug, not a lock failure: the shared primitive applies its defaults
+  // and throws a RangeError here, before the storage root or lifecycle-lock directory is created.
+  const timings = resolveLockDirectoryTimings(options);
   await ensureManagedStorageRoot(config);
   await mkdir(config.lifecycleLocksRoot, { recursive: true, mode: 0o700 });
   await validateManagedStorageChildRoot(config, config.lifecycleLocksRoot);
   let releaseFileLock: () => Promise<void>;
   try {
-    releaseFileLock = await acquireStorageLock(managedProjectLifecycleLockPath(config, id), {
-      stale: staleAfterMs,
-      update: heartbeatMs,
-      timeoutMs,
-      retryDelayMs,
-      onCompromised(error) { throw error; },
-    });
+    // The primitive fails fast when the heartbeat loses the lease.
+    releaseFileLock = await acquireLockDirectory(managedProjectLifecycleLockPath(config, id), timings);
   } catch (error) {
     if (error instanceof StorageLockTimeoutError) {
       throw new StorageLockTimeoutError(`Timed out waiting for managed project lifecycle lock for ${id}`, { cause: error });

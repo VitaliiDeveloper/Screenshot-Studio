@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { copyFileSync, cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join, resolve } from "node:path";
 import { PNG } from "pngjs";
@@ -10,8 +9,9 @@ import { createRenderBrowserSession, type RenderBrowserSession } from "@screensh
 import { startWebServer, type RunningServer } from "@screenshot-studio/cli/server";
 import { createProjectTemplatePackScreens, exportLayoutPack } from "@screenshot-studio/cli/template-service";
 import { parseStoreSpecs } from "@screenshot-studio/core/export";
-import { stripAlpha } from "./support/strip-alpha.js";
 import { DEFAULT_TEXT_FONT, parseProject } from "@screenshot-studio/core/model";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
+import { stripAlpha } from "./support/strip-alpha.js";
 
 /**
  * A layout exported with `template export-pack`, copied into another project's `packs/`, and added
@@ -31,7 +31,7 @@ let session: RenderBrowserSession;
 let root: string;
 
 beforeAll(async () => {
-  root = mkdtempSync(resolve(tmpdir(), "project-pack-round-trip-"));
+  root = await makeTempRoot("project-pack-round-trip-");
   server = await startWebServer(undefined, { storeSpecsPath: specsPath });
   session = await createRenderBrowserSession();
 }, 180_000);
@@ -39,7 +39,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await session?.close();
   await server?.stop();
-  rmSync(root, { recursive: true, force: true });
+  await removeTempRoots();
 });
 
 function writeProject(name: string, screens: unknown[]): string {

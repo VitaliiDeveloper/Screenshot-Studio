@@ -1,21 +1,24 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { execFile as execFileCallback, spawn } from "node:child_process";
-import { createServer } from "node:net";
-import { chmod, mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
+import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
+import { mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-import { promisify } from "node:util";
+import { basename, delimiter, join } from "node:path";
 import JSZip from "jszip";
 import { PNG } from "pngjs";
-import { workspaceSharpRuntimePackages } from "../scripts/packed-sharp-runtime.mjs";
-import { pnpmCommand } from "../scripts/pnpm-command.mjs";
-
-const execFile = promisify(execFileCallback);
-const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
-const stagedPackage = join(repoRoot, "packages", "cli", "package");
-const stagedEditorPackage = join(repoRoot, "packages", "editor", "package");
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
+import { startMcpClient } from "./support/mcp-stdio-client.js";
+import {
+  freePort,
+  installPackedCli,
+  renderHostDirectories,
+  repoRoot,
+  run,
+  stagedEditorPackage,
+  stagedPackage,
+  stopProcessTree,
+} from "./support/packaged-cli-harness.js";
 
 let directory: string;
 let consumer: string;
@@ -29,116 +32,32 @@ let editorPackedFiles: string[];
 let store: string;
 let sharpRuntimePackageNames: string[];
 
-async function run(command: string, args: string[], cwd: string, timeout = 180_000) {
-  let executable = command;
-  let executableArgs = args;
-  if (command === "pnpm") {
-    [executable, executableArgs] = pnpmCommand(args);
-  } else if (process.platform === "win32" && command.endsWith(".cmd")) {
-    executable = process.env.ComSpec ?? "cmd.exe";
-    executableArgs = ["/d", "/s", "/c", command, ...args];
-  }
-
-  try {
-    return await execFile(executable, executableArgs, {
-      cwd,
-      timeout,
-      maxBuffer: 10 * 1024 * 1024,
-      env: {
-        ...process.env,
-        INIT_CWD: cwd,
-        PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1",
-      },
-    });
-  } catch (error) {
-    const failure = error as Error & { stdout?: string; stderr?: string };
-    throw new Error(
-      `${failure.message}\n${failure.stdout ?? ""}\n${failure.stderr ?? ""}`.trim(),
-      { cause: error },
-    );
-  }
-}
-
-async function renderHostDirectories(): Promise<string[]> {
-  return (await readdir(tmpdir(), { withFileTypes: true }))
-    .filter((entry) => entry.isDirectory() && entry.name.startsWith("screenshot-studio-web-"))
-    .map((entry) => entry.name)
-    .sort();
-}
-
 beforeAll(async () => {
   await run("pnpm", ["build:cli-package"], repoRoot, 300_000);
-  directory = await mkdtemp(join(tmpdir(), "packaged-cli-"));
-  consumer = join(directory, "consumer");
-  projectDirectory = join(directory, "project");
-  await mkdir(consumer, { recursive: true });
-  await writeFile(join(consumer, "package.json"), '{"name":"packaged-cli-smoke","private":true}\n');
-
-  const packed = await run("pnpm", [
-    "--dir",
-    stagedPackage,
-    "pack",
-    "--json",
-    "--pack-destination",
-    directory,
-  ], repoRoot);
-  const details = JSON.parse(packed.stdout) as {
-    filename: string;
-    files: Array<{ path: string }>;
-  };
-  packedFiles = details.files.map((file) => file.path);
-  packedBytes = (await stat(details.filename)).size;
-  packedName = basename(details.filename);
-
-  const editorPacked = JSON.parse((await run("pnpm", [
-    "--dir",
-    stagedEditorPackage,
-    "pack",
-    "--json",
-    "--pack-destination",
-    directory,
-  ], repoRoot)).stdout) as { filename: string; files: Array<{ path: string }> };
-  editorTarball = editorPacked.filename;
-  editorPackedFiles = editorPacked.files.map((file) => file.path);
-
-  // The editor package is installed only by the last test: everything before it runs on the slim CLI.
-  store = (await run("pnpm", ["store", "path"], repoRoot)).stdout.trim();
-  await run("pnpm", [
-    "--store-dir",
+  directory = await makeTempRoot("packaged-cli-");
+  ({
+    consumer,
+    projectDirectory,
+    bin,
+    packedFiles,
+    packedBytes,
+    packedName,
+    editorTarball,
+    editorPackedFiles,
     store,
-    "add",
-    details.filename,
-    "--prefer-offline",
-    "--ignore-scripts",
-  ], consumer);
-  const sharpRuntimePackages = await workspaceSharpRuntimePackages(repoRoot);
-  sharpRuntimePackageNames = sharpRuntimePackages.map((path) => basename(path));
-  await run("pnpm", [
-    "--store-dir",
-    store,
-    "add",
-    ...sharpRuntimePackages,
-    "--prefer-offline",
-    "--ignore-scripts",
-  ], consumer);
-
-  bin = process.platform === "win32"
-    ? join(consumer, "node_modules", ".bin", "screenshots.cmd")
-    : join(consumer, "node_modules", ".bin", "screenshots");
-  if (process.platform !== "win32") await chmod(bin, 0o755);
+    sharpRuntimePackageNames,
+  } = await installPackedCli(directory));
 }, 300_000);
 
-afterAll(async () => {
-  if (directory) await rm(directory, { recursive: true, force: true });
-});
+afterAll(removeTempRoots);
 
 describe("Packaged CLI", () => {
   it("contains the candidate metadata and only the explicit executable/runtime surface", async () => {
     const manifest = JSON.parse(await readFile(join(stagedPackage, "package.json"), "utf8"));
-    expect(packedName).toBe("screenshot-studio-cli-0.1.2.tgz");
+    expect(packedName).toBe("screenshot-studio-cli-0.2.0.tgz");
     expect(manifest).toMatchObject({
       name: "@screenshot-studio/cli",
-      version: "0.1.2",
+      version: "0.2.0",
       repository: {
         url: "git+https://github.com/VitaliiDeveloper/Screenshot-Studio.git",
         directory: "packages/cli",
@@ -156,14 +75,30 @@ describe("Packaged CLI", () => {
       "package.json",
       "README.md",
       "runtime/fonts/OFL-Inter.txt",
+      "runtime/fonts/OFL-NotoSans.txt",
+      "runtime/fonts/OFL-NotoSansArabic.txt",
+      "runtime/fonts/OFL-NotoSansHebrew.txt",
       "runtime/fonts/OFL.txt",
+      "runtime/fonts/README.md",
+      "runtime/fonts/screenshot-studio-arabic-extrabold-v1.woff2",
+      "runtime/fonts/screenshot-studio-arabic-regular-v1.woff2",
+      "runtime/fonts/screenshot-studio-arabic-semibold-v1.woff2",
       "runtime/fonts/screenshot-studio-display-extrabold-v1.woff2",
       "runtime/fonts/screenshot-studio-display-regular-v1.woff2",
       "runtime/fonts/screenshot-studio-display-semibold-v1.woff2",
+      "runtime/fonts/screenshot-studio-hebrew-extrabold-v1.woff2",
+      "runtime/fonts/screenshot-studio-hebrew-regular-v1.woff2",
+      "runtime/fonts/screenshot-studio-hebrew-semibold-v1.woff2",
+      "runtime/fonts/screenshot-studio-sans-cyrillic-ext-regular-v1.woff2",
+      "runtime/fonts/screenshot-studio-sans-cyrillic-regular-v1.woff2",
+      "runtime/fonts/screenshot-studio-sans-greek-ext-regular-v1.woff2",
+      "runtime/fonts/screenshot-studio-sans-greek-regular-v1.woff2",
+      "runtime/fonts/screenshot-studio-sans-latin-ext-regular-v1.woff2",
       "runtime/fonts/screenshot-studio-sans-regular-v1.ttf",
       "runtime/render-page.js",
       "runtime/skills/screenshot-studio/references/art-direction.md",
       "runtime/skills/screenshot-studio/references/critic.md",
+      "runtime/skills/screenshot-studio/references/translation.md",
       "runtime/skills/screenshot-studio/SKILL.md",
       "runtime/store-specs.json",
       "THIRD_PARTY_NOTICES.md",
@@ -172,8 +107,8 @@ describe("Packaged CLI", () => {
     expect(packedBytes).toBeLessThan(4 * 1024 * 1024);
 
     const editorManifest = JSON.parse(await readFile(join(stagedEditorPackage, "package.json"), "utf8"));
-    expect(basename(editorTarball)).toBe("screenshot-studio-editor-0.1.2.tgz");
-    expect(editorManifest).toMatchObject({ name: "@screenshot-studio/editor", version: "0.1.2" });
+    expect(basename(editorTarball)).toBe("screenshot-studio-editor-0.2.0.tgz");
+    expect(editorManifest).toMatchObject({ name: "@screenshot-studio/editor", version: "0.2.0" });
     expect(editorManifest.private).toBeUndefined();
     expect(editorManifest.dependencies).toBeUndefined();
     expect(editorManifest.bin).toBeUndefined();
@@ -330,10 +265,105 @@ describe("Packaged CLI", () => {
     await expect(stat(join(importDirectory, "assets", "imported", "01.png"))).resolves.toBeTruthy();
   });
 
+  // Bundled commands the export path never calls. None of them renders, so they need no browser.
+  describe("bundled modules", () => {
+    let modulesDirectory: string;
+    let modulesProject: string;
+
+    beforeAll(async () => {
+      modulesDirectory = join(directory, "modules-project");
+      modulesProject = join(modulesDirectory, "app-store-screenshots.json");
+      await run(bin, ["init", "--dir", modulesDirectory, "--name", "Packaged Modules"], consumer);
+    });
+
+    // sharp stays external to the bundle, so rasterizing proves the installed native runtime loads.
+    it("rasterizes an SVG asset through the installed sharp runtime", async () => {
+      const svg = join(directory, "mark.svg");
+      await writeFile(
+        svg,
+        '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20" fill="#0a84ff"/></svg>\n',
+      );
+      const imported = await run(bin, [
+        "asset", "import", svg, "--width", "96", "--project", modulesProject,
+      ], consumer);
+      const assetPath = /Imported (\S+) \(rasterized from SVG\)/u.exec(imported.stdout)?.[1];
+      expect(assetPath, imported.stdout).toBeDefined();
+      const png = PNG.sync.read(await readFile(join(modulesDirectory, assetPath!)));
+      expect({ width: png.width, height: png.height }).toEqual({ width: 96, height: 48 });
+    });
+
+    // Without simulators or adb the listing degrades to "unavailable"; it must not crash. adb stays
+    // hidden: it would start its server daemon in `consumer`, and Windows cannot delete a folder that
+    // a running process uses as its working directory.
+    it("lists capture devices", async () => {
+      const devices = JSON.parse((await run(bin, ["capture", "devices", "--json"], consumer, undefined, withoutAdb()))
+        .stdout);
+      expect(devices).toMatchObject({
+        ios: { available: expect.any(Boolean) },
+        android: { available: false },
+      });
+    });
+
+    it("exchanges translations through status, export, and a dry-run import", async () => {
+      const exchange = join(directory, "de.json");
+      await run(bin, ["element", "add", "hero", "--type", "text", "--project", modulesProject], consumer);
+      await run(bin, ["locale", "add", "de", "--from", "en", "--project", modulesProject], consumer);
+
+      const status = JSON.parse((await run(bin, [
+        "translate", "status", "--json", "--project", modulesProject,
+      ], consumer)).stdout);
+      expect(Array.isArray(status.locales)).toBe(true);
+
+      const exported = JSON.parse((await run(bin, [
+        "translate", "export", "--locale", "de", "--all", "--out", exchange, "--json",
+        "--project", modulesProject,
+      ], consumer)).stdout);
+      expect(exported.rows).toBeGreaterThan(0);
+
+      const dryRun = JSON.parse((await run(bin, [
+        "translate", "import", exchange, "--dry-run", "--json", "--project", modulesProject,
+      ], consumer)).stdout);
+      expect(dryRun).toMatchObject({ ok: true });
+    });
+
+    // The MCP SDK is inside dist/index.js; drive it over stdio as an agent client would.
+    it("serves the read-only MCP tools over stdio", async () => {
+      const cliEntry = join(consumer, "node_modules", "@screenshot-studio", "cli", "dist", "index.js");
+      const mcp = startMcpClient(spawn(
+        process.execPath,
+        [cliEntry, "mcp", "--project", modulesProject, "--read-only"],
+        { cwd: consumer, env: { ...process.env, INIT_CWD: consumer } },
+      ));
+      try {
+        const initialized = await mcp.request("initialize", {
+          protocolVersion: "2025-06-18",
+          capabilities: {},
+          clientInfo: { name: "packaged-cli-test", version: "0.0.0" },
+        }) as { serverInfo?: { name?: string } };
+        expect(initialized.serverInfo?.name).toBeTruthy();
+        mcp.notify("notifications/initialized");
+
+        const { tools } = await mcp.request("tools/list", {}) as { tools: Array<{ name: string }> };
+        const names = tools.map((tool) => tool.name);
+        expect(names).toContain("inspect_project");
+        expect(names.filter((name) => /upload|store.?key|export/u.test(name))).toEqual([]);
+
+        const inspected = await mcp.request("tools/call", { name: "inspect_project", arguments: {} }) as {
+          isError?: boolean;
+          content: unknown;
+        };
+        expect(inspected.isError).toBeFalsy();
+        expect(JSON.stringify(inspected.content)).toContain("Packaged Modules");
+      } finally {
+        await mcp.close();
+      }
+    });
+  });
+
   it("starts the editor only once the matching editor package is installed", async () => {
     const projectPath = join(projectDirectory, "app-store-screenshots.json");
     await expect(run(bin, ["dev", "--project", projectPath], consumer))
-      .rejects.toThrow("npm install --global @screenshot-studio/editor@0.1.2");
+      .rejects.toThrow("npm install --global @screenshot-studio/editor@0.2.0");
 
     await run("pnpm", ["--store-dir", store, "add", editorTarball, "--prefer-offline", "--ignore-scripts"], consumer);
     const port = await freePort();
@@ -374,25 +404,9 @@ describe("Packaged CLI", () => {
   }, 300_000);
 });
 
-async function freePort(): Promise<number> {
-  return new Promise((resolvePort, reject) => {
-    const server = createServer();
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", () => {
-      const address = server.address();
-      server.close(() => resolvePort(typeof address === "object" && address ? address.port : 0));
-    });
-  });
-}
-
-async function stopProcessTree(child: ReturnType<typeof spawn>): Promise<void> {
-  if (child.exitCode !== null || child.signalCode !== null) return;
-  const exited = new Promise<void>((resolveExit) => child.once("exit", () => resolveExit()));
-  if (process.platform === "win32") {
-    // Windows has no SIGINT for a child process; end the CLI and the editor host it started together.
-    await execFile("taskkill", ["/pid", String(child.pid), "/T", "/F"]).catch(() => undefined);
-  } else {
-    child.kill("SIGINT");
-  }
-  await exited;
+function withoutAdb(): NodeJS.ProcessEnv {
+  const adb = process.platform === "win32" ? "adb.exe" : "adb";
+  const pathKey = Object.keys(process.env).find((key) => key.toUpperCase() === "PATH") ?? "PATH";
+  const entries = (process.env[pathKey] ?? "").split(delimiter).filter((entry) => !existsSync(join(entry, adb)));
+  return { [pathKey]: entries.join(delimiter), ANDROID_HOME: "", ANDROID_SDK_ROOT: "" };
 }

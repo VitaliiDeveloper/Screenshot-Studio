@@ -29,18 +29,19 @@ import {
   type RemoteImage,
 } from "./store-upload-plan.js";
 import { requireConfirmation, type SavedStoreKeys } from "./saved-store-keys.js";
-import { GOOGLE_PLAY_SERVICE_ACCOUNT_ENV } from "./store-credential-env.js";
+import { GOOGLE_PLAY_SERVICE_ACCOUNT_ENV, MICROSOFT_STORE_CREDENTIALS_ENV } from "./store-credential-env.js";
 
 export { GOOGLE_PLAY_SERVICE_ACCOUNT_ENV };
 
 export const UPLOAD_USAGE = [
   "Usage: screenshots upload --store apple [--key-id <id> --issuer-id <id> --key-path <path>] [--version <string>] [options]",
   "       screenshots upload --store google [--service-account <path>] [--changes-not-sent-for-review] [options]",
+  "       screenshots upload --store microsoft [--credentials <path>] [options]",
   "Options: [--project <path>] [--layout <id>] [--store-specs <path>] [--dry-run] [--json]",
   "Human-only: agents never run it. It replaces the current screenshots of every slot it touches.",
   "--dry-run prints the plan offline and needs no key.",
   "Key flags also come from APP_STORE_CONNECT_KEY_ID, APP_STORE_CONNECT_ISSUER_ID and APP_STORE_CONNECT_KEY_PATH,",
-  `or ${GOOGLE_PLAY_SERVICE_ACCOUNT_ENV}. Without any of them it uses the key saved by store-key or the`,
+  `${GOOGLE_PLAY_SERVICE_ACCOUNT_ENV}, or ${MICROSOFT_STORE_CREDENTIALS_ENV}. Without any of them it uses the key saved by store-key or the`,
   "editor, after you confirm the plan in the terminal.",
 ].join("\n");
 
@@ -69,6 +70,7 @@ export function rejectOtherStoreFlags(flags: Record<string, string>): void {
     "issuer-id": ["apple"],
     "key-path": ["apple"],
     version: ["apple"],
+    credentials: ["microsoft"],
   });
 }
 
@@ -167,7 +169,7 @@ export async function runUploadCommand(
   const env = dependencies.env ?? process.env;
   refuseAgentUpload(env);
   if (flags.store !== "google") {
-    throw new Error(flags.store ? `Unsupported store "${flags.store}"; use --store google or --store apple` : "upload requires --store google or --store apple");
+    throw new Error(flags.store ? `Unsupported store "${flags.store}"; use --store google, --store apple or --store microsoft` : "upload requires --store google, --store apple or --store microsoft");
   }
   rejectOtherStoreFlags(flags);
   const projectPath = resolveProjectPath(flags);
