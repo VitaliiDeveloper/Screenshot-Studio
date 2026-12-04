@@ -3,18 +3,17 @@ import { link, lstat, readFile, rename, unlink, writeFile } from "node:fs/promis
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
-  cleanupTemporaryRoots,
-  workspace,
   utf8,
   publishWithDependencies,
   canonicalDestination,
 } from "./test-support.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
-afterEach(cleanupTemporaryRoots);
+afterEach(removeTempRoots);
 
 describe("publishFileSafely", () => {
   it("rejects a stage replacement that leaves an unaccounted publication alias", async () => {
-    const root = await workspace("safe-file-published-cleanup-quarantine-");
+    const root = await makeTempRoot("safe-file-published-cleanup-quarantine-");
     const destination = await canonicalDestination(root, "resource.txt");
     const heldStage = join(root, "held-stage");
     let stagePath = "";
@@ -55,7 +54,7 @@ describe("publishFileSafely", () => {
   });
 
   it("keeps a valid committed destination when its stage link is replaced during cleanup", async () => {
-    const root = await workspace("safe-file-published-cleanup-unlinked-stage-");
+    const root = await makeTempRoot("safe-file-published-cleanup-unlinked-stage-");
     const destination = await canonicalDestination(root, "resource.txt");
     let stagePath = "";
     let quarantinePath = "";
@@ -91,7 +90,7 @@ describe("publishFileSafely", () => {
   });
 
   it("rejects extra aliases when a cleanup competitor hides the committed stage link", async () => {
-    const root = await workspace("safe-file-published-hidden-alias-");
+    const root = await makeTempRoot("safe-file-published-hidden-alias-");
     const destination = await canonicalDestination(root, "resource.txt");
     const heldStage = join(root, "held-stage");
     const alias = join(root, "attacker-alias");
@@ -126,7 +125,7 @@ describe("publishFileSafely", () => {
   });
 
   it("rejects a single hidden alias when a cleanup competitor replaces an unlinked stage", async () => {
-    const root = await workspace("safe-file-published-hidden-single-alias-");
+    const root = await makeTempRoot("safe-file-published-hidden-single-alias-");
     const destination = await canonicalDestination(root, "resource.txt");
     const alias = join(root, "attacker-alias");
     let stagePath = "";

@@ -1,22 +1,19 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { mkdtemp, readdir, readFile, rename, rm, utimes, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readdir, readFile, rename, rm, utimes, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { editorRenderInbox, renderThroughEditor } from "./render-through-editor.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 const FAST = { pollMs: 5, pickupTimeoutMs: 150, heartbeatStaleMs: 150 };
 
 let inbox: string;
 
 beforeEach(async () => {
-  inbox = await mkdtemp(join(tmpdir(), "render-through-editor-"));
+  inbox = await makeTempRoot("render-through-editor-");
 });
 
-// Windows can briefly hold fresh temp files open (indexing, antivirus): retry instead of failing.
-afterEach(async () => {
-  await rm(inbox, { recursive: true, force: true, maxRetries: 5 });
-});
+afterEach(removeTempRoots);
 
 /** The editor's side, reduced to: answer the first request once it has seen it. */
 async function nextRequest(): Promise<{ id: string; body: unknown }> {

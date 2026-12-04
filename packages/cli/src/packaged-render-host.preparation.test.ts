@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join, sep } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import JSZip from "jszip";
@@ -9,31 +8,17 @@ import {
   materializeSharpRuntime,
   preparePackagedRenderHost,
 } from "./packaged-render-host.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 // Copies the real Sharp runtime, native libvips binaries included, which antivirus scanning makes
 // slow on a loaded Windows machine.
 const REAL_SHARP_COPY_TIMEOUT_MS = 20_000;
-const temporaryDirectories: string[] = [];
 
-// Cleanup runs even when an assertion fails, and Windows can briefly hold fresh temp files open
-// (indexing, antivirus): retry instead of failing.
-afterEach(async () => {
-  await Promise.all(temporaryDirectories.splice(0).map((directory) => rm(directory, {
-    recursive: true,
-    force: true,
-    maxRetries: 5,
-  })));
-});
-
-async function temporaryDirectory(prefix: string): Promise<string> {
-  const directory = await mkdtemp(join(tmpdir(), prefix));
-  temporaryDirectories.push(directory);
-  return directory;
-}
+afterEach(removeTempRoots);
 
 describe("extractWebArchive", () => {
   it("materializes the packaged standalone host tree", async () => {
-    const directory = await temporaryDirectory("render-host-archive-");
+    const directory = await makeTempRoot("render-host-archive-");
     const archivePath = join(directory, "web.zip");
     const destination = join(directory, "extracted");
     const archive = new JSZip();
@@ -45,7 +30,7 @@ describe("extractWebArchive", () => {
   });
 
   it("restores internal package directory links from the portable manifest", async () => {
-    const directory = await temporaryDirectory("render-host-links-");
+    const directory = await makeTempRoot("render-host-links-");
     const archivePath = join(directory, "web.zip");
     const destination = join(directory, "extracted");
     const archive = new JSZip();
@@ -66,7 +51,7 @@ describe("extractWebArchive", () => {
   });
 
   it("rejects links whose target escapes the extracted host", async () => {
-    const directory = await temporaryDirectory("render-host-link-escape-");
+    const directory = await makeTempRoot("render-host-link-escape-");
     const archivePath = join(directory, "web.zip");
     const archive = new JSZip();
     archive.file("apps/web/server.js", "server");
@@ -81,7 +66,7 @@ describe("extractWebArchive", () => {
   });
 
   it("rejects an archive entry whose original path escapes the extracted host", async () => {
-    const directory = await temporaryDirectory("render-host-path-escape-");
+    const directory = await makeTempRoot("render-host-path-escape-");
     const archivePath = join(directory, "web.zip");
     const archive = new JSZip();
     archive.file("../outside.txt", "outside");
@@ -92,7 +77,7 @@ describe("extractWebArchive", () => {
   });
 
   it("rejects a link manifest whose original archive path escapes the extracted host", async () => {
-    const directory = await temporaryDirectory("render-host-manifest-path-escape-");
+    const directory = await makeTempRoot("render-host-manifest-path-escape-");
     const archivePath = join(directory, "web.zip");
     const archive = new JSZip();
     archive.file(
@@ -109,7 +94,7 @@ describe("extractWebArchive", () => {
 
 describe("preparePackagedRenderHost", () => {
   it("validates and prepares an extracted standalone host", async () => {
-    const directory = await temporaryDirectory("render-host-preparation-");
+    const directory = await makeTempRoot("render-host-preparation-");
     const archivePath = join(directory, "web.zip");
     const archive = new JSZip();
     archive.file("apps/web/server.js", "server");
@@ -131,7 +116,7 @@ describe("preparePackagedRenderHost", () => {
 
 describe("materializeSharpRuntime", () => {
   it("finds the installed platform package even when package.json is not exported", { timeout: REAL_SHARP_COPY_TIMEOUT_MS }, async () => {
-    const directory = await temporaryDirectory("sharp-runtime-installed-");
+    const directory = await makeTempRoot("sharp-runtime-installed-");
     const copied = await materializeSharpRuntime(directory);
 
     expect(copied).toContain("sharp");
@@ -140,7 +125,7 @@ describe("materializeSharpRuntime", () => {
   });
 
   it("copies required and installed optional packages into the extracted host", async () => {
-    const directory = await temporaryDirectory("sharp-runtime-");
+    const directory = await makeTempRoot("sharp-runtime-");
     const packages = join(directory, "packages");
     const destination = join(directory, "host");
     const manifests = new Map<string, string>();

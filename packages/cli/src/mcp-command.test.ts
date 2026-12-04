@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { fileURLToPath } from "node:url";
@@ -10,13 +9,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { dispatchCommand } from "./command-dispatch.js";
 import { drainOnEndOfInput, MCP_USAGE, prepareMcpEnvironment, routeConsoleToStderr, runMcpCommand } from "./mcp-command.js";
 import { refuseAgentUpload } from "./upload-command.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 const storeSpecsPath = fileURLToPath(new URL("../../../store-specs.json", import.meta.url));
-const roots: string[] = [];
 
 afterEach(async () => {
   vi.restoreAllMocks();
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
+  await removeTempRoots();
 });
 
 describe("prepareMcpEnvironment", () => {
@@ -100,8 +99,7 @@ describe("drainOnEndOfInput", () => {
 });
 
 async function projectFolder(): Promise<string> {
-  const dir = await mkdtemp(join(tmpdir(), "mcp-command-"));
-  roots.push(dir);
+  const dir = await makeTempRoot("mcp-command-");
   await writeFile(join(dir, "app-store-screenshots.json"), JSON.stringify({
     meta: { name: "Stdio", schemaVersion: 1 },
     fonts: [],

@@ -4,10 +4,8 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { runCaptureCommand } from "./capture-command.js";
 import {
-  DURABLE_SCENARIO_TIMEOUT_MS,
   STORE_SPECS_PATH,
   androidRun,
-  cleanupTemporaryRoots,
   context,
   digest,
   png,
@@ -16,8 +14,10 @@ import {
   screencapSerials,
 } from "./capture-command-test-support.js";
 import type { ProcessResult } from "./device-capture.js";
+import { DURABLE_SCENARIO_TIMEOUT_MS } from "./durable-scenario-test-support.js";
+import { removeTempRoots } from "@screenshot-studio/core/test-support";
 
-afterEach(cleanupTemporaryRoots);
+afterEach(removeTempRoots);
 
 describe("capture android batches", () => {
   it("waits before each named screen, then imports every capture in one transaction", async () => {

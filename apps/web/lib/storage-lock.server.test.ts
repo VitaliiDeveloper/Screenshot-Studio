@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 import * as fs from "node:fs";
-import { mkdir, mkdtemp, rm, stat, utimes } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, rm, stat, utimes } from "node:fs/promises";
 import { join } from "node:path";
 import {
   acquireLockDirectory,
   StorageLockTimeoutError as CoreStorageLockTimeoutError,
 } from "@screenshot-studio/core/storage";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { acquireStorageLock, StorageLockTimeoutError } from "./storage-lock.server.js";
 
@@ -18,13 +18,13 @@ let lockPath: string;
 const quiet = { stale: 30_000, update: 10_000, retryDelayMs: 5, onCompromised() {} };
 
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "storage-lock-"));
+  root = await makeTempRoot("storage-lock-");
   lockPath = join(root, ".test.lock");
 });
 
 afterEach(async () => {
   vi.resetModules();
-  await rm(root, { recursive: true, force: true });
+  await removeTempRoots();
 });
 
 /**

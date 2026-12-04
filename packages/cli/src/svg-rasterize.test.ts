@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import sharp from "sharp";
@@ -9,21 +8,13 @@ import { parseStoreSpecs } from "@screenshot-studio/core/export";
 import { runAssetCommand } from "./asset-commands.js";
 import { runInit } from "./init.js";
 import { looksLikeSvg, rasterizeSvg } from "./svg-rasterize.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 const storeSpecs = parseStoreSpecs(JSON.parse(
   await readFile(new URL("../../../store-specs.json", import.meta.url), "utf8"),
 ));
 
-const roots: string[] = [];
-afterEach(async () => {
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
-});
-
-async function tempDir(prefix: string): Promise<string> {
-  const dir = await mkdtemp(join(tmpdir(), prefix));
-  roots.push(dir);
-  return dir;
-}
+afterEach(removeTempRoots);
 
 /** A 100x200 device outline with a transparent 80x180 screen hole (even-odd fill). */
 const bezelSvg = `<?xml version="1.0" encoding="UTF-8"?>
@@ -51,7 +42,7 @@ describe("rasterizeSvg", () => {
   });
 
   it("does not follow references to other local files", async () => {
-    const dir = await tempDir("svg-rasterize-external-");
+    const dir = await makeTempRoot("svg-rasterize-external-");
     const red = join(dir, "red.png");
     await writeFile(red, await sharp({ create: { width: 10, height: 10, channels: 4, background: "#FF0000" } }).png().toBuffer());
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="10" height="10">
@@ -83,11 +74,11 @@ describe("rasterizeSvg", () => {
 
 describe("asset import of SVG artwork", () => {
   it("imports a rasterized PNG and reports it", async () => {
-    const dir = await tempDir("svg-import-project-");
+    const dir = await makeTempRoot("svg-import-project-");
     await runInit(dir, "Svg Import", storeSpecs);
     const projectPath = join(dir, "app-store-screenshots.json");
     const before = await readFile(projectPath, "utf8");
-    const outside = await tempDir("svg-import-source-");
+    const outside = await makeTempRoot("svg-import-source-");
     await writeFile(join(outside, "Device Bezel.svg"), bezelSvg);
 
     const output = await runAssetCommand(projectPath, ["import", join(outside, "Device Bezel.svg")], { width: "300" });
@@ -98,10 +89,10 @@ describe("asset import of SVG artwork", () => {
   });
 
   it("rejects --width for raster sources and for other asset subcommands", async () => {
-    const dir = await tempDir("svg-import-width-");
+    const dir = await makeTempRoot("svg-import-width-");
     await runInit(dir, "Svg Import", storeSpecs);
     const projectPath = join(dir, "app-store-screenshots.json");
-    const outside = await tempDir("svg-import-raster-");
+    const outside = await makeTempRoot("svg-import-raster-");
     await writeFile(join(outside, "a.png"), await sharp({ create: { width: 2, height: 2, channels: 3, background: "#FFFFFF" } }).png().toBuffer());
     await expect(runAssetCommand(projectPath, ["import", join(outside, "a.png")], { width: "10" }))
       .rejects.toThrow("--width applies only to SVG sources");

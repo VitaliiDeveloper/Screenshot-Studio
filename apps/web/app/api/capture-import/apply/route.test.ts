@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_STORE_SPECS } from "@screenshot-studio/core/export";
@@ -10,6 +9,7 @@ import {
   applyCaptureImportToProject,
   SafeFileConflictError,
 } from "@screenshot-studio/cli/capture-import-transaction";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { resolveManagedProjectStorageConfig } from "@web/lib/managed-projects/managed-project-config.server.js";
 import { ManagedProjectCatalogStore } from "@web/lib/managed-projects/managed-project-catalog.server.js";
 import { ManagedProjectCreationService } from "@web/lib/managed-projects/managed-project-creation.server.js";
@@ -92,7 +92,7 @@ async function preview(kind: "current-project" | "new-project") {
 }
 
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "capture-apply-route-"));
+  root = await makeTempRoot("capture-apply-route-");
   const config = resolveManagedProjectStorageConfig({
     SCREENSHOT_STUDIO_DATA_ROOT: join(root, "managed"),
     SCREENSHOT_STUDIO_MAX_PROJECT_FILES: "20",
@@ -132,9 +132,7 @@ beforeEach(async () => {
   }).descriptor.sessionId;
 });
 
-afterEach(async () => {
-  await rm(root, { recursive: true, force: true });
-});
+afterEach(removeTempRoots);
 
 describe("POST /api/capture-import/apply", () => {
   it("applies the confirmed current-project plan under identity and revision fences", async () => {

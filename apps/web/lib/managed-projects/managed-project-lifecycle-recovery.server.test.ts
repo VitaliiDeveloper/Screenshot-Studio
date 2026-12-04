@@ -10,11 +10,11 @@ import {
   fixture,
   OPERATION_ID,
   projectJson,
-  removeTempRoots,
   request,
   STATUS_SECRET_HASH,
 } from "./managed-project-lifecycle-test-fixtures.js";
 import { ManagedProjectNotFoundError, ManagedProjectRepository } from "./managed-project-repository.server.js";
+import { removeTempRoots } from "@screenshot-studio/core/test-support";
 
 afterEach(removeTempRoots);
 

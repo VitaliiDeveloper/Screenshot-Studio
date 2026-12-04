@@ -1,20 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 import { constants } from "node:fs";
-import { mkdtemp, open, readdir, readFile, rename, rm, stat, writeFile, type FileHandle } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { open, readdir, readFile, rename, stat, writeFile, type FileHandle } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { writePrivateJsonDocument, type PrivateJsonDocumentWrite } from "./private-json-document.server.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
-const roots: string[] = [];
-
-afterEach(async () => {
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
-});
+afterEach(removeTempRoots);
 
 async function documentRoot(): Promise<{ root: string; targetPath: string }> {
-  const root = await mkdtemp(join(tmpdir(), "private-json-document-"));
-  roots.push(root);
+  const root = await makeTempRoot("private-json-document-");
   const targetPath = join(root, "doc.json");
   await writeFile(targetPath, "previous", "utf8");
   return { root, targetPath };

@@ -13,9 +13,10 @@ import {
   type ProjectSnapshot,
 } from "./project-file.js";
 import * as projectFileModule from "./project-file.js";
-import { cleanupTemporaryRoots, project, workspace } from "./project-file-test-fixtures.js";
+import { project, workspace } from "./project-file-test-fixtures.js";
+import { removeTempRoots } from "@screenshot-studio/core/test-support";
 
-afterEach(cleanupTemporaryRoots);
+afterEach(removeTempRoots);
 
 type ConditionalProjectWriter = (
   projectPath: string,

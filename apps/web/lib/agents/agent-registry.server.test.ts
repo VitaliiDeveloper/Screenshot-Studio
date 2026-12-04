@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 import { spawn } from "node:child_process";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EventEmitter } from "node:events";
 import { PassThrough } from "node:stream";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import type { CommandFileSystem } from "./agent-command.server.js";
 import { detectAgent, listAgentStatuses, type AgentRegistryOptions } from "./agent-registry.server.js";
 import { AGENT_DEFINITIONS } from "./agents.server.js";
@@ -24,13 +22,11 @@ describe("agent detection per platform", () => {
   const env = (): NodeJS.ProcessEnv => ({ NODE_ENV: "test", PATH: emptyPath });
 
   beforeEach(async () => {
-    emptyPath = await mkdtemp(join(tmpdir(), "agent-registry-"));
+    emptyPath = await makeTempRoot("agent-registry-");
     vi.mocked(spawn).mockClear();
   });
 
-  afterEach(async () => {
-    await rm(emptyPath, { recursive: true, force: true });
-  });
+  afterEach(removeTempRoots);
 
   it("reports Claude Code as unsupported on Windows, with the reason, without starting it", async () => {
     const status = await detectAgent(claude, { env: env(), codexAuthStore: null, platform: "win32" });

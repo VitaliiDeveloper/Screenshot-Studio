@@ -1,12 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import type { ActiveManagedProjectCatalogEntry } from "./managed-project-catalog-document.server.js";
 import {
   resolveManagedProjectStorageConfig,
   type ManagedProjectStorageConfig,
 } from "./managed-project-config.server.js";
+import { makeTempRoot } from "@screenshot-studio/core/test-support";
 
 // Each scenario stages, publishes, and journals managed projects through locked, fsync'd writes:
 // about 0.1 s idle, but several seconds on Windows while the full suite saturates disk and CPU.
@@ -72,21 +70,8 @@ export function entry(id: string, name: string): ActiveManagedProjectCatalogEntr
   };
 }
 
-const temporaryRoots: string[] = [];
-
-/** Creates a temporary directory that {@link removeTemporaryRoots} deletes after the test. */
-export async function makeTemporaryRoot(prefix: string): Promise<string> {
-  const root = await mkdtemp(join(tmpdir(), prefix));
-  temporaryRoots.push(root);
-  return root;
-}
-
 export async function storageConfig(): Promise<ManagedProjectStorageConfig> {
-  const root = await makeTemporaryRoot("managed-project-catalog-");
+  const root = await makeTempRoot("managed-project-catalog-");
   return resolveManagedProjectStorageConfig({ SCREENSHOT_STUDIO_DATA_ROOT: root });
 }
 
-// Windows can briefly hold fresh temp files open (indexing, antivirus): retry instead of failing.
-export async function removeTemporaryRoots(): Promise<void> {
-  await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true, maxRetries: 5 })));
-}

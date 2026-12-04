@@ -1,21 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
 import { generateKeyPairSync, verify } from "node:crypto";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { appStoreConnectToken, readAppStoreConnectKey, type AppStoreConnectKey } from "./app-store-connect-client.js";
 import { fakeKeyPair, ISSUER_ID, KEY_ID } from "./app-store-connect-client-test-support.js";
 import { decode } from "./app-store-connect-test-support.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
-const roots: string[] = [];
-afterEach(async () => {
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
-});
+afterEach(removeTempRoots);
 
 async function keyFile(content: string): Promise<string> {
-  const root = await mkdtemp(join(tmpdir(), "asc-key-"));
-  roots.push(root);
+  const root = await makeTempRoot("asc-key-");
   const path = join(root, "AuthKey_FAKE.p8");
   await writeFile(path, content);
   return path;
@@ -38,8 +34,7 @@ describe("readAppStoreConnectKey", () => {
   });
 
   it("reports an unreadable file by errno only", async () => {
-    const root = await mkdtemp(join(tmpdir(), "asc-key-missing-"));
-    roots.push(root);
+    const root = await makeTempRoot("asc-key-missing-");
     const missing = join(root, "AuthKey_MISSING.p8");
     const error = await keyError(readAppStoreConnectKey(missing, KEY_ID, ISSUER_ID));
     expect(error.message).toBe("Cannot read the App Store Connect API key file: ENOENT");
@@ -48,8 +43,7 @@ describe("readAppStoreConnectKey", () => {
   });
 
   it("reports a directory path by errno only", async () => {
-    const root = await mkdtemp(join(tmpdir(), "asc-key-directory-"));
-    roots.push(root);
+    const root = await makeTempRoot("asc-key-directory-");
     const directory = join(root, "AuthKey_DIR.p8");
     await mkdir(directory);
     await expect(readAppStoreConnectKey(directory, KEY_ID, ISSUER_ID))

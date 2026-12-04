@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-import { chmod, mkdir, mkdtemp, readdir, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { chmod, mkdir, readdir, readFile, stat, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   assertCredentialsOutsideProject,
   createStoreCredentialStore,
@@ -20,12 +20,10 @@ async function expectMode(path: string, mode: number): Promise<void> {
 let root: string;
 
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "store-credentials-"));
+  root = await makeTempRoot("store-credentials-");
 });
 
-afterEach(async () => {
-  await rm(root, { recursive: true, force: true });
-});
+afterEach(removeTempRoots);
 
 describe("store credential store", () => {
   it("reports nothing configured when the files are missing", async () => {

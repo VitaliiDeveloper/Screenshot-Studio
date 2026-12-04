@@ -5,9 +5,10 @@ import type { CheckReport } from "./check-command.js";
 import { formatCsv } from "./csv.js";
 import { runTranslateCommand } from "./translate-commands.js";
 import type { TranslationFile } from "./translate-file.js";
-import { checkReport, cleanupTranslateTests, exportFile, fillCsv, fixture, importFile, read, textOf } from "./translate-test-support.js";
+import { checkReport, exportFile, fillCsv, fixture, importFile, read, textOf } from "./translate-test-support.js";
+import { removeTempRoots } from "@screenshot-studio/core/test-support";
 
-afterEach(cleanupTranslateTests);
+afterEach(removeTempRoots);
 
 describe("translate import", () => {
   it("writes translations through the copy path, ignores context columns, and clears the job", async () => {

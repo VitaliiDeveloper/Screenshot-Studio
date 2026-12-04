@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { existsSync } from "node:fs";
-import { chmod, mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { chmod, mkdir, readdir, readFile, realpath, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { resolveManagedProjectStorageConfig } from "@web/lib/managed-projects/managed-project-config.server.js";
 import { withManagedProjectLifecycleLock } from "@web/lib/managed-projects/managed-project-lifecycle-lock.server.js";
 import { renderInboxRoot } from "./agent-render-inbox.server.js";
@@ -160,7 +160,7 @@ async function publish(): Promise<void> {
 }
 
 beforeEach(async () => {
-  root = await realpath(await mkdtemp(join(tmpdir(), "render-lifecycle-")));
+  root = await realpath(await makeTempRoot("render-lifecycle-"));
   binDir = join(root, "bin");
   projectDir = join(root, "project");
   await mkdir(binDir);
@@ -177,9 +177,7 @@ beforeEach(async () => {
   inboxFailure.onCreate = null;
 });
 
-afterEach(async () => {
-  await rm(root, { recursive: true, force: true });
-});
+afterEach(removeTempRoots);
 
 describe.skipIf(process.platform === "win32")("a run's render broker", () => {
   it("gives only the run the inbox: not the probes, and not a run without a host", async () => {

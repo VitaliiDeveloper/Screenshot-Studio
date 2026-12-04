@@ -6,18 +6,17 @@ import { afterEach, describe, expect, it } from "vitest";
 import { publishFileSafelyWithOwnership, removeRegularFileSafely } from "../safe-file-publisher.js";
 import {
   execFileAsync,
-  cleanupTemporaryRoots,
-  workspace,
   utf8,
   removeWithDependencies,
   canonicalDestination,
 } from "./test-support.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
-afterEach(cleanupTemporaryRoots);
+afterEach(removeTempRoots);
 
 describe("removeRegularFileSafely", () => {
   it("uses publication ownership to make a later rollback fail closed", async () => {
-    const root = await workspace("safe-file-remove-publication-ownership-");
+    const root = await makeTempRoot("safe-file-remove-publication-ownership-");
     const destination = await canonicalDestination(root, "resource.txt");
     const heldOwned = join(root, "held-owned");
     const publication = await publishFileSafelyWithOwnership({
@@ -40,18 +39,18 @@ describe("removeRegularFileSafely", () => {
   });
 
   it("returns false when the root itself is absent", async () => {
-    const base = await workspace("safe-file-remove-missing-root-");
+    const base = await makeTempRoot("safe-file-remove-missing-root-");
     await expect(removeRegularFileSafely(join(base, "missing-root"), "missing.txt"))
       .resolves.toBe(false);
   });
 
   it("returns false for an absent leaf", async () => {
-    const root = await workspace("safe-file-remove-absent-");
+    const root = await makeTempRoot("safe-file-remove-absent-");
     await expect(removeRegularFileSafely(root, "missing.txt")).resolves.toBe(false);
   });
 
   it("returns false when the leaf vanishes just before its quarantine", async () => {
-    const root = await workspace("safe-file-remove-vanished-");
+    const root = await makeTempRoot("safe-file-remove-vanished-");
     await writeFile(join(root, "resource.txt"), "bytes");
 
     await expect(removeWithDependencies(root, "resource.txt", undefined, {
@@ -63,7 +62,7 @@ describe("removeRegularFileSafely", () => {
   });
 
   it("removes only a regular leaf and reports true", async () => {
-    const root = await workspace("safe-file-remove-regular-");
+    const root = await makeTempRoot("safe-file-remove-regular-");
     const destination = join(root, "resource.txt");
     await writeFile(destination, "bytes");
 
@@ -72,7 +71,7 @@ describe("removeRegularFileSafely", () => {
   });
 
   it("reports a retained quarantine when final removal fails before unlink", async () => {
-    const root = await workspace("safe-file-remove-final-failure-");
+    const root = await makeTempRoot("safe-file-remove-final-failure-");
     const destination = await canonicalDestination(root, "resource.txt");
     let quarantinePath = "";
     await writeFile(destination, "bytes");
@@ -89,7 +88,7 @@ describe("removeRegularFileSafely", () => {
   });
 
   it("accepts final removal when unlink commits before throwing", async () => {
-    const root = await workspace("safe-file-remove-final-ambiguous-");
+    const root = await makeTempRoot("safe-file-remove-final-ambiguous-");
     const destination = await canonicalDestination(root, "resource.txt");
     let quarantinePath = "";
     await writeFile(destination, "bytes");
@@ -107,7 +106,7 @@ describe("removeRegularFileSafely", () => {
   });
 
   it("refuses to remove a replacement that does not match expected ownership", async () => {
-    const root = await workspace("safe-file-remove-ownership-");
+    const root = await makeTempRoot("safe-file-remove-ownership-");
     const destination = await canonicalDestination(root, "resource.txt");
     const heldOwned = join(root, "held-owned");
     await writeFile(destination, "owned bytes");
@@ -127,7 +126,7 @@ describe("removeRegularFileSafely", () => {
   });
 
   it("quarantines and preserves a regular replacement installed at the removal boundary", async () => {
-    const root = await workspace("safe-file-remove-boundary-replacement-");
+    const root = await makeTempRoot("safe-file-remove-boundary-replacement-");
     const destination = await canonicalDestination(root, "resource.txt");
     const heldOwned = join(root, "held-owned");
     let quarantinePath = "";
@@ -151,8 +150,8 @@ describe("removeRegularFileSafely", () => {
   });
 
   it("does not follow a symbolic-link replacement captured at the removal boundary", async () => {
-    const root = await workspace("safe-file-remove-boundary-symlink-");
-    const outside = await workspace("safe-file-remove-boundary-symlink-outside-");
+    const root = await makeTempRoot("safe-file-remove-boundary-symlink-");
+    const outside = await makeTempRoot("safe-file-remove-boundary-symlink-outside-");
     const destination = await canonicalDestination(root, "resource.txt");
     const heldOwned = join(root, "held-owned");
     const sentinel = join(outside, "sentinel.txt");
@@ -177,7 +176,7 @@ describe("removeRegularFileSafely", () => {
   it.skipIf(process.platform === "win32")(
     "does not read a FIFO replacement captured at the removal boundary",
     async () => {
-      const root = await workspace("safe-file-remove-boundary-fifo-");
+      const root = await makeTempRoot("safe-file-remove-boundary-fifo-");
       const destination = await canonicalDestination(root, "resource.txt");
       const heldOwned = join(root, "held-owned");
       let quarantinePath = "";
@@ -198,8 +197,8 @@ describe("removeRegularFileSafely", () => {
   );
 
   it("rejects a symbolic-link leaf without changing its target", async () => {
-    const root = await workspace("safe-file-remove-symlink-");
-    const outside = await workspace("safe-file-remove-outside-");
+    const root = await makeTempRoot("safe-file-remove-symlink-");
+    const outside = await makeTempRoot("safe-file-remove-outside-");
     const sentinel = join(outside, "sentinel.txt");
     const linked = join(root, "linked.txt");
     await writeFile(sentinel, "outside");
@@ -213,7 +212,7 @@ describe("removeRegularFileSafely", () => {
   });
 
   it("rejects a directory leaf", async () => {
-    const root = await workspace("safe-file-remove-directory-");
+    const root = await makeTempRoot("safe-file-remove-directory-");
     await mkdir(join(root, "directory"));
 
     await expect(removeRegularFileSafely(root, "directory"))
@@ -223,8 +222,8 @@ describe("removeRegularFileSafely", () => {
   });
 
   it("rejects an unsafe symbolic-link ancestor", async () => {
-    const root = await workspace("safe-file-remove-ancestor-");
-    const outside = await workspace("safe-file-remove-ancestor-outside-");
+    const root = await makeTempRoot("safe-file-remove-ancestor-");
+    const outside = await makeTempRoot("safe-file-remove-ancestor-outside-");
     const sentinel = join(outside, "sentinel.txt");
     await writeFile(sentinel, "outside");
     await symlink(outside, join(root, "linked"));
@@ -241,7 +240,7 @@ describe("removeRegularFileSafely", () => {
   });
 
   it("uses the same portable path validation before mutation", async () => {
-    const root = await workspace("safe-file-remove-invalid-");
+    const root = await makeTempRoot("safe-file-remove-invalid-");
     await expect(removeRegularFileSafely(root, "../outside.txt"))
       .rejects.toThrow(/portable project-relative path/);
   });

@@ -1,18 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
-import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { cp, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { makeTempRoot } from "@screenshot-studio/core/test-support";
 import type { ExportCommandDependencies } from "./export-command.js";
 import { call, cleanupMcpTests, connect, projectFolder, saved, screen, SHOT, text, textOf } from "./mcp-test-support.js";
-
-const roots: string[] = [];
+import { DURABLE_SCENARIO_TIMEOUT_MS } from "./durable-scenario-test-support.js";
 
 afterEach(async () => {
   vi.restoreAllMocks();
   await cleanupMcpTests();
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
 });
 
 const EDIT_TOOLS = [
@@ -94,8 +92,7 @@ describe("read tools", () => {
   });
 
   it("finds a project in the screenshot-studio subfolder of a relative project argument", async () => {
-    const parent = await mkdtemp(join(tmpdir(), "mcp-parent-"));
-    roots.push(parent);
+    const parent = await makeTempRoot("mcp-parent-");
     const { dir } = await projectFolder();
     const nested = join(parent, "repo", "screenshot-studio");
     await mkdir(join(parent, "repo"));
@@ -106,8 +103,7 @@ describe("read tools", () => {
   });
 
   it("reports a missing project as a tool error", async () => {
-    const empty = await mkdtemp(join(tmpdir(), "mcp-empty-"));
-    roots.push(empty);
+    const empty = await makeTempRoot("mcp-empty-");
     const client = await connect({ cwd: empty });
     const result = await call(client, "inspect_project");
     expect(result.isError).toBe(true);
@@ -253,8 +249,7 @@ describe("edit tools", () => {
     expect((await call(client, "remove_screen", { screen: "details" })).isError).toBeFalsy();
     screens = (await saved(projectPath)).layouts[0].screens;
     expect(screens.map((candidate) => candidate.id)).toEqual(["hero"]);
-    // Nine sequential locked writes; leave headroom for slow CI file systems.
-  }, 20_000);
+  }, DURABLE_SCENARIO_TIMEOUT_MS);
 
   it("copies a screen into another locale", async () => {
     const { projectPath } = await projectFolder([{ id: "default", name: "Default", mode: "isolated", screens: [screen("hero", "en"), screen("hero-de", "de")] }]);

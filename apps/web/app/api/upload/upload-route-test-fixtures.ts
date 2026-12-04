@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, beforeEach, vi } from "vitest";
-import { cp, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { cp, mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { exportBundle as exportBundleType } from "@screenshot-studio/cli/export";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { ExportProgressRegistry } from "@web/lib/export-progress.server.js";
 import {
   PROJECT_SESSION_COOKIE,
@@ -46,7 +46,7 @@ export function setupUploadRouteContext() {
   const context = {} as UploadRouteContext;
 
   beforeEach(async () => {
-    const root = await mkdtemp(join(tmpdir(), "upload-route-"));
+    const root = await makeTempRoot("upload-route-");
     await cp(publishingFixture, join(root, "project"), { recursive: true });
     const credentials = createStoreCredentialStore(join(root, "data"));
     const serviceAccount = testGoogleServiceAccount();
@@ -63,7 +63,7 @@ export function setupUploadRouteContext() {
 
   afterEach(async () => {
     vi.restoreAllMocks();
-    await rm(context.root, { recursive: true, force: true });
+    await removeTempRoots();
   });
 
   const postPlan = (session: LocalProjectSession, body: unknown, dependencies: UploadRouteDependencies = {}) =>

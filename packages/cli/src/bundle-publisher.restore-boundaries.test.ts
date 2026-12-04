@@ -4,19 +4,18 @@ import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { writeBundleOutputs } from "./bundle-publisher.js";
 import {
-  DURABLE_SCENARIO_TIMEOUT_MS,
-  cleanupTemporaryRoots,
   entries,
   pngBytes,
   stagingDirectories,
-  workspace,
 } from "./bundle-publisher-test-support.js";
+import { DURABLE_SCENARIO_TIMEOUT_MS } from "./durable-scenario-test-support.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
-afterEach(cleanupTemporaryRoots);
+afterEach(removeTempRoots);
 
 describe("writeBundleOutputs", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("never overwrites an occupant inserted at the no-replace publication boundary", async () => {
-    const outDir = await workspace("bundle-output-publication-no-replace-");
+    const outDir = await makeTempRoot("bundle-output-publication-no-replace-");
     const destination = join(outDir, entries[0]!.relativePath);
     const competitor = Buffer.from("publication competitor");
     await mkdir(dirname(destination), { recursive: true });
@@ -51,7 +50,7 @@ describe("writeBundleOutputs", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   });
 
   it("never overwrites an occupant inserted at the no-replace restore boundary", async () => {
-    const outDir = await workspace("bundle-output-restore-no-replace-");
+    const outDir = await makeTempRoot("bundle-output-restore-no-replace-");
     const destination = join(outDir, entries[0]!.relativePath);
     const competitor = Buffer.from("restore competitor");
     await mkdir(dirname(destination), { recursive: true });
@@ -85,7 +84,7 @@ describe("writeBundleOutputs", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   });
 
   it("retains the backup when the restored output changes during final validation", async () => {
-    const outDir = await workspace("bundle-output-restore-backup-boundary-");
+    const outDir = await makeTempRoot("bundle-output-restore-backup-boundary-");
     const destination = join(outDir, entries[0]!.relativePath);
     const competitor = Buffer.from("restored output competitor");
     await mkdir(dirname(destination), { recursive: true });
@@ -137,7 +136,7 @@ describe("writeBundleOutputs", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   });
 
   it("restores pre-existing output aliases that share one hard-linked inode", async () => {
-    const outDir = await workspace("bundle-output-restore-hard-link-aliases-");
+    const outDir = await makeTempRoot("bundle-output-restore-hard-link-aliases-");
     const first = join(outDir, entries[0]!.relativePath);
     const second = join(outDir, entries[1]!.relativePath);
     await mkdir(dirname(first), { recursive: true });

@@ -9,14 +9,15 @@ import {
   removeFileWithDeterministicQuarantine,
   SafeFileConflictError,
 } from "../safe-file-publisher.js";
-import { cleanupTemporaryRoots, workspace, utf8 } from "./test-support.js";
+import { utf8 } from "./test-support.js";
 import type { VerificationHandle } from "./test-support.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
-afterEach(cleanupTemporaryRoots);
+afterEach(removeTempRoots);
 
 describe("prepared safe publication", () => {
   it("rejects a differently sized receiver without opening or reading its bytes", async () => {
-    const root = await workspace("safe-file-inspect-size-");
+    const root = await makeTempRoot("safe-file-inspect-size-");
     await writeFile(join(root, "receiver.bin"), Buffer.alloc(8 * 1024 * 1024, 1));
     const openVerification = vi.fn(async () => {
       throw new Error("differently sized destination must not be opened");
@@ -31,7 +32,7 @@ describe("prepared safe publication", () => {
   });
 
   it("rejects a differently sized receiver during final publication without opening it", async () => {
-    const root = await workspace("safe-file-prepare-size-");
+    const root = await makeTempRoot("safe-file-prepare-size-");
     await writeFile(join(root, "receiver.bin"), Buffer.alloc(8 * 1024 * 1024, 1));
     const openVerification = vi.fn(async () => {
       throw new Error("differently sized destination must not be opened");
@@ -47,7 +48,7 @@ describe("prepared safe publication", () => {
   });
 
   it("rejects an A-to-B-to-A destination replacement during final comparison", async () => {
-    const root = await workspace("safe-file-prepare-rebind-");
+    const root = await makeTempRoot("safe-file-prepare-rebind-");
     const destination = join(root, "receiver.bin");
     const heldDestination = join(root, "held-receiver.bin");
     await writeFile(destination, "same bytes");
@@ -80,7 +81,7 @@ describe("prepared safe publication", () => {
   });
 
   it("rejects a same-inode rewrite after final comparison", async () => {
-    const root = await workspace("safe-file-prepare-rewrite-");
+    const root = await makeTempRoot("safe-file-prepare-rewrite-");
     const destination = join(root, "receiver.bin");
     await writeFile(destination, "same bytes");
     // A rewrite is detected by its new mtime. Date the original back, as an earlier publication
@@ -112,7 +113,7 @@ describe("prepared safe publication", () => {
   });
 
   it("rejects a same-inode rewrite hidden by a link-count transition", async () => {
-    const root = await workspace("safe-file-prepare-rewrite-link-");
+    const root = await makeTempRoot("safe-file-prepare-rewrite-link-");
     const destination = join(root, "receiver.bin");
     const alias = join(root, "receiver-alias.bin");
     const fixedTime = new Date("2020-01-01T00:00:00.000Z");
@@ -150,7 +151,7 @@ describe("prepared safe publication", () => {
   });
 
   it("classifies repeated link transitions as a create-only conflict", async () => {
-    const root = await workspace("safe-file-prepare-unstable-link-");
+    const root = await makeTempRoot("safe-file-prepare-unstable-link-");
     const destination = join(root, "receiver.bin");
     const alias = join(root, "receiver-alias.bin");
     let aliasPresent = false;
@@ -189,7 +190,7 @@ describe("prepared safe publication", () => {
   });
 
   it("retries a link-count-only transition when ctime is unchanged", async () => {
-    const root = await workspace("safe-file-prepare-nlink-only-");
+    const root = await makeTempRoot("safe-file-prepare-nlink-only-");
     const destination = join(root, "receiver.bin");
     let statCalls = 0;
     await writeFile(destination, "same bytes");
@@ -231,7 +232,7 @@ describe("prepared safe publication", () => {
   });
 
   it("exposes synced stage ownership before creating the destination", async () => {
-    const root = await workspace("safe-file-prepared-");
+    const root = await makeTempRoot("safe-file-prepared-");
     const prepared = await prepareFilePublication({
       root,
       relativePath: "assets/imports/capture.png",
@@ -251,7 +252,7 @@ describe("prepared safe publication", () => {
   });
 
   it("retains exact stage and destination evidence when directory sync fails", async () => {
-    const root = await workspace("safe-file-prepared-sync-");
+    const root = await makeTempRoot("safe-file-prepared-sync-");
     const prepared = await prepareFilePublication({
       root,
       relativePath: "assets/imports/capture.png",
@@ -274,7 +275,7 @@ describe("prepared safe publication", () => {
   });
 
   it("recognizes a hard link that committed even when link reported an error", async () => {
-    const root = await workspace("safe-file-prepared-ambiguous-link-");
+    const root = await makeTempRoot("safe-file-prepared-ambiguous-link-");
     const prepared = await prepareFilePublication({
       root,
       relativePath: "assets/imports/capture.png",
@@ -295,7 +296,7 @@ describe("prepared safe publication", () => {
   });
 
   it("reports a stage that vanished while a create-only collision was reconciled", async () => {
-    const root = await workspace("safe-file-prepared-collision-stage-");
+    const root = await makeTempRoot("safe-file-prepared-collision-stage-");
     const prepared = await prepareFilePublication({
       root,
       relativePath: "assets/imports/capture.png",
@@ -317,7 +318,7 @@ describe("prepared safe publication", () => {
 
 describe("deterministic quarantine removal", () => {
   it("leaves a target replaced before quarantine in place and reconcilable", async () => {
-    const root = await workspace("safe-file-deterministic-replaced-");
+    const root = await makeTempRoot("safe-file-deterministic-replaced-");
     const relativePath = "assets/imports/capture.png";
     const { stageRelativePath, stageCleanupRelativePath } = preparedFileStagePaths(relativePath, "e".repeat(32));
     const prepared = await prepareFilePublication({
@@ -353,7 +354,7 @@ describe("deterministic quarantine removal", () => {
   });
 
   it("never replaces an occupant of the deterministic quarantine path", async () => {
-    const root = await workspace("safe-file-deterministic-occupied-");
+    const root = await makeTempRoot("safe-file-deterministic-occupied-");
     const relativePath = "assets/imports/capture.png";
     const { stageRelativePath, stageCleanupRelativePath } = preparedFileStagePaths(relativePath, "f".repeat(32));
     const prepared = await prepareFilePublication({

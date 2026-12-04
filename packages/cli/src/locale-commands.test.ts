@@ -1,6 +1,4 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Project } from "@screenshot-studio/core/model";
@@ -10,18 +8,9 @@ import {
   resolveLocaleAction,
   runLocaleCommand,
 } from "./locale-commands.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
-const temporaryRoots: string[] = [];
-
-afterEach(async () => {
-  await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
-});
-
-async function temporaryDirectory(prefix: string): Promise<string> {
-  const directory = await mkdtemp(join(tmpdir(), prefix));
-  temporaryRoots.push(directory);
-  return directory;
-}
+afterEach(removeTempRoots);
 
 function project(): Project {
   return {
@@ -136,7 +125,7 @@ describe("locale command workflow", () => {
   });
 
   it("adds, converts, and removes persisted locale sets through core", async () => {
-    const dir = await temporaryDirectory("screenshot-studio-locales-");
+    const dir = await makeTempRoot("screenshot-studio-locales-");
     const projectPath = join(dir, "app-store-screenshots.json");
     await writeProjectFile(projectPath, project());
 
@@ -163,7 +152,7 @@ describe("locale command workflow", () => {
   });
 
   it("defaults a cloned locale to the source direction and protects the last locale", async () => {
-    const dir = await temporaryDirectory("screenshot-studio-locales-default-");
+    const dir = await makeTempRoot("screenshot-studio-locales-default-");
     const projectPath = join(dir, "app-store-screenshots.json");
     await writeProjectFile(projectPath, project());
 
@@ -177,7 +166,7 @@ describe("locale command workflow", () => {
   });
 
   it("queues mutation behind the project lease while list remains lock-free", async () => {
-    const dir = await temporaryDirectory("screenshot-studio-locales-coordination-");
+    const dir = await makeTempRoot("screenshot-studio-locales-coordination-");
     const projectPath = join(dir, "app-store-screenshots.json");
     await writeProjectFile(projectPath, project());
     let releaseHeld!: () => void;

@@ -5,9 +5,10 @@ import { COMMAND_FLAG_SPECS, parseCommandFlags } from "./command-flags.js";
 import { parseCsv } from "./csv.js";
 import { runTranslateCommand } from "./translate-commands.js";
 import type { TranslationFile } from "./translate-file.js";
-import { cleanupTranslateTests, exportFile, fixture, read } from "./translate-test-support.js";
+import { exportFile, fixture, read } from "./translate-test-support.js";
+import { removeTempRoots } from "@screenshot-studio/core/test-support";
 
-afterEach(cleanupTranslateTests);
+afterEach(removeTempRoots);
 
 describe("translate status", () => {
   it("counts translated, untranslated, unmatched, and locked layers per target locale", async () => {

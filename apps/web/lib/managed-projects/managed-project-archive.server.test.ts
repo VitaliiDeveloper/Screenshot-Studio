@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { link, lstat, mkdtemp, mkdir, readFile, rename, rm, symlink, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { link, lstat, mkdir, readFile, rename, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import JSZip from "jszip";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -9,12 +8,11 @@ import { ManagedProjectArchiveService } from "./managed-project-archive.server.j
 import { resolveManagedProjectStorageConfig } from "./managed-project-config.server.js";
 import { ManagedProjectImportService, type ProjectImportFile } from "./managed-project-import.server.js";
 import { ManagedProjectRepository } from "./managed-project-repository.server.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 // Each scenario stages, publishes, and journals managed projects through locked, fsync'd writes:
 // about 0.1 s idle, but several seconds on Windows while the full suite saturates disk and CPU.
 const DURABLE_SCENARIO_TIMEOUT_MS = 20_000;
-
-const temporaryRoots: string[] = [];
 
 function projectJson(): string {
   return JSON.stringify({
@@ -59,8 +57,7 @@ function file(relativePath: string, bytes: string | Uint8Array): ProjectImportFi
 }
 
 async function createFixture() {
-  const root = await mkdtemp(join(tmpdir(), "managed-project-archive-"));
-  temporaryRoots.push(root);
+  const root = await makeTempRoot("managed-project-archive-");
   const repository = new ManagedProjectRepository(resolveManagedProjectStorageConfig({
     SCREENSHOT_STUDIO_DATA_ROOT: root,
     SCREENSHOT_STUDIO_MAX_PROJECT_FILES: "100",
@@ -91,10 +88,7 @@ async function archiveFiles(path: string): Promise<Map<string, Uint8Array>> {
   return entries;
 }
 
-// Windows can briefly hold fresh temp files open (indexing, antivirus): retry instead of failing.
-afterEach(async () => {
-  await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true, maxRetries: 5 })));
-});
+afterEach(removeTempRoots);
 
 describe("ManagedProjectArchiveService", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("exports only the complete supported portable project surface", async () => {

@@ -4,7 +4,8 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ListRootsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { call, cleanupMcpTests, connect, pngBytes, projectFolder, saved, screen, tempFolder, text, textOf } from "./mcp-test-support.js";
+import { call, cleanupMcpTests, connect, pngBytes, projectFolder, saved, screen, text, textOf } from "./mcp-test-support.js";
+import { makeTempRoot } from "@screenshot-studio/core/test-support";
 
 afterEach(async () => {
   vi.restoreAllMocks();
@@ -53,7 +54,7 @@ describe("import_asset", () => {
 
   it("refuses a file outside the project unless the client shared its folder", async () => {
     const { dir, projectPath } = await projectFolder();
-    const elsewhere = await tempFolder("mcp-shared-");
+    const elsewhere = await makeTempRoot("mcp-shared-");
     await writeFile(join(elsewhere, "shot.png"), await pngBytes());
     const source = join(elsewhere, "shot.png");
 
@@ -61,7 +62,7 @@ describe("import_asset", () => {
     const refused = await call(noRoots, "import_asset", { source });
     expect(refused.isError).toBe(true);
     expect(textOf(refused)).toMatch(/must be inside the project folder \(this client shares no MCP roots\)/);
-    const otherRoot = await connect({ project: projectPath, clientRoots: [await tempFolder("mcp-unrelated-")] });
+    const otherRoot = await connect({ project: projectPath, clientRoots: [await makeTempRoot("mcp-unrelated-")] });
     expect(textOf(await call(otherRoot, "import_asset", { source }))).toMatch(/or a root the client shared/);
     await expect(readdir(join(dir, "assets"))).resolves.toEqual(["shot.png"]);
 
@@ -85,7 +86,7 @@ describe("import_asset", () => {
 
   it("refuses hidden and credential-like paths and the store-key folder, even in a shared root", async () => {
     const { projectPath } = await projectFolder();
-    const shared = await tempFolder("mcp-shared-");
+    const shared = await makeTempRoot("mcp-shared-");
     const dataRoot = join(shared, "data");
     await mkdir(join(dataRoot, "store-credentials"), { recursive: true });
     await mkdir(join(shared, ".cache"));
@@ -183,7 +184,7 @@ describe("copy tools", () => {
 
   it("refuses to import a copy table from outside the allowed roots", async () => {
     const { projectPath } = await projectFolder(bilingualLayout());
-    const elsewhere = await tempFolder("mcp-copy-");
+    const elsewhere = await makeTempRoot("mcp-copy-");
     await writeFile(join(elsewhere, "copy.csv"), "screen,element,source,de\n");
     const client = await connect({ project: projectPath });
     expect(textOf(await call(client, "import_copy", { file: join(elsewhere, "copy.csv") }))).toMatch(/must be inside the project folder/);
@@ -251,7 +252,7 @@ describe("translation tools", () => {
     const { projectPath } = await projectFolder(bilingualLayout());
     const client = await connect({ project: projectPath });
     expect(textOf(await call(client, "export_translation", { locale: "de", out: "../de.json" }))).toMatch(/relative path inside the project folder/);
-    const elsewhere = await tempFolder("mcp-translate-");
+    const elsewhere = await makeTempRoot("mcp-translate-");
     await writeFile(join(elsewhere, "de.json"), "{}");
     expect(textOf(await call(client, "import_translation", { file: join(elsewhere, "de.json") }))).toMatch(/must be inside the project folder/);
     expect((await call(client, "export_translation", { locale: "de,fr", out: "de.json" })).isError).toBe(true);

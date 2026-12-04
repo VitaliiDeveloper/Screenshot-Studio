@@ -5,9 +5,10 @@ import { afterEach, describe, expect, it } from "vitest";
 import { contentRevision } from "./fs-basics.js";
 import { removeOwnedStage } from "./stage-removal.js";
 import type { CapturedError, PublicationDependencies, StageIdentity } from "./types.js";
-import { cleanupTemporaryRoots, utf8, workspace } from "./test-support.js";
+import { utf8 } from "./test-support.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
-afterEach(cleanupTemporaryRoots);
+afterEach(removeTempRoots);
 
 const BYTES = utf8("published bytes");
 
@@ -25,7 +26,7 @@ interface Scenario {
 
 /** A synced stage holding `BYTES`; a committed scenario also hard-links it to the destination. */
 async function scenario(prefix: string, committed: boolean): Promise<Scenario> {
-  const root = await workspace(`stage-removal-${prefix}-`);
+  const root = await makeTempRoot(`stage-removal-${prefix}-`);
   const stagePath = join(root, ".resource.txt.stage.tmp");
   const destinationPath = join(root, "resource.txt");
   await writeFile(stagePath, BYTES, { flag: "wx" });

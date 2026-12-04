@@ -4,20 +4,19 @@ import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { writeBundleOutputs } from "./bundle-publisher.js";
 import {
-  DURABLE_SCENARIO_TIMEOUT_MS,
-  cleanupTemporaryRoots,
   entries,
   pngBytes,
   stagingDirectories,
-  workspace,
 } from "./bundle-publisher-test-support.js";
+import { DURABLE_SCENARIO_TIMEOUT_MS } from "./durable-scenario-test-support.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
-afterEach(cleanupTemporaryRoots);
+afterEach(removeTempRoots);
 
 describe("writeBundleOutputs", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("rejects a leaf swapped after backup and retains recovery instead of deleting it", async () => {
-    const outDir = await workspace("bundle-output-leaf-swap-");
-    const outsideRoot = await workspace("bundle-output-leaf-swap-outside-");
+    const outDir = await makeTempRoot("bundle-output-leaf-swap-");
+    const outsideRoot = await makeTempRoot("bundle-output-leaf-swap-outside-");
     const destination = join(outDir, entries[0]!.relativePath);
     const outside = join(outsideRoot, "sentinel.png");
     await mkdir(dirname(destination), { recursive: true });
@@ -45,7 +44,7 @@ describe("writeBundleOutputs", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   });
 
   it("does not overwrite a concurrent regular leaf while restoring backup", async () => {
-    const outDir = await workspace("bundle-output-rollback-concurrent-leaf-");
+    const outDir = await makeTempRoot("bundle-output-rollback-concurrent-leaf-");
     const destination = join(outDir, entries[0]!.relativePath);
     await mkdir(dirname(destination), { recursive: true });
     await writeFile(destination, "prior");
@@ -70,7 +69,7 @@ describe("writeBundleOutputs", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   });
 
   it("preserves a different regular inode that replaces an already-published output", async () => {
-    const outDir = await workspace("bundle-output-rollback-replaced-published-");
+    const outDir = await makeTempRoot("bundle-output-rollback-replaced-published-");
     const first = join(outDir, entries[0]!.relativePath);
     const second = join(outDir, entries[1]!.relativePath);
     const displacedPublished = join(outDir, "displaced-published.png");
@@ -110,7 +109,7 @@ describe("writeBundleOutputs", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   });
 
   it("preserves in-place concurrent bytes written to an already-published output", async () => {
-    const outDir = await workspace("bundle-output-rollback-mutated-published-");
+    const outDir = await makeTempRoot("bundle-output-rollback-mutated-published-");
     const first = join(outDir, entries[0]!.relativePath);
     const second = join(outDir, entries[1]!.relativePath);
     const competitor = Buffer.from("concurrent in-place replacement");
@@ -150,7 +149,7 @@ describe("writeBundleOutputs", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   });
 
   it("quarantines rather than deleting a replacement installed at rollback removal", async () => {
-    const outDir = await workspace("bundle-output-rollback-remove-race-");
+    const outDir = await makeTempRoot("bundle-output-rollback-remove-race-");
     const first = join(outDir, entries[0]!.relativePath);
     const second = join(outDir, entries[1]!.relativePath);
     const displacedPublished = join(outDir, "displaced-published.png");

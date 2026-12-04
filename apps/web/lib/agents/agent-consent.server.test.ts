@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { mkdtemp, readFile, readdir, rm, stat } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readFile, readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { createAgentConsentStore } from "./agent-consent.server.js";
 import { AGENT_DEFINITIONS } from "./agents.server.js";
 
@@ -16,12 +16,10 @@ const agy = AGENT_DEFINITIONS.find(({ id }) => id === "agy")!;
 let root: string;
 
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "agent-consent-"));
+  root = await makeTempRoot("agent-consent-");
 });
 
-afterEach(async () => {
-  await rm(root, { recursive: true, force: true });
-});
+afterEach(removeTempRoots);
 
 describe("agent consent store", () => {
   it("has no consent until it is granted, keeps it across stores, and drops it on revoke", async () => {

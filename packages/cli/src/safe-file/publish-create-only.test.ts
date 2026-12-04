@@ -5,20 +5,19 @@ import { setTimeout as delay } from "node:timers/promises";
 import { afterEach, describe, expect, it } from "vitest";
 import { publishFileSafely, SafeFileConflictError } from "../safe-file-publisher.js";
 import {
-  cleanupTemporaryRoots,
-  workspace,
   utf8,
   publishWithDependencies,
   stageEntries,
   canonicalDestination,
 } from "./test-support.js";
 import type { VerificationHandle } from "./test-support.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
-afterEach(cleanupTemporaryRoots);
+afterEach(removeTempRoots);
 
 describe("publishFileSafely", () => {
   it("returns created false for exact create-only reuse", async () => {
-    const root = await workspace("safe-file-create-reuse-");
+    const root = await makeTempRoot("safe-file-create-reuse-");
     const destination = join(root, "resource.txt");
     await writeFile(destination, "same bytes");
 
@@ -33,7 +32,7 @@ describe("publishFileSafely", () => {
   });
 
   it("does not reuse bytes from an opened inode after the destination name is replaced", async () => {
-    const root = await workspace("safe-file-create-reuse-rebind-");
+    const root = await makeTempRoot("safe-file-create-reuse-rebind-");
     const destination = await canonicalDestination(root, "resource.txt");
     const heldDestination = join(root, "held-destination");
     let swapped = false;
@@ -74,7 +73,7 @@ describe("publishFileSafely", () => {
   });
 
   it("rejects different bytes under create-only semantics", async () => {
-    const root = await workspace("safe-file-create-conflict-");
+    const root = await makeTempRoot("safe-file-create-conflict-");
     const destination = join(root, "resource.txt");
     await writeFile(destination, "old bytes");
 
@@ -95,7 +94,7 @@ describe("publishFileSafely", () => {
   });
 
   it("tolerates a link-count-only transition while comparing create-only bytes", async () => {
-    const root = await workspace("safe-file-create-conflict-link-transition-");
+    const root = await makeTempRoot("safe-file-create-conflict-link-transition-");
     const destination = await canonicalDestination(root, "resource.txt");
     const cleanupAlias = join(root, "cleanup-alias");
     let transitioned = false;
@@ -133,7 +132,7 @@ describe("publishFileSafely", () => {
   });
 
   it("rejects a same-inode rewrite hidden by a ctime-only transition", async () => {
-    const root = await workspace("safe-file-create-rewrite-ctime-");
+    const root = await makeTempRoot("safe-file-create-rewrite-ctime-");
     const destination = await canonicalDestination(root, "resource.txt");
     const fixedTime = new Date("2020-01-01T00:00:00.000Z");
     let rewritten = false;
@@ -169,7 +168,7 @@ describe("publishFileSafely", () => {
   });
 
   it("allows only one concurrent create-only writer with different bytes", async () => {
-    const root = await workspace("safe-file-concurrent-different-");
+    const root = await makeTempRoot("safe-file-concurrent-different-");
     const destination = join(root, "resource.txt");
     const first = utf8("first bytes");
     const second = utf8("second bytes");
@@ -194,7 +193,7 @@ describe("publishFileSafely", () => {
   });
 
   it("lets concurrent create-only writers with identical bytes converge", async () => {
-    const root = await workspace("safe-file-concurrent-identical-");
+    const root = await makeTempRoot("safe-file-concurrent-identical-");
     const destination = join(root, "resource.txt");
     const bytes = utf8("same bytes");
 
@@ -209,7 +208,7 @@ describe("publishFileSafely", () => {
   });
 
   it("converges when the winner quarantines its linked stage during the loser's comparison", async () => {
-    const root = await workspace("safe-file-concurrent-identical-quarantine-");
+    const root = await makeTempRoot("safe-file-concurrent-identical-quarantine-");
     const destination = await canonicalDestination(root, "resource.txt");
     const bytes = utf8("same bytes");
     let markWinnerLinked!: () => void;

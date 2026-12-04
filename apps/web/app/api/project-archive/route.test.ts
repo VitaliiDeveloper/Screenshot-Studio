@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { ProjectSessionRegistry } from "@web/lib/session/project-session.server.js";
 import { handleProjectArchivePost } from "./handler.js";
 import { POST } from "./route.js";
@@ -34,12 +34,10 @@ function managedRegistry() {
 }
 
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "project-archive-route-"));
+  root = await makeTempRoot("project-archive-route-");
 });
 
-afterEach(async () => {
-  await rm(root, { recursive: true, force: true });
-});
+afterEach(removeTempRoots);
 
 describe("POST /api/project-archive", () => {
   it("creates a separate archive ticket for an active managed project and disposes the source", async () => {

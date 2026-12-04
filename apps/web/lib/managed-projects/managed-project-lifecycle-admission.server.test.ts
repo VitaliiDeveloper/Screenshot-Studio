@@ -12,12 +12,11 @@ import { ManagedProjectLifecycleService } from "./managed-project-lifecycle.serv
 import {
   DURABLE_SCENARIO_TIMEOUT_MS,
   fixture,
-  makeTempRoot,
   OPERATION_ID,
-  removeTempRoots,
   request,
 } from "./managed-project-lifecycle-test-fixtures.js";
 import { withManagedProjectReadGuard } from "./managed-project-mutation-guard.server.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 // A tsx child cold-starts in about 0.6 s on an idle machine and several times slower on a loaded
 // one, so the 5 s default leaves too little headroom for tests that wait on a real child process.

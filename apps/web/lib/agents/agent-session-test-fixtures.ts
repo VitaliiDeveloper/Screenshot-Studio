@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
-import { access, chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { access, chmod, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, expect, vi } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { AgentRunError, startAgentRun, type AgentEvent, type AgentRun } from "./agent-session.server.js";
 
 export const PROJECT = {
@@ -36,7 +36,7 @@ export const sandbox = { root: "", binDir: "", projectDir: "" };
 /** Gives every test in the calling file a fresh sandbox and removes it afterwards. */
 export function setUpAgentSessionSandbox(): void {
   beforeEach(async () => {
-    sandbox.root = await mkdtemp(join(tmpdir(), "agent-session-"));
+    sandbox.root = await makeTempRoot("agent-session-");
     // A run creates the store key folders of both data roots, which must not land in the real home or checkout.
     vi.stubEnv("HOME", join(sandbox.root, "home"));
     vi.stubEnv("XDG_DATA_HOME", join(sandbox.root, "home", "data"));
@@ -52,7 +52,7 @@ export function setUpAgentSessionSandbox(): void {
 
   afterEach(async () => {
     vi.unstubAllEnvs();
-    await rm(sandbox.root, { recursive: true, force: true });
+    await removeTempRoots();
   });
 }
 

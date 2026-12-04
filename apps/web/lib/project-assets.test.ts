@@ -1,20 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, describe, expect, it } from "vitest";
-import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { filterProjectImageAssets } from "./project-assets.js";
 import { listProjectImageAssets } from "./project-assets.server.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
-const cleanup: string[] = [];
-
-afterEach(async () => {
-  await Promise.all(cleanup.splice(0).map((path) => rm(path, { recursive: true, force: true })));
-});
+afterEach(removeTempRoots);
 
 async function project(): Promise<{ dir: string; projectPath: string }> {
-  const dir = await mkdtemp(join(tmpdir(), "project-assets-"));
-  cleanup.push(dir);
+  const dir = await makeTempRoot("project-assets-");
   const projectPath = join(dir, "app-store-screenshots.json");
   await writeFile(projectPath, "{}");
   return { dir, projectPath };
@@ -41,8 +36,7 @@ describe("project image assets", () => {
 
   it("does not follow image or directory symlinks", async () => {
     const { dir, projectPath } = await project();
-    const outside = await mkdtemp(join(tmpdir(), "project-assets-outside-"));
-    cleanup.push(outside);
+    const outside = await makeTempRoot("project-assets-outside-");
     await mkdir(join(dir, "assets"), { recursive: true });
     await writeFile(join(outside, "outside.png"), "outside");
     await symlink(join(outside, "outside.png"), join(dir, "assets", "linked.png"));

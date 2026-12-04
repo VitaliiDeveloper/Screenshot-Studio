@@ -9,9 +9,10 @@ import {
   serializeProject,
   writeProjectAtomic,
 } from "./project-file.js";
-import { cleanupTemporaryRoots, project, workspace } from "./project-file-test-fixtures.js";
+import { project, workspace } from "./project-file-test-fixtures.js";
+import { removeTempRoots } from "@screenshot-studio/core/test-support";
 
-afterEach(cleanupTemporaryRoots);
+afterEach(removeTempRoots);
 
 describe("project-file", () => {
   it("preserves the old project and cleans its owned stage after a stage write failure", async () => {

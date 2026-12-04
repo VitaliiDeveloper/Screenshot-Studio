@@ -9,16 +9,15 @@ import {
   type ExportCommandDependencies,
 } from "./export-command.js";
 import {
-  DURABLE_SCENARIO_TIMEOUT_MS,
-  cleanupTemporaryRoots,
   commandDependencies,
   projectFixture,
   storeSpecsPath,
-  workspace,
 } from "./export-command-test-support.js";
 import { resolveTarget } from "./export.js";
+import { DURABLE_SCENARIO_TIMEOUT_MS } from "./durable-scenario-test-support.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
-afterEach(cleanupTemporaryRoots);
+afterEach(removeTempRoots);
 
 describe("runExportCommand stable single export", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("pins the rendered revision and safely publishes the final file", async () => {
@@ -186,7 +185,7 @@ describe("runExportCommand stable single export", { timeout: DURABLE_SCENARIO_TI
 
   it("refuses a symbolic-link default export directory", async () => {
     const fixture = await projectFixture();
-    const outside = await workspace("export-command-outside-");
+    const outside = await makeTempRoot("export-command-outside-");
     await symlink(outside, join(fixture.root, "export"));
     const runtime = commandDependencies(vi.fn(async () => Buffer.from("rendered png")));
 

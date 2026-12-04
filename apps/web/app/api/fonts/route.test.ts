@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { tmpdir } from "node:os";
 import { projectRevision } from "@screenshot-studio/core/storage";
 import {
   PROJECT_SESSION_COOKIE,
@@ -10,6 +9,7 @@ import {
 } from "@web/lib/session/project-session.server.js";
 import { handleFontDelete, handleFontGet, handleFontPost } from "./handler.js";
 import { DELETE, GET, POST } from "./route.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 // Each scenario chains several locked, fsync'd project writes: well under a second idle, but
 // several seconds on Windows while the full suite saturates disk and CPU.
@@ -41,17 +41,16 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), "font-route-"));
+  dir = await makeTempRoot("font-route-");
   projectPath = join(dir, "app-store-screenshots.json");
   await writeFile(projectPath, JSON.stringify(validProject));
 });
 
-// Windows can briefly hold fresh temp files open (indexing, antivirus): retry instead of failing.
 afterEach(async () => {
   delete process.env.PROJECT_PATH;
   if (originalInitCwd === undefined) delete process.env.INIT_CWD;
   else process.env.INIT_CWD = originalInitCwd;
-  await rm(dir, { recursive: true, force: true, maxRetries: 5 });
+  await removeTempRoots();
 });
 
 function uploadRequest(family = "Inter", weight = "700"): Request {

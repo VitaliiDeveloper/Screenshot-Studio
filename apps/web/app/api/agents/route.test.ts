@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { access, chmod, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { access, chmod, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { isOptInFlag, type AgentStatus } from "@web/lib/agents/agent-registry.server.js";
 import { handleAgentsGet } from "./handler.js";
 import { GET } from "./route.js";
@@ -46,7 +46,7 @@ const originalPath = process.env.PATH;
 const originalDataRoot = process.env.SCREENSHOT_STUDIO_DATA_ROOT;
 
 beforeEach(async () => {
-  binDir = await mkdtemp(join(tmpdir(), "agents-route-"));
+  binDir = await makeTempRoot("agents-route-");
   // The route reads consent from the data root; keep a developer's real consent out of the tests.
   process.env.SCREENSHOT_STUDIO_DATA_ROOT = join(binDir, "data");
 });
@@ -56,7 +56,7 @@ afterEach(async () => {
   if (originalDataRoot === undefined) delete process.env.SCREENSHOT_STUDIO_DATA_ROOT;
   else process.env.SCREENSHOT_STUDIO_DATA_ROOT = originalDataRoot;
   vi.restoreAllMocks();
-  await rm(binDir, { recursive: true, force: true });
+  await removeTempRoots();
 });
 
 async function writeFake(name: string, body: string): Promise<void> {

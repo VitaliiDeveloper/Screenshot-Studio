@@ -1,16 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
-import { tmpdir } from "node:os";
 import type { Project } from "@screenshot-studio/core/model";
+import { makeTempRoot } from "@screenshot-studio/core/test-support";
 
 /** Shared fixtures for the `project-file` tests. */
-
-const temporaryRoots: string[] = [];
-
-export async function cleanupTemporaryRoots(): Promise<void> {
-  await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
-}
 
 export function project(name = "Snapshot"): Project {
   return {
@@ -35,7 +28,6 @@ export function project(name = "Snapshot"): Project {
 }
 
 export async function workspace(prefix: string): Promise<{ directory: string; projectPath: string }> {
-  const directory = await mkdtemp(join(tmpdir(), prefix));
-  temporaryRoots.push(directory);
+  const directory = await makeTempRoot(prefix);
   return { directory, projectPath: join(directory, "app-store-screenshots.json") };
 }

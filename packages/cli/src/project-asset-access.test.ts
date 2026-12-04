@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 const failure = vi.hoisted(() => ({ operation: "", basename: "", code: "" }));
 
@@ -29,16 +29,13 @@ vi.mock("node:fs/promises", async (importOriginal) => failingFs(await importOrig
 
 const { serveProjectAssetPath } = await import("./project-asset.js");
 
-const roots: string[] = [];
-
 afterEach(async () => {
   Object.assign(failure, { operation: "", basename: "", code: "" });
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true, maxRetries: 5 })));
+  await removeTempRoots();
 });
 
 async function project(): Promise<string> {
-  const root = await mkdtemp(join(tmpdir(), "project-asset-access-"));
-  roots.push(root);
+  const root = await makeTempRoot("project-asset-access-");
   await mkdir(join(root, "assets"));
   await writeFile(join(root, "assets", "shot.png"), "png-bytes");
   const projectPath = join(root, "app-store-screenshots.json");

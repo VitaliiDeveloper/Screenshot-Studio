@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { EventEmitter } from "node:events";
 import type { ChildProcess, SpawnOptions } from "node:child_process";
-import { mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import sharp from "sharp";
@@ -25,16 +24,12 @@ import {
   type RunProcess,
   type SpawnProcess,
 } from "./device-capture.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
-const temporaryRoots: string[] = [];
-
-afterEach(async () => {
-  await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
-});
+afterEach(removeTempRoots);
 
 async function workspace(): Promise<string> {
-  const root = await mkdtemp(join(tmpdir(), "screenshot-studio-device-capture-"));
-  temporaryRoots.push(root);
+  const root = await makeTempRoot("screenshot-studio-device-capture-");
   return root;
 }
 

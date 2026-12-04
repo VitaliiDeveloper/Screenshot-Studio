@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RunningServer } from "./server.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 const failure = vi.hoisted(() => ({ basename: "", code: "" }));
 
@@ -23,19 +23,17 @@ vi.mock("node:fs/promises", async (importOriginal) => {
 
 const { startRenderHost } = await import("./render-host-server.js");
 
-const roots: string[] = [];
 const servers: RunningServer[] = [];
 
 afterEach(async () => {
   failure.basename = "";
   failure.code = "";
   await Promise.all(servers.splice(0).map((server) => server.stop()));
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true, maxRetries: 5 })));
+  await removeTempRoots();
 });
 
 async function fontHost(): Promise<string> {
-  const fontsDir = await mkdtemp(join(tmpdir(), "render-host-font-access-"));
-  roots.push(fontsDir);
+  const fontsDir = await makeTempRoot("render-host-font-access-");
   await writeFile(join(fontsDir, "studio-sans-v1.ttf"), "font-bytes");
   const server = await startRenderHost(undefined, { loadScript: async () => "/* render page */", fontsDir });
   servers.push(server);

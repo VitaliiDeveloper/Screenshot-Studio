@@ -1,20 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { CheckIssue, CheckReport } from "./check-command.js";
 import { formatCsv, parseCsv } from "./csv.js";
 import { runTranslateCommand } from "./translate-commands.js";
 import type { TranslateImportReport } from "./translate-import.js";
+import { makeTempRoot } from "@screenshot-studio/core/test-support";
 
 /** Shared fixtures for the `screenshots translate` tests. */
-
-const roots: string[] = [];
-
-/** Removes every fixture folder; call it in `afterEach`. */
-export async function cleanupTranslateTests(): Promise<void> {
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
-}
 
 const common = { rotation: 0, opacity: 1, locked: false, visible: true };
 // 120 / (48 × 1.2) = 2.08, so every text box below holds two lines.
@@ -42,8 +35,7 @@ function screen(id: string, name: string, locale: string, copy: [string, string]
 
 /** An English base with a partly translated German clone and an Arabic clone whose second screen no longer pairs. */
 export async function fixture() {
-  const dir = await mkdtemp(join(tmpdir(), "translate-command-"));
-  roots.push(dir);
+  const dir = await makeTempRoot("translate-command-");
   const projectPath = join(dir, "app-store-screenshots.json");
   await writeFile(projectPath, JSON.stringify({
     meta: { name: "Translate", schemaVersion: 1 }, fonts: [], preferredExportLayoutId: "default",

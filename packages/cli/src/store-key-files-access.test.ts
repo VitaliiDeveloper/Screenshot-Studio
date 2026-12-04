@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdtemp, realpath as realRealpath, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { realpath as realRealpath } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 const failure = vi.hoisted(() => ({ basename: "", code: "" }));
 
@@ -22,17 +22,14 @@ vi.mock("node:fs/promises", async (importOriginal) => {
 
 const { realPathOf } = await import("./store-key-files.js");
 
-const roots: string[] = [];
-
 afterEach(async () => {
   failure.basename = "";
   failure.code = "";
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true, maxRetries: 5 })));
+  await removeTempRoots();
 });
 
 async function root(): Promise<string> {
-  const directory = await mkdtemp(join(tmpdir(), "store-key-files-access-"));
-  roots.push(directory);
+  const directory = await makeTempRoot("store-key-files-access-");
   return directory;
 }
 

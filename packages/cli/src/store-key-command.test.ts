@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 import { generateKeyPairSync } from "node:crypto";
-import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readFile, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { ISSUER_ID, KEY_ID } from "./app-store-connect-test-support.js";
 import type { SavedStoreKeys } from "./saved-store-keys.js";
 import { createStoreCredentialStore } from "./store-credentials.js";
@@ -16,7 +16,7 @@ let savedKeys: SavedStoreKeys;
 let appleFlags: Record<string, string>;
 
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "store-key-"));
+  root = await makeTempRoot("store-key-");
   keyPath = join(root, "AuthKey.p8");
   pem = generateKeyPairSync("ec", { namedCurve: "prime256v1" }).privateKey.export({ type: "pkcs8", format: "pem" }).toString();
   await writeFile(keyPath, pem);
@@ -24,9 +24,7 @@ beforeEach(async () => {
   appleFlags = { store: "apple", "key-id": KEY_ID, "issuer-id": ISSUER_ID, "key-path": keyPath };
 });
 
-afterEach(async () => {
-  await rm(root, { recursive: true, force: true });
-});
+afterEach(removeTempRoots);
 
 describe("store-key", () => {
   it("saves an Apple key privately, without printing it, and removes it", async () => {

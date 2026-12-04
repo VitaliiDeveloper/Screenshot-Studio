@@ -1,17 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import sharp from "sharp";
 import { afterEach, describe, expect, it } from "vitest";
 import { GroupElement } from "@screenshot-studio/core/model";
 import { COMMAND_FLAG_SPECS, parseCliCommandFlags, parseCommandFlags } from "./command-flags.js";
 import { resolveElementAction, runElementCommand } from "./element-commands.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
-const roots: string[] = [];
-afterEach(async () => {
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
-});
+afterEach(removeTempRoots);
 
 /** A 200x400 bezel: opaque frame, transparent outside corners, and a 160x360 screen at 20,20. */
 async function bezelPng(options: { opaque?: boolean } = {}): Promise<Buffer> {
@@ -34,8 +31,7 @@ async function bezelPng(options: { opaque?: boolean } = {}): Promise<Buffer> {
 }
 
 async function fixture() {
-  const dir = await mkdtemp(join(tmpdir(), "bezel-command-"));
-  roots.push(dir);
+  const dir = await makeTempRoot("bezel-command-");
   const projectPath = join(dir, "app-store-screenshots.json");
   await mkdir(join(dir, "assets"));
   await writeFile(join(dir, "assets/bezel.png"), await bezelPng());

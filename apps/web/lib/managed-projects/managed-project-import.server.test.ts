@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { resolveManagedProjectStorageConfig } from "./managed-project-config.server.js";
@@ -10,8 +9,7 @@ import {
   type ProjectImportFile,
 } from "./managed-project-import.server.js";
 import { ManagedProjectRepository } from "./managed-project-repository.server.js";
-
-const temporaryRoots: string[] = [];
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 function projectJson(input: { name?: string; assetUrl?: string; fontPath?: string } = {}): string {
   return JSON.stringify({
@@ -58,8 +56,7 @@ function importFile(relativePath: string, value: string | Uint8Array, declaredSi
 }
 
 async function createService(environment: Readonly<Record<string, string | undefined>> = {}) {
-  const root = await mkdtemp(join(tmpdir(), "managed-project-import-"));
-  temporaryRoots.push(root);
+  const root = await makeTempRoot("managed-project-import-");
   const repository = new ManagedProjectRepository(resolveManagedProjectStorageConfig({
     SCREENSHOT_STUDIO_DATA_ROOT: root,
     SCREENSHOT_STUDIO_MAX_PROJECT_FILES: "20",
@@ -80,9 +77,7 @@ async function stageEntries(repository: ManagedProjectRepository): Promise<strin
   }
 }
 
-afterEach(async () => {
-  await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
-});
+afterEach(removeTempRoots);
 
 describe("ManagedProjectImportService", () => {
   it("normalizes a selected folder root and publishes its complete managed copy", async () => {

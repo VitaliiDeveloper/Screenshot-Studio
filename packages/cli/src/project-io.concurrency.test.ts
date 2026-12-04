@@ -9,9 +9,10 @@ import {
 } from "@screenshot-studio/core/storage";
 import type { Project } from "@screenshot-studio/core/model";
 import { loadProjectFile, updateProjectFile, writeProjectFile } from "./project-io.js";
-import { cleanupTemporaryRoots, sampleProject, temporaryDirectory } from "./project-io-test-support.js";
+import { sampleProject, temporaryDirectory } from "./project-io-test-support.js";
+import { removeTempRoots } from "@screenshot-studio/core/test-support";
 
-afterEach(cleanupTemporaryRoots);
+afterEach(removeTempRoots);
 
 describe("project IO", () => {
   it("completes write-failure rollback before a queued mutation enters", async () => {

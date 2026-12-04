@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -8,24 +7,21 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { ListRootsRequestSchema, type CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import sharp from "sharp";
 import { createMcpServer, type McpServerOptions } from "./mcp-server.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 /** Shared fixtures for the MCP server tests, which drive the server through the SDK's in-memory transport. */
 
 export const storeSpecsPath = fileURLToPath(new URL("../../../store-specs.json", import.meta.url));
 
-const roots: string[] = [];
 const closers: Array<() => Promise<void>> = [];
 
-/** Closes every connected client and server and removes every temporary folder; call it in `afterEach`. */
+/**
+ * Closes every connected client and server and removes every temp root made by `makeTempRoot`;
+ * call it in `afterEach`.
+ */
 export async function cleanupMcpTests(): Promise<void> {
   await Promise.all(closers.splice(0).map((close) => close()));
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
-}
-
-export async function tempFolder(prefix: string): Promise<string> {
-  const dir = await mkdtemp(join(tmpdir(), prefix));
-  roots.push(dir);
-  return dir;
+  await removeTempRoots();
 }
 
 const base = { rotation: 0, opacity: 1, locked: false, visible: true };
@@ -54,7 +50,7 @@ export async function pngBytes(width = 4, height = 8): Promise<Buffer> {
 }
 
 export async function projectFolder(layouts: unknown[] = [{ id: "default", name: "Default", mode: "isolated", screens: [screen("hero", "en")] }]) {
-  const dir = await tempFolder("mcp-server-");
+  const dir = await makeTempRoot("mcp-server-");
   await mkdir(join(dir, "assets"));
   await writeFile(join(dir, "assets", "shot.png"), await pngBytes());
   const projectPath = join(dir, "app-store-screenshots.json");

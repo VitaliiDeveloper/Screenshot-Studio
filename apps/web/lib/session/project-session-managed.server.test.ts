@@ -13,15 +13,14 @@ import {
 import {
   createStubLocalSource,
   createStubManagedSource,
-  makeTemporaryRoot,
-  removeTemporaryRoots,
 } from "./project-session-test-fixtures.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
-afterEach(removeTemporaryRoots);
+afterEach(removeTempRoots);
 
 describe("ProjectSessionRegistry managed sessions", () => {
   it("invalidates a cached managed session after permanent deletion is reserved", async () => {
-    const root = await makeTemporaryRoot("project-session-delete-");
+    const root = await makeTempRoot("project-session-delete-");
     const { resolveManagedProjectStorageConfig } = await import("@web/lib/managed-projects/managed-project-config.server.js");
     const { ManagedProjectRepository } = await import("@web/lib/managed-projects/managed-project-repository.server.js");
     const repository = new ManagedProjectRepository(resolveManagedProjectStorageConfig({

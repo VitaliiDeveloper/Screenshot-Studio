@@ -1,23 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { vi } from "vitest";
 import { ManagedProjectNotFoundError } from "@web/lib/managed-projects/managed-project-repository.server.js";
 import type { LocalFileProjectSourceAdapter } from "./project-session.server.js";
-
-const temporaryRoots: string[] = [];
-
-/** Creates a temporary directory that {@link removeTemporaryRoots} deletes after the test. */
-export async function makeTemporaryRoot(prefix: string): Promise<string> {
-  const root = await mkdtemp(join(tmpdir(), prefix));
-  temporaryRoots.push(root);
-  return root;
-}
-
-export async function removeTemporaryRoots(): Promise<void> {
-  await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
-}
 
 /** A local source whose `open` canonicalizes any requested path without touching the disk. */
 export function createStubLocalSource() {

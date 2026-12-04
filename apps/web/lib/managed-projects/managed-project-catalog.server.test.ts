@@ -11,13 +11,12 @@ import {
   DURABLE_SCENARIO_TIMEOUT_MS,
   entry,
   ID_NAMESPACE,
-  makeTemporaryRoot,
   PROJECT_ID,
-  removeTemporaryRoots,
   storageConfig,
 } from "./managed-project-catalog-test-fixtures.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
-afterEach(removeTemporaryRoots);
+afterEach(removeTempRoots);
 
 describe("ManagedProjectCatalogStore", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("atomically reserves monotonic opaque project ids without reuse", async () => {
@@ -53,7 +52,7 @@ describe("ManagedProjectCatalogStore", { timeout: DURABLE_SCENARIO_TIMEOUT_MS },
   }, 20_000);
 
   it("rejects a symlinked configured root before creating catalog state in its target", async () => {
-    const container = await makeTemporaryRoot("managed-project-catalog-root-");
+    const container = await makeTempRoot("managed-project-catalog-root-");
     const outside = join(container, "outside");
     const declared = join(container, "declared");
     await mkdir(outside);

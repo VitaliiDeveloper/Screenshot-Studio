@@ -4,18 +4,17 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { publishFileSafely } from "../safe-file-publisher.js";
 import {
-  cleanupTemporaryRoots,
-  workspace,
   utf8,
   publishWithDependencies,
   canonicalDestination,
 } from "./test-support.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
-afterEach(cleanupTemporaryRoots);
+afterEach(removeTempRoots);
 
 describe("publishFileSafely", () => {
   it("returns created false when replacing an existing regular file", async () => {
-    const root = await workspace("safe-file-replace-existing-");
+    const root = await makeTempRoot("safe-file-replace-existing-");
     const destination = join(root, "resource.txt");
     await writeFile(destination, "old bytes");
 
@@ -31,7 +30,7 @@ describe("publishFileSafely", () => {
   });
 
   it("rejects replacement publication when the moved destination bytes change", async () => {
-    const root = await workspace("safe-file-replace-destination-binding-");
+    const root = await makeTempRoot("safe-file-replace-destination-binding-");
     const destination = join(root, "resource.txt");
     await writeFile(destination, "old bytes");
 
@@ -52,7 +51,7 @@ describe("publishFileSafely", () => {
   });
 
   it("reconciles a replacement rename that commits before throwing", async () => {
-    const root = await workspace("safe-file-replace-ambiguous-commit-");
+    const root = await makeTempRoot("safe-file-replace-ambiguous-commit-");
     const destination = await canonicalDestination(root, "resource.txt");
     await writeFile(destination, "old bytes");
 
@@ -74,7 +73,7 @@ describe("publishFileSafely", () => {
   });
 
   it("reconciles committed replacement when a competitor occupies the old stage name", async () => {
-    const root = await workspace("safe-file-replace-ambiguous-stage-competitor-");
+    const root = await makeTempRoot("safe-file-replace-ambiguous-stage-competitor-");
     const destination = await canonicalDestination(root, "resource.txt");
     let stagePath = "";
     await writeFile(destination, "old bytes");
@@ -101,7 +100,7 @@ describe("publishFileSafely", () => {
   });
 
   it("returns created true when replacement mode creates a missing file", async () => {
-    const root = await workspace("safe-file-replace-create-");
+    const root = await makeTempRoot("safe-file-replace-create-");
     const destination = join(root, "resource.txt");
 
     await expect(publishFileSafely({
@@ -115,7 +114,7 @@ describe("publishFileSafely", () => {
   });
 
   it("reconciles a replace-mode hard link that commits before throwing", async () => {
-    const root = await workspace("safe-file-replace-link-ambiguous-commit-");
+    const root = await makeTempRoot("safe-file-replace-link-ambiguous-commit-");
     const destination = await canonicalDestination(root, "resource.txt");
 
     await expect(publishWithDependencies({
@@ -136,7 +135,7 @@ describe("publishFileSafely", () => {
   });
 
   it("still reports created true when a transient replacement collision disappears", async () => {
-    const root = await workspace("safe-file-replace-transient-collision-");
+    const root = await makeTempRoot("safe-file-replace-transient-collision-");
     const destination = join(root, "resource.txt");
     let linkCalls = 0;
 

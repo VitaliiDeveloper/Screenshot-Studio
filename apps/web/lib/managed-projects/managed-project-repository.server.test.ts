@@ -1,17 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import {
-  link,
-  lstat,
-  mkdtemp,
-  mkdir,
-  readdir,
-  readFile,
-  rename,
-  rm,
-  symlink,
-  writeFile,
-} from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { link, lstat, mkdir, readdir, readFile, rename, rm, symlink, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { ActiveManagedProjectCatalogEntry, ManagedProjectCatalogEntry } from "./managed-project-catalog-document.server.js";
@@ -21,16 +9,14 @@ import {
   ManagedProjectNotFoundError,
   ManagedProjectRepository,
 } from "./managed-project-repository.server.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 // Each scenario stages, publishes, and journals managed projects through locked, fsync'd writes:
 // about 0.1 s idle, but several seconds on Windows while the full suite saturates disk and CPU.
 const DURABLE_SCENARIO_TIMEOUT_MS = 20_000;
 
-const temporaryRoots: string[] = [];
-
 async function createRepository() {
-  const root = await mkdtemp(join(tmpdir(), "managed-project-repository-"));
-  temporaryRoots.push(root);
+  const root = await makeTempRoot("managed-project-repository-");
   return new ManagedProjectRepository(resolveManagedProjectStorageConfig({
     SCREENSHOT_STUDIO_DATA_ROOT: root,
     SCREENSHOT_STUDIO_MAX_PROJECT_FILES: "10",
@@ -62,15 +48,11 @@ async function validStage(repository: ManagedProjectRepository, name = "Managed"
   return stage;
 }
 
-// Windows can briefly hold fresh temp files open (indexing, antivirus): retry instead of failing.
-afterEach(async () => {
-  await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true, maxRetries: 5 })));
-});
+afterEach(removeTempRoots);
 
 describe("ManagedProjectRepository", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("rejects a symlinked configured root before creating managed children in its target", async () => {
-    const container = await mkdtemp(join(tmpdir(), "managed-project-root-symlink-"));
-    temporaryRoots.push(container);
+    const container = await makeTempRoot("managed-project-root-symlink-");
     const outside = join(container, "outside");
     const declared = join(container, "declared");
     await mkdir(outside);
@@ -118,7 +100,7 @@ describe("ManagedProjectRepository", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, (
 
   it("rejects symlinks, hard links, missing project documents, and invalid project JSON", async () => {
     const repository = await createRepository();
-    const outside = join(temporaryRoots[0]!, "outside.txt");
+    const outside = join(await makeTempRoot("managed-project-outside-"), "outside.txt");
     await writeFile(outside, "outside");
 
     const linked = await validStage(repository);
@@ -139,8 +121,7 @@ describe("ManagedProjectRepository", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, (
   });
 
   it("enforces configured file and byte limits before publication", async () => {
-    const root = await mkdtemp(join(tmpdir(), "managed-project-repository-"));
-    temporaryRoots.push(root);
+    const root = await makeTempRoot("managed-project-repository-");
     const repository = new ManagedProjectRepository(resolveManagedProjectStorageConfig({
       SCREENSHOT_STUDIO_DATA_ROOT: root,
       SCREENSHOT_STUDIO_MAX_PROJECT_FILES: "1",
@@ -172,8 +153,7 @@ describe("ManagedProjectRepository", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, (
   });
 
   it("never reuses the reserved project id after publication fails", async () => {
-    const root = await mkdtemp(join(tmpdir(), "managed-project-id-retirement-"));
-    temporaryRoots.push(root);
+    const root = await makeTempRoot("managed-project-id-retirement-");
     const config = resolveManagedProjectStorageConfig({ SCREENSHOT_STUDIO_DATA_ROOT: root });
     const catalog = new ManagedProjectCatalogStore(config, {
       createIdNamespace: () => "1234567890abcdef",
@@ -288,8 +268,7 @@ describe("ManagedProjectRepository", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, (
   });
 
   it("rolls a published directory back to its owned stage when catalog insertion fails", async () => {
-    const root = await mkdtemp(join(tmpdir(), "managed-project-repository-"));
-    temporaryRoots.push(root);
+    const root = await makeTempRoot("managed-project-repository-");
     const config = resolveManagedProjectStorageConfig({ SCREENSHOT_STUDIO_DATA_ROOT: root });
     const repository = new ManagedProjectRepository(config, {
       catalog: {
@@ -358,8 +337,7 @@ describe("ManagedProjectRepository", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, (
   });
 
   it("retains a valid published directory and recovery intent when reconciliation cannot insert the catalog entry", async () => {
-    const root = await mkdtemp(join(tmpdir(), "managed-project-repository-"));
-    temporaryRoots.push(root);
+    const root = await makeTempRoot("managed-project-repository-");
     const config = resolveManagedProjectStorageConfig({ SCREENSHOT_STUDIO_DATA_ROOT: root });
     const repository = new ManagedProjectRepository(config, {
       catalog: {
@@ -399,8 +377,7 @@ describe("ManagedProjectRepository", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, (
   });
 
   it("keeps the project directory published when catalog rollback fails", async () => {
-    const root = await mkdtemp(join(tmpdir(), "managed-project-repository-"));
-    temporaryRoots.push(root);
+    const root = await makeTempRoot("managed-project-repository-");
     const config = resolveManagedProjectStorageConfig({ SCREENSHOT_STUDIO_DATA_ROOT: root });
     let catalogEntry: ManagedProjectCatalogEntry | undefined;
     const entries: ActiveManagedProjectCatalogEntry[] = [];

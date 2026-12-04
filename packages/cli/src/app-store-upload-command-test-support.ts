@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { afterEach, beforeEach, expect, vi } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   APP_ID,
   ISSUER_ID,
@@ -53,7 +53,6 @@ export async function oneScreenFails(projectPath: string, failingId: string) {
  */
 export function setupAppStoreUploadFixture() {
   const mock = {} as { asc: MockAppStoreConnect; privatePem: string };
-  let roots: string[] = [];
   let closeMock: () => Promise<void>;
 
   beforeEach(async () => {
@@ -62,14 +61,12 @@ export function setupAppStoreUploadFixture() {
 
   afterEach(async () => {
     await closeMock();
-    await Promise.all(roots.map((root) => rm(root, { recursive: true, force: true })));
-    roots = [];
+    await removeTempRoots();
   });
 
   /** connected-launch plus a German hero (a set to create) and an iPhone Duo screen (no display type). */
   async function fixture(publishing: unknown = { apple: { appId: APP_ID } }) {
-    const root = await mkdtemp(join(tmpdir(), "app-store-upload-"));
-    roots.push(root);
+    const root = await makeTempRoot("app-store-upload-");
     const projectPath = join(root, "app-store-screenshots.json");
     const project = JSON.parse(await readFile(new URL("../../../examples/connected-launch/app-store-screenshots.json", import.meta.url), "utf8"));
     const hero = project.layouts[0].screens.find((screen: { id: string }) => screen.id === "hero");

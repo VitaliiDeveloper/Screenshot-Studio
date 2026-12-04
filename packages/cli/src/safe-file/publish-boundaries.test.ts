@@ -14,19 +14,18 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { publishFileSafely } from "../safe-file-publisher.js";
 import {
-  cleanupTemporaryRoots,
-  workspace,
   utf8,
   publishWithDependencies,
   stageEntries,
   canonicalDestination,
 } from "./test-support.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
-afterEach(cleanupTemporaryRoots);
+afterEach(removeTempRoots);
 
 describe("publishFileSafely", () => {
   it("creates a Unicode file below normal missing nested directories", async () => {
-    const root = await workspace("safe-file-unicode-");
+    const root = await makeTempRoot("safe-file-unicode-");
     const relativePath = "ресурси/日本語/éxample.txt";
     const bytes = new TextEncoder().encode("complete bytes");
 
@@ -40,7 +39,7 @@ describe("publishFileSafely", () => {
   });
 
   it("safely creates a missing root below its nearest existing canonical directory", async () => {
-    const base = await workspace("safe-file-missing-root-");
+    const base = await makeTempRoot("safe-file-missing-root-");
     const root = join(base, "exports", "nested");
 
     const result = await publishFileSafely({
@@ -57,7 +56,7 @@ describe("publishFileSafely", () => {
   });
 
   it("rejects every invalid portable project-relative path before mutation", async () => {
-    const root = await workspace("safe-file-invalid-path-");
+    const root = await makeTempRoot("safe-file-invalid-path-");
     const invalidPaths = [
       "",
       ".",
@@ -83,7 +82,7 @@ describe("publishFileSafely", () => {
   });
 
   it("rejects a symbolic-link root without changing its target", async () => {
-    const base = await workspace("safe-file-root-symlink-");
+    const base = await makeTempRoot("safe-file-root-symlink-");
     const outside = join(base, "outside");
     const rootLink = join(base, "root-link");
     await mkdir(outside);
@@ -97,8 +96,8 @@ describe("publishFileSafely", () => {
   });
 
   it("creates a missing root below a symbolic-link ancestor the caller chose", async () => {
-    const base = await workspace("safe-file-missing-root-symlink-");
-    const target = await workspace("safe-file-missing-root-target-");
+    const base = await makeTempRoot("safe-file-missing-root-symlink-");
+    const target = await makeTempRoot("safe-file-missing-root-target-");
     const linked = join(base, "linked");
     await symlink(target, linked);
 
@@ -115,7 +114,7 @@ describe("publishFileSafely", () => {
   });
 
   it("rejects a non-directory root", async () => {
-    const base = await workspace("safe-file-root-file-");
+    const base = await makeTempRoot("safe-file-root-file-");
     const rootFile = join(base, "root-file");
     await writeFile(rootFile, "not a directory");
 
@@ -126,8 +125,8 @@ describe("publishFileSafely", () => {
   });
 
   it("rejects a symbolic-link ancestor without writing outside the root", async () => {
-    const root = await workspace("safe-file-ancestor-symlink-");
-    const outside = await workspace("safe-file-ancestor-outside-");
+    const root = await makeTempRoot("safe-file-ancestor-symlink-");
+    const outside = await makeTempRoot("safe-file-ancestor-outside-");
     const sentinel = join(outside, "sentinel.txt");
     await writeFile(sentinel, "outside");
     await symlink(outside, join(root, "linked"));
@@ -143,7 +142,7 @@ describe("publishFileSafely", () => {
   });
 
   it("rejects a non-directory ancestor", async () => {
-    const root = await workspace("safe-file-ancestor-file-");
+    const root = await makeTempRoot("safe-file-ancestor-file-");
     await writeFile(join(root, "blocked"), "not a directory");
 
     await expect(publishFileSafely({
@@ -154,8 +153,8 @@ describe("publishFileSafely", () => {
   });
 
   it("rejects a symbolic-link leaf without following or replacing it", async () => {
-    const root = await workspace("safe-file-leaf-symlink-");
-    const outside = await workspace("safe-file-leaf-outside-");
+    const root = await makeTempRoot("safe-file-leaf-symlink-");
+    const outside = await makeTempRoot("safe-file-leaf-outside-");
     const destination = join(root, "resource.txt");
     const sentinel = join(outside, "sentinel.txt");
     await writeFile(sentinel, "outside");
@@ -173,7 +172,7 @@ describe("publishFileSafely", () => {
   });
 
   it("rejects a directory leaf", async () => {
-    const root = await workspace("safe-file-leaf-directory-");
+    const root = await makeTempRoot("safe-file-leaf-directory-");
     await mkdir(join(root, "resource.txt"));
 
     await expect(publishFileSafely({
@@ -196,7 +195,7 @@ describe("publishFileSafely", () => {
   });
 
   it("does not overwrite a different regular leaf swapped in immediately before create-only publication", async () => {
-    const root = await workspace("safe-file-leaf-swap-regular-");
+    const root = await makeTempRoot("safe-file-leaf-swap-regular-");
     const destination = join(root, "resource.txt");
 
     await expect(publishWithDependencies({
@@ -214,8 +213,8 @@ describe("publishFileSafely", () => {
   });
 
   it("does not follow or replace a symbolic-link leaf swapped in immediately before publication", async () => {
-    const root = await workspace("safe-file-leaf-swap-symlink-");
-    const outside = await workspace("safe-file-leaf-swap-outside-");
+    const root = await makeTempRoot("safe-file-leaf-swap-symlink-");
+    const outside = await makeTempRoot("safe-file-leaf-swap-outside-");
     const destination = join(root, "resource.txt");
     const sentinel = join(outside, "sentinel.txt");
     await writeFile(sentinel, "outside");
@@ -236,7 +235,7 @@ describe("publishFileSafely", () => {
   });
 
   it("rejects a replaced stage without publishing or removing the unowned replacement", async () => {
-    const root = await workspace("safe-file-stage-swap-");
+    const root = await makeTempRoot("safe-file-stage-swap-");
     const destination = join(root, "resource.txt");
     const heldOwnedStage = join(root, "held-owned-stage");
     let swappedStage = "";
@@ -260,7 +259,7 @@ describe("publishFileSafely", () => {
   });
 
   it("rejects same-inode stage content changed before publication", async () => {
-    const root = await workspace("safe-file-stage-content-swap-");
+    const root = await makeTempRoot("safe-file-stage-content-swap-");
     const destination = join(root, "resource.txt");
     let stagePath = "";
 
@@ -281,7 +280,7 @@ describe("publishFileSafely", () => {
   });
 
   it("rejects a stage with an unexpected hard-link alias before publication", async () => {
-    const root = await workspace("safe-file-stage-hard-link-");
+    const root = await makeTempRoot("safe-file-stage-hard-link-");
     const destination = join(root, "resource.txt");
     const alias = join(root, "attacker-alias");
 
@@ -302,8 +301,8 @@ describe("publishFileSafely", () => {
   });
 
   it("never cleans through an ancestor swapped after staging", async () => {
-    const root = await workspace("safe-file-cleanup-ancestor-swap-");
-    const outside = await workspace("safe-file-cleanup-ancestor-outside-");
+    const root = await makeTempRoot("safe-file-cleanup-ancestor-swap-");
+    const outside = await makeTempRoot("safe-file-cleanup-ancestor-outside-");
     const nested = join(root, "nested");
     const held = join(root, "held");
     const outsideStage = join(outside, ".resource.txt.ancestor-swap.tmp");

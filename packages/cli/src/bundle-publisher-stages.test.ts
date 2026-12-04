@@ -5,19 +5,18 @@ import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { writeBundleOutputs } from "./bundle-publisher.js";
 import {
-  cleanupTemporaryRoots,
   entries,
   execFileAsync,
   pngBytes,
   stagingDirectories,
-  workspace,
 } from "./bundle-publisher-test-support.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
-afterEach(cleanupTemporaryRoots);
+afterEach(removeTempRoots);
 
 describe("writeBundleOutputs", () => {
   it("rejects a staged pathname swapped after its opened handle was verified", async () => {
-    const outDir = await workspace("bundle-output-stage-name-swap-");
+    const outDir = await makeTempRoot("bundle-output-stage-name-swap-");
     const destination = join(outDir, entries[0]!.relativePath);
     let swapped = false;
 
@@ -48,7 +47,7 @@ describe("writeBundleOutputs", () => {
   });
 
   it("uses BigIntStats for exact stage identity capture and verification", async () => {
-    const outDir = await workspace("bundle-output-bigint-identity-");
+    const outDir = await makeTempRoot("bundle-output-bigint-identity-");
     const statOptions: unknown[] = [];
 
     await writeBundleOutputs({
@@ -86,7 +85,7 @@ describe("writeBundleOutputs", () => {
   });
 
   it.skipIf(process.platform === "win32")("rejects a FIFO stage replacement without blocking", async () => {
-    const outDir = await workspace("bundle-output-stage-fifo-");
+    const outDir = await makeTempRoot("bundle-output-stage-fifo-");
     const destination = join(outDir, entries[0]!.relativePath);
     let verificationFlags: number | undefined;
     let swapped = false;
@@ -113,7 +112,7 @@ describe("writeBundleOutputs", () => {
   });
 
   it("rejects a staged file replaced after backup and restores the prior output", async () => {
-    const outDir = await workspace("bundle-output-stage-replaced-");
+    const outDir = await makeTempRoot("bundle-output-stage-replaced-");
     const destination = join(outDir, entries[0]!.relativePath);
     await mkdir(dirname(destination), { recursive: true });
     await writeFile(destination, "prior");
@@ -142,7 +141,7 @@ describe("writeBundleOutputs", () => {
   });
 
   it("rejects staged bytes mutated in place after backup", async () => {
-    const outDir = await workspace("bundle-output-stage-mutated-");
+    const outDir = await makeTempRoot("bundle-output-stage-mutated-");
     const destination = join(outDir, entries[0]!.relativePath);
     await mkdir(dirname(destination), { recursive: true });
     await writeFile(destination, "prior");
@@ -173,7 +172,7 @@ describe("writeBundleOutputs", () => {
   });
 
   it("rejects a staged file that gains another hard link before publication", async () => {
-    const outDir = await workspace("bundle-output-stage-linked-");
+    const outDir = await makeTempRoot("bundle-output-stage-linked-");
     const destination = join(outDir, entries[0]!.relativePath);
     await mkdir(dirname(destination), { recursive: true });
     await writeFile(destination, "prior");
@@ -201,7 +200,7 @@ describe("writeBundleOutputs", () => {
   });
 
   it("stages the complete batch and leaves prior outputs unchanged when staging fails", async () => {
-    const outDir = await workspace("bundle-output-stage-fail-");
+    const outDir = await makeTempRoot("bundle-output-stage-fail-");
     const destination = join(outDir, entries[0]!.relativePath);
     await mkdir(dirname(destination), { recursive: true });
     await writeFile(destination, "prior");
@@ -232,7 +231,7 @@ describe("writeBundleOutputs", () => {
   });
 
   it("opens stages exclusively and syncs every complete file before close and publication", async () => {
-    const outDir = await workspace("bundle-output-stage-sync-order-");
+    const outDir = await makeTempRoot("bundle-output-stage-sync-order-");
     const events: string[] = [];
     let stages = 0;
 
@@ -282,7 +281,7 @@ describe("writeBundleOutputs", () => {
   });
 
   it("preserves old output and cleans staging when stage sync fails", async () => {
-    const outDir = await workspace("bundle-output-stage-sync-failure-");
+    const outDir = await makeTempRoot("bundle-output-stage-sync-failure-");
     const destination = join(outDir, entries[0]!.relativePath);
     await mkdir(dirname(destination), { recursive: true });
     await writeFile(destination, "prior");

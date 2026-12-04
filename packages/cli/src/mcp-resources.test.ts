@@ -2,7 +2,8 @@
 import { writeFile } from "node:fs/promises";
 import { afterEach, describe, expect, it } from "vitest";
 import { PROJECT_DOCUMENT_URI, PROJECT_SCHEMA_URI } from "./mcp-resources.js";
-import { call, cleanupMcpTests, connect, projectFolder, saved, tempFolder } from "./mcp-test-support.js";
+import { call, cleanupMcpTests, connect, projectFolder, saved } from "./mcp-test-support.js";
+import { makeTempRoot } from "@screenshot-studio/core/test-support";
 
 afterEach(cleanupMcpTests);
 
@@ -52,7 +53,7 @@ describe("resources", () => {
   });
 
   it("fails readably for a missing or invalid project", async () => {
-    const empty = await tempFolder("mcp-resource-empty-");
+    const empty = await makeTempRoot("mcp-resource-empty-");
     await expect((await connect({ cwd: empty })).readResource({ uri: PROJECT_DOCUMENT_URI })).rejects.toThrow(/No app-store-screenshots\.json/);
     const { projectPath } = await projectFolder();
     await writeFile(projectPath, "{ not json");

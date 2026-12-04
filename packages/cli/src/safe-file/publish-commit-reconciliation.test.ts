@@ -3,18 +3,17 @@ import { link, lstat, readFile, readdir, rename, unlink, writeFile } from "node:
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
-  cleanupTemporaryRoots,
-  workspace,
   utf8,
   publishWithDependencies,
   canonicalDestination,
 } from "./test-support.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
-afterEach(cleanupTemporaryRoots);
+afterEach(removeTempRoots);
 
 describe("publishFileSafely", () => {
   it("reconciles a hard-link publication that commits before throwing", async () => {
-    const root = await workspace("safe-file-link-ambiguous-commit-");
+    const root = await makeTempRoot("safe-file-link-ambiguous-commit-");
     const destination = await canonicalDestination(root, "resource.txt");
 
     await expect(publishWithDependencies({
@@ -34,7 +33,7 @@ describe("publishFileSafely", () => {
   });
 
   it("reconciles committed hard-link publication when a competitor occupies the old stage name", async () => {
-    const root = await workspace("safe-file-link-ambiguous-stage-competitor-");
+    const root = await makeTempRoot("safe-file-link-ambiguous-stage-competitor-");
     const destination = await canonicalDestination(root, "resource.txt");
     let stagePath = "";
 
@@ -60,7 +59,7 @@ describe("publishFileSafely", () => {
   });
 
   it("retains a publication error when owned-stage cleanup also fails", async () => {
-    const root = await workspace("safe-file-cleanup-failure-");
+    const root = await makeTempRoot("safe-file-cleanup-failure-");
     const destination = join(root, "resource.txt");
     await writeFile(destination, "old bytes");
 
@@ -91,7 +90,7 @@ describe("publishFileSafely", () => {
   });
 
   it("reconciles noncommitted stage cleanup when unlink commits before throwing", async () => {
-    const root = await workspace("safe-file-cleanup-ambiguous-unlink-");
+    const root = await makeTempRoot("safe-file-cleanup-ambiguous-unlink-");
     const destination = join(root, "resource.txt");
     let recoveryPath = "";
     await writeFile(destination, "old bytes");
@@ -121,7 +120,7 @@ describe("publishFileSafely", () => {
   });
 
   it("reports successful hard-link publication even when owned-stage cleanup fails", async () => {
-    const root = await workspace("safe-file-published-cleanup-failure-");
+    const root = await makeTempRoot("safe-file-published-cleanup-failure-");
     const destination = join(root, "resource.txt");
 
     await expect(publishWithDependencies({
@@ -146,7 +145,7 @@ describe("publishFileSafely", () => {
   });
 
   it("keeps committed success when stage quarantine fails before rename", async () => {
-    const root = await workspace("safe-file-published-quarantine-pre-failure-");
+    const root = await makeTempRoot("safe-file-published-quarantine-pre-failure-");
     const destination = await canonicalDestination(root, "resource.txt");
     let stagePath = "";
 
@@ -169,7 +168,7 @@ describe("publishFileSafely", () => {
   });
 
   it("keeps committed success when stage quarantine commits before throwing", async () => {
-    const root = await workspace("safe-file-published-quarantine-post-failure-");
+    const root = await makeTempRoot("safe-file-published-quarantine-post-failure-");
     const destination = await canonicalDestination(root, "resource.txt");
     let quarantinePath = "";
 
@@ -191,7 +190,7 @@ describe("publishFileSafely", () => {
   });
 
   it("does not use a predictable quarantine path that a competitor can preoccupy", async () => {
-    const root = await workspace("safe-file-published-private-quarantine-");
+    const root = await makeTempRoot("safe-file-published-private-quarantine-");
     const destination = await canonicalDestination(root, "resource.txt");
     let predictableQuarantine = "";
 

@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -10,19 +9,15 @@ import { runCheckCommand, type CheckCommandDependencies, type CheckReport } from
 import { dispatchCommand } from "./command-dispatch.js";
 import { runElementCommand } from "./element-commands.js";
 import { runScreenCommand } from "./screen-commands.js";
-
-// Each scenario chains several locked, fsync'd project writes: well under a second idle, but
-// several seconds on Windows while the full suite saturates disk and CPU.
-const DURABLE_SCENARIO_TIMEOUT_MS = 20_000;
+import { DURABLE_SCENARIO_TIMEOUT_MS } from "./durable-scenario-test-support.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 const storeSpecsPath = fileURLToPath(new URL("../../../store-specs.json", import.meta.url));
-const temporaryRoots: string[] = [];
 
-// Windows can briefly hold fresh temp files open (indexing, antivirus): retry instead of failing.
 afterEach(async () => {
   vi.restoreAllMocks();
   process.exitCode = undefined;
-  await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true, maxRetries: 5 })));
+  await removeTempRoots();
 });
 
 function screen(id: string, name: string, locale: string, elements: unknown[] = [], overrides: object = {}) {
@@ -41,8 +36,7 @@ function screen(id: string, name: string, locale: string, elements: unknown[] = 
 }
 
 async function projectWith(screens: unknown[], extra: object = {}): Promise<string> {
-  const root = await mkdtemp(join(tmpdir(), "check-command-"));
-  temporaryRoots.push(root);
+  const root = await makeTempRoot("check-command-");
   await mkdir(join(root, "assets"));
   await writeFile(join(root, "assets", "present.png"), "png");
   const path = join(root, "app-store-screenshots.json");

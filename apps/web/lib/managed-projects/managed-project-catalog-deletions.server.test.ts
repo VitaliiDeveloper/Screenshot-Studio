@@ -14,12 +14,12 @@ import {
   ID_NAMESPACE,
   PROJECT_ID,
   PROJECT_REVISION,
-  removeTemporaryRoots,
   STATUS_SECRET_HASH,
   storageConfig,
 } from "./managed-project-catalog-test-fixtures.js";
+import { removeTempRoots } from "@screenshot-studio/core/test-support";
 
-afterEach(removeTemporaryRoots);
+afterEach(removeTempRoots);
 
 /** `count` cleanup-pending records for distinct projects, as left by admitted deletions. */
 function pendingDeletions(count: number) {

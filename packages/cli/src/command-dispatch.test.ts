@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
-import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { copyFile, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { BrowserSetupDependencies } from "./browser-setup.js";
 import { dispatchCommand } from "./command-dispatch.js";
 import type { LaunchDependencies } from "./launch-command.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 const USAGE = [
   "Usage: screenshots [./project-folder] [--port <port>] [--no-open] [--app]",
@@ -15,8 +15,6 @@ const USAGE = [
   "ss-studio is another name for screenshots.",
 ].join("\n");
 const UNKNOWN_COMMAND_MESSAGE = `Unknown command: wat. To open a folder, write ./wat\n${USAGE}`;
-
-const tempDirs: string[] = [];
 
 function launchDeps(cwd = "/work"): LaunchDependencies {
   return {
@@ -40,7 +38,7 @@ function launchDeps(cwd = "/work"): LaunchDependencies {
 describe("command dispatch", () => {
   afterEach(async () => {
     vi.restoreAllMocks();
-    await Promise.all(tempDirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
+    await removeTempRoots();
   });
 
   it("rejects unknown commands without owning terminal output or process exit", async () => {
@@ -113,8 +111,7 @@ describe("command dispatch", () => {
     [["--no-open", "."], 4747],
     [["--port", "4800", "."], 4800],
   ])("opens the project in the folder given as %j", async (argv, port) => {
-    const dir = await mkdtemp(join(tmpdir(), "launch-dispatch-"));
-    tempDirs.push(dir);
+    const dir = await makeTempRoot("launch-dispatch-");
     await writeFile(join(dir, "app-store-screenshots.json"), "{}");
     const launch = launchDeps(dir);
     const [command, ...rest] = argv;
@@ -288,8 +285,7 @@ describe("command dispatch", () => {
 
   describe("font apply", () => {
     it("reads --locale, the command check suggests for missing glyphs", async () => {
-      const dir = await mkdtemp(join(tmpdir(), "dispatch-font-apply-"));
-      tempDirs.push(dir);
+      const dir = await makeTempRoot("dispatch-font-apply-");
       const storeSpecsPath = fileURLToPath(new URL("../../../store-specs.json", import.meta.url));
       await dispatchCommand("init", ["--dir", dir, "--name", "Demo"], { storeSpecsPath });
       const projectPath = join(dir, "app-store-screenshots.json");
@@ -311,8 +307,7 @@ describe("command dispatch", () => {
 
   describe("project validation errors", () => {
     it("formats a schema failure from a mutation instead of printing the raw issue list", async () => {
-      const dir = await mkdtemp(join(tmpdir(), "dispatch-invalid-"));
-      tempDirs.push(dir);
+      const dir = await makeTempRoot("dispatch-invalid-");
       const storeSpecsPath = fileURLToPath(new URL("../../../store-specs.json", import.meta.url));
       await dispatchCommand("init", ["--dir", dir, "--name", "Demo"], { storeSpecsPath });
       const projectPath = join(dir, "app-store-screenshots.json");
@@ -332,8 +327,7 @@ describe("command dispatch", () => {
 
   describe("inside an editor run", () => {
     function insideRun(): { inbox: Promise<string> } {
-      const inbox = mkdtemp(join(tmpdir(), "dispatch-inbox-")).then((dir) => {
-        tempDirs.push(dir);
+      const inbox = makeTempRoot("dispatch-inbox-").then((dir) => {
         vi.stubEnv("SCREENSHOT_STUDIO_RENDER_INBOX", dir);
         return dir;
       });

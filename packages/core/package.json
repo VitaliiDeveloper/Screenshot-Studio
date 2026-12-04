@@ -16,6 +16,7 @@
     "./packs": "./src/packs/index.ts",
     "./assets": "./src/assets/index.ts",
     "./storage": "./src/storage/index.ts",
+    "./test-support": "./src/test-support/index.ts",
     "./scaffold": "./src/scaffold/index.ts",
     "./capture-import": "./src/capture-import/index.ts",
     "./validation": "./src/validation/index.ts",

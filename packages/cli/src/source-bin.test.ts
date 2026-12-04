@@ -1,25 +1,21 @@
 // SPDX-License-Identifier: Apache-2.0
 import { execFile } from "node:child_process";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { afterEach, describe, expect, it } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 const execFileAsync = promisify(execFile);
 const cliRoot = fileURLToPath(new URL("..", import.meta.url));
 const sampleProject = fileURLToPath(new URL("../../../fixtures/sample/app-store-screenshots.json", import.meta.url));
 
 describe("source-checkout bin", () => {
-  let dir: string | undefined;
-  afterEach(async () => {
-    if (dir) await rm(dir, { recursive: true, force: true });
-    dir = undefined;
-  });
+  afterEach(removeTempRoots);
 
   it("runs from an agent's project folder when the OS temp directory is not writable", async () => {
-    dir = await mkdtemp(join(tmpdir(), "screenshots-source-bin-"));
+    const dir = await makeTempRoot("screenshots-source-bin-");
     const blocker = join(dir, "file");
     await writeFile(blocker, "");
     // A temp path under a regular file fails every mkdir, like a sandbox that denies temp writes.

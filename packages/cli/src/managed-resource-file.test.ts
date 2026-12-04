@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { lstat, mkdtemp, readFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { lstat, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
@@ -8,15 +7,11 @@ import {
   quarantineManagedResourceFile,
   removeManagedResourceFile,
 } from "./managed-resource-file.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
-const temporaryRoots: string[] = [];
-
-afterEach(async () => {
-  await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
-});
+afterEach(removeTempRoots);
 async function workspace(): Promise<string> {
-  const root = await mkdtemp(join(tmpdir(), "screenshot-studio-managed-resource-"));
-  temporaryRoots.push(root);
+  const root = await makeTempRoot("screenshot-studio-managed-resource-");
   return root;
 }
 

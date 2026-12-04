@@ -2,9 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { runCaptureCommand } from "./capture-command.js";
 import {
-  DURABLE_SCENARIO_TIMEOUT_MS,
   STORE_SPECS_PATH,
-  cleanupTemporaryRoots,
   context,
   png,
   projectFolder,
@@ -12,8 +10,10 @@ import {
   simulatorRun,
 } from "./capture-command-test-support.js";
 import type { RunProcess } from "./device-capture.js";
+import { DURABLE_SCENARIO_TIMEOUT_MS } from "./durable-scenario-test-support.js";
+import { removeTempRoots } from "@screenshot-studio/core/test-support";
 
-afterEach(cleanupTemporaryRoots);
+afterEach(removeTempRoots);
 
 describe("capture ios", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   const PHONE = { udid: "PHONE-1", name: "iPhone 16 Pro", state: "Booted", deviceTypeIdentifier: "com.apple.CoreSimulator.SimDeviceType.iPhone-16-Pro" };

@@ -1,28 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 import { execFile } from "node:child_process";
-import { mkdtemp, readdir, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readdir } from "node:fs/promises";
 import { promisify } from "node:util";
 import type { BundleEntry } from "@screenshot-studio/core/export";
 
-const temporaryRoots: string[] = [];
 export const execFileAsync = promisify(execFile);
-
-// Each scenario stages, fsyncs, and publishes several output files and a zip: well under a second
-// idle, but several seconds on Windows while the full suite saturates disk and CPU.
-export const DURABLE_SCENARIO_TIMEOUT_MS = 20_000;
-
-/** Windows can briefly hold fresh temp files open (indexing, antivirus), so removal retries. */
-export async function cleanupTemporaryRoots(): Promise<void> {
-  await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true, maxRetries: 5 })));
-}
-
-export async function workspace(prefix: string): Promise<string> {
-  const root = await mkdtemp(join(tmpdir(), prefix));
-  temporaryRoots.push(root);
-  return root;
-}
 
 /** The staging directories in `outDir`; a failed publication leaves one behind as recovery data. */
 export async function stagingDirectories(outDir: string): Promise<string[]> {

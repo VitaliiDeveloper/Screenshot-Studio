@@ -1,17 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { COMMAND_FLAG_SPECS, parseCommandFlags } from "./command-flags.js";
 import { runCopyCommand } from "./copy-commands.js";
 import { parseCsv, formatCsv } from "./csv.js";
 import { runElementCommand } from "./element-commands.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
-const roots: string[] = [];
-afterEach(async () => {
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
-});
+afterEach(removeTempRoots);
 
 const common = { rotation: 0, opacity: 1, locked: false, visible: true };
 const text = (id: string, content: string, extra = {}) => ({
@@ -43,8 +40,7 @@ function variantOf(root: TestScreen, id: string, locale: string, copy: [string, 
 }
 
 async function fixture(extraScreens: TestScreen[] = []) {
-  const dir = await mkdtemp(join(tmpdir(), "copy-command-"));
-  roots.push(dir);
+  const dir = await makeTempRoot("copy-command-");
   const projectPath = join(dir, "app-store-screenshots.json");
   await writeFile(projectPath, JSON.stringify({
     meta: { name: "Copy", schemaVersion: 1 }, fonts: [], preferredExportLayoutId: "default",

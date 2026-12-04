@@ -3,18 +3,17 @@ import { link, open, readFile, readdir, rename, unlink, writeFile } from "node:f
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
-  cleanupTemporaryRoots,
-  workspace,
   utf8,
   publishWithDependencies,
   canonicalDestination,
 } from "./test-support.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
-afterEach(cleanupTemporaryRoots);
+afterEach(removeTempRoots);
 
 describe("publishFileSafely", () => {
   it("rejects a destination replacement made by a failing post-commit cleanup", async () => {
-    const root = await workspace("safe-file-published-cleanup-rebind-");
+    const root = await makeTempRoot("safe-file-published-cleanup-rebind-");
     const destination = await canonicalDestination(root, "resource.txt");
     const heldPublication = join(root, "held-publication");
     let swapped = false;
@@ -41,7 +40,7 @@ describe("publishFileSafely", () => {
   });
 
   it("rejects a post-commit stage integrity failure instead of treating it as cleanup-only", async () => {
-    const root = await workspace("safe-file-published-integrity-failure-");
+    const root = await makeTempRoot("safe-file-published-integrity-failure-");
     const destination = join(root, "resource.txt");
 
     await expect(publishWithDependencies({
@@ -60,7 +59,7 @@ describe("publishFileSafely", () => {
   });
 
   it("rejects a committed destination name moved to an alias while preserving its competitor", async () => {
-    const root = await workspace("safe-file-published-destination-binding-");
+    const root = await makeTempRoot("safe-file-published-destination-binding-");
     const destination = join(root, "resource.txt");
     const heldPublication = join(root, "held-publication");
     let initialPublication = true;
@@ -86,7 +85,7 @@ describe("publishFileSafely", () => {
   });
 
   it("quarantines a rollback replacement and never overwrites an occupant at restore", async () => {
-    const root = await workspace("safe-file-published-rollback-quarantine-");
+    const root = await makeTempRoot("safe-file-published-rollback-quarantine-");
     const destination = await canonicalDestination(root, "resource.txt");
     const heldPublication = join(root, "held-publication");
     const alias = join(root, "publication-alias");
@@ -130,7 +129,7 @@ describe("publishFileSafely", () => {
   });
 
   it("cleans both exact committed links after a transient destination verification failure", async () => {
-    const root = await workspace("safe-file-published-exact-rollback-");
+    const root = await makeTempRoot("safe-file-published-exact-rollback-");
     const destination = await canonicalDestination(root, "resource.txt");
     let failedDestinationVerification = false;
 
@@ -157,7 +156,7 @@ describe("publishFileSafely", () => {
   });
 
   it("rolls back cleanly when only the post-stage-removal destination verification fails", async () => {
-    const root = await workspace("safe-file-published-second-verification-");
+    const root = await makeTempRoot("safe-file-published-second-verification-");
     const destination = await canonicalDestination(root, "resource.txt");
     let destinationVerifications = 0;
 
@@ -186,7 +185,7 @@ describe("publishFileSafely", () => {
   });
 
   it("reconciles an exact rollback unlink that commits before throwing", async () => {
-    const root = await workspace("safe-file-published-ambiguous-unlink-");
+    const root = await makeTempRoot("safe-file-published-ambiguous-unlink-");
     const destination = await canonicalDestination(root, "resource.txt");
     let failedDestinationVerification = false;
     let destinationQuarantinePath = "";
@@ -224,7 +223,7 @@ describe("publishFileSafely", () => {
   });
 
   it("does not treat a falsy committed-destination verification failure as success", async () => {
-    const root = await workspace("safe-file-published-falsy-verification-");
+    const root = await makeTempRoot("safe-file-published-falsy-verification-");
     const destination = await canonicalDestination(root, "resource.txt");
     let failedDestinationVerification = false;
     let rejected = false;

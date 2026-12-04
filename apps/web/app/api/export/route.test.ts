@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { access, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { access, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { tmpdir } from "node:os";
 import { projectRevision } from "@screenshot-studio/core/storage";
 import {
   PROJECT_SESSION_COOKIE,
@@ -10,8 +9,8 @@ import {
 } from "@web/lib/session/project-session.server.js";
 import { handleExportPost, type ExportRouteDependencies } from "./handler.js";
 import { POST } from "./route.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
-const temporaryDirectories: string[] = [];
 const originalInitCwd = process.env.INIT_CWD;
 const exportOperationId = `export_${"ab".repeat(16)}`;
 
@@ -35,8 +34,7 @@ function completeProject(elements: unknown[] = []) {
 }
 
 async function useProject(project = completeProject()): Promise<{ directory: string; projectPath: string }> {
-  const directory = await mkdtemp(join(tmpdir(), "export-route-"));
-  temporaryDirectories.push(directory);
+  const directory = await makeTempRoot("export-route-");
   const projectPath = join(directory, "app-store-screenshots.json");
   await writeFile(projectPath, JSON.stringify(project));
   return { directory, projectPath };
@@ -74,9 +72,7 @@ afterEach(async () => {
   delete process.env.PROJECT_PATH;
   if (originalInitCwd === undefined) delete process.env.INIT_CWD;
   else process.env.INIT_CWD = originalInitCwd;
-  await Promise.all(temporaryDirectories.splice(0).map((directory) => (
-    rm(directory, { recursive: true, force: true })
-  )));
+  await removeTempRoots();
 });
 
 describe("POST /api/export", () => {

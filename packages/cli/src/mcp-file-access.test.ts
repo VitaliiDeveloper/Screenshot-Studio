@@ -4,14 +4,15 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { clientRootPaths, resolveProjectOutput, resolveReadableFile, type FileAccessPolicy } from "./mcp-file-access.js";
-import { cleanupMcpTests, tempFolder } from "./mcp-test-support.js";
+import { cleanupMcpTests } from "./mcp-test-support.js";
+import { makeTempRoot } from "@screenshot-studio/core/test-support";
 
 afterEach(cleanupMcpTests);
 
 async function layout() {
-  const project = await realpath(await tempFolder("mcp-access-project-"));
-  const shared = await realpath(await tempFolder("mcp-access-shared-"));
-  const outside = await realpath(await tempFolder("mcp-access-outside-"));
+  const project = await realpath(await makeTempRoot("mcp-access-project-"));
+  const shared = await realpath(await makeTempRoot("mcp-access-shared-"));
+  const outside = await realpath(await makeTempRoot("mcp-access-outside-"));
   const keys = join(shared, "data", "store-credentials");
   await mkdir(join(project, "art"), { recursive: true });
   await mkdir(keys, { recursive: true });
@@ -95,7 +96,7 @@ describe("resolveProjectOutput", () => {
 
 describe("clientRootPaths", () => {
   it("keeps local file roots and skips other schemes and malformed URLs", async () => {
-    const folder = await tempFolder("mcp-access-root-");
+    const folder = await makeTempRoot("mcp-access-root-");
     expect(clientRootPaths([
       { uri: pathToFileURL(folder).href },
       { uri: "https://example.com/repo" },

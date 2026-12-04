@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 import * as fs from "node:fs";
-import { mkdir, mkdtemp, rm, stat, utimes, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, rm, stat, utimes, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   acquireLockDirectory,
   resolveLockDirectoryTimings,
@@ -20,13 +20,13 @@ let lockPath: string;
 const quiet = { staleAfterMs: 30_000, heartbeatMs: 10_000, retryDelayMs: 5, onCompromised() {} };
 
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "lock-directory-"));
+  root = await makeTempRoot("lock-directory-");
   lockPath = join(root, ".test.lock");
 });
 
 afterEach(async () => {
   vi.resetModules();
-  await rm(root, { recursive: true, force: true });
+  await removeTempRoots();
 });
 
 async function makeStale(path: string): Promise<void> {

@@ -6,17 +6,16 @@ import { runCaptureCommand } from "./capture-command.js";
 import {
   STORE_SPECS_PATH,
   androidRun,
-  cleanupTemporaryRoots,
   context,
   png,
   projectFolder,
   readProject,
   screencapSerials,
-  temporaryFolder,
 } from "./capture-command-test-support.js";
 import type { ProcessResult } from "./device-capture.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
-afterEach(cleanupTemporaryRoots);
+afterEach(removeTempRoots);
 
 describe("capture --save-raw", () => {
   it("keeps every original at its import path, where `screenshots import` reads it", async () => {
@@ -65,7 +64,7 @@ describe("capture --save-raw", () => {
 
   it("refuses a linked assets directory, through the link or by its target", async () => {
     const { dir, projectPath } = await projectFolder();
-    const shared = await temporaryFolder("screenshot-studio-shared-assets-");
+    const shared = await makeTempRoot("screenshot-studio-shared-assets-");
     // A junction needs no privilege on Windows; other platforms ignore the type.
     await symlink(shared, join(dir, "assets"), "junction");
     const run = androidRun({ devices: "a device", screen: await png("#111111") });

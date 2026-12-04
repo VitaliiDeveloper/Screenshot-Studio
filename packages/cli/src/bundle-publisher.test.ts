@@ -5,19 +5,18 @@ import JSZip from "jszip";
 import { afterEach, describe, expect, it } from "vitest";
 import { writeBundleOutputs } from "./bundle-publisher.js";
 import {
-  DURABLE_SCENARIO_TIMEOUT_MS,
-  cleanupTemporaryRoots,
   entries,
   execFileAsync,
   pngBytes,
-  workspace,
 } from "./bundle-publisher-test-support.js";
+import { DURABLE_SCENARIO_TIMEOUT_MS } from "./durable-scenario-test-support.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
-afterEach(cleanupTemporaryRoots);
+afterEach(removeTempRoots);
 
 describe("writeBundleOutputs", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("writes PNG files and one zip with matching entries", async () => {
-    const outDir = await workspace("bundle-output-");
+    const outDir = await makeTempRoot("bundle-output-");
     const zipPath = await writeBundleOutputs({
       outDir,
       entries: [
@@ -37,7 +36,7 @@ describe("writeBundleOutputs", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   });
 
   it("preserves a portable Unicode output path", async () => {
-    const outDir = await workspace("bundle-output-unicode-");
+    const outDir = await makeTempRoot("bundle-output-unicode-");
     const relativePath = "日本語/écrans/01-héros.png";
 
     await writeBundleOutputs({
@@ -52,8 +51,8 @@ describe("writeBundleOutputs", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   });
 
   it("writes byte-identical zip files for identical entries", async () => {
-    const firstOutDir = await workspace("bundle-output-deterministic-first-");
-    const secondOutDir = await workspace("bundle-output-deterministic-second-");
+    const firstOutDir = await makeTempRoot("bundle-output-deterministic-first-");
+    const secondOutDir = await makeTempRoot("bundle-output-deterministic-second-");
     const renderedEntries = [
       { entry: entries[0]!, png: pngBytes() },
       { entry: entries[1]!, png: pngBytes() },
@@ -66,7 +65,7 @@ describe("writeBundleOutputs", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   });
 
   it("preflights the complete batch before rejecting a traversal path", async () => {
-    const base = await workspace("bundle-output-unsafe-");
+    const base = await makeTempRoot("bundle-output-unsafe-");
     const outDir = join(base, "export");
     await expect(writeBundleOutputs({
       outDir,
@@ -94,7 +93,7 @@ describe("writeBundleOutputs", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
     ];
 
     for (const [index, relativePath] of invalidPaths.entries()) {
-      const base = await workspace(`bundle-output-invalid-${index}-`);
+      const base = await makeTempRoot(`bundle-output-invalid-${index}-`);
       const outDir = join(base, "export");
       await expect(writeBundleOutputs({
         outDir,
@@ -108,7 +107,7 @@ describe("writeBundleOutputs", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   });
 
   it("rejects duplicate output paths before writing the first file", async () => {
-    const outDir = await workspace("bundle-output-duplicate-");
+    const outDir = await makeTempRoot("bundle-output-duplicate-");
     await expect(writeBundleOutputs({
       outDir,
       entries: [
@@ -120,7 +119,7 @@ describe("writeBundleOutputs", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   });
 
   it("rejects a symlinked later output before overwriting outside the bundle root", async () => {
-    const base = await workspace("bundle-output-symlink-");
+    const base = await makeTempRoot("bundle-output-symlink-");
     const outDir = join(base, "export");
     const outside = join(base, "outside.png");
     const linkedOutput = join(outDir, entries[1]!.relativePath);
@@ -139,7 +138,7 @@ describe("writeBundleOutputs", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   });
 
   it("rejects a symlinked output directory before writing", async () => {
-    const base = await workspace("bundle-directory-symlink-");
+    const base = await makeTempRoot("bundle-directory-symlink-");
     const outDir = join(base, "export");
     const outside = join(base, "outside");
     await mkdir(join(outDir, "apple"), { recursive: true });
@@ -154,7 +153,7 @@ describe("writeBundleOutputs", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   });
 
   it("creates a missing output root below a symlinked ancestor the caller chose", async () => {
-    const base = await workspace("bundle-root-symlink-anchor-");
+    const base = await makeTempRoot("bundle-root-symlink-anchor-");
     const realAnchor = join(base, "real-anchor");
     const linkedAnchor = join(base, "linked-anchor");
     const outDir = join(linkedAnchor, "missing", "output");
@@ -170,7 +169,7 @@ describe("writeBundleOutputs", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   });
 
   it("rejects a symlinked output root without writing into its target", async () => {
-    const base = await workspace("bundle-root-symlink-");
+    const base = await makeTempRoot("bundle-root-symlink-");
     const outside = join(base, "outside");
     const outDir = join(base, "export");
     await mkdir(outside);
@@ -185,7 +184,7 @@ describe("writeBundleOutputs", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   });
 
   it("rejects an existing directory leaf", async () => {
-    const outDir = await workspace("bundle-output-directory-leaf-");
+    const outDir = await makeTempRoot("bundle-output-directory-leaf-");
     const destination = join(outDir, entries[0]!.relativePath);
     await mkdir(destination, { recursive: true });
 
@@ -198,7 +197,7 @@ describe("writeBundleOutputs", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   });
 
   it.skipIf(process.platform === "win32")("rejects an existing FIFO leaf", async () => {
-    const outDir = await workspace("bundle-output-fifo-leaf-");
+    const outDir = await makeTempRoot("bundle-output-fifo-leaf-");
     const destination = join(outDir, entries[0]!.relativePath);
     await mkdir(dirname(destination), { recursive: true });
     await execFileAsync("mkfifo", [destination]);
@@ -219,7 +218,7 @@ describe("writeBundleOutputs", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   });
 
   it("deliberately replaces an existing regular generated file on rerun", async () => {
-    const outDir = await workspace("bundle-output-replace-");
+    const outDir = await makeTempRoot("bundle-output-replace-");
     const destination = join(outDir, entries[0]!.relativePath);
     await mkdir(dirname(destination), { recursive: true });
     await writeFile(destination, "stale");

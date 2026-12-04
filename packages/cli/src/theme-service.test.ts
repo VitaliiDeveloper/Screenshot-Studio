@@ -1,18 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { constants, type BigIntStats } from "node:fs";
-import {
-  lstat,
-  mkdtemp,
-  mkdir,
-  open,
-  readFile,
-  realpath,
-  rename,
-  rm,
-  symlink,
-  writeFile,
-} from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { lstat, mkdir, open, readFile, realpath, rename, rm, symlink, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { updateProjectFile } from "./project-io.js";
@@ -23,8 +11,7 @@ import {
   ThemeNotFoundError,
   ThemeValidationError,
 } from "./theme-service.js";
-
-const temporaryRoots: string[] = [];
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 interface DefinitionHandle {
   stat: (options: { bigint: true }) => Promise<BigIntStats>;
@@ -51,18 +38,10 @@ type ListThemesWithDependencies = (
 
 const listThemesWithDependencies = listThemes as unknown as ListThemesWithDependencies;
 
-afterEach(async () => {
-  await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
-});
-
-async function temporaryDirectory(prefix: string): Promise<string> {
-  const directory = await mkdtemp(join(tmpdir(), prefix));
-  temporaryRoots.push(directory);
-  return directory;
-}
+afterEach(removeTempRoots);
 
 async function fixture() {
-  const dir = await temporaryDirectory("theme-service-");
+  const dir = await makeTempRoot("theme-service-");
   const projectPath = join(dir, "app-store-screenshots.json");
   const project = {
     meta: { name: "Themes", schemaVersion: 1 }, fonts: [], preferredExportLayoutId: "default",
@@ -153,7 +132,7 @@ describe("theme-service", () => {
 
   it("rejects a symlinked definitions directory outside the project root", async () => {
     const { dir, projectPath, theme } = await fixture();
-    const outside = await temporaryDirectory("theme-service-outside-directory-");
+    const outside = await makeTempRoot("theme-service-outside-directory-");
     await writeFile(join(outside, "midnight.json"), JSON.stringify(theme));
     await rm(join(dir, "themes"), { recursive: true });
     await symlink(outside, join(dir, "themes"), "dir");
@@ -166,7 +145,7 @@ describe("theme-service", () => {
 
   it("rejects a definition symlink outside the project root", async () => {
     const { dir, projectPath, theme } = await fixture();
-    const outside = await temporaryDirectory("theme-service-outside-file-");
+    const outside = await makeTempRoot("theme-service-outside-file-");
     const outsideTheme = join(outside, "midnight.json");
     await writeFile(outsideTheme, JSON.stringify(theme));
     await rm(join(dir, "themes/midnight.json"));
@@ -180,7 +159,7 @@ describe("theme-service", () => {
 
   it("does not follow a definition symlink introduced immediately before open", async () => {
     const { projectPath, theme } = await fixture();
-    const outside = await temporaryDirectory("theme-service-open-race-");
+    const outside = await makeTempRoot("theme-service-open-race-");
     const outsideTheme = join(outside, "midnight.json");
     await writeFile(outsideTheme, JSON.stringify({ ...theme, name: "Outside" }));
     let openFlags = 0;
@@ -206,7 +185,7 @@ describe("theme-service", () => {
 
   it("rejects a moved inode reached through a leaf symlink when open ignores flags", async () => {
     const { projectPath } = await fixture();
-    const outside = await temporaryDirectory("theme-service-ignored-nofollow-");
+    const outside = await makeTempRoot("theme-service-ignored-nofollow-");
     const movedTheme = join(outside, "midnight.json");
     let readCalled = false;
 
@@ -231,7 +210,7 @@ describe("theme-service", () => {
 
   it("rejects a definitions-directory swap before reading an opened file", async () => {
     const { dir, projectPath, theme } = await fixture();
-    const outside = await temporaryDirectory("theme-service-directory-race-");
+    const outside = await makeTempRoot("theme-service-directory-race-");
     await writeFile(join(outside, "midnight.json"), JSON.stringify({ ...theme, name: "Outside" }));
     const heldDirectory = join(dir, "held-themes");
     let readCalled = false;
@@ -282,7 +261,7 @@ describe("theme-service", () => {
 
   it("resolves list, load, and apply resources beside a symlinked project target", async () => {
     const { projectPath } = await fixture();
-    const aliasDir = await temporaryDirectory("theme-service-alias-");
+    const aliasDir = await makeTempRoot("theme-service-alias-");
     const aliasPath = join(aliasDir, "project-alias.json");
     await symlink(projectPath, aliasPath);
 

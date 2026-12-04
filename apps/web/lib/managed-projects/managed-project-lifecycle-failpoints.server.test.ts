@@ -8,9 +8,9 @@ import {
   DURABLE_SCENARIO_TIMEOUT_MS,
   fixture,
   OPERATION_ID,
-  removeTempRoots,
   request,
 } from "./managed-project-lifecycle-test-fixtures.js";
+import { removeTempRoots } from "@screenshot-studio/core/test-support";
 
 afterEach(removeTempRoots);
 

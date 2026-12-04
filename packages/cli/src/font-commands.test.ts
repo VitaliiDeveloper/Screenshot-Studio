@@ -1,34 +1,22 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { tmpdir } from "node:os";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { resolveFontAction, runFontCommand } from "./font-commands.js";
 import { loadProjectFile } from "./project-io.js";
+import { DURABLE_SCENARIO_TIMEOUT_MS } from "./durable-scenario-test-support.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
-// Each scenario chains several locked, fsync'd project writes: well under a second idle, but
-// several seconds on Windows while the full suite saturates disk and CPU.
-const DURABLE_SCENARIO_TIMEOUT_MS = 20_000;
-
-const temporaryDirectories: string[] = [];
 let validTtf: Buffer;
 
 beforeAll(async () => {
   validTtf = await readFile(new URL("../../../fixtures/sample/assets/fonts/Pacifico-Regular.ttf", import.meta.url));
 });
 
-// Windows can briefly hold fresh temp files open (indexing, antivirus): retry instead of failing.
-afterEach(async () => {
-  await Promise.all(temporaryDirectories.splice(0).map((path) => rm(path, {
-    recursive: true,
-    force: true,
-    maxRetries: 5,
-  })));
-});
+afterEach(removeTempRoots);
 
 async function projectFile() {
-  const dir = await mkdtemp(join(tmpdir(), "font-command-"));
-  temporaryDirectories.push(dir);
+  const dir = await makeTempRoot("font-command-");
   const path = join(dir, "app-store-screenshots.json");
   await writeFile(path, JSON.stringify({
     meta: { name: "Fonts", schemaVersion: 1 }, fonts: [], preferredExportLayoutId: "default",

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, realpath, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect } from "vitest";
+import { makeTempRoot } from "@screenshot-studio/core/test-support";
 import { DEFINITION_ID, createDefinitionStore } from "./managed-definition-store.js";
 
 /** Shared fixtures for the `createDefinitionStore` tests: a sample "widget" definition kind. */
@@ -36,16 +36,8 @@ export const store = createDefinitionStore<Widget>({
   NotFoundError: WidgetNotFoundError,
 });
 
-const roots: string[] = [];
-
-export async function cleanupTemporaryDirectories(): Promise<void> {
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
-}
-
 export async function temporaryDirectory(prefix: string): Promise<string> {
-  const directory = await realpath(await mkdtemp(join(tmpdir(), prefix)));
-  roots.push(directory);
-  return directory;
+  return realpath(await makeTempRoot(prefix));
 }
 
 export function widgetJson(id: string, label = `Widget ${id}`): string {

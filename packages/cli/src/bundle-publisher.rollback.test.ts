@@ -4,19 +4,18 @@ import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { writeBundleOutputs } from "./bundle-publisher.js";
 import {
-  cleanupTemporaryRoots,
   entries,
   pngBytes,
   stagingDirectories,
-  workspace,
 } from "./bundle-publisher-test-support.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
-afterEach(cleanupTemporaryRoots);
+afterEach(removeTempRoots);
 
 describe("writeBundleOutputs", () => {
   it("rolls back earlier output when a later ancestor is swapped after initial preflight", async () => {
-    const outDir = await workspace("bundle-output-later-ancestor-swap-");
-    const outside = await workspace("bundle-output-later-ancestor-outside-");
+    const outDir = await makeTempRoot("bundle-output-later-ancestor-swap-");
+    const outside = await makeTempRoot("bundle-output-later-ancestor-outside-");
     const first = join(outDir, entries[0]!.relativePath);
     const laterAncestor = join(outDir, "android", "phone");
     const heldAncestor = join(outDir, "held-phone");
@@ -51,7 +50,7 @@ describe("writeBundleOutputs", () => {
   });
 
   it("rolls back replaced and new generated files when publication fails", async () => {
-    const outDir = await workspace("bundle-output-publish-fail-");
+    const outDir = await makeTempRoot("bundle-output-publish-fail-");
     const first = join(outDir, entries[0]!.relativePath);
     const second = join(outDir, entries[1]!.relativePath);
     const sentinel = join(outDir, "keep.txt");
@@ -83,7 +82,7 @@ describe("writeBundleOutputs", () => {
   });
 
   it("preserves a falsy publication failure after successful rollback", async () => {
-    const outDir = await workspace("bundle-output-falsy-publish-fail-");
+    const outDir = await makeTempRoot("bundle-output-falsy-publish-fail-");
     const destination = join(outDir, entries[0]!.relativePath);
     await mkdir(dirname(destination), { recursive: true });
     await writeFile(destination, "prior");
@@ -114,7 +113,7 @@ describe("writeBundleOutputs", () => {
   });
 
   it("aggregates cleanup failure behind a falsy publication primary", async () => {
-    const outDir = await workspace("bundle-output-falsy-cleanup-fail-");
+    const outDir = await makeTempRoot("bundle-output-falsy-cleanup-fail-");
     const destination = join(outDir, entries[0]!.relativePath);
     await mkdir(dirname(destination), { recursive: true });
     await writeFile(destination, "prior");
@@ -141,7 +140,7 @@ describe("writeBundleOutputs", () => {
   });
 
   it("retains recovery data and reports both errors when rollback fails", async () => {
-    const outDir = await workspace("bundle-output-rollback-fail-");
+    const outDir = await makeTempRoot("bundle-output-rollback-fail-");
     const first = join(outDir, entries[0]!.relativePath);
     await mkdir(dirname(first), { recursive: true });
     await writeFile(first, "prior");
@@ -167,7 +166,7 @@ describe("writeBundleOutputs", () => {
   });
 
   it("keeps a backup changed in staging out of the output during rollback", async () => {
-    const outDir = await workspace("bundle-output-tampered-backup-");
+    const outDir = await makeTempRoot("bundle-output-tampered-backup-");
     const destination = join(outDir, entries[0]!.relativePath);
     await mkdir(dirname(destination), { recursive: true });
     await writeFile(destination, "prior");
@@ -191,7 +190,7 @@ describe("writeBundleOutputs", () => {
   });
 
   it("restores the prior output when its backup move commits and then reports failure", async () => {
-    const outDir = await workspace("bundle-output-ambiguous-backup-");
+    const outDir = await makeTempRoot("bundle-output-ambiguous-backup-");
     const destination = join(outDir, entries[0]!.relativePath);
     await mkdir(dirname(destination), { recursive: true });
     await writeFile(destination, "prior");

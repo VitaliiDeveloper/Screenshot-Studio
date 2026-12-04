@@ -13,9 +13,10 @@ import {
   updateProjectFile,
   writeProjectFile,
 } from "./project-io.js";
-import { cleanupTemporaryRoots, sampleProject, temporaryDirectory } from "./project-io-test-support.js";
+import { sampleProject, temporaryDirectory } from "./project-io-test-support.js";
+import { removeTempRoots } from "@screenshot-studio/core/test-support";
 
-afterEach(cleanupTemporaryRoots);
+afterEach(removeTempRoots);
 
 describe("project IO", () => {
   it("rejects a stale expected revision inside the project mutation lease", async () => {

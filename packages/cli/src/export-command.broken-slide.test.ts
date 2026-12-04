@@ -5,16 +5,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import sharp from "sharp";
 import { runExportCommand } from "./export-command.js";
 import {
-  DURABLE_SCENARIO_TIMEOUT_MS,
-  cleanupTemporaryRoots,
   commandDependencies,
   projectFixture,
   storeSpecsPath,
-  workspace,
 } from "./export-command-test-support.js";
 import type { RenderOptions } from "./render-driver.js";
+import { DURABLE_SCENARIO_TIMEOUT_MS } from "./durable-scenario-test-support.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
-afterEach(cleanupTemporaryRoots);
+afterEach(removeTempRoots);
 
 describe("runExportCommand with one broken slide", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   const HERO = "apple/iphone/locale-en/size-6.3/01-hero-6.3.png";
@@ -212,7 +211,7 @@ describe("runExportCommand with one broken slide", { timeout: DURABLE_SCENARIO_T
 
     it("does not look through a linked folder", async () => {
       const fixture = await bundleFixture();
-      const outside = await workspace("export-command-stale-outside-");
+      const outside = await makeTempRoot("export-command-stale-outside-");
       await mkdir(join(outside, "locale-uk/size-phone-portrait"), { recursive: true });
       await writeFile(join(outside, "locale-uk/size-phone-portrait/01-x-phone-portrait.png"), "theirs");
       await mkdir(join(fixture.outDir, "android"), { recursive: true });

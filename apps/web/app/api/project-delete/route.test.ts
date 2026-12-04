@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { createHash } from "node:crypto";
-import { lstat, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { lstat, mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readProjectSnapshot } from "@screenshot-studio/core/storage";
@@ -21,6 +20,7 @@ import {
   handleProjectDeletePost,
   type ProjectDeleteRouteDependencies,
 } from "./handler.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 // Each scenario stages, publishes, and journals managed projects through locked, fsync'd writes:
 // about 0.1 s idle, but several seconds on Windows while the full suite saturates disk and CPU.
@@ -30,16 +30,12 @@ const PROJECT_ID = "project_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const OPERATION_ID = "operation_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 const STATUS_SECRET = "3".repeat(64);
 const PROJECT_REVISION = "4".repeat(64);
-const roots: string[] = [];
 const noReadGuard: NonNullable<ProjectDeleteRouteDependencies["managedReadGuard"]> = (
   _session,
   operation,
 ) => operation();
 
-// Windows can briefly hold fresh temp files open (indexing, antivirus): retry instead of failing.
-afterEach(async () => {
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true, maxRetries: 5 })));
-});
+afterEach(removeTempRoots);
 
 function projectJson(): string {
   return JSON.stringify({
@@ -134,8 +130,7 @@ function completeEvidence() {
 
 describe("POST /api/project-delete", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("permanently deletes the exact managed session and remains queryable only by operation secret", async () => {
-    const root = await mkdtemp(join(tmpdir(), "project-delete-route-"));
-    roots.push(root);
+    const root = await makeTempRoot("project-delete-route-");
     const config = resolveManagedProjectStorageConfig({ SCREENSHOT_STUDIO_DATA_ROOT: root });
     const repository = new ManagedProjectRepository(config);
     const stage = await repository.createStage();
@@ -192,8 +187,7 @@ describe("POST /api/project-delete", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, (
   });
 
   it.skipIf(process.platform === "win32")("stops the project's agent run so its exit cannot bring the folder back", async () => {
-    const root = await mkdtemp(join(tmpdir(), "project-delete-route-"));
-    roots.push(root);
+    const root = await makeTempRoot("project-delete-route-");
     const bin = join(root, "bin");
     await mkdir(bin);
     await writeFile(join(bin, "claude"), `#!/bin/sh

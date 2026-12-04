@@ -5,19 +5,18 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   execFileAsync,
-  cleanupTemporaryRoots,
-  workspace,
   utf8,
   publishWithDependencies,
   canonicalDestination,
 } from "./test-support.js";
 import type { VerificationHandle } from "./test-support.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
-afterEach(cleanupTemporaryRoots);
+afterEach(removeTempRoots);
 
 describe("publishFileSafely", () => {
   it("uses BigIntStats for exact publication identity and link-count checks", async () => {
-    const root = await workspace("safe-file-published-bigint-identity-");
+    const root = await makeTempRoot("safe-file-published-bigint-identity-");
     const statOptions: unknown[] = [];
 
     await publishWithDependencies({
@@ -63,7 +62,7 @@ describe("publishFileSafely", () => {
   });
 
   it("rejects a non-regular verification fd before reading from it", async () => {
-    const root = await workspace("safe-file-verification-device-");
+    const root = await makeTempRoot("safe-file-verification-device-");
     const destination = await canonicalDestination(root, "resource.txt");
     const directoryStats = await lstat(root, { bigint: true });
     let readCalled = false;
@@ -92,7 +91,7 @@ describe("publishFileSafely", () => {
   });
 
   it("binds the destination name while its verification fd is open", async () => {
-    const root = await workspace("safe-file-verification-open-binding-");
+    const root = await makeTempRoot("safe-file-verification-open-binding-");
     const destination = await canonicalDestination(root, "resource.txt");
     const heldDestination = join(root, "held-destination");
     let swapped = false;
@@ -142,7 +141,7 @@ describe("publishFileSafely", () => {
   });
 
   it.skipIf(process.platform === "win32")("rejects a FIFO stage swap without blocking", async () => {
-    const root = await workspace("safe-file-published-fifo-stage-");
+    const root = await makeTempRoot("safe-file-published-fifo-stage-");
     const destination = join(root, "resource.txt");
     let verificationFlags: number | undefined;
     let swapped = false;
@@ -170,7 +169,7 @@ describe("publishFileSafely", () => {
   });
 
   it("rejects an unexpected hard-link alias added during publication", async () => {
-    const root = await workspace("safe-file-published-hard-link-alias-");
+    const root = await makeTempRoot("safe-file-published-hard-link-alias-");
     const destination = join(root, "resource.txt");
     const alias = join(root, "attacker-alias");
 
@@ -191,7 +190,7 @@ describe("publishFileSafely", () => {
   });
 
   it("verifies the committed destination when publication already removed its stage", async () => {
-    const root = await workspace("safe-file-published-stage-removed-");
+    const root = await makeTempRoot("safe-file-published-stage-removed-");
     const destination = join(root, "resource.txt");
 
     await expect(publishWithDependencies({
@@ -213,7 +212,7 @@ describe("publishFileSafely", () => {
   });
 
   it("rejects a corrupted destination when publication already removed its stage", async () => {
-    const root = await workspace("safe-file-published-stage-removed-corrupt-");
+    const root = await makeTempRoot("safe-file-published-stage-removed-corrupt-");
     const destination = join(root, "resource.txt");
 
     await expect(publishWithDependencies({
@@ -233,7 +232,7 @@ describe("publishFileSafely", () => {
   });
 
   it("preserves a concurrent destination replacement when integrity rollback cannot prove ownership", async () => {
-    const root = await workspace("safe-file-published-competitor-");
+    const root = await makeTempRoot("safe-file-published-competitor-");
     const destination = join(root, "resource.txt");
     const heldPublication = join(root, "held-publication");
 
@@ -256,7 +255,7 @@ describe("publishFileSafely", () => {
   });
 
   it("preserves a falsy primary when the failed publication stage disappeared", async () => {
-    const root = await workspace("safe-file-falsy-stage-disappeared-");
+    const root = await makeTempRoot("safe-file-falsy-stage-disappeared-");
     let rejected = false;
 
     try {
@@ -280,7 +279,7 @@ describe("publishFileSafely", () => {
   });
 
   it("uses an exclusive no-follow open for a random sibling stage", async () => {
-    const root = await workspace("safe-file-stage-flags-");
+    const root = await makeTempRoot("safe-file-stage-flags-");
     const flags: number[] = [];
     const opened: string[] = [];
 
@@ -306,7 +305,7 @@ describe("publishFileSafely", () => {
   });
 
   it("never removes a pre-existing stage when exclusive creation loses a collision", async () => {
-    const root = await workspace("safe-file-stage-owned-");
+    const root = await makeTempRoot("safe-file-stage-owned-");
     const stage = join(root, ".resource.txt.collision.tmp");
     await writeFile(stage, "unowned sentinel", { flag: "wx" });
 

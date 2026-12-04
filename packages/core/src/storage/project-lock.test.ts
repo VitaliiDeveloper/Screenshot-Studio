@@ -1,17 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { spawn, type ChildProcess } from "node:child_process";
-import {
-  mkdir,
-  mkdtemp,
-  readFile,
-  realpath,
-  rm,
-  stat,
-  symlink,
-  utimes,
-  writeFile,
-} from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, readFile, realpath, stat, symlink, utimes, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
@@ -21,20 +10,19 @@ import {
   type ProjectLockOptions,
   withProjectMutation,
 } from "./project-lock.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
-const temporaryRoots: string[] = [];
 const childProcesses = new Set<ChildProcess>();
 const childScript = fileURLToPath(new URL("./fixtures/project-lock-child.ts", import.meta.url));
 
 afterEach(async () => {
   for (const child of childProcesses) child.kill("SIGKILL");
   childProcesses.clear();
-  await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
+  await removeTempRoots();
 });
 
 async function createProjectPath(prefix: string): Promise<string> {
-  const root = await mkdtemp(join(tmpdir(), prefix));
-  temporaryRoots.push(root);
+  const root = await makeTempRoot(prefix);
   const projectPath = join(root, "app-store-screenshots.json");
   await writeFile(projectPath, "{}\n", "utf8");
   return projectPath;

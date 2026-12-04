@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, expect, it, vi } from "vitest";
 import { readProjectSnapshot } from "@screenshot-studio/core/storage";
@@ -9,6 +8,7 @@ import { resolveManagedProjectStorageConfig } from "./managed-project-config.ser
 import { ManagedProjectImportService } from "./managed-project-import.server.js";
 import { ManagedProjectLifecycleService } from "./managed-project-lifecycle.server.js";
 import { ManagedProjectRepository } from "./managed-project-repository.server.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 // Each scenario stages, publishes, and journals managed projects through locked, fsync'd writes:
 // about 0.1 s idle, but several seconds on Windows while the full suite saturates disk and CPU.
@@ -31,12 +31,9 @@ vi.mock("node:fs/promises", async (importOriginal) => {
   };
 });
 
-const roots: string[] = [];
-
-// Windows can briefly hold fresh temp files open (indexing, antivirus): retry instead of failing.
 afterEach(async () => {
   vanishing.name = "";
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true, maxRetries: 5 })));
+  await removeTempRoots();
 });
 
 function importProject(repository: ManagedProjectRepository) {
@@ -63,8 +60,7 @@ function importProject(repository: ManagedProjectRepository) {
 }
 
 it("validates a published project while a lock entry disappears mid-walk", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, async () => {
-  const root = await mkdtemp(join(tmpdir(), "managed-project-walk-"));
-  roots.push(root);
+  const root = await makeTempRoot("managed-project-walk-");
   const repository = new ManagedProjectRepository(resolveManagedProjectStorageConfig({
     SCREENSHOT_STUDIO_DATA_ROOT: root,
   }));
@@ -76,8 +72,7 @@ it("validates a published project while a lock entry disappears mid-walk", { tim
 });
 
 it("quarantines a reserved deletion while a lock entry disappears mid-walk", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, async () => {
-  const root = await mkdtemp(join(tmpdir(), "managed-project-walk-"));
-  roots.push(root);
+  const root = await makeTempRoot("managed-project-walk-");
   const config = resolveManagedProjectStorageConfig({ SCREENSHOT_STUDIO_DATA_ROOT: root });
   const repository = new ManagedProjectRepository(config);
   const imported = await importProject(repository);

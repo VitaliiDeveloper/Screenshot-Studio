@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 const failure = vi.hoisted(() => ({ basename: "", code: "" }));
 
@@ -22,17 +22,14 @@ vi.mock("node:fs/promises", async (importOriginal) => {
 
 const { exportLayoutPack } = await import("./template-service.js");
 
-const roots: string[] = [];
-
 afterEach(async () => {
   failure.basename = "";
   failure.code = "";
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true, maxRetries: 5 })));
+  await removeTempRoots();
 });
 
 async function projectFile(): Promise<string> {
-  const root = await mkdtemp(join(tmpdir(), "template-access-"));
-  roots.push(root);
+  const root = await makeTempRoot("template-access-");
   const projectPath = join(root, "app-store-screenshots.json");
   await writeFile(projectPath, JSON.stringify({
     meta: { name: "Templates", schemaVersion: 1 }, fonts: [], preferredExportLayoutId: "default",
@@ -46,7 +43,6 @@ async function projectFile(): Promise<string> {
   }));
   return projectPath;
 }
-
 
 describe("exportLayoutPack canonical out path probe", () => {
   it.each(["EACCES", "ELOOP"])("propagates %s instead of guessing the folder from its parent", async (code) => {

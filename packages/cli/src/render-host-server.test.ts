@@ -1,24 +1,22 @@
 // SPDX-License-Identifier: Apache-2.0
 import { request as httpRequest } from "node:http";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildRenderPage } from "./render-page-build.mjs";
 import { loadRenderPageScript, startRenderHost } from "./render-host-server.js";
 import type { RunningServer } from "./server.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
-const roots: string[] = [];
 const servers: RunningServer[] = [];
 
 afterEach(async () => {
   await Promise.all(servers.splice(0).map((server) => server.stop()));
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
+  await removeTempRoots();
 });
 
 async function fixture(): Promise<{ projectPath: string; fontsDir: string }> {
-  const root = await mkdtemp(join(tmpdir(), "render-host-server-"));
-  roots.push(root);
+  const root = await makeTempRoot("render-host-server-");
   const projectPath = join(root, "project", "app-store-screenshots.json");
   await mkdir(join(root, "project", "assets"), { recursive: true });
   await writeFile(projectPath, `${JSON.stringify({

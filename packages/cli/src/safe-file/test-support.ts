@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { execFile } from "node:child_process";
-import { mkdtemp, readdir, realpath, rm, type FileHandle } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readdir, realpath, type FileHandle } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import {
@@ -12,18 +11,7 @@ import {
   type SafeRegularFileQuarantine,
 } from "../safe-file-publisher.js";
 
-const temporaryRoots: string[] = [];
 export const execFileAsync = promisify(execFile);
-
-export async function cleanupTemporaryRoots(): Promise<void> {
-  await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
-}
-
-export async function workspace(prefix: string): Promise<string> {
-  const root = await mkdtemp(join(tmpdir(), prefix));
-  temporaryRoots.push(root);
-  return root;
-}
 
 export function utf8(value: string): Uint8Array {
   return new TextEncoder().encode(value);

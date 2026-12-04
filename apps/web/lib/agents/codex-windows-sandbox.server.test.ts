@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readdir, readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import type { AgentProbeResult } from "./agents.server.js";
 import { tomlString } from "./codex-adapter.server.js";
 import { checkCodexWindowsSandbox, resetCodexSandboxChecks, type SandboxProbe } from "./codex-windows-sandbox.server.js";
@@ -26,12 +26,10 @@ describe("Codex Windows sandbox check", () => {
 
   beforeEach(async () => {
     resetCodexSandboxChecks();
-    tempRoot = await mkdtemp(join(tmpdir(), "codex-sandbox-check-test-"));
+    tempRoot = await makeTempRoot("codex-sandbox-check-test-");
   });
 
-  afterEach(async () => {
-    await rm(tempRoot, { recursive: true, force: true });
-  });
+  afterEach(removeTempRoots);
 
   it("passes when the pinned sandbox runs a command and keeps the closed folder unreadable", async () => {
     const probe = vi.fn(sandbox(true));

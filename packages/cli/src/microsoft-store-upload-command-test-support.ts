@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, expect, vi } from "vitest";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import type { ExportCommandDependencies } from "./export-command.js";
 import type { MicrosoftStoreSubmission } from "./microsoft-store-client.js";
 import {
@@ -80,7 +80,6 @@ export const run = (flags: Record<string, string>, deps: MicrosoftStoreUploadDep
  */
 export function setupMicrosoftStoreMock() {
   const store = initialStore();
-  let roots: string[] = [];
   let server: Server;
 
   function submission(id: string): MicrosoftStoreSubmission {
@@ -186,13 +185,11 @@ export function setupMicrosoftStoreMock() {
   afterEach(async () => {
     server.closeAllConnections();
     await new Promise((done) => server.close(done));
-    await Promise.all(roots.map((root) => rm(root, { recursive: true, force: true })));
-    roots = [];
+    await removeTempRoots();
   });
 
   async function fixture(publishing: unknown = { microsoft: { storeId: STORE_ID } }) {
-    const root = await mkdtemp(join(tmpdir(), "msstore-upload-"));
-    roots.push(root);
+    const root = await makeTempRoot("msstore-upload-");
     const projectPath = join(root, "app-store-screenshots.json");
     const project = JSON.parse(await readFile(new URL("../../../examples/connected-launch/app-store-screenshots.json", import.meta.url), "utf8"));
     const android = project.layouts[0].screens.find((screen: { platform: string }) => screen.platform === "android");

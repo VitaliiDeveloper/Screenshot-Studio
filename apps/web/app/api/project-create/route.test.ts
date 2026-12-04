@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_STORE_SPECS } from "@screenshot-studio/core/export";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { resolveManagedProjectStorageConfig } from "@web/lib/managed-projects/managed-project-config.server.js";
 import { ManagedProjectCreationService } from "@web/lib/managed-projects/managed-project-creation.server.js";
 import { ManagedProjectRepository } from "@web/lib/managed-projects/managed-project-repository.server.js";
@@ -27,7 +25,7 @@ function request(body: unknown, headers: Record<string, string> = {}): Request {
 }
 
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "project-create-route-"));
+  root = await makeTempRoot("project-create-route-");
   repository = new ManagedProjectRepository(resolveManagedProjectStorageConfig({
     SCREENSHOT_STUDIO_DATA_ROOT: root,
   }));
@@ -38,9 +36,7 @@ beforeEach(async () => {
   service = new ManagedProjectCreationService(repository, { storeSpecs: specs });
 });
 
-afterEach(async () => {
-  await rm(root, { recursive: true, force: true });
-});
+afterEach(removeTempRoots);
 
 describe("POST /api/project-create", () => {
   it("creates an empty managed project and activates only its new session", async () => {

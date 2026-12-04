@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { createHash } from "node:crypto";
-import { mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, readFile, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { tmpdir } from "node:os";
-import { mkdtemp } from "node:fs/promises";
 import sharp from "sharp";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Project } from "@screenshot-studio/core/model";
@@ -14,25 +12,13 @@ import {
   importCaptures,
   previewCaptures,
 } from "./import-command.js";
-
-// Each scenario chains several locked, fsync'd project writes: well under a second idle, but
-// several seconds on Windows while the full suite saturates disk and CPU.
-const DURABLE_SCENARIO_TIMEOUT_MS = 20_000;
+import { DURABLE_SCENARIO_TIMEOUT_MS } from "./durable-scenario-test-support.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 // One scenario runs four sequential imports plus a Sharp re-encode, about 0.35 s idle.
 const FOUR_IMPORTS_TIMEOUT_MS = 30_000;
-const temporaryRoots: string[] = [];
 
-// Windows can briefly hold fresh temp files open (indexing, antivirus): retry instead of failing.
-afterEach(async () => {
-  await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true, maxRetries: 5 })));
-});
-
-async function workspace(prefix: string): Promise<string> {
-  const root = await mkdtemp(join(tmpdir(), prefix));
-  temporaryRoots.push(root);
-  return root;
-}
+afterEach(removeTempRoots);
 
 function digest(bytes: Uint8Array): string {
   return createHash("sha256").update(bytes).digest("hex");
@@ -76,7 +62,7 @@ function sampleProject(): Project {
 
 describe("importCaptures", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("imports supported PNG captures as screenshot screens", async () => {
-    const dir = await workspace("screenshot-studio-import-");
+    const dir = await makeTempRoot("screenshot-studio-import-");
     const projectPath = join(dir, "app-store-screenshots.json");
     const inputDir = join(dir, "screenshots");
     await writeFile(projectPath, `${JSON.stringify(sampleProject(), null, 2)}\n`, "utf8");
@@ -152,7 +138,7 @@ describe("importCaptures", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   });
 
   it("previews the planned receiving layout and performs no Project or resource writes", async () => {
-    const dir = await workspace("screenshot-studio-import-preview-");
+    const dir = await makeTempRoot("screenshot-studio-import-preview-");
     const projectPath = join(dir, "app-store-screenshots.json");
     const inputDir = join(dir, "screenshots");
     const exactProject = `${JSON.stringify(sampleProject())}  \n`;
@@ -182,7 +168,7 @@ describe("importCaptures", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   });
 
   it("accepts the documented project root and copies supported related assets", async () => {
-    const dir = await workspace("screenshot-studio-import-project-root-");
+    const dir = await makeTempRoot("screenshot-studio-import-project-root-");
     const projectPath = join(dir, "app-store-screenshots.json");
     const captureDir = join(dir, "screenshots", "android", "phone", "es");
     const sourceAsset = join(dir, "assets", "icons", "product.png");
@@ -209,7 +195,7 @@ describe("importCaptures", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   });
 
   it("re-imports and refreshes from the project root over its own earlier import resources", async () => {
-    const dir = await workspace("screenshot-studio-import-project-root-repeat-");
+    const dir = await makeTempRoot("screenshot-studio-import-project-root-repeat-");
     const projectPath = join(dir, "app-store-screenshots.json");
     const capturePath = join(dir, "screenshots", "apple", "iphone", "en", "01.png");
     const first = await readFile(new URL("../../../fixtures/regressions/screenshot-parity/assets/shot.png", import.meta.url));
@@ -232,8 +218,8 @@ describe("importCaptures", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   }, FOUR_IMPORTS_TIMEOUT_MS);
 
   it("marks a different existing receiver asset invalid during no-write preview", async () => {
-    const receiver = await workspace("screenshot-studio-import-receiver-conflict-");
-    const source = await workspace("screenshot-studio-import-source-conflict-");
+    const receiver = await makeTempRoot("screenshot-studio-import-receiver-conflict-");
+    const source = await makeTempRoot("screenshot-studio-import-source-conflict-");
     const projectPath = join(receiver, "app-store-screenshots.json");
     const receiverAsset = join(receiver, "assets", "icons", "product.png");
     const sourceAsset = join(source, "assets", "icons", "product.png");
@@ -267,7 +253,7 @@ describe("importCaptures", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   });
 
   it("rejects symbolic links in capture input without rewriting the Project", async () => {
-    const dir = await workspace("screenshot-studio-import-input-link-");
+    const dir = await makeTempRoot("screenshot-studio-import-input-link-");
     const projectPath = join(dir, "app-store-screenshots.json");
     const inputDir = join(dir, "screenshots");
     const captureDir = join(inputDir, "apple", "iphone", "en");
@@ -284,7 +270,7 @@ describe("importCaptures", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   });
 
   it("enforces file and byte limits while enumerating before discovery", async () => {
-    const dir = await workspace("screenshot-studio-import-input-limits-");
+    const dir = await makeTempRoot("screenshot-studio-import-input-limits-");
     const captureDir = join(dir, "apple", "iphone", "en");
     await mkdir(captureDir, { recursive: true });
     await writeFile(join(captureDir, "01.png"), new Uint8Array([1, 2, 3]));
@@ -303,7 +289,7 @@ describe("importCaptures", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   });
 
   it("bounds directory-only fan-out while enumerating", async () => {
-    const dir = await workspace("screenshot-studio-import-input-entries-");
+    const dir = await makeTempRoot("screenshot-studio-import-input-entries-");
     await mkdir(join(dir, "one"));
     await mkdir(join(dir, "two"));
     await mkdir(join(dir, "three"));
@@ -314,7 +300,7 @@ describe("importCaptures", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   });
 
   it("refreshes an imported capture in place and keeps the previous file", async () => {
-    const dir = await workspace("screenshot-studio-import-refresh-");
+    const dir = await makeTempRoot("screenshot-studio-import-refresh-");
     const projectPath = join(dir, "app-store-screenshots.json");
     const inputDir = join(dir, "screenshots");
     const capturePath = join(inputDir, "apple", "iphone", "en", "01.png");
@@ -341,7 +327,7 @@ describe("importCaptures", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   });
 
   it("does not rewrite the Project when a refresh finds nothing to change", async () => {
-    const dir = await workspace("screenshot-studio-import-refresh-noop-");
+    const dir = await makeTempRoot("screenshot-studio-import-refresh-noop-");
     const projectPath = join(dir, "app-store-screenshots.json");
     const inputDir = join(dir, "screenshots");
     const png = await readFile(new URL("../../../fixtures/regressions/screenshot-parity/assets/shot.png", import.meta.url));
@@ -360,7 +346,7 @@ describe("importCaptures", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   });
 
   it("uses a collision-resolved screen id for the screenshot element id", async () => {
-    const dir = await workspace("screenshot-studio-import-collide-");
+    const dir = await makeTempRoot("screenshot-studio-import-collide-");
     const projectPath = join(dir, "app-store-screenshots.json");
     const inputDir = join(dir, "screenshots");
     const existing = sampleProject();
@@ -388,7 +374,7 @@ describe("importCaptures", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   });
 
   it("fails when the input root is missing instead of silently rewriting the project", async () => {
-    const dir = await workspace("screenshot-studio-import-missing-");
+    const dir = await makeTempRoot("screenshot-studio-import-missing-");
     const projectPath = join(dir, "app-store-screenshots.json");
     const exactProject = `${JSON.stringify(sampleProject())}  \n`;
     await writeFile(projectPath, exactProject, "utf8");
@@ -402,7 +388,7 @@ describe("importCaptures", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   });
 
   it("does not rewrite exact project bytes for an empty input root", async () => {
-    const dir = await workspace("screenshot-studio-import-empty-");
+    const dir = await makeTempRoot("screenshot-studio-import-empty-");
     const projectPath = join(dir, "app-store-screenshots.json");
     const inputDir = join(dir, "screenshots");
     const exactProject = `${JSON.stringify(sampleProject())}  \n`;
@@ -418,7 +404,7 @@ describe("importCaptures", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   });
 
   it("rolls back a newly published content-addressed asset when the project write fails", async () => {
-    const dir = await workspace("screenshot-studio-import-rollback-");
+    const dir = await makeTempRoot("screenshot-studio-import-rollback-");
     const projectPath = join(dir, "app-store-screenshots.json");
     const inputDir = join(dir, "screenshots");
     const captureDir = join(inputDir, "apple", "iphone", "en");
@@ -442,7 +428,7 @@ describe("importCaptures", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   });
 
   it("does not remove a pre-existing exact asset when the project write fails", async () => {
-    const dir = await workspace("screenshot-studio-import-existing-rollback-");
+    const dir = await makeTempRoot("screenshot-studio-import-existing-rollback-");
     const projectPath = join(dir, "app-store-screenshots.json");
     const inputDir = join(dir, "screenshots");
     const captureDir = join(inputDir, "apple", "iphone", "en");
@@ -468,8 +454,8 @@ describe("importCaptures", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   });
 
   it("publishes imports beside the canonical project when invoked through a file symlink", async () => {
-    const realDir = await workspace("screenshot-studio-import-real-");
-    const aliasDir = await workspace("screenshot-studio-import-alias-");
+    const realDir = await makeTempRoot("screenshot-studio-import-real-");
+    const aliasDir = await makeTempRoot("screenshot-studio-import-alias-");
     const canonicalProjectPath = join(realDir, "app-store-screenshots.json");
     const aliasProjectPath = join(aliasDir, "project-alias.json");
     const inputDir = join(aliasDir, "screenshots");

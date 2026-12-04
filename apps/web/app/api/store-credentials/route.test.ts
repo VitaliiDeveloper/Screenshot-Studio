@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { access, cp, mkdtemp, readFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { access, cp, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { holdAgentRun } from "@web/lib/agents/agent-run-test-support.js";
 import { PROJECT_SESSION_COOKIE, projectSessionRegistry } from "@web/lib/session/project-session.server.js";
 import { createStoreCredentialStore, type StoreCredentialStore } from "@web/lib/store-credentials.server.js";
@@ -21,7 +21,7 @@ let root: string;
 let credentials: StoreCredentialStore;
 
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "store-credentials-route-"));
+  root = await makeTempRoot("store-credentials-route-");
   process.env.SCREENSHOT_STUDIO_DATA_ROOT = join(root, "data");
   credentials = createStoreCredentialStore(join(root, "data"));
 });
@@ -32,7 +32,7 @@ afterEach(async () => {
   else process.env.PROJECT_PATH = originalProjectPath;
   if (originalDataRoot === undefined) delete process.env.SCREENSHOT_STUDIO_DATA_ROOT;
   else process.env.SCREENSHOT_STUDIO_DATA_ROOT = originalDataRoot;
-  await rm(root, { recursive: true, force: true });
+  await removeTempRoots();
 });
 
 const post = (body: unknown) => new Request("http://localhost:3000/api/store-credentials", {

@@ -9,12 +9,11 @@ import {
 } from "./project-session.server.js";
 import {
   createStubLocalSource,
-  makeTemporaryRoot,
-  removeTemporaryRoots,
 } from "./project-session-test-fixtures.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 async function createProject(name: string): Promise<string> {
-  const root = await makeTemporaryRoot("project-session-");
+  const root = await makeTempRoot("project-session-");
   const path = join(root, "app-store-screenshots.json");
   await writeFile(path, JSON.stringify({
     meta: { name, schemaVersion: 1 },
@@ -39,7 +38,7 @@ async function createProject(name: string): Promise<string> {
   return path;
 }
 
-afterEach(removeTemporaryRoots);
+afterEach(removeTempRoots);
 
 describe("ProjectSessionRegistry local sessions", () => {
   it("evicts the least-recently-used session from both indexes after 30 projects", async () => {
@@ -141,7 +140,7 @@ describe("ProjectSessionRegistry local sessions", () => {
   it("registers validated local projects with deterministic active-session descriptors", async () => {
     const firstPath = await createProject("First");
     const secondPath = await createProject("Second");
-    const invalidRoot = await makeTemporaryRoot("project-session-invalid-");
+    const invalidRoot = await makeTempRoot("project-session-invalid-");
     const invalidJsonPath = join(invalidRoot, "app-store-screenshots.json");
     await writeFile(invalidJsonPath, "not JSON");
     const registry = new ProjectSessionRegistry({

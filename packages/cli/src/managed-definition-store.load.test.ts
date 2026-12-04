@@ -8,15 +8,15 @@ import {
   WidgetNotFoundError,
   WidgetValidationError,
   caught,
-  cleanupTemporaryDirectories,
   errno,
   fixture,
   store,
   temporaryDirectory,
   widgetJson,
 } from "./managed-definition-store-test-support.js";
+import { removeTempRoots } from "@screenshot-studio/core/test-support";
 
-afterEach(cleanupTemporaryDirectories);
+afterEach(removeTempRoots);
 
 describe("DEFINITION_ID", () => {
   it.each(["a", "accent-card", "v2-hero-3"])("accepts %s", (id) => {

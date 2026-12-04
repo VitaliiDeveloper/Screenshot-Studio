@@ -1,34 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 import { createHash } from "node:crypto";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { vi } from "vitest";
 import type { Project } from "@screenshot-studio/core/model";
 import type { CaptureContext, ProcessResult, RunProcess } from "./device-capture.js";
-
-// Each scenario chains several locked, fsync'd project writes: well under a second idle, but
-// several seconds on Windows while the full suite saturates disk and CPU.
-export const DURABLE_SCENARIO_TIMEOUT_MS = 20_000;
+import { makeTempRoot } from "@screenshot-studio/core/test-support";
 
 export const STORE_SPECS_PATH = fileURLToPath(new URL("../../../store-specs.json", import.meta.url));
-const temporaryRoots: string[] = [];
-
-/**
- * Removes every folder made by `temporaryFolder`; call it in `afterEach`. Windows can briefly hold
- * fresh temp files open (indexing, antivirus): retry instead of failing.
- */
-export async function cleanupTemporaryRoots(): Promise<void> {
-  await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true, maxRetries: 5 })));
-}
-
-export async function temporaryFolder(prefix: string): Promise<string> {
-  const dir = await mkdtemp(join(tmpdir(), prefix));
-  temporaryRoots.push(dir);
-  return dir;
-}
 
 function sampleProject(): Project {
   return {
@@ -55,7 +36,7 @@ function sampleProject(): Project {
 }
 
 export async function projectFolder(): Promise<{ dir: string; projectPath: string }> {
-  const dir = await temporaryFolder("screenshot-studio-capture-");
+  const dir = await makeTempRoot("screenshot-studio-capture-");
   const projectPath = join(dir, "app-store-screenshots.json");
   await writeFile(projectPath, `${JSON.stringify(sampleProject(), null, 2)}\n`, "utf8");
   return { dir, projectPath };

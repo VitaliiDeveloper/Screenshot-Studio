@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdir, mkdtemp, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { tmpdir } from "node:os";
 import sharp from "sharp";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { BundleEntry } from "@screenshot-studio/core/export";
@@ -15,23 +14,10 @@ import {
 } from "./export.js";
 import type { RenderOptions } from "./render-driver.js";
 import { renderStoreReadyPng } from "./store-ready-png.js";
+import { DURABLE_SCENARIO_TIMEOUT_MS } from "./durable-scenario-test-support.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
-// Each scenario chains several locked, fsync'd project writes: well under a second idle, but
-// several seconds on Windows while the full suite saturates disk and CPU.
-const DURABLE_SCENARIO_TIMEOUT_MS = 20_000;
-
-const temporaryRoots: string[] = [];
-
-// Windows can briefly hold fresh temp files open (indexing, antivirus): retry instead of failing.
-afterEach(async () => {
-  await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true, maxRetries: 5 })));
-});
-
-async function workspace(prefix: string): Promise<string> {
-  const root = await mkdtemp(join(tmpdir(), prefix));
-  temporaryRoots.push(root);
-  return root;
-}
+afterEach(removeTempRoots);
 
 function pngBytes(): Buffer {
   return Buffer.from(
@@ -102,7 +88,7 @@ describe("public export module", () => {
 
 describe("exportBundle", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("renders entries through one session and writes store-ready outputs", async () => {
-    const outDir = await workspace("bundle-export-");
+    const outDir = await makeTempRoot("bundle-export-");
     const renderScreenToPng = vi.fn(async (_opts: RenderOptions) => pngBytes());
     let publicationGuardCalls = 0;
     const publicationGuard = async <T>(publish: () => Promise<T>): Promise<T> => {
@@ -140,7 +126,7 @@ describe("exportBundle", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   });
 
   it("wraps render errors with screen and target context", async () => {
-    const outDir = await workspace("bundle-export-fail-");
+    const outDir = await makeTempRoot("bundle-export-fail-");
     const prior = join(outDir, entries[0]!.relativePath);
     await mkdir(dirname(prior), { recursive: true });
     await writeFile(prior, "prior");
@@ -164,7 +150,7 @@ describe("exportBundle", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   });
 
   it("skips a failed entry when the caller collects per-file errors", async () => {
-    const outDir = await workspace("bundle-export-partial-");
+    const outDir = await makeTempRoot("bundle-export-partial-");
     const failures: Array<{ screenId: string; message: string }> = [];
     const progress: Array<{ phase: string; completed: number; total: number }> = [];
     let rendering: ExportBundleRendering | undefined;
@@ -196,7 +182,7 @@ describe("exportBundle", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   });
 
   it("packages only the files rendered before a stop", async () => {
-    const outDir = await workspace("bundle-export-stop-");
+    const outDir = await makeTempRoot("bundle-export-stop-");
     let stop = false;
     let rendering: ExportBundleRendering | undefined;
     const renderScreenToPng = vi.fn(async () => {
@@ -223,7 +209,7 @@ describe("exportBundle", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   });
 
   it("writes nothing when stopped before the first file", async () => {
-    const outDir = await workspace("bundle-export-stop-empty-");
+    const outDir = await makeTempRoot("bundle-export-stop-empty-");
     let rendering: ExportBundleRendering | undefined;
     await expect(exportBundle({
       baseUrl: "http://localhost:4000",
@@ -243,7 +229,7 @@ describe("exportBundle", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   });
 
   it("checks the final project revision before publishing any rendered output", async () => {
-    const outDir = await workspace("bundle-export-revision-fail-");
+    const outDir = await makeTempRoot("bundle-export-revision-fail-");
     const revisionFailure = new Error("project revision changed");
 
     await expect(exportBundle({
@@ -268,7 +254,7 @@ describe("exportBundle", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
 
 describe("withStableProjectExport", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   async function projectFixture(): Promise<{ path: string; bytes: string }> {
-    const root = await workspace("stable-project-export-");
+    const root = await makeTempRoot("stable-project-export-");
     const path = join(root, "app-store-screenshots.json");
     const bytes = `${JSON.stringify({
       meta: { name: "Stable", schemaVersion: 1 },

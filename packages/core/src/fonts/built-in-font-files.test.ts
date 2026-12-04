@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, readFile, readdir, stat, writeFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BUILT_IN_FONT_FACES, BUILT_IN_FONT_FILES } from "@screenshot-studio/core/model";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   BUILT_IN_FONT_URL_PREFIX,
   BUILT_IN_FONTS_DIRECTORY,
@@ -22,11 +22,7 @@ vi.mock("node:fs/promises", async (importOriginal) => {
 
 const errno = (code: string) => Object.assign(new Error(code), { code });
 const repoRoot = fileURLToPath(new URL("../../../../", import.meta.url));
-const roots: string[] = [];
-
-afterEach(async () => {
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
-});
+afterEach(removeTempRoots);
 
 describe("built-in font files", () => {
   it("live in the package-owned core directory", () => {
@@ -67,8 +63,7 @@ describe("built-in font files", () => {
   });
 
   it("reads nothing for a license, a subdirectory, a missing file, or a directory named like a font", async () => {
-    const root = await mkdtemp(join(tmpdir(), "built-in-font-files-"));
-    roots.push(root);
+    const root = await makeTempRoot("built-in-font-files-");
     await mkdir(join(root, "ui"));
     await mkdir(join(root, "folder-v1.ttf"));
     await writeFile(join(root, "ui", "private-v1.ttf"), "ui");

@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ManagedProjectNotFoundError } from "@web/lib/managed-projects/managed-project-repository.server.js";
@@ -12,16 +11,12 @@ import {
   handleProjectSessionGet,
 } from "./handler.js";
 import * as projectSessionRoute from "./route.js";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
-const temporaryRoots: string[] = [];
-
-afterEach(async () => {
-  await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
-});
+afterEach(removeTempRoots);
 
 async function createProject(name: string): Promise<string> {
-  const root = await mkdtemp(join(tmpdir(), "project-session-route-"));
-  temporaryRoots.push(root);
+  const root = await makeTempRoot("project-session-route-");
   const path = join(root, "app-store-screenshots.json");
   await writeFile(path, JSON.stringify({
     meta: { name, schemaVersion: 1 },

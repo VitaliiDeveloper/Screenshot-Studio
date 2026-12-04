@@ -10,9 +10,10 @@ import {
   serializeProject,
 } from "./project-file.js";
 import { resolveExistingProjectPath } from "./project-path.js";
-import { cleanupTemporaryRoots, project, workspace } from "./project-file-test-fixtures.js";
+import { project, workspace } from "./project-file-test-fixtures.js";
+import { removeTempRoots } from "@screenshot-studio/core/test-support";
 
-afterEach(cleanupTemporaryRoots);
+afterEach(removeTempRoots);
 
 async function capturedRejection(promise: Promise<unknown>): Promise<{ rejected: boolean; reason: unknown }> {
   try {

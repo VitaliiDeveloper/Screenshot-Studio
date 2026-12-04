@@ -4,15 +4,15 @@ import { basename, join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { runExportCommand, type ExportCommandDependencies } from "./export-command.js";
 import {
-  DURABLE_SCENARIO_TIMEOUT_MS,
-  cleanupTemporaryRoots,
   commandDependencies,
   projectFixture,
   storeSpecsPath,
 } from "./export-command-test-support.js";
 import { writeBundleOutputs } from "./export.js";
+import { DURABLE_SCENARIO_TIMEOUT_MS } from "./durable-scenario-test-support.js";
+import { removeTempRoots } from "@screenshot-studio/core/test-support";
 
-afterEach(cleanupTemporaryRoots);
+afterEach(removeTempRoots);
 
 describe("runExportCommand fastlane profile", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("renders only fastlane upload slots at fastlane paths and reports skipped families", async () => {

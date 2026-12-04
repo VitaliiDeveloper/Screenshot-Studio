@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { access, chmod, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { access, chmod, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { projectRevision } from "@screenshot-studio/core/storage";
+import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   PROJECT_SESSION_COOKIE,
   projectSessionRegistry,
@@ -24,7 +24,7 @@ let projectPath: string;
 const originalPath = process.env.PATH;
 
 beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), "agent-session-route-"));
+  dir = await makeTempRoot("agent-session-route-");
   binDir = join(dir, "bin");
   await mkdir(binDir);
   projectPath = join(dir, "app-store-screenshots.json");
@@ -38,7 +38,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   process.env.PATH = originalPath;
-  await rm(dir, { recursive: true, force: true });
+  await removeTempRoots();
 });
 
 async function fakeClaude(scenario: string): Promise<void> {
