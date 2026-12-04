@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { link, lstat, open, readFile, readdir, rename, unlink, writeFile } from "node:fs/promises";
+import { link, lstat, mkdir, open, readFile, readdir, rename, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { contentRevision } from "./fs-basics.js";
@@ -353,8 +353,31 @@ describe("removeOwnedStage after a committed hard-link publication", () => {
     expect(await readFile(context.stagePath, "utf8")).toBe("published bytes");
   });
 
-  it("keeps the published bytes reachable when the quarantined stage cannot be verified", async () => {
+  it("keeps a verified committed publication when the quarantined stage cannot be verified", async () => {
     const context = await scenario("committed-unverifiable-stage", true);
+    await remove(context, {
+      committed: true,
+      dependencies: {
+        openVerification: async (path, flags) => {
+          if (path.endsWith(".quarantine")) throw new Error("verification open failed");
+          return open(path, flags);
+        },
+      },
+    });
+
+    // The destination is ours (identity and bytes verified), so it stays published. The stage that
+    // could not be verified is never removed: it stays in quarantine as the destination's second link.
+    expect(await readFile(context.destinationPath, "utf8")).toBe("published bytes");
+    const [recovery] = await quarantineEntries(context.root, "quarantine");
+    expect(await readFile(recovery!, "utf8")).toBe("published bytes");
+    expect((await lstat(context.destinationPath)).nlink).toBe(2);
+  });
+
+  it("still rejects a destination with a foreign extra link when the quarantined stage cannot be verified", async () => {
+    const context = await scenario("committed-unverifiable-stage-extra-link", true);
+    const extra = join(context.root, "extra-name.txt");
+    await link(context.destinationPath, extra);
+
     const error = await caught(remove(context, {
       committed: true,
       dependencies: {
@@ -365,9 +388,32 @@ describe("removeOwnedStage after a committed hard-link publication", () => {
       },
     }));
 
-    const [recovery] = await quarantineEntries(context.root, "quarantine");
-    expect(await readFile(recovery!, "utf8")).toBe("published bytes");
-    expect(error.message).toContain(`recovery retained at ${recovery!}`);
+    expect(error.message).toMatch(/^Publication destination changed after committed hard-link publication: /);
+    expect(await readFile(extra, "utf8")).toBe("published bytes");
+  });
+
+  it("rejects a foreign second link when the quarantine was moved away and replaced", async () => {
+    const context = await scenario("committed-quarantine-replaced", true);
+    const moved = join(context.root, "moved-away.txt");
+
+    const error = await caught(remove(context, {
+      committed: true,
+      dependencies: {
+        openVerification: async (path, flags) => {
+          if (path.endsWith(".quarantine")) {
+            // Simulate a swap between capture and inspection: our quarantine inode moves to another
+            // name (the destination keeps 2 links) and a directory takes the quarantine path.
+            await rename(path, moved);
+            await mkdir(path);
+            throw new Error("verification open failed");
+          }
+          return open(path, flags);
+        },
+      },
+    }));
+
+    expect(error.message).toMatch(/^Publication destination changed after committed hard-link publication: /);
+    expect(await readFile(moved, "utf8")).toBe("published bytes");
   });
 
   it("restores a destination that gained an unexpected extra link", async () => {

@@ -6,7 +6,7 @@ import type {
   StageIdentity,
   TrackedFileEvidence,
 } from "./types.js";
-import { errorWithCleanup, lstatIfExists } from "./fs-basics.js";
+import { errorWithCleanup, lstatBigIntIfExists, lstatIfExists } from "./fs-basics.js";
 import {
   evidenceMatches,
   evidenceMatchesIdentityAndBytes,
@@ -157,6 +157,18 @@ export async function removeOwnedStage(
   const stageHasExpectedIdentityAndBytes = stageCaptured
     && stageEvidence !== null
     && evidenceMatchesIdentityAndBytes(stageEvidence, expectedLinkedStage);
+  // A captured stage whose quarantine could not be read is exempt from the single-link rule only
+  // when a no-open lstat proves the quarantine name is still our regular file holding the
+  // destination's second link. Then a destination with our identity and bytes stays committed and the
+  // unread quarantine is kept, never removed. Any doubt (missing, replaced, lstat error) fails closed.
+  const quarantineLink = stageCaptured && stageEvidence === null
+    ? await lstatBigIntIfExists(stageQuarantinePath).catch(() => null)
+    : null;
+  const quarantineProvenSecondLink = quarantineLink !== null
+    && quarantineLink.isFile()
+    && quarantineLink.dev === identity.device
+    && quarantineLink.ino === identity.inode
+    && quarantineLink.nlink === 2n;
   let destinationVerificationError: CapturedError | null = null;
   try {
     const destinationEvidence = await readBoundRegularFileEvidence(
@@ -176,6 +188,7 @@ export async function removeOwnedStage(
       || (
         !stageHasExpectedIdentityAndBytes
         && !uncapturedStageIsExpected
+        && !(quarantineProvenSecondLink && destinationEvidence.links === 2n)
         && destinationEvidence.links !== 1n
       )
     ) {
