@@ -30,7 +30,7 @@ export const COMMAND_FLAG_SPECS = {
     value: ["project", "store-specs", "layout", "locale", "name", "device", "udid", "serial", "delay", "save-raw"],
     boolean: ["refresh", "json"],
   },
-  font: { value: ["project", "weight", "google", "family"], boolean: [] },
+  font: { value: ["project", "weight", "google", "family", "locale"], boolean: [] },
   theme: { value: ["project", "layout"], boolean: ["built-in", "pack"] },
   locale: { value: ["project", "from", "direction", "to", "layout"], boolean: [] },
   asset: { value: ["project", "threshold", "background", "tolerance", "width"], boolean: [] },
@@ -94,8 +94,15 @@ const VALUE_FLAG_SCOPES: Partial<Record<CliCommand, Record<string, readonly stri
   },
 };
 
+/** Value flags that take a comma-separated list, so a repeated one can show the list form instead. */
+const LIST_VALUE_FLAGS: Partial<Record<CliCommand, readonly string[]>> = {
+  capture: ["name", "device", "udid", "serial"],
+  copy: ["locale"],
+  translate: ["locale"],
+};
+
 export function parseCliCommandFlags(command: CliCommand, argv: string[]): ParsedCommandFlags {
-  return parseCommandFlags(argv, COMMAND_FLAG_SPECS[command], command, VALUE_FLAG_SCOPES[command]);
+  return parseCommandFlags(argv, COMMAND_FLAG_SPECS[command], command, VALUE_FLAG_SCOPES[command], LIST_VALUE_FLAGS[command]);
 }
 
 function outsideSubcommandError(command: string, flag: string, subcommands: readonly string[]): Error {
@@ -108,6 +115,7 @@ export function parseCommandFlags(
   spec: CommandFlagSpec,
   command?: string,
   valueScopes: Record<string, readonly string[]> = {},
+  listFlags: readonly string[] = [],
 ): ParsedCommandFlags {
   const valueOptions = new Set(spec.value);
   const booleanOptions = new Set(spec.boolean);
@@ -139,6 +147,13 @@ export function parseCommandFlags(
       const owners = valueScopes[option];
       if (command && owners && !owners.includes(args[0] ?? "")) throw outsideSubcommandError(command, option, owners);
       throw new Error(`--${option} requires a value`);
+    }
+    // A value flag holds one value; keeping only the last of several would drop the others unseen.
+    const previous = flags[option];
+    if (previous !== undefined) {
+      throw new Error(listFlags.includes(option)
+        ? `--${option} is given more than once; list every value in one flag: --${option} ${previous},${value}`
+        : `--${option} is given more than once ("${previous}" and "${value}"); pass it once`);
     }
     flags[option] = value;
     index += 1;

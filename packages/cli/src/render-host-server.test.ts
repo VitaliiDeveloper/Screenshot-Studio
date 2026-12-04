@@ -112,6 +112,23 @@ describe("startRenderHost", () => {
       .toBe(400);
   });
 
+  it("answers an asset path the filesystem cannot name as a client error, not a 500", async () => {
+    const { projectPath, fontsDir } = await fixture();
+    const server = await start(fontsDir);
+    const asset = (project: string, path: string) => `${server.url}/api/asset?${new URLSearchParams({ project, path })}`;
+
+    // A segment past the 255-byte name limit: ENAMETOOLONG on Linux and macOS, ENOENT on Windows.
+    const tooLong = await get(asset(projectPath, `assets/${"a".repeat(1_000)}.png`), "localhost");
+    expect([tooLong.status, JSON.parse(tooLong.body)]).toEqual([404, { error: "not found" }]);
+    const longProject = await get(asset(join(projectPath, "..", `${"p".repeat(1_000)}.json`), "assets/shot.png"), "localhost");
+    expect([longProject.status, JSON.parse(longProject.body)]).toEqual([404, { error: "project not found" }]);
+    for (const [project, path] of [[projectPath, "assets/shot\0.png"], [`${projectPath}\0`, "assets/shot.png"]]) {
+      const nul = await get(asset(project!, path!), "localhost");
+      expect([nul.status, JSON.parse(nul.body)]).toEqual([400, { error: "invalid path" }]);
+      expect(nul.headers["cache-control"]).toBe("private, no-store");
+    }
+  });
+
   it("serves only top-level built-in font files", async () => {
     const { fontsDir } = await fixture();
     const server = await start(fontsDir);

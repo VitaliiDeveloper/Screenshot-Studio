@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -148,6 +148,16 @@ describe("command dispatch", () => {
       expect(String(log.mock.calls[0]![0])).toContain(expected);
     });
 
+    it("lists every element subcommand, bezel included", async () => {
+      const log = vi.spyOn(console, "log").mockImplementation(() => {});
+      await dispatchCommand("element", ["--help"], options);
+      const lines = String(log.mock.calls[0]![0]).split("\n").slice(1).map((line) => line.trim().split(" ")[0]);
+      expect(lines).toEqual(["list", "get", "text", "media", "set", "add", "rm", "bezel"]);
+      expect(String(log.mock.calls[0]![0])).toContain(
+        "  bezel <screen> <bezel-image> --screenshot <path> [--screen-area x,y,width,height]",
+      );
+    });
+
     it.each(["init", "export", "check", "dev", "setup"])(
       "prints the general usage for %s, which has no usage line of its own",
       async (command) => {
@@ -222,6 +232,34 @@ describe("command dispatch", () => {
         .rejects.toThrow("--json requires a value");
     });
 
+    it.each([
+      ["export", ["--locale", "en", "--out", "dist", "--locale", "de"], '--locale is given more than once ("en" and "de"); pass it once'],
+      ["element", ["set", "hero", "title", "--json", "{}", "--json", '{"x":1}'], '--json is given more than once ("{}" and "{"x":1}"); pass it once'],
+      ["font", ["apply", "Inter", "--locale", "ja", "--locale", "ko"], '--locale is given more than once ("ja" and "ko"); pass it once'],
+    ])("refuses a repeated single-value flag on %s instead of keeping the last", async (command, argv, message) => {
+      await expect(dispatchCommand(command, argv, options)).rejects.toThrow(message);
+    });
+
+    it.each([
+      ["capture", ["ios", "--udid", "A", "--udid", "B"], "--udid is given more than once; list every value in one flag: --udid A,B"],
+      ["capture", ["android", "--name", "home", "--serial", "a,b", "--serial", "c"], "--serial is given more than once; list every value in one flag: --serial a,b,c"],
+      ["translate", ["status", "--locale", "de", "--locale", "fr"], "--locale is given more than once; list every value in one flag: --locale de,fr"],
+    ])("shows the comma form for a repeated list flag on %s", async (command, argv, message) => {
+      await expect(dispatchCommand(command, argv, options)).rejects.toThrow(message);
+    });
+
+    it("refuses a repeated launcher flag", async () => {
+      const launch = launchDeps();
+      await expect(dispatchCommand("--port", ["4800", "--port", "4900"], { ...options, launch }))
+        .rejects.toThrow('--port is given more than once ("4800" and "4900"); pass it once');
+      expect(launch.probe).not.toHaveBeenCalled();
+    });
+
+    it("still accepts a repeated boolean flag, which cannot lose a value", async () => {
+      await expect(dispatchCommand("element", ["list", "--all-sizes", "--all-sizes"], options))
+        .rejects.toThrow("--all-sizes applies only to element text and element set");
+    });
+
     it("finds the subcommand when other flags precede --json", async () => {
       await expect(dispatchCommand("element", ["--project", "p.json", "list", "--json"], options))
         .rejects.toThrow("--json applies only to element set and element add");
@@ -245,6 +283,29 @@ describe("command dispatch", () => {
       const extra = argv.at(-1)!;
       await expect(dispatchCommand(command, argv, { storeSpecsPath: "/store-specs.json" }))
         .rejects.toThrow(`Unexpected argument "${extra}"`);
+    });
+  });
+
+  describe("font apply", () => {
+    it("reads --locale, the command check suggests for missing glyphs", async () => {
+      const dir = await mkdtemp(join(tmpdir(), "dispatch-font-apply-"));
+      tempDirs.push(dir);
+      const storeSpecsPath = fileURLToPath(new URL("../../../store-specs.json", import.meta.url));
+      await dispatchCommand("init", ["--dir", dir, "--name", "Demo"], { storeSpecsPath });
+      const projectPath = join(dir, "app-store-screenshots.json");
+      await mkdir(join(dir, "assets", "fonts"), { recursive: true });
+      await copyFile(
+        fileURLToPath(new URL("../../../fixtures/sample/assets/fonts/Pacifico-Regular.ttf", import.meta.url)),
+        join(dir, "assets", "fonts", "pacifico-400.ttf"),
+      );
+      const project = JSON.parse(await readFile(projectPath, "utf8")) as { fonts: unknown[] };
+      project.fonts = [{ family: "Pacifico", source: "uploaded", path: "assets/fonts/pacifico-400.ttf", weight: 400 }];
+      await writeFile(projectPath, JSON.stringify(project));
+      const log = vi.spyOn(console, "log").mockImplementation(() => {});
+
+      await dispatchCommand("font", ["apply", "Pacifico", "--locale", "en", "--project", projectPath], { storeSpecsPath });
+
+      expect(log).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/ in locale en/u));
     });
   });
 

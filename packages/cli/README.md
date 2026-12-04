@@ -270,6 +270,9 @@ Bezel artwork, preset geometry, and image-quality guidance are in
   and registers it, and `font add --google <family> [--weight <100..900>]` downloads one weight of a
   Google Fonts family there once. `font list` prints the registered fonts and
   `font rm <family> [--weight <100..900>]` removes one.
+- `font apply <family> --locale <locale>` sets every text layer of that locale that uses a built-in
+  font in the registered `<family>`, at its closest registered weight. Text already in a project font
+  stays as it is.
 
 The built-in fonts draw Latin, Cyrillic, Greek, Arabic, and Hebrew from bundled files; a Chinese,
 Japanese, or Korean locale registers a Noto font, and `check` reports a `missing-glyphs` warning with

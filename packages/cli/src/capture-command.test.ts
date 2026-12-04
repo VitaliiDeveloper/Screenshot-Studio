@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { createHash } from "node:crypto";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -163,8 +163,10 @@ describe("resolveCaptureAction batches", () => {
       delaySeconds: 2.5,
       saveRawDir: resolve("raw"),
     });
-    expect(resolveCaptureAction(["ios"], { ...base, name: "home", udid: "A,B", device: "iphone" }))
-      .toMatchObject({ udids: ["A", "B"], devices: ["iphone"] });
+    expect(resolveCaptureAction(["ios"], { ...base, name: "home", udid: "A,B", device: "iphone,ipad" }))
+      .toMatchObject({ udids: ["A", "B"], devices: ["iphone", "ipad"] });
+    expect(resolveCaptureAction(["ios"], { ...base, name: "home", udid: "A", device: "ipad" }))
+      .toMatchObject({ udids: ["A"], devices: ["ipad"] });
     expect(resolveCaptureAction(["ios"], { ...base, name: "home", delay: "0" })).toMatchObject({ delaySeconds: 0 });
   });
 
@@ -192,9 +194,22 @@ describe("resolveCaptureAction batches", () => {
 
   it("matches a --device list to the selected devices", () => {
     expect(() => resolveCaptureAction(["android"], { ...base, name: "home", serial: "a,b,c", device: "phone,tv" }))
-      .toThrow("--device lists 2 families for 3 devices; pass one family for every device, or one per --serial entry in the same order");
+      .toThrow("--device lists 2 families for 3 devices; pass one family per --serial entry, in the same order");
     expect(() => resolveCaptureAction(["ios"], { ...base, name: "home", device: "iphone,ipad" }))
-      .toThrow(/--device lists 2 families for 1 device; .*--udid entry/u);
+      .toThrow("--device lists 2 families for 1 device; pass one family, or select several devices with --udid and pass one family per entry");
+  });
+
+  it("refuses one --device family for several devices, which would import over each other", () => {
+    // One family for every device used to pass parsing and then always fail once the devices were listed.
+    expect(() => resolveCaptureAction(["ios"], { ...base, name: "home", udid: "A,B", device: "iphone" }))
+      .toThrow("--device lists 1 family for 2 devices; pass one family per --udid entry, in the same order");
+    expect(() => resolveCaptureAction(["android"], { ...base, name: "home", serial: "a,b", device: "tablet-10" }))
+      .toThrow("--device lists 1 family for 2 devices; pass one family per --serial entry, in the same order");
+    expect(() => resolveCaptureAction(["android"], { ...base, name: "home", serial: "a,b,c", device: "phone,tv,phone" }))
+      .toThrow(
+        "--device lists phone for more than one device; one run imports one capture per family, locale, and name. "
+          + "Capture them in separate runs under different --name values.",
+      );
     expect(() => resolveCaptureAction(["ios"], { ...base, name: "home", udid: "A,B", device: "iphone,macos" }))
       .toThrow(/--device macos is not an iOS Simulator output family/u);
   });
@@ -275,7 +290,7 @@ describe("capture android batches", () => {
     ]);
   });
 
-  it("applies one --device to every device or one per serial, and explains an unclassified tablet", async () => {
+  it("maps one --device family per serial, and explains an unclassified tablet", async () => {
     const { projectPath } = await projectFolder();
     const screens = [await png("#101010"), await png("#202020")];
     const run = androidRun({ devices: "tab-a device\ntab-b device", characteristics: "tablet", screens });
@@ -385,6 +400,30 @@ describe("capture --save-raw", () => {
     await writeFile(file, "not a folder");
     await expect(runCaptureCommand(["android"], { project: projectPath, locale: "en", name: "home", "save-raw": file }, STORE_SPECS_PATH, context(run)))
       .rejects.toThrow(`--save-raw ${file} is not a directory`);
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("refuses a linked assets directory, through the link or by its target", async () => {
+    const { dir, projectPath } = await projectFolder();
+    const shared = await mkdtemp(join(tmpdir(), "screenshot-studio-shared-assets-"));
+    temporaryRoots.push(shared);
+    // A junction needs no privilege on Windows; other platforms ignore the type.
+    await symlink(shared, join(dir, "assets"), "junction");
+    const run = androidRun({ devices: "a device", screen: await png("#111111") });
+    for (const target of [join(dir, "assets", "raw"), join(shared, "raw"), shared]) {
+      await expect(runCaptureCommand(["android"], { project: projectPath, locale: "en", name: "home", "save-raw": target }, STORE_SPECS_PATH, context(run)), target)
+        .rejects.toThrow(/--save-raw must not be the project document, its lock file, or inside project assets/u);
+    }
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it.runIf(process.platform === "win32")("refuses project assets named in another case on Windows", async () => {
+    const { dir, projectPath } = await projectFolder();
+    const run = androidRun({ devices: "a device", screen: await png("#111111") });
+    for (const target of [join(dir, "ASSETS"), join(dir, "Assets", "raw"), projectPath.toUpperCase()]) {
+      await expect(runCaptureCommand(["android"], { project: projectPath, locale: "en", name: "home", "save-raw": target }, STORE_SPECS_PATH, context(run)), target)
+        .rejects.toThrow(/--save-raw must not be the project document, its lock file, or inside project assets/u);
+    }
     expect(run).not.toHaveBeenCalled();
   });
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { lstat, readFile, realpath } from "node:fs/promises";
-import { basename, dirname, join, resolve, sep } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { captureImportKey } from "@screenshot-studio/core/capture-import";
 import { inspectPng, parseStoreSpecs, type StoreSpecs } from "@screenshot-studio/core/export";
 import { projectMutationLockPath, resolveExistingProjectPath } from "@screenshot-studio/core/storage";
@@ -34,7 +34,8 @@ export const CAPTURE_USAGE = [
   `       screenshots capture android --locale <locale> --name <name>[,...] [--serial <serial>[,...]] ${CAPTURE_OPTIONS}`,
   `iOS devices: ${SIMULATOR_DEVICES.join(", ")}. Android devices: ${ANDROID_DEVICES.join(", ")}.`,
   "Each capture imports as <platform>/<device>/<locale>/<name>.png, like `screenshots import`.",
-  "Several names capture one screen each, waiting --delay seconds before each; several devices are captured together.",
+  "Several names capture one screen each, waiting --delay seconds before each; several devices are captured together,",
+  "each into its own family: --device then lists one family per --udid or --serial entry, in the same order.",
 ].join("\n");
 
 const SUBCOMMANDS = ["devices", "ios", "android"] as const;
@@ -80,13 +81,13 @@ export type CaptureAction =
   | (CaptureRequest & {
     kind: "ios";
     udids?: string[];
-    /** One family for every simulator, or one per `udids` entry. */
+    /** One family per selected simulator, in `udids` order. */
     devices?: SimulatorDevice[];
   })
   | (CaptureRequest & {
     kind: "android";
     serials?: string[];
-    /** One family for every device, or one per `serials` entry. */
+    /** One family per selected device, in `serials` order. */
     devices?: AndroidOutputDevice[];
   });
 
@@ -149,6 +150,11 @@ function parseDelay(flags: Record<string, string>, names: readonly string[]): nu
   return seconds;
 }
 
+/**
+ * `--device` names the output family of each selected device: one family for the single device a run
+ * captures without identifiers or with one, or one per `--udid`/`--serial` entry in the same order.
+ * One family for several devices would give every capture of a name the same import path.
+ */
 function parseDevices<T extends string>(
   flags: Record<string, string>,
   allowed: readonly T[],
@@ -163,10 +169,18 @@ function parseDevices<T extends string>(
       throw new Error(`--device ${value} is not ${target} output family; use one of: ${allowed.join(", ")}`);
     }
   }
-  if (values.length > 1 && values.length !== (selected ?? 1)) {
+  const devices = selected ?? 1;
+  if (values.length !== devices) {
+    throw new Error(devices === 1
+      ? `--device lists ${values.length} families for 1 device; pass one family, or select several devices with --${selector} and pass one family per entry`
+      : `--device lists ${values.length} ${values.length === 1 ? "family" : "families"} for ${devices} devices; `
+        + `pass one family per --${selector} entry, in the same order`);
+  }
+  const repeated = values.find((value, index) => values.indexOf(value) !== index);
+  if (repeated !== undefined) {
     throw new Error(
-      `--device lists ${values.length} families for ${selected ?? 1} device${selected === undefined || selected === 1 ? "" : "s"}; `
-        + `pass one family for every device, or one per --${selector} entry in the same order`,
+      `--device lists ${repeated} for more than one device; one run imports one capture per family, locale, and name. `
+        + "Capture them in separate runs under different --name values.",
     );
   }
   return values as T[];
@@ -370,11 +384,21 @@ async function canonicalPath(path: string): Promise<string> {
   }
 }
 
-/** Raw PNGs are user output: they must never land among the project's managed resources. */
+/** `path.relative` compares without case on Windows, where the filesystem does too. */
+function isSameOrInside(root: string, path: string): boolean {
+  const relation = relative(root, path);
+  return relation === "" || (relation !== ".." && !relation.startsWith(`..${sep}`) && !isAbsolute(relation));
+}
+
+/**
+ * Raw PNGs are user output: they must never land among the project's managed resources. Both sides
+ * compare canonically, so a linked `assets` directory or a differently cased path cannot slip past.
+ */
 async function resolveRawRoot(projectPath: string, directory: string): Promise<string> {
   const root = await canonicalPath(directory);
-  const assets = join(dirname(projectPath), "assets");
-  if (root === projectPath || root === projectMutationLockPath(projectPath) || root === assets || root.startsWith(assets + sep)) {
+  const assets = await canonicalPath(join(dirname(projectPath), "assets"));
+  const managed = [projectPath, projectMutationLockPath(projectPath)];
+  if (managed.some((path) => relative(path, root) === "") || isSameOrInside(assets, root)) {
     throw new Error(`--save-raw must not be the project document, its lock file, or inside project assets: ${directory}`);
   }
   const existing = await lstat(root).catch((error: NodeJS.ErrnoException) => {
@@ -430,14 +454,10 @@ function importPath(placement: Placement, locale: string, name: string): string 
   return `${placement.platform}/${placement.device}/${locale}/${name}.png`;
 }
 
-/** One `--device` value applies to every selected device; a list maps one family per device in order. */
-function familyAt<T>(devices: readonly T[] | undefined, index: number): T | undefined {
-  return devices?.length === 1 ? devices[0] : devices?.[index];
-}
-
 /**
  * Two devices of one family would produce the same import path, and so the same capture key, for
- * every name. Import refuses that; saying so here keeps it from costing a round of captures.
+ * every name. Import refuses that; saying so here keeps it from costing a round of captures. A
+ * `--device` list is already distinct, so this catches families inferred from the devices.
  */
 function assertDistinctPlacements(sources: readonly CaptureSource[]): void {
   const byPlacement = new Map<string, string>();
@@ -582,7 +602,7 @@ async function iosSources(
     ? action.udids.map((udid) => selectSimulator(booted, udid))
     : [selectSimulator(booted, undefined)];
   return selected.map((simulator, index) => {
-    const device = familyAt(action.devices, index) ?? simulator.device;
+    const device = action.devices?.[index] ?? simulator.device;
     if (!device) {
       throw new DeviceCaptureError(
         `Cannot tell which output family ${simulator.name} is; pass --device <${SIMULATOR_DEVICES.join("|")}>`
@@ -608,7 +628,7 @@ async function androidSources(
     : [selectAndroidDevice(listed, undefined)];
   const sources: CaptureSource[] = [];
   for (const [index, entry] of selected.entries()) {
-    let device = familyAt(action.devices, index);
+    let device = action.devices?.[index];
     if (!device) {
       const inference = inferAndroidDevice(await adb.characteristics(entry.serial));
       if (inference.kind === "ambiguous") {

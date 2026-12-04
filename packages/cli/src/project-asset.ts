@@ -26,10 +26,15 @@ const CONTENT_TYPES: Record<string, string> = {
   ".woff2": "font/woff2",
 } satisfies Record<ProjectAssetExtension, string>;
 
-/** A path that does not exist (or runs through a file) is a 404; any other failure is the server's to report. */
+/**
+ * A requested path that cannot name a file is a 404: one that does not exist, runs through a file, is
+ * too long, or (on Windows) holds a character the filesystem refuses. Any other failure is the
+ * server's to report.
+ */
 function isMissingPath(error: unknown): boolean {
   const code = (error as NodeJS.ErrnoException).code;
-  return code === "ENOENT" || code === "ENOTDIR";
+  return code === "ENOENT" || code === "ENOTDIR" || code === "ENAMETOOLONG"
+    || (code === "EINVAL" && process.platform === "win32");
 }
 
 export function withPrivateAssetPolicy(response: Response, varyByCookie: boolean): Response {
@@ -48,6 +53,10 @@ export async function serveProjectAssetPath(
   projectPath: string,
   relativePath: string,
 ): Promise<Response> {
+  // Node refuses a NUL byte before the filesystem sees it, so it never reaches the error mapping below.
+  if (projectPath.includes("\0") || relativePath.includes("\0")) {
+    return jsonError(400, "invalid path");
+  }
   if (isAbsolute(relativePath)) {
     return jsonError(400, "path outside project");
   }
