@@ -4,6 +4,7 @@ import {
   type ActiveManagedProjectCatalogEntry,
   type ManagedDirectoryIdentity,
   type ManagedProjectDeletionEvidence,
+  type ManagedProjectDeletionReservation,
 } from "./managed-project-catalog-document.server.js";
 import { hasExactKeys, isRecord } from "@web/lib/json-guards.js";
 
@@ -52,6 +53,24 @@ function parseIdentity(value: unknown, context: string): ManagedDirectoryIdentit
 
 export function tombstoneName(projectId: string, operationId: string): string {
   return `${projectId}.${operationId}`;
+}
+
+/** Builds the first-phase recovery intent that journals a durable deletion reservation. */
+export function createDeleteIntent(reservation: ManagedProjectDeletionReservation): ManagedProjectDeleteIntent {
+  return {
+    version: 1,
+    operation: "delete",
+    operationId: reservation.operationId,
+    id: reservation.projectId,
+    expectedLifecycleRevision: reservation.lifecycleRevision,
+    expectedProjectRevision: reservation.projectRevision,
+    statusSecretHash: reservation.statusSecretHash,
+    priorEntry: reservation.priorEntry,
+    sourceIdentity: reservation.sourceIdentity,
+    tombstoneName: tombstoneName(reservation.projectId, reservation.operationId),
+    tombstoneIdentity: null,
+    phase: "prepared",
+  };
 }
 
 export function parseIntent(
