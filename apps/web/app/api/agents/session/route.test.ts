@@ -2,22 +2,16 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { access, chmod, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { projectRevision } from "@screenshot-studio/core/storage";
 import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   PROJECT_SESSION_COOKIE,
   projectSessionRegistry,
 } from "@web/lib/session/project-session.server.js";
-import { CHILD_PROCESS_TIMEOUT_MS } from "@web/lib/agents/agent-session-test-fixtures.js";
+import { CHILD_PROCESS_TIMEOUT_MS, SUCCESS_FIXTURE } from "@web/lib/agents/agent-session-test-fixtures.js";
 import { PUT as putProject } from "@web/app/api/project/route.js";
 import { handleAgentSessionPost } from "./handler.js";
 import { DELETE, POST } from "./route.js";
-
-// A fake `claude` on a PATH that holds only the fake directory; the real CLI never runs here.
-const SUCCESS_FIXTURE = fileURLToPath(
-  new URL("../../../../lib/agents/fixtures/claude-stream-success.ndjson", import.meta.url),
-);
 
 let dir: string;
 let binDir: string;

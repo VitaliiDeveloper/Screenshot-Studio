@@ -14,12 +14,10 @@ import {
   fixture,
   OPERATION_ID,
   request,
+  TSX_CHILD_PROCESS_TIMEOUT_MS,
 } from "./managed-project-lifecycle-test-fixtures.js";
 import { withManagedProjectReadGuard } from "./managed-project-mutation-guard.server.js";
 
-// A tsx child cold-starts in about 0.6 s on an idle machine and several times slower on a loaded
-// one, so the 5 s default leaves too little headroom for tests that wait on a real child process.
-const CHILD_PROCESS_TIMEOUT_MS = 30_000;
 const childProcesses = new Set<ChildProcess>();
 const managedPutChild = fileURLToPath(new URL("./fixtures/managed-put-child.ts", import.meta.url));
 const WEB_TSCONFIG = fileURLToPath(new URL("../../tsconfig.json", import.meta.url));
@@ -30,7 +28,7 @@ afterEach(async () => {
   await removeTempRoots();
 });
 
-function waitForChildOutput(child: ChildProcess, expected: string, timeoutMs = CHILD_PROCESS_TIMEOUT_MS / 2): Promise<void> {
+function waitForChildOutput(child: ChildProcess, expected: string, timeoutMs = TSX_CHILD_PROCESS_TIMEOUT_MS / 2): Promise<void> {
   return new Promise((resolve, reject) => {
     let stdout = "";
     let stderr = "";
@@ -147,7 +145,7 @@ describe("ManagedProjectLifecycleService deletion admission", { timeout: DURABLE
     await waitForChildOutput(child, "status:409\n");
     childProcesses.delete(child);
     await expect(deleting).resolves.toMatchObject({ state: "complete" });
-  }, CHILD_PROCESS_TIMEOUT_MS);
+  }, TSX_CHILD_PROCESS_TIMEOUT_MS);
 
   it("fails before reservation for unsafe project trees and redirected managed roots", async () => {
     const linked = await fixture();

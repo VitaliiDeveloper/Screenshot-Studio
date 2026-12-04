@@ -33,8 +33,10 @@ export const CODEX_SUCCESS_FIXTURE = fileURLToPath(new URL("./fixtures/codex-str
 /** Per-test folders: `root` holds the fake CLI's records, `binDir` the fake CLIs, `projectDir` the project. */
 export const sandbox = { root: "", binDir: "", projectDir: "" };
 
-// Each run spawns a fake agent CLI as a real child process and waits for it to exit: quick idle, but
-// several seconds on Windows or under full-suite load.
+/**
+ * Timeout for tests that spawn a fake agent CLI as a real child process and wait for it to exit:
+ * quick idle, but several seconds under full-suite load. These suites are POSIX-only.
+ */
 export const CHILD_PROCESS_TIMEOUT_MS = 20_000;
 
 /** Gives every test in the calling file a fresh sandbox and removes it afterwards. */

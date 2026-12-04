@@ -11,6 +11,7 @@ import {
   acquireManagedProjectLifecycleLock,
   managedProjectLifecycleLockPath,
 } from "./managed-project-lifecycle-lock.server.js";
+import { TSX_CHILD_PROCESS_TIMEOUT_MS } from "./managed-project-lifecycle-test-fixtures.js";
 
 vi.mock("@screenshot-studio/core/storage", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@screenshot-studio/core/storage")>();
@@ -18,9 +19,6 @@ vi.mock("@screenshot-studio/core/storage", async (importOriginal) => {
   return { ...actual, acquireLockDirectory: vi.fn(actual.acquireLockDirectory) };
 });
 
-// A tsx child cold-starts in about 0.6 s on an idle machine and several times slower on a loaded
-// one, so the 5 s default leaves too little headroom for tests that wait on a real child process.
-const CHILD_PROCESS_TIMEOUT_MS = 30_000;
 const children = new Set<ChildProcess>();
 const WEB_TSCONFIG = fileURLToPath(new URL("../../tsconfig.json", import.meta.url));
 const PROJECT_ID = "project_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
@@ -106,7 +104,7 @@ describe("managed project lifecycle lock", () => {
 
     const recovered = await acquireManagedProjectLifecycleLock(config, PROJECT_ID, shortOptions());
     await recovered.release();
-  }, CHILD_PROCESS_TIMEOUT_MS);
+  }, TSX_CHILD_PROCESS_TIMEOUT_MS);
 
   it("rejects a lifecycle-lock root redirected through a static symlink", async () => {
     const root = await makeTempRoot("managed-lifecycle-symlink-");

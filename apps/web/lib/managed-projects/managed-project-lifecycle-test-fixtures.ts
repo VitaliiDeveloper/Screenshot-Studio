@@ -10,6 +10,12 @@ import { ManagedProjectSourceAdapter, ProjectSessionRegistry } from "@web/lib/se
 export const OPERATION_ID = "operation_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 export const STATUS_SECRET_HASH = "2".repeat(64);
 
+/**
+ * Timeout for tests that wait on a real tsx child process: it cold-starts in about 0.6 s idle and
+ * several times slower under load, so the 5 s default leaves too little headroom.
+ */
+export const TSX_CHILD_PROCESS_TIMEOUT_MS = 30_000;
+
 export function projectJson(name = "Managed") {
   return JSON.stringify({
     meta: { name, schemaVersion: 1 }, fonts: [], preferredExportLayoutId: "primary",
