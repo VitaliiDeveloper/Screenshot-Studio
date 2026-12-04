@@ -4,12 +4,19 @@ import { mkdir, mkdtemp, readdir, rm, stat, symlink, utimes } from "node:fs/prom
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { acquireLockDirectory } from "@screenshot-studio/core/storage";
 import { resolveManagedProjectStorageConfig } from "./managed-project-config.server.js";
 import {
   acquireManagedProjectLifecycleLock,
   managedProjectLifecycleLockPath,
 } from "./managed-project-lifecycle-lock.server.js";
+
+vi.mock("@screenshot-studio/core/storage", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@screenshot-studio/core/storage")>();
+  // Pass-through spy: real leases, but the timings handed to the shared primitive are observable.
+  return { ...actual, acquireLockDirectory: vi.fn(actual.acquireLockDirectory) };
+});
 
 // A tsx child cold-starts in about 0.6 s on an idle machine and several times slower on a loaded
 // one, so the 5 s default leaves too little headroom for tests that wait on a real child process.
@@ -39,6 +46,7 @@ function waitForOutput(child: ChildProcess, expected: string): Promise<void> {
 }
 
 afterEach(async () => {
+  vi.mocked(acquireLockDirectory).mockClear();
   for (const child of children) child.kill("SIGKILL");
   children.clear();
   await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true, maxRetries: 5 })));
@@ -138,15 +146,17 @@ describe("managed project lifecycle lock", () => {
     [{ heartbeatMs: 999 }, /heartbeatMs/],
     [{ staleAfterMs: 6_000, heartbeatMs: 3_001 }, /heartbeatMs .*staleAfterMs \/ 2/],
     [{ timeoutMs: Number.NaN }, /timeoutMs/],
-  ])("rejects unsafe timings %o with a RangeError and holds no lease", async (options, message) => {
-    const root = await mkdtemp(join(tmpdir(), "managed-lifecycle-timings-"));
-    roots.push(root);
-    const config = resolveManagedProjectStorageConfig({ SCREENSHOT_STUDIO_DATA_ROOT: root });
+  ])("rejects unsafe timings %o with a RangeError before touching the filesystem", async (options, message) => {
+    const container = await mkdtemp(join(tmpdir(), "managed-lifecycle-timings-"));
+    roots.push(container);
+    // A configured root that does not exist yet: acquisition would create it and lifecycle-locks/.
+    const config = resolveManagedProjectStorageConfig({ SCREENSHOT_STUDIO_DATA_ROOT: join(container, "data") });
 
     const rejection = acquireManagedProjectLifecycleLock(config, PROJECT_ID, options);
     await expect(rejection).rejects.toBeInstanceOf(RangeError);
     await expect(rejection).rejects.toThrow(message);
-    await expect(stat(managedProjectLifecycleLockPath(config, PROJECT_ID))).rejects.toMatchObject({ code: "ENOENT" });
+    await expect(readdir(container)).resolves.toEqual([]);
+    expect(acquireLockDirectory).not.toHaveBeenCalled();
   });
 
   it("applies the shared lease defaults when no timings are given", async () => {
@@ -155,6 +165,13 @@ describe("managed project lifecycle lock", () => {
     const config = resolveManagedProjectStorageConfig({ SCREENSHOT_STUDIO_DATA_ROOT: root });
 
     const lease = await acquireManagedProjectLifecycleLock(config, PROJECT_ID);
+    expect(acquireLockDirectory).toHaveBeenCalledTimes(1);
+    expect(acquireLockDirectory).toHaveBeenCalledWith(managedProjectLifecycleLockPath(config, PROJECT_ID), {
+      timeoutMs: 30_000,
+      staleAfterMs: 30_000,
+      retryDelayMs: 50,
+      heartbeatMs: 10_000,
+    });
     // The default 30 s budget would wait; a zero budget proves the lease is held and contended.
     await expect(acquireManagedProjectLifecycleLock(config, PROJECT_ID, shortOptions()))
       .rejects.toThrow(/Timed out waiting for managed project lifecycle lock/);

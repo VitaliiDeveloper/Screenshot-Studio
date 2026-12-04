@@ -394,7 +394,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
           const result = await runExportCommand(flags, options.storeSpecsPath, exportDependencies, { skipFailedScreens: true });
           return { output: lines.join("\n"), exitCode: result.exitCode };
         } finally {
-          // A cancelled single-screen render still owns a browser; the next render waits for it.
+          // A cancelled render settles after the runner stops awaiting it; the next render waits for it.
           await Promise.all(pending);
         }
       });
