@@ -30,7 +30,7 @@ export const COMMAND_FLAG_SPECS = {
     value: ["project", "store-specs", "layout", "locale", "name", "device", "udid", "serial", "delay", "save-raw"],
     boolean: ["refresh", "json"],
   },
-  font: { value: ["project", "weight", "google", "family"], boolean: [] },
+  font: { value: ["project", "weight", "google", "family", "locale"], boolean: [] },
   theme: { value: ["project", "layout"], boolean: ["built-in", "pack"] },
   locale: { value: ["project", "from", "direction", "to", "layout"], boolean: [] },
   asset: { value: ["project", "threshold", "background", "tolerance", "width"], boolean: [] },

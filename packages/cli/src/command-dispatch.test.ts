@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -245,6 +245,29 @@ describe("command dispatch", () => {
       const extra = argv.at(-1)!;
       await expect(dispatchCommand(command, argv, { storeSpecsPath: "/store-specs.json" }))
         .rejects.toThrow(`Unexpected argument "${extra}"`);
+    });
+  });
+
+  describe("font apply", () => {
+    it("reads --locale, the command check suggests for missing glyphs", async () => {
+      const dir = await mkdtemp(join(tmpdir(), "dispatch-font-apply-"));
+      tempDirs.push(dir);
+      const storeSpecsPath = fileURLToPath(new URL("../../../store-specs.json", import.meta.url));
+      await dispatchCommand("init", ["--dir", dir, "--name", "Demo"], { storeSpecsPath });
+      const projectPath = join(dir, "app-store-screenshots.json");
+      await mkdir(join(dir, "assets", "fonts"), { recursive: true });
+      await copyFile(
+        fileURLToPath(new URL("../../../fixtures/sample/assets/fonts/Pacifico-Regular.ttf", import.meta.url)),
+        join(dir, "assets", "fonts", "pacifico-400.ttf"),
+      );
+      const project = JSON.parse(await readFile(projectPath, "utf8")) as { fonts: unknown[] };
+      project.fonts = [{ family: "Pacifico", source: "uploaded", path: "assets/fonts/pacifico-400.ttf", weight: 400 }];
+      await writeFile(projectPath, JSON.stringify(project));
+      const log = vi.spyOn(console, "log").mockImplementation(() => {});
+
+      await dispatchCommand("font", ["apply", "Pacifico", "--locale", "en", "--project", projectPath], { storeSpecsPath });
+
+      expect(log).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/ in locale en/u));
     });
   });
 
