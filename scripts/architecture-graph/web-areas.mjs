@@ -209,7 +209,7 @@ export const WEB_AREAS = [
     id: "web-http",
     group: "web-server",
     label: "Request guard",
-    description: "proxy.ts loopback and same-origin guard, JSON and ETag helpers.",
+    description: "proxy.ts loopback and same-origin guard, JSON, ETag, and project id helpers.",
     paths: [
       "apps/web/proxy.ts",
       "apps/web/lib/api-request-guard.server.ts",
@@ -217,6 +217,7 @@ export const WEB_AREAS = [
       "apps/web/lib/http-etag.ts",
       "apps/web/lib/json-guards.ts",
       "apps/web/lib/json-response.ts",
+      "apps/web/lib/project-ids.ts",
     ],
     doc: `${DOC}#4-project-sources-sessions-and-persistence`,
   },

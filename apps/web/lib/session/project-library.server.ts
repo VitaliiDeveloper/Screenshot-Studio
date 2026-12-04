@@ -15,9 +15,7 @@ import {
   type ProjectSession,
   type ProjectSessionRegistry,
 } from "./project-session.server.js";
-
-const MANAGED_ID_PATTERN = /^project_[0-9a-f]{32}$/;
-const RECENT_ID_PATTERN = /^recent_[0-9a-f]{32}$/;
+import { MANAGED_PROJECT_ID_PATTERN, RECENT_PROJECT_ID_PATTERN } from "@web/lib/project-ids.js";
 
 export interface ProjectLibraryEntry {
   entryId: string;
@@ -187,14 +185,14 @@ export class ProjectLibraryService {
     entryId: string,
     registry: ProjectSessionRegistry = projectSessionRegistry,
   ): Promise<ProjectSession> {
-    if (MANAGED_ID_PATTERN.test(entryId)) return registry.openManaged(entryId);
-    if (RECENT_ID_PATTERN.test(entryId)) return this.#recent.activate(entryId, registry);
+    if (MANAGED_PROJECT_ID_PATTERN.test(entryId)) return registry.openManaged(entryId);
+    if (RECENT_PROJECT_ID_PATTERN.test(entryId)) return this.#recent.activate(entryId, registry);
     throw new Error("Project library entry does not exist");
   }
 
   async resolveProjectPath(entryId: string): Promise<string> {
-    if (MANAGED_ID_PATTERN.test(entryId)) return (await this.#repository.open(entryId)).projectPath;
-    if (RECENT_ID_PATTERN.test(entryId)) return (await this.#recent.inspect(entryId)).projectPath;
+    if (MANAGED_PROJECT_ID_PATTERN.test(entryId)) return (await this.#repository.open(entryId)).projectPath;
+    if (RECENT_PROJECT_ID_PATTERN.test(entryId)) return (await this.#recent.inspect(entryId)).projectPath;
     throw new Error("Project library entry does not exist");
   }
 }

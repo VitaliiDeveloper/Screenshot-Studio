@@ -23,9 +23,9 @@ import { expiredProjectSessionResponseHeaders } from "@web/app/api/project-sessi
 import { stopAgentRun } from "@web/lib/agents/agent-run-guard.server.js";
 import { jsonError } from "@web/lib/api-error-response.server.js";
 import { hasExactKeys, isRecord } from "@web/lib/json-guards.js";
+import { PROJECT_DELETION_OPERATION_ID_PATTERN } from "@web/lib/project-ids.js";
 
 const MAX_DELETE_REQUEST_BYTES = 2_048;
-const OPERATION_ID_PATTERN = /^operation_[0-9a-f]{32}$/;
 const SECRET_PATTERN = /^[0-9a-f]{64}$/;
 const REVISION_PATTERN = /^[0-9a-f]{64}$/;
 const JSON_CONTENT_TYPE_PATTERN = /^application\/json(?:\s*;\s*charset\s*=\s*(?:utf-8|"utf-8"))?\s*$/i;
@@ -100,7 +100,7 @@ function statusSecretHash(secret: string): string {
 
 function parseOperationCredentials(value: unknown): { operationId: string; statusSecret: string } {
   if (!isRecord(value) || !hasExactKeys(value, ["operationId", "statusSecret"])
-    || typeof value.operationId !== "string" || !OPERATION_ID_PATTERN.test(value.operationId)
+    || typeof value.operationId !== "string" || !PROJECT_DELETION_OPERATION_ID_PATTERN.test(value.operationId)
     || typeof value.statusSecret !== "string" || !SECRET_PATTERN.test(value.statusSecret)) {
     throw new TypeError("Invalid deletion operation credentials");
   }

@@ -10,13 +10,12 @@ import {
 import { projectSessionResponseHeaders } from "@web/app/api/project-session/handler.js";
 import { jsonError } from "@web/lib/api-error-response.server.js";
 import { isRecord } from "@web/lib/json-guards.js";
-
-const RECENT_ID_PATTERN = /^recent_[0-9a-f]{32}$/;
+import { RECENT_PROJECT_ID_PATTERN } from "@web/lib/project-ids.js";
 
 async function recentIdFromBody(request: Request): Promise<string> {
   const value = await request.json() as unknown;
   if (!isRecord(value) || Object.keys(value).length !== 1
-    || typeof value.recentId !== "string" || !RECENT_ID_PATTERN.test(value.recentId)) {
+    || typeof value.recentId !== "string" || !RECENT_PROJECT_ID_PATTERN.test(value.recentId)) {
     throw new TypeError("Invalid recent project request");
   }
   return value.recentId;

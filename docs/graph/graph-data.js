@@ -306,14 +306,15 @@ window.ARCH_GRAPH = {
       "label": "Request guard",
       "kind": "area",
       "parent": "web-server",
-      "description": "proxy.ts loopback and same-origin guard, JSON and ETag helpers.",
+      "description": "proxy.ts loopback and same-origin guard, JSON, ETag, and project id helpers.",
       "paths": [
         "apps/web/proxy.ts",
         "apps/web/lib/api-request-guard.server.ts",
         "apps/web/lib/api-error-response.server.ts",
         "apps/web/lib/http-etag.ts",
         "apps/web/lib/json-guards.ts",
-        "apps/web/lib/json-response.ts"
+        "apps/web/lib/json-response.ts",
+        "apps/web/lib/project-ids.ts"
       ],
       "doc": "https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/architecture.md#4-project-sources-sessions-and-persistence"
     },
@@ -2136,7 +2137,7 @@ window.ARCH_GRAPH = {
       "source": "web-managed",
       "target": "web-http",
       "kind": "import",
-      "weight": 4
+      "weight": 7
     },
     {
       "id": "import:web-managed->web-output",
@@ -2297,7 +2298,7 @@ window.ARCH_GRAPH = {
       "source": "web-session",
       "target": "web-http",
       "kind": "import",
-      "weight": 3
+      "weight": 4
     },
     {
       "id": "import:web-session->web-managed",
@@ -2354,6 +2355,13 @@ window.ARCH_GRAPH = {
       "target": "web-clients",
       "kind": "import",
       "weight": 4
+    },
+    {
+      "id": "import:web-state->web-http",
+      "source": "web-state",
+      "target": "web-http",
+      "kind": "import",
+      "weight": 1
     },
     {
       "id": "import:web-ui-agent->core-export",

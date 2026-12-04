@@ -9,8 +9,7 @@ import {
   StorageLockTimeoutError,
   type LockDirectoryTimings,
 } from "@screenshot-studio/core/storage";
-
-const PROJECT_ID_PATTERN = /^project_[0-9a-f]{32}$/;
+import { MANAGED_PROJECT_ID_PATTERN } from "@web/lib/project-ids.js";
 
 /** Lease timings; defaults and validation belong to the shared core lock primitive. */
 export type ManagedProjectLifecycleLockOptions = LockDirectoryTimings;
@@ -40,7 +39,7 @@ export function assertManagedProjectLifecycleLockHeld(
 }
 
 function requireProjectId(id: string): void {
-  if (!PROJECT_ID_PATTERN.test(id)) throw new TypeError("Invalid managed project id");
+  if (!MANAGED_PROJECT_ID_PATTERN.test(id)) throw new TypeError("Invalid managed project id");
 }
 
 export async function ensureManagedStorageRoot(config: ManagedProjectStorageConfig): Promise<string> {

@@ -20,11 +20,10 @@ import {
 import { errorCode, noFollowFlags } from "@screenshot-studio/core/storage";
 import { hasExactKeys, isRecord } from "@web/lib/json-guards.js";
 import { writePrivateJsonDocument } from "@web/lib/private-json-document.server.js";
+import { MANAGED_PROJECT_ID_PATTERN, RECENT_PROJECT_ID_PATTERN } from "@web/lib/project-ids.js";
 
 export const MAX_RECENT_PROJECTS = 20;
 
-const RECENT_ID_PATTERN = /^recent_[0-9a-f]{32}$/;
-const MANAGED_PROJECT_ID_PATTERN = /^project_[0-9a-f]{32}$/;
 const MAX_NAME_LENGTH = 200;
 const MAX_LOCAL_PATH_LENGTH = 4_096;
 
@@ -135,7 +134,7 @@ function parseEntry(value: unknown, generation: number): RecentProjectEntry {
   exactKeys(value, [
     "recentId", "sourceKind", "sourceLocator", "name", "lastOpenedAt", "lastOpenedGeneration",
   ], "Recent project entry");
-  if (typeof value.recentId !== "string" || !RECENT_ID_PATTERN.test(value.recentId)) {
+  if (typeof value.recentId !== "string" || !RECENT_PROJECT_ID_PATTERN.test(value.recentId)) {
     throw new TypeError("Recent project id must be opaque");
   }
   if (value.sourceKind !== "managed-project" && value.sourceKind !== "local-file") {
@@ -298,7 +297,7 @@ export class RecentProjectsStore {
   }
 
   async remove(recentId: string): Promise<boolean> {
-    if (!RECENT_ID_PATTERN.test(recentId)) return false;
+    if (!RECENT_PROJECT_ID_PATTERN.test(recentId)) return false;
     const catalogEntries = await this.#catalog.listActive();
     return this.#withLock(async () => {
       const document = await this.#readOrRecover(catalogEntries);
@@ -313,7 +312,7 @@ export class RecentProjectsStore {
   }
 
   async inspect(recentId: string): Promise<OpenedProjectSource> {
-    if (!RECENT_ID_PATTERN.test(recentId)) throw new Error("Recent project does not exist");
+    if (!RECENT_PROJECT_ID_PATTERN.test(recentId)) throw new Error("Recent project does not exist");
     const catalogEntries = await this.#catalog.listActive();
     const document = await this.#withLock(() => this.#readOrRecover(catalogEntries));
     const entry = document.entries.find((candidate) => candidate.recentId === recentId);
@@ -328,7 +327,7 @@ export class RecentProjectsStore {
   }
 
   async activate(recentId: string, registry: ProjectSessionRegistry): Promise<ProjectSession> {
-    if (!RECENT_ID_PATTERN.test(recentId)) throw new Error("Recent project does not exist");
+    if (!RECENT_PROJECT_ID_PATTERN.test(recentId)) throw new Error("Recent project does not exist");
     const catalogEntries = await this.#catalog.listActive();
     const document = await this.#withLock(() => this.#readOrRecover(catalogEntries));
     const entry = document.entries.find((candidate) => candidate.recentId === recentId);
@@ -364,7 +363,7 @@ export class RecentProjectsStore {
     const existing = new Set(entries.map(({ recentId }) => recentId));
     for (let attempt = 0; attempt < 10; attempt += 1) {
       const recentId = this.#createRecentId();
-      if (RECENT_ID_PATTERN.test(recentId) && !existing.has(recentId)) return recentId;
+      if (RECENT_PROJECT_ID_PATTERN.test(recentId) && !existing.has(recentId)) return recentId;
     }
     throw new Error("Unable to allocate a unique recent project id");
   }

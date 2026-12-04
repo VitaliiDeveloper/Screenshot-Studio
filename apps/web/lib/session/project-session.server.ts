@@ -15,11 +15,10 @@ import { resolveManagedProjectStorageConfig } from "@web/lib/managed-projects/ma
 import { jsonError } from "@web/lib/api-error-response.server.js";
 import { resolveConfiguredProjectPath } from "./project-path.js";
 import type { ActiveProjectDescriptor } from "@web/lib/clients/project-session.js";
+import { MANAGED_PROJECT_ID_PATTERN } from "@web/lib/project-ids.js";
 
 export const PROJECT_SESSION_COOKIE = "screenshot_studio_project_session";
 export const MANAGED_PROJECT_RECOVERY_COOKIE = "screenshot_studio_managed_project";
-
-const MANAGED_PROJECT_ID_PATTERN = /^project_[0-9a-f]{32}$/;
 
 const MAX_PROJECT_SESSIONS = 30;
 

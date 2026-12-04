@@ -21,7 +21,6 @@ import { runThenRelease, withDeletionLease } from "./managed-project-deletion-le
 import {
   directoryIdentity,
   ensureManagedDeletionDirectories,
-  MANAGED_PROJECT_ID_PATTERN,
   ownedManagedProjectDirectory,
 } from "./managed-project-deletion-storage.server.js";
 import {
@@ -30,6 +29,11 @@ import {
 } from "./managed-project-lifecycle-lock.server.js";
 import { readManagedProjectTree } from "./managed-project-tree.server.js";
 import { isRecord } from "@web/lib/json-guards.js";
+import {
+  MANAGED_PROJECT_FILE_PATTERN,
+  MANAGED_PROJECT_ID_PATTERN,
+  PROJECT_DELETION_OPERATION_ID_PATTERN,
+} from "@web/lib/project-ids.js";
 
 export type { ManagedProjectDeletionFailpoint } from "./managed-project-deletion-continuation.server.js";
 
@@ -37,7 +41,6 @@ const NOOP_SESSION_INVALIDATOR: ManagedProjectSessionInvalidator = {
   invalidateManagedProject: () => 0,
 };
 
-const OPERATION_ID_PATTERN = /^operation_[0-9a-f]{32}$/;
 const PROJECT_FILE = "app-store-screenshots.json";
 
 export interface PermanentlyDeleteManagedProjectInput {
@@ -66,7 +69,7 @@ function sameHash(left: string, right: string): boolean {
 
 function validateDeletionInput(input: PermanentlyDeleteManagedProjectInput): void {
   if (!MANAGED_PROJECT_ID_PATTERN.test(input.id)) throw new TypeError("Invalid managed project id");
-  if (!OPERATION_ID_PATTERN.test(input.operationId)) throw new TypeError("Invalid deletion operation id");
+  if (!PROJECT_DELETION_OPERATION_ID_PATTERN.test(input.operationId)) throw new TypeError("Invalid deletion operation id");
   if (!HASH_PATTERN.test(input.expectedProjectRevision)) throw new TypeError("Invalid Project revision");
   if (!HASH_PATTERN.test(input.statusSecretHash)) throw new TypeError("Invalid status secret hash");
   if (!Number.isSafeInteger(input.expectedLifecycleRevision) || input.expectedLifecycleRevision <= 0) {
@@ -138,7 +141,7 @@ export class ManagedProjectLifecycleService {
     input: ReconcileManagedProjectDeletionInput,
     lifecycleLock?: ManagedProjectLifecycleLock,
   ): Promise<ManagedProjectDeletionEvidence | undefined> {
-    if (!OPERATION_ID_PATTERN.test(input.operationId)) {
+    if (!PROJECT_DELETION_OPERATION_ID_PATTERN.test(input.operationId)) {
       throw new TypeError("Invalid deletion operation id");
     }
     if (!HASH_PATTERN.test(input.statusSecretHash)) {
@@ -178,7 +181,7 @@ export class ManagedProjectLifecycleService {
         (lease) => this.#continuation.run(record, lease)));
     }
     for (const name of await readdir(this.config.recoveryRoot)) {
-      if (!/^project_[0-9a-f]{32}\.json$/.test(name)) continue;
+      if (!MANAGED_PROJECT_FILE_PATTERN.test(name)) continue;
       const projectId = name.slice(0, -".json".length);
       await attempt(() => withManagedProjectLifecycleLock(this.config, projectId,
         () => this.#assertDeleteIntentHasEvidence(projectId)));

@@ -9,8 +9,7 @@ import {
   ensureManagedStorageRoot,
   validateManagedStorageChildRoot,
 } from "./managed-project-lifecycle-lock.server.js";
-
-export const MANAGED_PROJECT_ID_PATTERN = /^project_[0-9a-f]{32}$/;
+import { MANAGED_PROJECT_ID_PATTERN } from "@web/lib/project-ids.js";
 
 export async function pathExists(path: string): Promise<boolean> {
   try { await lstat(path); return true; } catch (error) {
