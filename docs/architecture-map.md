@@ -110,7 +110,7 @@ source: it is the separately published package that carries the built web host, 
 
 | Area | Owns | Contract |
 |---|---|---|
-| `model/` | Strict Zod schema (`schema.ts`), Project ops, device frames and custom-bezel composition ([device frames](device-frames.md)), built-in font identities and their generated code point coverage (`built-in-font-cmaps.ts`, `built-in-font-coverage.ts`) | [§2](architecture.md#2-project-model-and-ownership) |
+| `model/` | Strict Zod schema (`schema.ts`, composed from `schema-*.ts`), Project ops, device frames and custom-bezel composition ([device frames](device-frames.md)), built-in font identities and their generated code point coverage (`built-in-font-cmaps.ts`, `built-in-font-coverage.ts`) | [§2](architecture.md#2-project-model-and-ownership) |
 | `validation/` | Issues engine shared by editor and `screenshots check` | [§3](architecture.md#3-rendering-and-export-parity) |
 | `engine/` | `elementToNodeConfig`, `renderScreen`, text fit: the one Konva mapping | [§3](architecture.md#3-rendering-and-export-parity) |
 | `fonts/`, `assets/` | Browser `FontFace` registration and image preloading before render; the built-in `@font-face` rules (`built-in-fonts.css`) and `@screenshot-studio/core/fonts/files` (`built-in-font-files.mjs`), the one helper that locates the bundled font bytes in `packages/core/assets/fonts/` for every host | [§5](architecture.md#5-resources-and-trust-boundaries) |

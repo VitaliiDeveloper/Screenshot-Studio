@@ -5,7 +5,7 @@ import {
   type PhysicalDeviceGeometry,
 } from "./device-frame-geometry.js";
 import { shadow } from "./device-frame-specs.js";
-import type { DeviceFrameRecipe } from "./device-frame-types.js";
+import type { DeviceFramePreset, DeviceFrameRecipe } from "./device-frame-types.js";
 
 /**
  * Realistic, brand-neutral device classes in millimetres. Each display matches the native
@@ -119,6 +119,150 @@ export const REALISTIC_DEVICE_GEOMETRY = {
 
 export type RealisticDeviceFrameId = keyof typeof REALISTIC_DEVICE_GEOMETRY;
 
-export const realisticRecipes = Object.fromEntries(
+const realisticRecipes = Object.fromEntries(
   Object.entries(REALISTIC_DEVICE_GEOMETRY).map(([id, geometry]) => [id, recipeFromPhysicalGeometry(geometry)]),
 ) as Record<RealisticDeviceFrameId, DeviceFrameRecipe>;
+
+/** Catalog entries for the realistic portrait and landscape presets, in catalog order. */
+export const REALISTIC_DEVICE_FRAME_PRESETS: readonly DeviceFramePreset[] = [
+  {
+    id: "phone-island-dark",
+    label: "Island Phone — Dark",
+    group: "phone",
+    tags: ["phone", "modern", "realistic", "dark"],
+    finish: "dark",
+    recommendedFor: ["mobile"],
+    legacy: false,
+    recipe: realisticRecipes["phone-island-dark"],
+  },
+  {
+    id: "phone-island-silver",
+    label: "Island Phone — Silver",
+    group: "phone",
+    tags: ["phone", "modern", "realistic", "silver"],
+    finish: "silver",
+    recommendedFor: ["mobile"],
+    legacy: false,
+    recipe: realisticRecipes["phone-island-silver"],
+  },
+  {
+    id: "phone-pinhole-dark",
+    label: "Pinhole Phone — Dark",
+    group: "phone",
+    tags: ["phone", "modern", "realistic", "dark"],
+    finish: "dark",
+    recommendedFor: ["mobile"],
+    legacy: false,
+    recipe: realisticRecipes["phone-pinhole-dark"],
+  },
+  {
+    id: "phone-pinhole-silver",
+    label: "Pinhole Phone — Silver",
+    group: "phone",
+    tags: ["phone", "modern", "realistic", "silver"],
+    finish: "silver",
+    recommendedFor: ["mobile"],
+    legacy: false,
+    recipe: realisticRecipes["phone-pinhole-silver"],
+  },
+  {
+    id: "tablet-slim-dark",
+    label: "Slim Tablet — Dark",
+    group: "tablet",
+    tags: ["tablet", "modern", "realistic", "dark"],
+    finish: "dark",
+    recommendedFor: ["tablet"],
+    legacy: false,
+    recipe: realisticRecipes["tablet-slim-dark"],
+  },
+  {
+    id: "tablet-slim-silver",
+    label: "Slim Tablet — Silver",
+    group: "tablet",
+    tags: ["tablet", "modern", "realistic", "silver"],
+    finish: "silver",
+    recommendedFor: ["tablet"],
+    legacy: false,
+    recipe: realisticRecipes["tablet-slim-silver"],
+  },
+  {
+    id: "tablet-widescreen-dark",
+    label: "Widescreen Tablet — Dark",
+    group: "tablet",
+    tags: ["tablet", "modern", "realistic", "dark"],
+    finish: "dark",
+    recommendedFor: ["tablet"],
+    legacy: false,
+    recipe: realisticRecipes["tablet-widescreen-dark"],
+  },
+  {
+    id: "phone-island-dark-landscape",
+    label: "Island Phone Landscape — Dark",
+    group: "phone",
+    tags: ["phone", "modern", "realistic", "landscape", "dark"],
+    finish: "dark",
+    recommendedFor: ["mobile"],
+    legacy: false,
+    recipe: realisticRecipes["phone-island-dark-landscape"],
+  },
+  {
+    id: "phone-island-silver-landscape",
+    label: "Island Phone Landscape — Silver",
+    group: "phone",
+    tags: ["phone", "modern", "realistic", "landscape", "silver"],
+    finish: "silver",
+    recommendedFor: ["mobile"],
+    legacy: false,
+    recipe: realisticRecipes["phone-island-silver-landscape"],
+  },
+  {
+    id: "phone-pinhole-dark-landscape",
+    label: "Pinhole Phone Landscape — Dark",
+    group: "phone",
+    tags: ["phone", "modern", "realistic", "landscape", "dark"],
+    finish: "dark",
+    recommendedFor: ["mobile"],
+    legacy: false,
+    recipe: realisticRecipes["phone-pinhole-dark-landscape"],
+  },
+  {
+    id: "phone-pinhole-silver-landscape",
+    label: "Pinhole Phone Landscape — Silver",
+    group: "phone",
+    tags: ["phone", "modern", "realistic", "landscape", "silver"],
+    finish: "silver",
+    recommendedFor: ["mobile"],
+    legacy: false,
+    recipe: realisticRecipes["phone-pinhole-silver-landscape"],
+  },
+  {
+    id: "tablet-slim-dark-landscape",
+    label: "Slim Tablet Landscape — Dark",
+    group: "tablet",
+    tags: ["tablet", "modern", "realistic", "landscape", "dark"],
+    finish: "dark",
+    recommendedFor: ["tablet"],
+    legacy: false,
+    recipe: realisticRecipes["tablet-slim-dark-landscape"],
+  },
+  {
+    id: "tablet-slim-silver-landscape",
+    label: "Slim Tablet Landscape — Silver",
+    group: "tablet",
+    tags: ["tablet", "modern", "realistic", "landscape", "silver"],
+    finish: "silver",
+    recommendedFor: ["tablet"],
+    legacy: false,
+    recipe: realisticRecipes["tablet-slim-silver-landscape"],
+  },
+  {
+    id: "tablet-widescreen-dark-landscape",
+    label: "Widescreen Tablet Landscape — Dark",
+    group: "tablet",
+    tags: ["tablet", "modern", "realistic", "landscape", "dark"],
+    finish: "dark",
+    recommendedFor: ["tablet"],
+    legacy: false,
+    recipe: realisticRecipes["tablet-widescreen-dark-landscape"],
+  },
+];
