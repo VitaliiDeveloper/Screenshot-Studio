@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { execFile as execFileCallback, spawn } from "node:child_process";
+import { execFile as execFileCallback, spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { createServer } from "node:net";
 import { chmod, mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -345,6 +345,98 @@ describe("Packaged CLI", () => {
     await expect(stat(join(importDirectory, "assets", "imported", "01.png"))).resolves.toBeTruthy();
   });
 
+  // Bundled commands the export path never calls. None of them renders, so they need no browser.
+  describe("bundled modules", () => {
+    let modulesDirectory: string;
+    let modulesProject: string;
+
+    beforeAll(async () => {
+      modulesDirectory = join(directory, "modules-project");
+      modulesProject = join(modulesDirectory, "app-store-screenshots.json");
+      await run(bin, ["init", "--dir", modulesDirectory, "--name", "Packaged Modules"], consumer);
+    });
+
+    // sharp stays external to the bundle, so rasterizing proves the installed native runtime loads.
+    it("rasterizes an SVG asset through the installed sharp runtime", async () => {
+      const svg = join(directory, "mark.svg");
+      await writeFile(
+        svg,
+        '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20" fill="#0a84ff"/></svg>\n',
+      );
+      const imported = await run(bin, [
+        "asset", "import", svg, "--width", "96", "--project", modulesProject,
+      ], consumer);
+      const assetPath = /Imported (\S+) \(rasterized from SVG\)/u.exec(imported.stdout)?.[1];
+      expect(assetPath, imported.stdout).toBeDefined();
+      const png = PNG.sync.read(await readFile(join(modulesDirectory, assetPath!)));
+      expect({ width: png.width, height: png.height }).toEqual({ width: 96, height: 48 });
+    });
+
+    // Without simulators or adb the listing degrades to "unavailable"; it must not crash.
+    it("lists capture devices", async () => {
+      const devices = JSON.parse((await run(bin, ["capture", "devices", "--json"], consumer)).stdout);
+      expect(devices).toMatchObject({
+        ios: { available: expect.any(Boolean) },
+        android: { available: expect.any(Boolean) },
+      });
+    });
+
+    it("exchanges translations through status, export, and a dry-run import", async () => {
+      const exchange = join(directory, "de.json");
+      await run(bin, ["element", "add", "hero", "--type", "text", "--project", modulesProject], consumer);
+      await run(bin, ["locale", "add", "de", "--from", "en", "--project", modulesProject], consumer);
+
+      const status = JSON.parse((await run(bin, [
+        "translate", "status", "--json", "--project", modulesProject,
+      ], consumer)).stdout);
+      expect(Array.isArray(status.locales)).toBe(true);
+
+      const exported = JSON.parse((await run(bin, [
+        "translate", "export", "--locale", "de", "--all", "--out", exchange, "--json",
+        "--project", modulesProject,
+      ], consumer)).stdout);
+      expect(exported.rows).toBeGreaterThan(0);
+
+      const dryRun = JSON.parse((await run(bin, [
+        "translate", "import", exchange, "--dry-run", "--json", "--project", modulesProject,
+      ], consumer)).stdout);
+      expect(dryRun).toMatchObject({ ok: true });
+    });
+
+    // The MCP SDK is inside dist/index.js; drive it over stdio as an agent client would.
+    it("serves the read-only MCP tools over stdio", async () => {
+      const cliEntry = join(consumer, "node_modules", "@screenshot-studio", "cli", "dist", "index.js");
+      const mcp = startMcpClient(spawn(
+        process.execPath,
+        [cliEntry, "mcp", "--project", modulesProject, "--read-only"],
+        { cwd: consumer, env: { ...process.env, INIT_CWD: consumer } },
+      ));
+      try {
+        const initialized = await mcp.request("initialize", {
+          protocolVersion: "2025-06-18",
+          capabilities: {},
+          clientInfo: { name: "packaged-cli-test", version: "0.0.0" },
+        }) as { serverInfo?: { name?: string } };
+        expect(initialized.serverInfo?.name).toBeTruthy();
+        mcp.notify("notifications/initialized");
+
+        const { tools } = await mcp.request("tools/list", {}) as { tools: Array<{ name: string }> };
+        const names = tools.map((tool) => tool.name);
+        expect(names).toContain("inspect_project");
+        expect(names.filter((name) => /upload|store.?key|export/u.test(name))).toEqual([]);
+
+        const inspected = await mcp.request("tools/call", { name: "inspect_project", arguments: {} }) as {
+          isError?: boolean;
+          content: unknown;
+        };
+        expect(inspected.isError).toBeFalsy();
+        expect(JSON.stringify(inspected.content)).toContain("Packaged Modules");
+      } finally {
+        await mcp.close();
+      }
+    });
+  });
+
   it("starts the editor only once the matching editor package is installed", async () => {
     const projectPath = join(projectDirectory, "app-store-screenshots.json");
     await expect(run(bin, ["dev", "--project", projectPath], consumer))
@@ -398,6 +490,69 @@ async function freePort(): Promise<number> {
       server.close(() => resolvePort(typeof address === "object" && address ? address.port : 0));
     });
   });
+}
+
+type JsonRpcResponse = { id?: number; result?: unknown; error?: unknown };
+
+/** A minimal newline-delimited JSON-RPC client for an MCP server on the child's stdio. */
+function startMcpClient(server: ChildProcessWithoutNullStreams) {
+  let stderr = "";
+  let buffered = "";
+  let nextId = 1;
+  const pending = new Map<number, { resolve: (value: unknown) => void; reject: (error: Error) => void }>();
+  const exited = new Promise<void>((resolveExit) => server.once("exit", () => resolveExit()));
+
+  server.stderr.on("data", (chunk) => { stderr += String(chunk); });
+  server.stdout.on("data", (chunk) => {
+    buffered += String(chunk);
+    for (let end = buffered.indexOf("\n"); end >= 0; end = buffered.indexOf("\n")) {
+      const line = buffered.slice(0, end).trim();
+      buffered = buffered.slice(end + 1);
+      if (!line) continue;
+      const message = JSON.parse(line) as JsonRpcResponse;
+      const waiter = message.id === undefined ? undefined : pending.get(message.id);
+      if (!waiter) continue;
+      pending.delete(message.id!);
+      if (message.error) waiter.reject(new Error(`MCP error: ${JSON.stringify(message.error)}`));
+      else waiter.resolve(message.result);
+    }
+  });
+  server.once("exit", (code, signal) => {
+    for (const waiter of pending.values()) {
+      waiter.reject(new Error(`MCP server exited (${code ?? signal}) before answering:\n${stderr}`));
+    }
+    pending.clear();
+  });
+
+  const send = (message: object) => server.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", ...message })}\n`);
+
+  return {
+    request(method: string, params: object): Promise<unknown> {
+      const id = nextId++;
+      return new Promise((resolveRequest, rejectRequest) => {
+        const timer = setTimeout(() => {
+          pending.delete(id);
+          rejectRequest(new Error(`MCP ${method} timed out:\n${stderr}`));
+        }, 60_000);
+        pending.set(id, {
+          resolve: (value) => { clearTimeout(timer); resolveRequest(value); },
+          reject: (error) => { clearTimeout(timer); rejectRequest(new Error(`MCP ${method}: ${error.message}`)); },
+        });
+        send({ id, method, params });
+      });
+    },
+    notify(method: string) {
+      send({ method });
+    },
+    // Closing stdin ends a stdio MCP server; kill it only if it does not exit on its own.
+    async close() {
+      if (server.exitCode !== null || server.signalCode !== null) return;
+      server.stdin.end();
+      const timer = setTimeout(() => server.kill(), 10_000);
+      await exited;
+      clearTimeout(timer);
+    },
+  };
 }
 
 async function stopProcessTree(child: ReturnType<typeof spawn>): Promise<void> {
