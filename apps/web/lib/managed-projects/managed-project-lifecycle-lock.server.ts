@@ -5,17 +5,15 @@ import type { ManagedProjectStorageConfig } from "./managed-project-config.serve
 import {
   acquireLockDirectory,
   errorCode,
+  resolveLockDirectoryTimings,
   StorageLockTimeoutError,
-  type LockDirectoryOptions,
+  type LockDirectoryTimings,
 } from "@screenshot-studio/core/storage";
 
 const PROJECT_ID_PATTERN = /^project_[0-9a-f]{32}$/;
 
 /** Lease timings; defaults and validation belong to the shared core lock primitive. */
-export type ManagedProjectLifecycleLockOptions = Pick<
-  LockDirectoryOptions,
-  "timeoutMs" | "staleAfterMs" | "retryDelayMs" | "heartbeatMs"
->;
+export type ManagedProjectLifecycleLockOptions = LockDirectoryTimings;
 
 export interface ManagedProjectLifecycleLock {
   readonly projectId: string;
@@ -91,22 +89,17 @@ export async function acquireManagedProjectLifecycleLock(
   options: ManagedProjectLifecycleLockOptions = {},
 ): Promise<ManagedProjectLifecycleLock> {
   requireProjectId(id);
+  // Unsafe timings are a caller bug, not a lock failure: the shared primitive applies its defaults
+  // and throws a RangeError here, before the storage root or lifecycle-lock directory is created.
+  const timings = resolveLockDirectoryTimings(options);
   await ensureManagedStorageRoot(config);
   await mkdir(config.lifecycleLocksRoot, { recursive: true, mode: 0o700 });
   await validateManagedStorageChildRoot(config, config.lifecycleLocksRoot);
   let releaseFileLock: () => Promise<void>;
   try {
-    // The primitive applies the shared defaults, rejects unsafe timings with a RangeError, and fails
-    // fast when the heartbeat loses the lease.
-    releaseFileLock = await acquireLockDirectory(managedProjectLifecycleLockPath(config, id), {
-      timeoutMs: options.timeoutMs,
-      staleAfterMs: options.staleAfterMs,
-      retryDelayMs: options.retryDelayMs,
-      heartbeatMs: options.heartbeatMs,
-    });
+    // The primitive fails fast when the heartbeat loses the lease.
+    releaseFileLock = await acquireLockDirectory(managedProjectLifecycleLockPath(config, id), timings);
   } catch (error) {
-    // Unsafe timings are a caller bug, not a lock failure: surface the primitive's RangeError as is.
-    if (error instanceof RangeError) throw error;
     if (error instanceof StorageLockTimeoutError) {
       throw new StorageLockTimeoutError(`Timed out waiting for managed project lifecycle lock for ${id}`, { cause: error });
     }

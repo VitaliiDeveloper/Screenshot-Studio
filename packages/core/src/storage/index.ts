@@ -21,8 +21,11 @@ export {
 } from "./project-file.js";
 export {
   acquireLockDirectory,
+  resolveLockDirectoryTimings,
   StorageLockTimeoutError,
   type LockDirectoryOptions,
+  type LockDirectoryTimings,
+  type ResolvedLockDirectoryTimings,
 } from "./lock-directory.js";
 export {
   acquireProjectMutationLock,
