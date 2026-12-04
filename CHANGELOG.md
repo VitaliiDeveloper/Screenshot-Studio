@@ -6,6 +6,8 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-04
+
 ### Added
 
 - `screenshots upload --store microsoft` replaces the Windows desktop, Xbox, and HoloLens screenshots
@@ -209,7 +211,8 @@ First public release: the Screenshot Studio editor and CLI in one npm package.
   automatic network calls are the Chromium download you approve and an optional daily update
   check that `SCREENSHOTS_NO_UPDATE_CHECK=1` turns off.
 
-[Unreleased]: https://github.com/VitaliiDeveloper/Screenshot-Studio/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/VitaliiDeveloper/Screenshot-Studio/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/VitaliiDeveloper/Screenshot-Studio/releases/tag/v0.2.0
 [0.1.2]: https://github.com/VitaliiDeveloper/Screenshot-Studio/releases/tag/v0.1.2
 [0.1.1]: https://github.com/VitaliiDeveloper/Screenshot-Studio/releases/tag/v0.1.1
 [0.1.0]: https://github.com/VitaliiDeveloper/Screenshot-Studio/releases/tag/v0.1.0
