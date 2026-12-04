@@ -170,11 +170,21 @@ render in a machine-dependent system font; register Noto Sans JP for this locale
 --google "Noto Sans JP" --weight 800, then screenshots font apply "Noto Sans JP" --locale ja
 ```
 
-Elsewhere (Thai, Devanagari, emoji, Cyrillic in Studio Sans, and so on) it asks for any registered font
-that covers the characters. Whitespace, control, and format characters such as joiners and direction
+Elsewhere (Thai, Devanagari, emoji, Latin Extended-A letters such as Polish `ł` or Czech `č` in Studio
+Sans, and so on) it asks for any registered font that covers the characters. Cyrillic and Greek no
+longer raise it in either family: Studio Display draws them itself and Studio Sans through its Noto
+Sans script faces (see [Cyrillic and Greek in Studio Sans](#cyrillic-and-greek-in-studio-sans)). Whitespace, control, and format characters such as joiners and direction
 marks are ignored. Text in a project font is never checked, because core cannot read the font file;
 choosing a font that covers the copy is the author's responsibility there. It is a warning, so
 `screenshots check --strict` fails on it while plain export does not.
+
+In the editor, the Issues row offers a one-click **Use {font}** fix only through a registered script
+font: when the locale has a recommended font (Noto Sans JP for `ja`, for example) and the project
+already registers it, the fix sets that one layer to it at the registered weight closest to the
+layer's, with a tie going to the heavier weight as `screenshots font apply` picks it, as one undo
+step on that screen. Otherwise, for example in a CJK locale before its font is added in **Fonts**, or
+for emoji, **Go to** is the only action. The fix never switches the layer to another built-in family
+and never registers a font itself.
 
 ## RTL and panorama packs
 
@@ -196,5 +206,6 @@ the whole-strip mirror and that layering in each direction.
 | Locale-to-font table, weight choice, retargeting | `packages/core/src/model/script-fonts.test.ts` |
 | Pack and Design pack materialization in a CJK locale | `packages/core/src/templates/index.test.ts` |
 | `missing-glyphs` issue and its messages | `packages/core/src/validation/issues.test.ts`, `packages/cli/src/check-command.test.ts`, `apps/web/lib/editor/editor-issues.test.ts` |
+| Editor **Use {font}** fix | `apps/web/lib/editor/editor-issues.test.ts`, `apps/web/lib/editor/editor-glyph-fix.test.ts` |
 | `font apply` | `packages/cli/src/font-commands.test.ts` |
 | Pixels in a real browser | `e2e/rtl-parity.test.ts`, `e2e/template-pack-parity.test.ts`, and `pnpm golden:check` on Linux CI |

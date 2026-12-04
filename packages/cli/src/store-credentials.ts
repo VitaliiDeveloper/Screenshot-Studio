@@ -16,9 +16,9 @@ import {
   storeKeyFolder,
 } from "./store-key-files.js";
 
-/** Stores whose key the editor's Stores dialog manages. */
+/** Stores whose key status `status()` reports itself. */
 export type CredentialStoreId = "google" | "apple";
-/** Every store with a saved upload key; the Microsoft Store key is saved with `screenshots store-key` only. */
+/** Every store with a saved upload key; the editor's Stores dialog and `screenshots store-key` save all three. */
 export type StoreKeyId = CredentialStoreId | "microsoft";
 
 export interface StoreCredentialStatus {
@@ -53,7 +53,10 @@ export interface AppleUploadCredentials {
  */
 export interface StoreCredentialStore {
   readonly directory: string;
-  /** The editor-managed stores only; the browser has no use for the Microsoft Store key's state. */
+  /**
+   * Google Play and App Store Connect only. The editor reports the Microsoft Store key from
+   * `microsoftCredentialsPath()` and the file's time (`storeCredentialStatuses` in apps/web).
+   */
   status(): Promise<Record<CredentialStoreId, StoreCredentialStatus>>;
   /** `json` is the service-account key file as downloaded from Google Cloud. */
   setGoogle(json: string): Promise<void>;

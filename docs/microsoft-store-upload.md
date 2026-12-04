@@ -152,8 +152,13 @@ These are deliberate scope limits or behaviors the official documentation does n
 - **Archive paths.** The documentation says image `fileName` values are the name and relative path of
   the file in the ZIP archive without specifying the separator, so the upload keeps every file at the
   archive root to avoid the question.
-- **The editor.** The editor's Stores dialog and Upload to store do not offer the Microsoft Store yet;
-  the key saved with `store-key` is not shown there. Uploads run from the CLI.
+- **The editor.** **Stores** sets the Store ID and saves the tenant id, client id, and client secret
+  as the same `microsoft-store.json`, checked with this command's parser; key values are never shown
+  again. **Upload to store** in the Export dialog offers the Microsoft Store with the same offline plan
+  as `--dry-run`, and the confirmed upload runs this command with the stored file as `--credentials`
+  and the same submission rules. Confirming the reviewed plan in the editor takes the place of typing
+  `yes`; each confirmation allows one attempt, and the upload is refused while an editor-started agent
+  runs ([editor.md](editor.md)).
 - **Not verified against a live Partner Center account.** All behavior is covered by tests against a
   mocked API that follows the documented requests and responses.
 

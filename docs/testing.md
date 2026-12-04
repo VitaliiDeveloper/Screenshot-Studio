@@ -9,6 +9,16 @@ process or runs a multi-step scenario may pass its own named per-test timeout, a
 slow assertion: compare large `Buffer` fixtures with `Buffer.equals`, because Vitest deep equality
 walks them byte by byte.
 
+A file whose every scenario stages and publishes through locked, fsync'd writes takes a per-file
+budget instead: a named module constant with a comment saying why (`DURABLE_SCENARIO_TIMEOUT_MS =
+20_000` by convention; `CHILD_PROCESS_TIMEOUT_MS` or `REAL_PROCESS_TIMEOUT_MS = 30_000` for real child
+processes), passed as `{ timeout }` to the file's top-level `describe`. Such scenarios take about
+0.1 s idle but several seconds on Windows while the full suite saturates disk and CPU; the budget only
+stops a hang and never hides a slow assertion. Suites that create temporary folders remove them in
+`afterEach` with `rm(root, { recursive: true, force: true, maxRetries: 5 })`, because Windows can
+briefly hold fresh temp files open (indexing, antivirus), and a file held for a moment must not fail
+a test that passed.
+
 ## Test pyramid
 
 | Level | Use it for | Normal command |
@@ -17,7 +27,7 @@ walks them byte by byte.
 | Browser leaf group | one user-visible workflow or renderer/export contract | one command from the matrix below |
 | Full browser gate | GitHub CI for the integration PR from `dev` into `main` | `pnpm test:e2e` |
 | Release surfaces | cross-browser, packed CLI, optional skill, and living examples | `pnpm test:e2e:release-surfaces` |
-| Release policy | SPDX headers, required community surfaces, public status text, and high-severity advisories in production dependencies | `pnpm check:spdx`, `pnpm check:community`, and `pnpm check:vulnerabilities` |
+| Release policy | SPDX headers, required community surfaces, public status text, documented `screenshots` commands and flags (every `docs/*.md` page, the READMEs, the skill, and the bundled agent guide, against `command-flags.ts`), relative links, and high-severity advisories in production dependencies | `pnpm check:spdx`, `pnpm check:community`, and `pnpm check:vulnerabilities` |
 | Release candidate | exact packed archive, metadata, integrity, and public release contract | `pnpm check:release-candidate` |
 
 ## Project mutation lock ownership
@@ -66,11 +76,12 @@ the browser file only when the change reaches the render or interaction contract
 |---|---|---|
 | Device frame recipes and custom bezels | `packages/core/src/model/device-frames.test.ts`, `device-frame-realistic.test.ts`, `custom-bezel.test.ts`, `packages/core/src/engine/device-frame-node*.test.ts`, `device-frame-baseline.test.ts`, `packages/cli/src/bezel-command.test.ts` | `e2e/device-frame-parity.test.ts` (`parity:foundation`): every listed screen, including foldable, flip, island, slim tablet, and a custom bezel whose opaque ring must hide the screenshot |
 | Device frame styling | the same core frame tests | `e2e/styling-parity.test.ts` (`parity:elements`): every preset in one 9-column grid, headed against headless |
-| MCP server | `packages/cli/src/mcp-command.test.ts`, `mcp-server.test.ts` | none; the package matrix drives it from a packed install (below) |
+| MCP server | `packages/cli/src/mcp-*.test.ts` (command, server, edit tools, file tools, file access, cancellation, resources) | none; the package matrix drives it from a packed install (below) |
 | SVG asset import | `packages/cli/src/svg-rasterize.test.ts`, `asset-commands.test.ts` | none; the package matrix rasterizes through the packed sharp runtime |
 | Device capture | `packages/cli/src/capture-command.test.ts`, `device-capture.test.ts`, `capture-import-transaction.test.ts` | `e2e/capture-import.test.ts` (`editor:workspace`) for the editor flow |
 | Translation exchange | `packages/cli/src/translate-commands.test.ts` | none; the package matrix runs status, export, and a dry-run import from a packed install |
-| Store keys and uploads | `packages/cli/src/store-credentials.test.ts`, `store-key-command.test.ts`, `app-store-upload-command.test.ts`, `google-play-client.test.ts`, `microsoft-store-*.test.ts` | none; `pnpm test:cli` also runs on macOS in CI |
+| Store keys and uploads (CLI) | `packages/cli/src/store-credentials.test.ts`, `store-key-command.test.ts`, `store-key-files-access.test.ts`, `store-upload-plan.test.ts`, `upload-command.test.ts`, `google-play-client.test.ts`, `app-store-upload-command.test.ts`, `app-store-connect-client.test.ts`, `microsoft-store-*.test.ts` | none; `pnpm test:cli` also runs on macOS in CI |
+| Editor Stores dialog and Upload to store | `apps/web/components/StoresDialog.test.ts`, `StoreUploadDialog.test.ts`, `apps/web/app/api/store-credentials/route.test.ts`, `apps/web/app/api/upload/route.test.ts`, `apps/web/lib/store-credentials.server.test.ts` | none: no E2E file opens Stores or Upload to store, so these unit leaves are the whole check; run `e2e/ui-export.test.ts` (`export`) only when the Export dialog flow that leads to Upload to store changes |
 | Packed CLI | the unit leaf of the changed module | `e2e/packaged-cli.test.ts` (`package`) |
 | Optional skill | `scripts/skill-init-project.test.ts` | `e2e/skill-installer.test.ts` (`skill`) |
 | Editor workspace and Agent panel | the focused `apps/web` component, route, and `lib/agents` tests | the one matching file in `test:e2e:editor:workspace`: `editor-workspace`, `editor-shortcuts`, `locale-workspace`, `connected-editor`, `connected-workspace`, `play-gallery`, `agent-chat`, or `agent-render-through-editor` |

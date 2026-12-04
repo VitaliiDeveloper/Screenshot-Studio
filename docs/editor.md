@@ -444,9 +444,13 @@ The model trigger names the exact model (**Sonnet 5.5** by default) and the effo
 (**High effort** by default, from Low to Max); an agent without listed models shows
 `CLI default model` and no effort picker. Changing the agent returns both to that agent's defaults. The browser remembers the last agent, model,
 and effort the user picked for the next page load while the registry still offers them; **Start with
-agent** overrides them. On Windows the editor cannot start agents yet: no CLI is probed, the
-picker is hidden, and the panel shows **Not supported on Windows yet**, pointing to running your own
-agent in the project folder with the CLI and the agent skill. When the selected agent cannot run, the panel says why and what
+agent** overrides them. On Windows the picker works as elsewhere, with two differences
+([`docs/agents-windows.md`](agents-windows.md)): Codex becomes ready only after a check that its MXC
+Windows sandbox keeps a canary folder unreadable (Windows 11 24H2 build 26100.9278, 25H2 build
+26200.9278, or later), and otherwise shows **Sandbox unavailable** with the reason and **Check again**;
+Claude Code shows **Not supported on this system**, because its Bash sandbox, which keeps the store
+upload keys out of reach, does not run on native Windows, and the panel points to running it yourself
+in the project folder (for example from WSL2). When the selected agent cannot run, the panel says why and what
 to do: **No agent found** when no CLI is installed (each links to its official setup page; the
 editor works without an agent), **Not signed in** or **Signed in with an API key** with the CLI's
 own Terminal sign-in command, **Update needed** below the verified version, **Could not be checked** when

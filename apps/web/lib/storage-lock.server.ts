@@ -17,7 +17,8 @@ type StorageLockOptions = Omit<LockDirectoryOptions, "staleAfterMs" | "heartbeat
 };
 
 /**
- * Editor-only storage locks (catalog, recent projects, managed-project lifecycle). Timeouts,
+ * Editor-only storage locks (the managed catalog and recent projects; the managed-project lifecycle
+ * lock calls `acquireLockDirectory()` directly). Timeouts,
  * retries, heartbeat, stale recovery, and the in-process attempt queue all belong to the core
  * `acquireLockDirectory()` primitive the project mutation lock also uses; this adapter only keeps
  * the option names its callers use.

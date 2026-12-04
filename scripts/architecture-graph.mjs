@@ -401,7 +401,7 @@ export const AREAS = [
     id: "cli-upload",
     group: "cli",
     label: "Store upload",
-    description: "Human-only upload to Google Play and App Store Connect.",
+    description: "Human-only upload to Google Play, App Store Connect, and the Microsoft Store.",
     paths: [
       "packages/cli/src/upload-command.ts",
       "packages/cli/src/app-store-upload-command.ts",
@@ -424,7 +424,7 @@ export const AREAS = [
     id: "cli-mcp",
     group: "cli",
     label: "MCP server",
-    description: "`screenshots mcp`: stdio MCP tools over the CLI runners; no upload or store keys.",
+    description: "`screenshots mcp`: stdio MCP tools over the CLI runners, with a file-access fence, render cancellation, and read-only resources; no upload or store keys.",
     paths: ["packages/cli/src/mcp-*.ts"],
     doc: "docs/mcp.md",
   },
@@ -459,7 +459,7 @@ export const AREAS = [
     ["model", "Strict Zod schema and Project operations.", `${DOC}#2-project-model-and-ownership`],
     ["validation", "Issues engine shared by the editor and `screenshots check`.", `${DOC}#3-rendering-and-export-parity`],
     ["engine", "The one Konva node mapping: elementToNodeConfig, renderScreen, text fit.", `${DOC}#3-rendering-and-export-parity`],
-    ["fonts", "Browser FontFace registration before render.", `${DOC}#5-resources-and-trust-boundaries`],
+    ["fonts", "Built-in @font-face rules, the bundled font file locator, and browser FontFace registration before render.", `${DOC}#5-resources-and-trust-boundaries`],
     ["assets", "Browser image preloading before render.", `${DOC}#5-resources-and-trust-boundaries`],
     ["export", "store-specs decoding, bundle entries, profiles, PNG flattening.", `${DOC}#3-rendering-and-export-parity`],
     ["templates", "Built-in starters and screen packs.", `${DOC}#5-resources-and-trust-boundaries`],
@@ -491,6 +491,7 @@ export const EXTERNALS = [
   { id: "ext-agents", label: "Agent CLIs", description: "Claude Code and Codex, installed and signed in by the user." },
   { id: "ext-google-play", label: "Google Play", description: "androidpublisher v3 API." },
   { id: "ext-app-store", label: "App Store Connect", description: "App Store Connect v1 API." },
+  { id: "ext-microsoft-store", label: "Microsoft Store", description: "Microsoft Store submission API." },
 ];
 
 // Links that no import shows. Each cites a file that implements it; the test checks it exists.
@@ -507,6 +508,7 @@ export const RUNTIME_EDGES = [
   { source: "ext-agents", target: "cli-entry", label: "runs screenshots commands", evidence: "packages/cli/src/project-agent-guide.md" },
   { source: "cli-upload", target: "ext-google-play", label: "HTTPS upload", evidence: "packages/cli/src/google-play-client.ts" },
   { source: "cli-upload", target: "ext-app-store", label: "HTTPS upload", evidence: "packages/cli/src/app-store-connect-client.ts" },
+  { source: "cli-upload", target: "ext-microsoft-store", label: "HTTPS upload", evidence: "packages/cli/src/microsoft-store-client.ts" },
 ];
 
 function globToRegExp(pattern) {

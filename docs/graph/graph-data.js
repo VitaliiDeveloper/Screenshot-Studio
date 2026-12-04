@@ -489,7 +489,7 @@ window.ARCH_GRAPH = {
       "label": "Store upload",
       "kind": "area",
       "parent": "cli",
-      "description": "Human-only upload to Google Play and App Store Connect.",
+      "description": "Human-only upload to Google Play, App Store Connect, and the Microsoft Store.",
       "paths": [
         "packages/cli/src/upload-command.ts",
         "packages/cli/src/app-store-upload-command.ts",
@@ -513,7 +513,7 @@ window.ARCH_GRAPH = {
       "label": "MCP server",
       "kind": "area",
       "parent": "cli",
-      "description": "`screenshots mcp`: stdio MCP tools over the CLI runners; no upload or store keys.",
+      "description": "`screenshots mcp`: stdio MCP tools over the CLI runners, with a file-access fence, render cancellation, and read-only resources; no upload or store keys.",
       "paths": [
         "packages/cli/src/mcp-*.ts"
       ],
@@ -586,7 +586,7 @@ window.ARCH_GRAPH = {
       "label": "fonts/",
       "kind": "area",
       "parent": "core",
-      "description": "Browser FontFace registration before render.",
+      "description": "Built-in @font-face rules, the bundled font file locator, and browser FontFace registration before render.",
       "paths": [
         "packages/core/src/fonts/"
       ],
@@ -722,6 +722,13 @@ window.ARCH_GRAPH = {
       "kind": "external",
       "parent": "external",
       "description": "App Store Connect v1 API."
+    },
+    {
+      "id": "ext-microsoft-store",
+      "label": "Microsoft Store",
+      "kind": "external",
+      "parent": "external",
+      "description": "Microsoft Store submission API."
     }
   ],
   "edges": [
@@ -2843,6 +2850,14 @@ window.ARCH_GRAPH = {
       "kind": "runtime",
       "label": "HTTPS upload",
       "evidence": "packages/cli/src/app-store-connect-client.ts"
+    },
+    {
+      "id": "runtime:cli-upload->ext-microsoft-store",
+      "source": "cli-upload",
+      "target": "ext-microsoft-store",
+      "kind": "runtime",
+      "label": "HTTPS upload",
+      "evidence": "packages/cli/src/microsoft-store-client.ts"
     }
   ]
 };
