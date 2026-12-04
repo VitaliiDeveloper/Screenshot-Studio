@@ -318,7 +318,7 @@ size and offers **Go to** and a fix:
   script font (for example Noto Sans JP) once the project registers it, at the registered weight
   closest to the layer's with a tie going to the heavier weight, as `screenshots font apply` does.
   Otherwise it sets a bundled built-in identity that draws every character, for example Studio
-  Display for Polish or Czech set in Studio Sans (which lacks Latin Extended-A), at the closest
+  Display for Vietnamese set in Studio Sans (which lacks Vietnamese tone letters), at the closest
   weight. It changes only that layer on that screen, as one undo step. When neither exists, for
   example a CJK locale before its font is added in Fonts, or for emoji, Go to is the only action.
   The fix never registers a font itself. The list's footer

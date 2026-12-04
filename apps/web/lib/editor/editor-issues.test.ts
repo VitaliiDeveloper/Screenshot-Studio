@@ -339,8 +339,8 @@ describe("missing-glyphs fix", () => {
     expect(issueRowCopy(target, issue)?.fixLabel).toBeNull();
   });
 
-  it("moves Latin Extended-A text to the bundled identity that draws every character, at the closest weight", () => {
-    const target = glyphProject("pl", { content: "Zażółć gęślą jaźń", fontFamily: "Screenshot Studio Sans", weight: 400 });
+  it("moves Vietnamese text to the bundled identity that draws every character, at the closest weight", () => {
+    const target = glyphProject("vi", { content: "Lập kế hoạch trong vài giây", fontFamily: "Screenshot Studio Sans", weight: 400 });
     const issue = glyphIssue(target);
     expect(issue.recommendedFamily).toBeNull();
     expect(missingGlyphsFix(target, issue)).toEqual({

@@ -108,7 +108,7 @@ export async function registerProjectFonts(fonts: FontAsset[], resolve: ResolveF
   });
   if (failures.length > 0) throw new ProjectFontRegistrationError(failures);
   // The sample reaches every unicode-range script face too, so the first frame never paints
-  // Arabic or Hebrew copy with a system fallback while those faces are still loading.
+  // script copy with a system fallback while those faces are still loading.
   await Promise.all(BUILT_IN_FONT_IDENTITIES.map((font) => (
     document.fonts.load(`${font.weight} 16px "${font.family}"`, BUILT_IN_FONT_LOAD_SAMPLE)
   )));

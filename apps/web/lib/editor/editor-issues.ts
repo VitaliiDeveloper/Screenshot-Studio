@@ -145,7 +145,7 @@ export function missingGlyphsFix(
   if (recommended && registeredWeight !== undefined) {
     return { family: recommended, weight: registeredWeight, label: `Use ${recommended}` };
   }
-  // Built-ins differ in coverage (Studio Display has Latin Extended-A, Studio Sans does not).
+  // Built-ins differ in coverage (Studio Display draws Vietnamese, Studio Sans does not).
   const covering = BUILT_IN_FONT_IDENTITIES.filter((identity) =>
     uncoveredBuiltInCharacters(identity, element.content).length === 0
   );

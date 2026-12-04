@@ -49,7 +49,7 @@ const FONT_FILES = [
 
 const DISPLAY_FILES = FONT_FILES.filter(({ family }) => family === "Screenshot Studio Display");
 
-/** Noto Sans Arabic, Hebrew, Cyrillic, and Greek script faces; see packages/core/assets/fonts/README.md for provenance. */
+/** Noto Sans Arabic, Hebrew, Latin Extended, Cyrillic, and Greek script faces; see packages/core/assets/fonts/README.md for provenance. */
 const SCRIPT_FILES = [
   { filename: "screenshot-studio-arabic-regular-v1.woff2", family: "Noto Sans Arabic", weight: 400, sha256: "4e2ca0745c908761dc5c5db951662873887c59366fa1a5693ad22c0864abf1bd" },
   { filename: "screenshot-studio-arabic-semibold-v1.woff2", family: "Noto Sans Arabic", weight: 600, sha256: "52a2cd4b0ff37ac84ef9af585af2eca0a300d49ea4934cf023827de54fdc354f" },
@@ -59,6 +59,7 @@ const SCRIPT_FILES = [
   { filename: "screenshot-studio-hebrew-semibold-v1.woff2", family: "Noto Sans Hebrew Thin", weight: 600, sha256: "6d5ef398060957c6eada76470717c23f1e3286f677ef15c1aa3064549eb05aa1" },
   { filename: "screenshot-studio-hebrew-extrabold-v1.woff2", family: "Noto Sans Hebrew Thin", weight: 800, sha256: "0ca80bf7c302dd6aecd0946e8d072b24a6f463085271f72a32e07d2a284018f0" },
   // Studio Sans only: Noto Sans subsets of the same design as its Latin primary face.
+  { filename: "screenshot-studio-sans-latin-ext-regular-v1.woff2", family: "Noto Sans", weight: 400, sha256: "c8e6bf928ae88c948ebc49dbe1df01ea5505d12408904ea3302309b26487fbca" },
   { filename: "screenshot-studio-sans-cyrillic-regular-v1.woff2", family: "Noto Sans", weight: 400, sha256: "05af9e705d3b63aedba67197d19fb448b97353e1386930716c7e835b08f126ba" },
   { filename: "screenshot-studio-sans-cyrillic-ext-regular-v1.woff2", family: "Noto Sans", weight: 400, sha256: "fa8331498f2c20fe4e4288eb00ed832c9ebcd8f5e7529a45a557e870baeaed93" },
   { filename: "screenshot-studio-sans-greek-regular-v1.woff2", family: "Noto Sans", weight: 400, sha256: "c7c42b4b60ab0553cabd0a22b12d7ac595ae1fb90f4dff814e1a42e4eb95d0d6" },
@@ -109,7 +110,7 @@ describe("built-in renderer font assets", () => {
         .filter((face) => face.family === identity.family && face.weight === identity.weight)
         .map((face) => face.script ?? "primary");
       expect(scripts, `${identity.family} ${identity.weight}`).toEqual(identity.family === "Screenshot Studio Sans"
-        ? ["primary", "arabic", "hebrew", "cyrillic", "cyrillic-ext", "greek", "greek-ext"]
+        ? ["primary", "arabic", "hebrew", "latin-ext", "cyrillic", "cyrillic-ext", "greek", "greek-ext"]
         : ["primary", "arabic", "hebrew"]);
     }
     expect(css).not.toContain("node_modules");

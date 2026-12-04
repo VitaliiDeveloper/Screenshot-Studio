@@ -49,6 +49,7 @@ export const EXPECTED_PACK_FILES = [
   "runtime/fonts/screenshot-studio-sans-cyrillic-regular-v1.woff2",
   "runtime/fonts/screenshot-studio-sans-greek-ext-regular-v1.woff2",
   "runtime/fonts/screenshot-studio-sans-greek-regular-v1.woff2",
+  "runtime/fonts/screenshot-studio-sans-latin-ext-regular-v1.woff2",
   "runtime/fonts/screenshot-studio-sans-regular-v1.ttf",
   "runtime/render-page.js",
   "runtime/skills/screenshot-studio/references/art-direction.md",

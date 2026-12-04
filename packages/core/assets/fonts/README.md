@@ -67,14 +67,17 @@ name, is what the renderer matches.
 | `screenshot-studio-hebrew-semibold-v1.woff2` | `files/noto-sans-hebrew-hebrew-600-normal.woff2` | 600 | `6d5ef398060957c6eada76470717c23f1e3286f677ef15c1aa3064549eb05aa1` |
 | `screenshot-studio-hebrew-extrabold-v1.woff2` | `files/noto-sans-hebrew-hebrew-800-normal.woff2` | 800 | `0ca80bf7c302dd6aecd0946e8d072b24a6f463085271f72a32e07d2a284018f0` |
 
-## Cyrillic and Greek script faces of Studio Sans
+## Latin Extended, Cyrillic, and Greek script faces of Studio Sans
 
-Studio Sans's primary face covers Latin and Latin-1 only, so `built-in-fonts.css` declares four more
-Studio Sans 400 faces, each limited by `unicode-range` to its subset's own range, after the Arabic
-and Hebrew faces. Studio Display draws Cyrillic and Greek from Inter Display and takes none of them.
+Studio Sans's primary face covers Latin and Latin-1 only, so `built-in-fonts.css` declares five more
+Studio Sans 400 faces, each limited by `unicode-range`, after the Arabic and Hebrew faces. The
+Cyrillic and Greek ranges are their subsets' own ranges. The Latin Extended range is the upstream
+`latin-ext` range less U+0131 and U+0152-0153 (the primary face draws them), U+0304, U+0308, and
+U+0329 (combining marks the primary face lacks), and U+20B4 (kept on the Cyrillic Extended face).
+Studio Display draws these scripts from Inter Display and takes none of them.
 
-The files are the unmodified Google Fonts `cyrillic`, `cyrillic-ext`, `greek`, and `greek-ext`
-subsets of Noto Sans 2.015 Regular (a static instance of the variable font) as published in the
+The files are the unmodified Google Fonts `latin-ext`, `cyrillic`, `cyrillic-ext`, `greek`, and
+`greek-ext` subsets of Noto Sans 2.015 Regular (a static instance of the variable font) as published in the
 `@fontsource/noto-sans@5.3.0` npm package. They report the family name `Noto Sans` and share the
 primary face's units per em (1000), ascent (1069), and descent (-293).
 
@@ -85,11 +88,12 @@ primary face's units per em (1000), ascent (1069), and descent (-293).
 
 | File | Upstream file | `unicode-range` | SHA-256 |
 | --- | --- | --- | --- |
+| `screenshot-studio-sans-latin-ext-regular-v1.woff2` | `files/noto-sans-latin-ext-400-normal.woff2` | `U+0100-0130, U+0132-0151, U+0154-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20B3, U+20B5-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF` | `c8e6bf928ae88c948ebc49dbe1df01ea5505d12408904ea3302309b26487fbca` |
 | `screenshot-studio-sans-cyrillic-regular-v1.woff2` | `files/noto-sans-cyrillic-400-normal.woff2` | `U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116` | `05af9e705d3b63aedba67197d19fb448b97353e1386930716c7e835b08f126ba` |
 | `screenshot-studio-sans-cyrillic-ext-regular-v1.woff2` | `files/noto-sans-cyrillic-ext-400-normal.woff2` | `U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F` | `fa8331498f2c20fe4e4288eb00ed832c9ebcd8f5e7529a45a557e870baeaed93` |
 | `screenshot-studio-sans-greek-regular-v1.woff2` | `files/noto-sans-greek-400-normal.woff2` | `U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF` | `c7c42b4b60ab0553cabd0a22b12d7ac595ae1fb90f4dff814e1a42e4eb95d0d6` |
 | `screenshot-studio-sans-greek-ext-regular-v1.woff2` | `files/noto-sans-greek-ext-400-normal.woff2` | `U+1F00-1FFF` | `cf9669423c4b33c00dca35269187661f7311d23c753190afb7af9f36d701e5ba` |
 
-The four files add 42,076 bytes and the license 4,394; `docs/typography.md` explains the choice.
+The Cyrillic and Greek files add 42,076 bytes, the Latin Extended file 55,640, and the license 4,394; `docs/typography.md` explains the choice.
 
 CJK is deliberately not bundled; see [`docs/typography.md`](../../../../docs/typography.md).
