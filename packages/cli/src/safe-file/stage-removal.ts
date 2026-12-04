@@ -157,6 +157,10 @@ export async function removeOwnedStage(
   const stageHasExpectedIdentityAndBytes = stageCaptured
     && stageEvidence !== null
     && evidenceMatchesIdentityAndBytes(stageEvidence, expectedLinkedStage);
+  // A captured stage whose quarantine could not be inspected may still be the destination's second
+  // link. Its absence of evidence is not evidence that the destination changed, so a destination with
+  // our identity and bytes stays committed; the unverified quarantine is kept, never removed.
+  const stageUnverifiable = stageCaptured && stageEvidence === null;
   let destinationVerificationError: CapturedError | null = null;
   try {
     const destinationEvidence = await readBoundRegularFileEvidence(
@@ -176,6 +180,7 @@ export async function removeOwnedStage(
       || (
         !stageHasExpectedIdentityAndBytes
         && !uncapturedStageIsExpected
+        && !stageUnverifiable
         && destinationEvidence.links !== 1n
       )
     ) {

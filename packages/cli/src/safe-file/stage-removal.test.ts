@@ -353,8 +353,31 @@ describe("removeOwnedStage after a committed hard-link publication", () => {
     expect(await readFile(context.stagePath, "utf8")).toBe("published bytes");
   });
 
-  it("keeps the published bytes reachable when the quarantined stage cannot be verified", async () => {
+  it("keeps a verified committed publication when the quarantined stage cannot be verified", async () => {
     const context = await scenario("committed-unverifiable-stage", true);
+    await remove(context, {
+      committed: true,
+      dependencies: {
+        openVerification: async (path, flags) => {
+          if (path.endsWith(".quarantine")) throw new Error("verification open failed");
+          return open(path, flags);
+        },
+      },
+    });
+
+    // The destination is ours (identity and bytes verified), so it stays published. The stage that
+    // could not be verified is never removed: it stays in quarantine as the destination's second link.
+    expect(await readFile(context.destinationPath, "utf8")).toBe("published bytes");
+    const [recovery] = await quarantineEntries(context.root, "quarantine");
+    expect(await readFile(recovery!, "utf8")).toBe("published bytes");
+    expect((await lstat(context.destinationPath)).nlink).toBe(2);
+  });
+
+  it("still rejects a destination with a foreign extra link when the quarantined stage cannot be verified", async () => {
+    const context = await scenario("committed-unverifiable-stage-extra-link", true);
+    const extra = join(context.root, "extra-name.txt");
+    await link(context.destinationPath, extra);
+
     const error = await caught(remove(context, {
       committed: true,
       dependencies: {
@@ -365,9 +388,8 @@ describe("removeOwnedStage after a committed hard-link publication", () => {
       },
     }));
 
-    const [recovery] = await quarantineEntries(context.root, "quarantine");
-    expect(await readFile(recovery!, "utf8")).toBe("published bytes");
-    expect(error.message).toContain(`recovery retained at ${recovery!}`);
+    expect(error.message).toMatch(/^Publication destination changed after committed hard-link publication: /);
+    expect(await readFile(extra, "utf8")).toBe("published bytes");
   });
 
   it("restores a destination that gained an unexpected extra link", async () => {
