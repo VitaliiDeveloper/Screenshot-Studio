@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { BUILT_IN_FONT_FACES, BUILT_IN_FONT_FILES } from "@screenshot-studio/core/model";
 import {
   BUILT_IN_FONT_URL_PREFIX,
@@ -14,6 +14,13 @@ import {
   readBuiltInFont,
 } from "./built-in-font-files.mjs";
 
+// A pass-through spy, so a test can make one stat fail with a chosen error code.
+vi.mock("node:fs/promises", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("node:fs/promises")>();
+  return { ...actual, stat: vi.fn(actual.stat) };
+});
+
+const errno = (code: string) => Object.assign(new Error(code), { code });
 const repoRoot = fileURLToPath(new URL("../../../../", import.meta.url));
 const roots: string[] = [];
 
@@ -73,6 +80,23 @@ describe("built-in font files", () => {
     expect(await readBuiltInFont("ui/private-v1.ttf", root)).toBeUndefined();
     expect(await readBuiltInFont("missing-v1.ttf", root)).toBeUndefined();
     expect(await readBuiltInFont("folder-v1.ttf", root)).toBeUndefined();
+  });
+
+  it("treats a name the file system rejects as not found, but surfaces every other read failure", async () => {
+    // Long enough to exceed every platform limit; still a well-formed flat font name.
+    const overLong = `${"a".repeat(40_000)}-v1.ttf`;
+    expect(builtInFontContentType(overLong)).toBe("font/ttf");
+    expect(await readBuiltInFont(overLong)).toBeUndefined();
+    expect((await builtInFontResponse(overLong)).status).toBe(404);
+
+    for (const code of ["ENAMETOOLONG", "EINVAL"]) {
+      vi.mocked(stat).mockRejectedValueOnce(errno(code));
+      expect(await readBuiltInFont("screenshot-studio-sans-regular-v1.ttf"), code).toBeUndefined();
+    }
+    for (const code of ["EACCES", "EIO", "EMFILE"]) {
+      vi.mocked(stat).mockRejectedValueOnce(errno(code));
+      await expect(readBuiltInFont("screenshot-studio-sans-regular-v1.ttf"), code).rejects.toMatchObject({ code });
+    }
   });
 
   it("answer a font request with its bytes, or a plain 404 for anything else", async () => {

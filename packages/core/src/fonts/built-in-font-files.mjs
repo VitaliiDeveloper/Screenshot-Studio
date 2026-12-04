@@ -27,6 +27,13 @@ const DISTRIBUTION_FILE = /^(?:[a-z0-9-]+\.(?:ttf|woff2)|OFL(?:-[A-Za-z]+)?\.txt
 const CONTENT_TYPES = Object.freeze({ ttf: "font/ttf", woff2: "font/woff2" });
 
 /**
+ * Error codes that mean no such font exists: the file or a path segment is missing, or the name is
+ * longer than the file system allows (ENAMETOOLONG) or one it rejects outright (EINVAL), which a
+ * well-formed request name can still be. Permission, I/O, and descriptor errors are real failures.
+ */
+const NOT_FOUND_CODES = new Set(["ENOENT", "ENOTDIR", "ENAMETOOLONG", "EINVAL"]);
+
+/**
  * The media type of a servable built-in font file name, or `undefined` for any other name. Only a
  * flat versioned `.ttf` or `.woff2` name qualifies, so no request can name a subdirectory, a
  * license, or a path outside the font directory.
@@ -55,10 +62,10 @@ export async function readBuiltInFont(name, directory = BUILT_IN_FONTS_DIRECTORY
     if (!(await stat(path)).isFile()) return undefined;
     return { bytes: await readFile(path), contentType };
   } catch (error) {
-    // A missing font is "not found"; any other read failure surfaces as the server error it is.
-    const code = /** @type {NodeJS.ErrnoException} */ (error).code;
-    if (code !== "ENOENT" && code !== "ENOTDIR") throw error;
-    return undefined;
+    // A missing font, or a name the file system cannot hold, is "not found"; any other read
+    // failure surfaces as the server error it is.
+    if (NOT_FOUND_CODES.has(/** @type {NodeJS.ErrnoException} */ (error).code ?? "")) return undefined;
+    throw error;
   }
 }
 
