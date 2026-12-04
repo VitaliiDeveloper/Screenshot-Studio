@@ -85,6 +85,22 @@ async function quarantineEntries(root: string, purpose: string): Promise<string[
   return (await readdir(root)).filter((name) => name.endsWith(`.${purpose}`)).map((name) => join(root, name));
 }
 
+/** Puts a foreign directory holding one file at `path`, as a competitor swapping the name would. */
+async function replaceWithDirectory(path: string): Promise<{ path: string; inode: bigint }> {
+  await mkdir(path);
+  await writeFile(join(path, "foreign.txt"), "foreign bytes");
+  return { path, inode: (await lstat(path, { bigint: true })).ino };
+}
+
+async function expectReplacementUntouched(replacement: { path: string; inode: bigint } | undefined): Promise<void> {
+  expect(replacement).toBeDefined();
+  const info = await lstat(replacement!.path, { bigint: true });
+  expect(info.isDirectory()).toBe(true);
+  expect(info.ino).toBe(replacement!.inode);
+  expect(await readdir(replacement!.path)).toEqual(["foreign.txt"]);
+  expect(await readFile(join(replacement!.path, "foreign.txt"), "utf8")).toBe("foreign bytes");
+}
+
 async function links(path: string): Promise<bigint> {
   return (await lstat(path, { bigint: true })).nlink;
 }
@@ -395,6 +411,7 @@ describe("removeOwnedStage after a committed hard-link publication", () => {
   it("rejects a foreign second link when the quarantine was moved away and replaced", async () => {
     const context = await scenario("committed-quarantine-replaced", true);
     const moved = join(context.root, "moved-away.txt");
+    let replacement: { path: string; inode: bigint } | undefined;
 
     const error = await caught(remove(context, {
       committed: true,
@@ -404,7 +421,7 @@ describe("removeOwnedStage after a committed hard-link publication", () => {
             // Simulate a swap between capture and inspection: our quarantine inode moves to another
             // name (the destination keeps 2 links) and a directory takes the quarantine path.
             await rename(path, moved);
-            await mkdir(path);
+            replacement = await replaceWithDirectory(path);
             throw new Error("verification open failed");
           }
           return open(path, flags);
@@ -414,6 +431,36 @@ describe("removeOwnedStage after a committed hard-link publication", () => {
 
     expect(error.message).toMatch(/^Publication destination changed after committed hard-link publication: /);
     expect(await readFile(moved, "utf8")).toBe("published bytes");
+    await expectReplacementUntouched(replacement);
+  });
+
+  it("takes the quarantine proof after the destination read, so a swap during that read fails closed", async () => {
+    const context = await scenario("committed-quarantine-replaced-late", true);
+    const moved = join(context.root, "moved-away.txt");
+    let quarantinePath: string | undefined;
+    let replacement: { path: string; inode: bigint } | undefined;
+
+    const error = await caught(remove(context, {
+      committed: true,
+      dependencies: {
+        openVerification: async (path, flags) => {
+          if (path.endsWith(".quarantine")) {
+            quarantinePath = path;
+            throw new Error("verification open failed");
+          }
+          if (path === context.destinationPath && quarantinePath !== undefined && replacement === undefined) {
+            // The quarantine still holds the second link before this read; it is swapped during it.
+            await rename(quarantinePath, moved);
+            replacement = await replaceWithDirectory(quarantinePath);
+          }
+          return open(path, flags);
+        },
+      },
+    }));
+
+    expect(error.message).toMatch(/^Publication destination changed after committed hard-link publication: /);
+    expect(await readFile(moved, "utf8")).toBe("published bytes");
+    await expectReplacementUntouched(replacement);
   });
 
   it("restores a destination that gained an unexpected extra link", async () => {
