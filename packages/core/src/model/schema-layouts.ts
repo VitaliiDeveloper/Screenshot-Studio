@@ -31,7 +31,7 @@ export const SCREEN_DEVICES_BY_PLATFORM = {
 } as const;
 export type Platform = keyof typeof SCREEN_DEVICES_BY_PLATFORM;
 
-/** Fields every screen shares, regardless of platform (mirrors the elementBase pattern). */
+/** Fields every screen shares, regardless of platform (mirrors transformBase in schema-elements.ts). */
 const screenBase = {
   id: z.string().min(1),
   name: z.string().min(1),
