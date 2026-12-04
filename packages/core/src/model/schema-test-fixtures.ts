@@ -38,3 +38,8 @@ export function validProject() {
     }],
   };
 }
+
+/** Replaces the fonts with raw, possibly invalid entries to exercise schema rejection. */
+export function setRawFonts(project: ReturnType<typeof validProject>, fonts: unknown[]) {
+  (project as { fonts: unknown[] }).fonts = fonts;
+}
