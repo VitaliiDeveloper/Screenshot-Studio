@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from "vitest";
-import { run, useMicrosoftStoreMock } from "./microsoft-store-upload-command-test-fixtures.js";
+import { run, setupMicrosoftStoreMock } from "./microsoft-store-upload-command-test-fixtures.js";
 
-const { store, fixture, dependencies, expectNoSecrets } = useMicrosoftStoreMock();
+const { store, fixture, dependencies, expectNoSecrets } = setupMicrosoftStoreMock();
 
 describe("runMicrosoftStoreUploadCommand", () => {
   it("refuses an app with an in-progress submission or without a published one, before rendering", async () => {

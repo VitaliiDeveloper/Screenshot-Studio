@@ -78,7 +78,7 @@ export const run = (flags: Record<string, string>, deps: MicrosoftStoreUploadDep
  * fixture folder afterwards. `store` is one object for the whole file, reset before each test, so a
  * test can read and rearrange it directly.
  */
-export function useMicrosoftStoreMock() {
+export function setupMicrosoftStoreMock() {
   const store = initialStore();
   let roots: string[] = [];
   let server: Server;

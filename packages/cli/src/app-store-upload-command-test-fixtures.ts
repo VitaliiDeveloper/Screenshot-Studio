@@ -51,7 +51,7 @@ export async function oneScreenFails(projectPath: string, failingId: string) {
  * Runs each test against a fresh App Store Connect mock and removes every fixture folder afterwards.
  * `mock` always holds the running test's mock and its private key; the helpers read it from there.
  */
-export function useAppStoreUploadFixture() {
+export function setupAppStoreUploadFixture() {
   const mock = {} as { asc: MockAppStoreConnect; privatePem: string };
   let roots: string[] = [];
   let closeMock: () => Promise<void>;

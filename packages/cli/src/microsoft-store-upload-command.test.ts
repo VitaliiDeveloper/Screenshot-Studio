@@ -11,12 +11,12 @@ import {
   STORE_ID,
   storeSpecsPath,
   TENANT,
-  useMicrosoftStoreMock,
+  setupMicrosoftStoreMock,
 } from "./microsoft-store-upload-command-test-fixtures.js";
 import { createStoreCredentialStore } from "./store-credentials.js";
 import { rejectOtherStoreFlags, runUploadCommand } from "./upload-command.js";
 
-const { store, submission, fixture, dependencies, expectNoSecrets } = useMicrosoftStoreMock();
+const { store, submission, fixture, dependencies, expectNoSecrets } = setupMicrosoftStoreMock();
 
 describe("runMicrosoftStoreUploadCommand", () => {
   it("replaces the touched slot in one committed submission, keeping everything else, without leaking credentials", async () => {

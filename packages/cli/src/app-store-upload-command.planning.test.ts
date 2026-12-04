@@ -2,9 +2,9 @@
 import { describe, expect, it } from "vitest";
 import { APP_ID } from "./app-store-connect-test-support.js";
 import { runAppStoreUploadCommand } from "./app-store-upload-command.js";
-import { addScreens, MAC_SCREEN, storeSpecsPath, useAppStoreUploadFixture } from "./app-store-upload-command-test-fixtures.js";
+import { addScreens, MAC_SCREEN, storeSpecsPath, setupAppStoreUploadFixture } from "./app-store-upload-command-test-fixtures.js";
 
-const { mock, fixture, dependencies, mutations } = useAppStoreUploadFixture();
+const { mock, fixture, dependencies, mutations } = setupAppStoreUploadFixture();
 
 describe("runAppStoreUploadCommand", () => {
   it("stops with the list and changes nothing when the editable version is ambiguous or missing", async () => {

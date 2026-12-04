@@ -3,9 +3,9 @@ import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { APP_ID } from "./app-store-connect-test-support.js";
 import { runAppStoreUploadCommand } from "./app-store-upload-command.js";
-import { oneScreenFails, storeSpecsPath, useAppStoreUploadFixture } from "./app-store-upload-command-test-fixtures.js";
+import { oneScreenFails, storeSpecsPath, setupAppStoreUploadFixture } from "./app-store-upload-command-test-fixtures.js";
 
-const { mock, fixture, dependencies, expectNoSecrets, mutations } = useAppStoreUploadFixture();
+const { mock, fixture, dependencies, expectNoSecrets, mutations } = setupAppStoreUploadFixture();
 
 describe("runAppStoreUploadCommand", () => {
   it("replaces each touched set in plan order, creating missing sets, without leaking credentials", async () => {
