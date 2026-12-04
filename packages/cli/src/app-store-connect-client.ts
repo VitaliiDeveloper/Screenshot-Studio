@@ -2,13 +2,14 @@
 import { createHash, createPrivateKey, sign, type KeyObject } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import type { AppStoreDisplayType } from "@screenshot-studio/core/export";
-import type { AppStorePlatform, RemoteImage } from "./store-upload-plan.js";
+import type { AppStorePlatform } from "./app-store-upload-plan.js";
+import { signedJwt } from "./signed-jwt.js";
+import { StoreRequestError, storeRequests } from "./store-request.js";
+import type { RemoteImage } from "./store-upload-plan-core.js";
 
 /** The production API root is fixed in code; only tests inject another, never the environment. */
 export const APP_STORE_CONNECT_API_ROOT = "https://api.appstoreconnect.apple.com";
 
-/** A stalled request must not hang the upload; an abort is reported as no response. */
-const DEFAULT_REQUEST_TIMEOUT_MS = 60_000;
 /** Apple rejects tokens that expire more than 20 minutes after issue. */
 const TOKEN_LIFETIME_SECONDS = 15 * 60;
 const TOKEN_REISSUE_MARGIN_SECONDS = 60;
@@ -53,77 +54,26 @@ export async function readAppStoreConnectKey(path: string, keyId: string, issuer
   return { keyId, issuerId, privateKey };
 }
 
-/** `responded` is false when no HTTP response arrived, so the request may or may not have taken effect. */
-export class AppStoreConnectRequestError extends Error {
-  constructor(message: string, readonly responded: boolean) {
-    super(message);
-  }
-}
+/** A failed App Store Connect request; `responded` says whether any HTTP response arrived. */
+export class AppStoreConnectRequestError extends StoreRequestError {}
 
-function base64url(value: string | Buffer): string {
-  return Buffer.from(value).toString("base64url");
-}
+const { send, readJson, failure: storeFailure } = storeRequests("App Store Connect", AppStoreConnectRequestError);
 
 /** An ES256 JWT for the App Store Connect API, signed in the raw r‖s form JWS requires. */
 export function appStoreConnectToken(key: AppStoreConnectKey, issuedAt: number): string {
-  const unsigned = [
-    base64url(JSON.stringify({ alg: "ES256", kid: key.keyId, typ: "JWT" })),
-    base64url(JSON.stringify({
-      iss: key.issuerId,
-      iat: issuedAt,
-      exp: issuedAt + TOKEN_LIFETIME_SECONDS,
-      aud: "appstoreconnect-v1",
-    })),
-  ].join(".");
-  const signature = sign("sha256", Buffer.from(unsigned), { key: key.privateKey, dsaEncoding: "ieee-p1363" });
-  return `${unsigned}.${base64url(signature)}`;
+  return signedJwt(
+    { alg: "ES256", kid: key.keyId, typ: "JWT" },
+    { iss: key.issuerId, iat: issuedAt, exp: issuedAt + TOKEN_LIFETIME_SECONDS, aud: "appstoreconnect-v1" },
+    (unsigned) => sign("sha256", unsigned, { key: key.privateKey, dsaEncoding: "ieee-p1363" }),
+  );
 }
 
-async function failure(operation: string, response: Response): Promise<AppStoreConnectRequestError> {
-  let detail = "";
-  try {
-    const body = await response.json() as { errors?: Array<{ detail?: unknown; title?: unknown }> };
+/** App Store Connect error bodies list errors; the first one's detail, else its title, is reported. */
+function failure(operation: string, response: Response): Promise<AppStoreConnectRequestError> {
+  return storeFailure(operation, response, (body: { errors?: Array<{ detail?: unknown; title?: unknown }> }) => {
     const first = body.errors?.[0];
-    const message = typeof first?.detail === "string" ? first.detail : first?.title;
-    if (typeof message === "string") detail = ` ${message.slice(0, 500)}`;
-  } catch {
-    // A non-JSON error body adds nothing the status does not already say.
-  }
-  return new AppStoreConnectRequestError(`App Store Connect ${operation} failed: ${response.status}${detail}`, true);
-}
-
-/** A body that cannot be read or parsed leaves the outcome unknown, like a request without a response. */
-async function readJson<T>(operation: string, response: Response): Promise<T> {
-  try {
-    const text = await response.text();
-    return (text ? JSON.parse(text) : {}) as T;
-  } catch (error) {
-    // A JSON.parse message quotes the body, so only the kind of failure is reported.
-    const name = (error as Error).name;
-    const reason = name === "TimeoutError" || name === "AbortError" ? "network error (timeout)" : "unreadable response";
-    throw new AppStoreConnectRequestError(`App Store Connect ${operation} failed: ${reason}`, false);
-  }
-}
-
-async function send(
-  fetchImpl: typeof fetch,
-  operation: string,
-  url: string,
-  init: RequestInit,
-  timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
-): Promise<Response> {
-  try {
-    return await fetchImpl(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
-  } catch (error) {
-    // Node's fetch cause carries the host; only the operation and the reason are reported.
-    const reason = (error as Error).name === "TimeoutError"
-      ? "timeout"
-      : (error as { cause?: { code?: unknown } }).cause?.code;
-    throw new AppStoreConnectRequestError(
-      `App Store Connect ${operation} failed: network error${typeof reason === "string" ? ` (${reason})` : ""}`,
-      false,
-    );
-  }
+    return typeof first?.detail === "string" ? first.detail : first?.title;
+  });
 }
 
 export interface AppStoreVersion {
