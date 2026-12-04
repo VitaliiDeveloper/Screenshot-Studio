@@ -23,6 +23,27 @@ To try it without a global install, run
 `npx @screenshot-studio/cli export --browser chrome` to export with an installed Chrome instead of
 the download; any `screenshots` command works with `npx @screenshot-studio/cli` in its place.
 
+`screenshots <command> --help` prints that command's usage (the general usage for `init`, `export`, `check`,
+`dev`, and `setup`). Flags go after the command. A flag the subcommand does not read, or an extra positional
+argument, is an error.
+
+## Contents
+
+- [Editor](#editor)
+- [Browsers and the Chromium download](#browsers-and-the-chromium-download)
+- [Check and schema](#check-and-schema)
+- [Export rules](#export-rules) and [fastlane layout](#fastlane-layout)
+- [Screens](#screens), [elements, templates, and themes](#elements-templates-and-themes),
+  [assets and fonts](#assets-and-fonts), and [project packs](#project-packs)
+- [Capture from a Simulator or device](#capture-from-a-simulator-or-device)
+- [Translation files](#translation-files) and [translation jobs](#translation-jobs)
+- [MCP server](#mcp-server)
+- Uploads: [Google Play](#upload-to-google-play), [App Store Connect](#upload-to-app-store-connect),
+  [Microsoft Store](#upload-to-the-microsoft-store), and [saved store keys](#saved-store-keys)
+- [Agent skill](#agent-skill)
+
+## Editor
+
 `ss-studio` is another name for `screenshots`; both run the same CLI. With no command it starts the editor at `http://localhost:4747` and opens the project
 library in your browser, where **New project** and **Import** create projects. Running it again
 while the editor runs opens the same editor instead of starting a second one, and the fixed address
@@ -53,11 +74,13 @@ to the library's recent projects. When the folder has no project, a terminal run
 one: in the folder itself when it is empty, otherwise in `./screenshot-studio`, so an app repository
 keeps its own files. Without a terminal, or with `CI` set, it prints the `screenshots init` command
 instead. A folder must be written as a path (`.`, `./name`, `../name`, or an absolute path) so it
-never reads as a command. `screenshots dev` still starts an editor pinned to one project on a random
-port.
+never reads as a command. `screenshots dev --project <path>` still starts an editor pinned to one
+project on a random port.
 
 Project commands use the `app-store-screenshots.json` in the current folder, or the one `--project`
 names: the file itself, or a folder that holds it directly or in a `screenshot-studio` subfolder.
+
+## Browsers and the Chromium download
 
 `screenshots setup` downloads the Chromium headless shell (about 300 MB, in Playwright's shared per-user
 cache) with the Playwright version this CLI depends on, and is safe to re-run. `export` offers the
@@ -73,22 +96,27 @@ reproducible against the pinned Chromium: they run full headless Chrome rather t
 headless shell, so output can differ even at the same Chromium version, and Chrome and Edge
 auto-update, which can change text rendering between exports.
 
-Interactive runs check the npm registry at most once a day for a newer version and print a
-one-line notice. Disable it with `SCREENSHOTS_NO_UPDATE_CHECK=1` or `NO_UPDATE_NOTIFIER=1`; it is
-skipped when `CI` is set or output is not a terminal.
+Interactive runs of the installed package make at most one request a day to the public npm registry
+(`registry.npmjs.org/@screenshot-studio/cli/latest`) and print a one-line notice when a newer version
+exists. Nothing is sent but the request itself, and failures are ignored. Disable it with
+`SCREENSHOTS_NO_UPDATE_CHECK=1` or `NO_UPDATE_NOTIFIER=1`; it is skipped when `CI` is set or output
+is not a terminal. Homebrew installs never check: `brew outdated` lists a new version once the tap
+has it.
+
+## Check and schema
 
 `screenshots check [--layout <id>] [--render] [--strict] [--json]` validates a project without
 exporting: the editor's Issues (screen missing in a locale, image missing from the project folder,
-and with `--render` text overflow measured in the export render host) plus export preflight (fonts
-that are unregistered or missing on disk, unknown sizes, artboards that cannot scale, export paths
-that are not portable, Android tablet screen counts, an App Store size whose screens differ in count or
-order from the primary size, a repeated Feature Graphic). It prints the checked layout, then one line
-per issue, and exits 1 on
-any blocker; `--strict` also fails on warnings. `--render` needs the same Chromium builds as
-`export` and fails the same way without them; while a font blocker remains it skips text
-measurement and reports `"textMeasured": false`. A failure that is not a report (missing project,
-unknown `--layout`, bad `--store-specs`, render-host error) exits 2 and prints no `--json` report,
-only an error on stderr, so CI can tell a check that could not run from a project with blockers.
+characters a built-in font cannot draw, and with `--render` text overflow measured in the export render
+host) plus export preflight (fonts that are unregistered or missing on disk, unknown sizes, artboards
+that cannot scale, export paths that are not portable, Android tablet screen counts, an App Store size
+whose screens differ in count or order from the primary size, a repeated Feature Graphic). It prints
+the checked layout, then one line per issue, and exits 1 on any blocker; `--strict` also fails on
+warnings. `--render` needs the same Chromium builds as `export` and fails the same way without them;
+while a font blocker remains it skips text measurement and reports `"textMeasured": false`. A failure
+that is not a report (missing project, unknown `--layout`, bad `--store-specs`, render-host error)
+exits 2 and prints no `--json` report, only an error on stderr, so CI can tell a check that could not
+run from a project with blockers.
 
 `screenshots schema` prints the JSON Schema (draft 2020-12) of `app-store-screenshots.json` to
 stdout for editors and agents that edit the JSON directly. It is generated from the same strict schema
@@ -99,10 +127,14 @@ authoritative validation. Attach it through an editor-side mapping, for example 
 `json.schemas` pointing at a file written by `screenshots schema > screenshots.schema.json`. Never add
 a `$schema` key to the project document: the strict schema rejects it as an unknown key.
 
-`dev`, `screen`, `check`, and `export` accept `--store-specs <path>` to override the packaged
-`store-specs.json`. Bundle export writes every locale root at its device lead target plus its
-explicit persisted variants. A single-screen export resolves an explicit `--size` first, then the
-screen’s persisted `storeTargetId`, then its device lead target.
+## Export rules
+
+Layout-aware commands require `--layout <id-or-full-name>` when a project has more than one layout.
+`dev`, `screen`, `check`, `export`, `import`, `capture`, `template`, `upload`, and `mcp` accept
+`--store-specs <path>` to override the packaged `store-specs.json`. Bundle export writes every locale
+root at its device lead target plus its explicit persisted variants at their own targets. A
+single-screen export resolves an explicit `--size` first, then the screen’s persisted `storeTargetId`,
+then its device lead target.
 
 A default or `web-share` bundle publishes every slide that renders. Each other slide gets a `Failed:` line
 with its reason, screen id, size, and locale, and the command exits 1. A missing image, an unknown size, and
@@ -116,12 +148,12 @@ cannot scale to `--size` and has a variant of that size, the error names the var
 unfiltered default bundle also lists up to 20 generated PNGs in the output folder that it did not write; it
 never deletes them.
 
-`screenshots <command> --help` prints that command's usage (the general usage for `init`, `export`, `check`,
-`dev`, and `setup`). Flags go after the command. A flag the subcommand does not read, or an extra positional
-argument, is an error.
-
 `screenshots export --profile web-share` packages the same rendered PNGs into a portable local-only
 static review/campaign directory and ZIP. Web Share is independent of the Web platform.
+
+Inside a run the editor started, `export` and `check --render` ask that editor to render, because the
+agent's sandbox cannot start a browser. They take the same flags except `--project`, `--out`, and
+`--browser`: the editor fixes the project, writes to its `export/` folder, and uses the pinned Chromium.
 
 ### fastlane layout
 
@@ -156,7 +188,217 @@ deliver to replace the screenshots already in App Store Connect instead of appen
 The tree is all-or-nothing, because fastlane uploads whatever it holds. If any selected slide fails, the
 export lists every failed one, writes and removes nothing, and exits 1.
 
-### Upload to Google Play
+## Screens
+
+`screen add --size` accepts only a device lead target. `screen migrate-lead --platform <platform>
+--device <device> --from <previous-size>` explicitly moves every layout's primary screens authored at
+a former lead onto the current lead, keeping each original as a `<previous-size>` variant; it refuses
+ambiguous families and is a no-op once nothing is left to move. `screen rm <id>` protects the last locale
+primary. Under the default independent policy it preserves paired exact-size screens as standalone;
+`screen rm <id> --cascade` explicitly removes a primary together with its paired variants. `screen fill-sizes
+<id>` copies a primary screen's background and fitted layers into the paired exact sizes that have no
+layers, and never overwrites a size that has any. `screen copy <id> --locale <locale>` copies one screen into another locale. `screen add-size <id> --size <target-id>` adds an exact
+size to a slot (to every slot under **Sync sizes**), `screen rm-size <id> --size <target-id>` removes that
+size from the whole platform, device, and locale family (independent slots that also have it need
+`--cascade`), and `screen sync-sizes <id> --mode
+<synchronized|independent>` changes the family's policy. `screen reorder --to` counts every screen of the
+layout, or only the family's primary screens under **Sync sizes**. Screen mutations
+use the core persisted slot policy: independent exact-size rows remain
+independent, while **Sync sizes** mirrors logical add/delete/order across created sizes without sharing
+screen content.
+
+## Elements, templates, and themes
+
+Templates, themes, copy, and media have their own commands, so an agent or script can work without
+hand-editing the project JSON. Each mutation takes the project lock and validates the complete strict
+Project before an atomic write:
+
+- `template list` and `template add <id> --locale <locale> [--built-in|--pack]` add one screen from
+  a built-in starter or a project-local `templates/<id>.json`, or, with `--pack`, every screen of a
+  built-in screen pack in a single write, printing their ids. A missing project template never falls
+  back to a built-in one, or the other way round. `template list` also prints built-in screen packs
+  as `built-in-pack <id> <platform>/<device> <style> <screen count> <name>`, where style is the id of
+  the Design pack the screens were baked from. `--pack` and `--built-in` are mutually exclusive. In a
+  Chinese, Japanese, or Korean locale with a matching registered font, added text uses that font.
+- `theme list` and `theme set <id> [--built-in|--pack]` apply a project-local `themes/<id>.json`
+  theme, a built-in Design Pack, or with `--pack` a project Design pack. A Design Pack also replaces
+  every screen background in the layout.
+- `element list [--screen <id>] [--locale <locale>]` prints every leaf with its id, type, role,
+  JSON-quoted text, or media path. It prints nothing when no screen matches.
+- `element text <screen> <element> [--all-sizes] [--] <content>` replaces one text leaf's content.
+  `--all-sizes` also writes the matching layer on every other exact size of the slot, in one locked
+  write, and reports any size it skips because the layer structure diverged or the layer or its
+  group is locked. A `--` terminator makes every following argument positional, so copy can start with `--`.
+- `element media <screen> <element> <path>` assigns an existing project-relative PNG, JPEG, or WebP
+  file to a screenshot, image, or device-frame leaf. On a device frame this is the screenshot inside
+  the frame; the frame preset and geometry stay unchanged.
+- `element get <screen> <element>` and `screen show <id> [--json]` print the full element or screen as JSON.
+- `element set <screen> <element> [--all-sizes] --json '<patch>'` applies the same per-type field patch as the
+  editor inspector, including nested group children. Unknown fields are rejected, `null` removes
+  `role`, `shadow`, `gradient`, `stroke`, `crop`, `blur`, or a device frame's `assetUrl`, text fonts must be registered, and `assetUrl` must name
+  an existing project image. Resizing a group scales its children like the editor does.
+  With `--all-sizes` the patch may hold only `x`, `y`, `width`, `height`, `rotation`, and `opacity`,
+  and it also applies to the matching layer on every other exact size of the slot.
+- `element add <screen> --type <text|shape|screenshot|image|icon|device-frame> [--json '<props>']`
+  appends a core-default element on top of the stack, then applies the props as a patch.
+  Screenshot and image elements need an `assetUrl`. A `device-frame` takes a `deviceType` preset id,
+  including the realistic `phone-island-dark`, `phone-island-silver`, `phone-pinhole-dark`,
+  `phone-pinhole-silver`, `tablet-slim-dark`, `tablet-slim-silver`, and `tablet-widescreen-dark`;
+  without a `width` or `height` it gets the preset's own aspect ratio.
+- `element bezel <screen> <bezel-image> --screenshot <path> [--screen-area x,y,width,height] [--screen-radius <px>] [--x <px>] [--y <px>] [--width <px>]`
+  adds a **Device bezel** group: a `fit: cover` screenshot under your own transparent-screen bezel
+  image (a project PNG or WebP). The screen opening is detected from the transparent pixels around the
+  image center unless `--screen-area` gives it in bezel-image pixels; `--x`, `--y`, and `--width`
+  place the device in artboard pixels (default: 80% of the artboard height, centered). Detection
+  stops with a reason when the center is opaque, the opening reaches the image edge, or it is too small.
+- `element rm <screen> <element>` removes a leaf or group; removing a group's last child removes the group.
+- `screen set <id> --background '<json>'` replaces one screen's solid, linear-gradient, or image background.
+
+Bezel artwork, preset geometry, and image-quality guidance are in
+[Device frames](https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/device-frames.md).
+
+## Assets and fonts
+
+- `asset import <file> [--width <px>]` copies a PNG, JPEG, WebP, or SVG file of 25 MB or less into
+  `assets/imported/` and prints its project path. An SVG is rasterized to PNG, because the renderer
+  draws only raster images: `--width` sets the PNG width (default: the SVG's own size), links to other
+  files or URLs inside the SVG are ignored, and embedded `data:` images still render. `--width` on a
+  raster file is an error. A relative `<file>` resolves from the current directory.
+- `asset auto-crop <file> [--threshold 0..255]` and `asset remove-background <file> [--background
+  RRGGBB] [--tolerance 0..255]` write a processed copy of a project image to `assets/processed/`.
+- `font add <file> --family <family> [--weight <100..900>]` copies a font file into `assets/fonts/`
+  and registers it, and `font add --google <family> [--weight <100..900>]` downloads one weight of a
+  Google Fonts family there once. `font list` prints the registered fonts and
+  `font rm <family> [--weight <100..900>]` removes one.
+
+The built-in fonts draw Latin, Cyrillic, Greek, Arabic, and Hebrew from bundled files; a Chinese,
+Japanese, or Korean locale registers a Noto font, and `check` reports a `missing-glyphs` warning with
+the commands to run. See
+[Typography](https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/typography.md).
+
+## Project packs
+
+A project can carry its own packs in a `packs/` folder next to `app-store-screenshots.json`. Each
+pack is `packs/<id>/` with one manifest: `screen-pack.json` for a screen pack or `design-pack.json`
+for a Design pack, in the same shape as the built-in packs. Screen pack images live inside the pack
+folder and are referenced by paths relative to it. Paths that leave the folder, including through a
+symbolic link, are rejected.
+
+`template export-pack <layout> --out packs/<name> [--locale <locale>] [--force]` creates a screen pack
+from a layout: it writes the manifest and copies every image the screens use. It exports the layout's
+main screens for one locale (default the first screen's) and one output family. `--out` is relative
+to the project folder and must be `packs/<name>`. An existing pack is overwritten only with `--force`,
+file by file: files the new export does not write are kept. Pack images must be PNG, JPEG, or WebP
+files of 25 MB or less, like uploaded images.
+
+Project packs appear next to the built-ins with a **Project** badge in the editor's **Design packs**
+dialog, and as `project-pack` lines in `template list` (screen packs) and `theme list` (Design packs).
+A pack that fails validation is listed as an `invalid-pack` line, or a warning in the dialog, with the
+file and the reason. Apply one with `template add <id> --pack --locale <locale>` or
+`theme set <id> --pack`. Applying a screen pack copies its images into `assets/packs/<id>/`, so the
+project keeps working without the `packs/` folder. Packs do not carry fonts: register any custom font
+a pack uses before you apply it.
+
+## Capture from a Simulator or device
+
+```bash
+screenshots capture devices [--json]
+screenshots capture ios --locale <locale> --name <name> [--udid <udid>] [--device <device>] [--layout <id>] [--refresh]
+screenshots capture android --locale <locale> --name <name> [--serial <serial>] [--device <device>] [--layout <id>] [--refresh]
+```
+
+`capture` takes a screenshot of a booted iOS Simulator (macOS with Xcode only) or a connected Android
+device or emulator (`adb` from Android SDK Platform-Tools, on any OS) and imports it exactly as
+`screenshots import` would read `<platform>/<device>/<locale>/<name>.png`: a new primary screen at the
+capture size, or with `--refresh` new bytes for the screens that already use that capture. `capture
+devices` lists booted simulators and adb devices with their state and doubles as a setup check.
+
+`--udid` or `--serial` picks a device when more than one is ready. `--device` sets the output family
+(iOS: `iphone`, `ipad`, `tvos`, `watchos`, `visionos`; Android: `phone`, `tablet-7`, `tablet-10`,
+`chromebook`, `tv`, `wear`, `automotive`, `xr`); without it the family is inferred, except that an
+Android tablet always needs `--device tablet-7` or `tablet-10`. Locale and name are 1 to 64 letters,
+digits, dots, hyphens, or underscores. Tools run without a shell, with timeouts and an output cap, and
+the project changes only through the import transaction and its lock. Requirements, inference rules,
+and every error are in
+[Capture](https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/capture.md).
+
+## Translation files
+
+`copy export [--locale <a,b>] --out <file> [--force]` writes one row per text layer of the base
+locale (the first locale in screen order): `screen`, `element`, `source`, then one column per target
+locale. `--locale` takes a comma list (`de,ar`); a repeated `--locale` keeps only the last value.
+`.csv` (written with a byte-order mark for spreadsheets) or `.json` is picked by the file extension,
+a relative `--out` resolves against the current directory, and an existing file is replaced only
+with `--force`. The file cannot be the project document, its lock file, or anything under `assets/`.
+
+`copy import <file>` changes only text content, so geometry and RTL direction stay as they are.
+Every non-empty cell overwrites the target text, so export only the locales being translated and do
+not edit them in the editor meanwhile. Empty cells are left alone. A row whose `source` no longer
+matches the project is skipped with a warning (`--force` writes it anyway), locked layers and layers
+in locked groups are skipped, and an unknown row key aborts without writing anything. Target cells
+are matched by name and position, never guessed: a locale is skipped when its screens were
+reordered, renamed, added or removed, or when its layer structure differs. Both commands accept
+`--layout` and `--json`.
+
+## Translation jobs
+
+`translate` is the default way to translate one target locale; `copy` stays for review or bulk edits
+across several locales.
+
+```bash
+screenshots translate status [--locale <code>[,<code>...]] [--layout <id>] [--json]
+screenshots translate export --locale <code> --out <file.csv|file.json> [--all] [--layout <id>] [--force] [--json]
+screenshots translate import <file.csv|file.json> [--dry-run] [--render] [--strict] [--force] [--layout <id>] [--json]
+```
+
+- `status` counts, for every locale except the base, the strings that are translated, untranslated
+  (still the source text, or empty), unmatched (no unambiguous target layer), or locked.
+- `export` writes a job for one locale: by default only untranslated rows with an empty translation
+  cell, or with `--all` translated rows too, prefilled. Each row carries the target screen and layer
+  ids and the box facts a translator needs: box size, font size, line height, `max_lines`, and a
+  length hint. It follows the same output rules as `copy export`.
+- `import` writes every non-empty translation under the `copy import` rules, then reports fit:
+  `line-limit` (more hard lines than the box holds) is an error, `length-risk` and `whitespace` are
+  warnings, and `--render` measures each imported layer with the export renderer and reports
+  `text-overflow`. `--dry-run` writes nothing, `--strict` also fails on warnings and skipped rows, and
+  `--force` writes rows whose source changed.
+
+`import` exits 0 when there are no fit errors, 1 when it wrote translations but found fit errors (or,
+with `--strict`, warnings or skipped rows), and 2 when it did nothing: bad arguments, a malformed file,
+an unknown row key or locale, or with `--render` a browser that could not be readied before the
+write. No AI provider, translation service, or network connection is involved, and nothing about the
+job file is stored in the project. File formats and fit rules are in
+[Localization](https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/localization.md).
+
+## MCP server
+
+```bash
+screenshots mcp [--project <file-or-folder>] [--store-specs <path>] [--read-only]
+```
+
+`mcp` runs a [Model Context Protocol](https://modelcontextprotocol.io) server on stdio for MCP clients
+such as Claude Code, Claude Desktop, Cursor, VS Code, and Windsurf. The client starts it; stdout
+carries the protocol and everything else goes to stderr. Its 25 tools call the same functions as the
+CLI commands: reads (`inspect_project`, `check_project`, `list_issues`, `get_screen`, `list_elements`,
+`get_element`, `list_themes`, `list_templates`, `get_project_schema`), `export_screenshots` into
+`<project>/export`, and edits for elements, screens, locales, themes, templates, and publishing ids,
+each validated and written under the project lock.
+
+`--project` pins every tool to one project; without it each tool takes an optional `project`
+argument that resolves from the folder the client starts the server in. `--read-only` registers only
+the tools that never write. Exports and rendered checks need `screenshots setup` first: the server
+never downloads Chromium. There is no upload or store-key tool, the server sets
+`SCREENSHOT_STUDIO_AGENT=1` for itself, and it removes store credential variables from its
+environment. For example, for Claude Code:
+
+```bash
+claude mcp add screenshot-studio -- npx -y @screenshot-studio/cli mcp --project ./screenshot-studio
+```
+
+Configuration for each client, including the `cmd /c` wrapper Windows clients need, and the full tool
+table are in [MCP server](https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/mcp.md).
+
+## Upload to Google Play
 
 `screenshots upload --store google [--layout <id>] [--dry-run] [--json] [--changes-not-sent-for-review]`
 replaces the project's Google Play screenshots directly, with no fastlane or Ruby. It is a human-only
@@ -167,8 +409,8 @@ needs no key flag or variable; see [Saved store keys](#saved-store-keys).
 
 1. Store the app's package name in the project (identifiers only, never keys):
    `screenshots publishing set --google-package com.example.app`. `publishing show` prints it and
-   `publishing clear google` removes it; `--apple-app-id <id>` is stored the same way for the App
-   Store Connect upload below.
+   `publishing clear google` removes it; `--apple-app-id <id>` and `--microsoft-store-id <id>` are
+   stored the same way for the App Store Connect and Microsoft Store uploads below.
 2. Point `GOOGLE_PLAY_SERVICE_ACCOUNT_PATH` (or `--service-account <path>`) at the JSON key of a
    service account that has release access to the app in Play Console. The key is read from that file
    only; it never goes into the project, a flag value, or the output.
@@ -203,33 +445,7 @@ Agents the editor starts carry `SCREENSHOT_STUDIO_AGENT=1` and none of the crede
 accidental run, not a determined agent; agents you start yourself in a terminal carry no marker and
 are kept from uploading only by the project guide and, with a saved key, by the confirmation below.
 
-Inside a run the editor started, `export` and `check --render` ask that editor to render, because the
-agent's sandbox cannot start a browser. They take the same flags except `--project`, `--out`, and
-`--browser`: the editor fixes the project, writes to its `export/` folder, and uses the pinned Chromium.
-
-### Saved store keys
-
-`screenshots store-key save --store apple --key-id <id> --issuer-id <id> --key-path <path>` or
-`screenshots store-key save --store google --service-account <path>` checks the key file and copies it
-into `store-credentials/` in the per-user data folder (or `SCREENSHOT_STUDIO_DATA_ROOT`), mode `0600`,
-replacing the saved key of that store. The installed editor's **Stores** uses the same folder.
-`screenshots store-key remove --store <apple|google>` deletes the saved copy; your original file stays
-where it is. Both are human-only: they need an interactive terminal, refuse to run under
-`SCREENSHOT_STUDIO_AGENT`, and saving is refused when the folder would be inside a project.
-
-When no key flag or variable of the chosen store is given, `upload` uses the saved key.
-An editor run from a repository checkout saves keys under its launch folder instead, where the command
-does not look unless that variable names it. A partly given key is an error and is never completed from
-the saved one.
-
-A saved key always asks: after rendering and before the first change in the store, the command prints
-the plan on stderr and uploads only when you type `yes`; anything else, Ctrl+C included, cancels with
-nothing changed and exit code 1. No flag skips the question, and without an interactive terminal the
-saved key is refused, so CI passes its key explicitly. Uploads with an explicit key do not ask. The
-question guards against an accidental run; it does not stop a program of your user account that
-controls a terminal or reads the key file.
-
-### Upload to App Store Connect
+## Upload to App Store Connect
 
 `screenshots upload --store apple [--layout <id>] [--version <string>] [--dry-run] [--json] [--key-id <id>] [--issuer-id <id>] [--key-path <path>]`
 replaces the project's App Store screenshots through the App Store Connect API, with no fastlane. It is
@@ -291,82 +507,84 @@ replaces each set from scratch. Errors before any change exit 1 with the error o
 report. A custom `--store-specs` catalog without `appStoreConnect` on a target is still valid; that
 target is skipped with a reason.
 
-`screen add --size` accepts only a device lead target. `screen migrate-lead --platform <platform>
---device <device> --from <previous-size>` explicitly moves every layout's primary screens authored at
-a former lead onto the current lead, keeping each original as a `<previous-size>` variant; it refuses
-ambiguous families and is a no-op once nothing is left to move. `screen rm <id>` protects the last locale
-primary. Under the default independent policy it preserves paired exact-size screens as standalone;
-add `--cascade` to explicitly remove a primary together with its paired variants. `screen fill-sizes
-<id>` copies a primary screen's background and fitted layers into the paired exact sizes that have no
-layers, and never overwrites a size that has any. `screen copy <id> --locale <locale>` copies one screen into another locale. `screen add-size <id> --size <target-id>` adds an exact
-size to a slot (to every slot under **Sync sizes**), `screen rm-size <id> --size <target-id>` removes that
-size from the whole platform, device, and locale family (independent slots that also have it need
-`--cascade`), and `screen sync-sizes <id> --mode
-<synchronized|independent>` changes the family's policy. `screen reorder --to` counts every screen of the
-layout, or only the family's primary screens under **Sync sizes**. Screen mutations
-use the core persisted slot policy: independent exact-size rows remain
-independent, while **Sync sizes** mirrors logical add/delete/order across created sizes without sharing
-screen content.
+## Upload to the Microsoft Store
 
-Templates, themes, copy, and media have their own commands, so an agent or script can work without
-hand-editing the project JSON. Each mutation takes the project lock and validates the complete strict
-Project before an atomic write:
+`screenshots upload --store microsoft [--layout <id>] [--dry-run] [--json] [--credentials <path>]`
+replaces the Windows screenshots of an existing Microsoft Store listing through the Partner Center
+submission API. It is human-only and refuses to run under `SCREENSHOT_STUDIO_AGENT`, even with
+`--dry-run`. The editor does not offer this store yet.
 
-- `template list` and `template add <id> --locale <locale> [--built-in|--pack]` add one screen from
-  a built-in starter or a project-local `templates/<id>.json`, or, with `--pack`, every screen of a
-  built-in screen pack in a single write, printing their ids. A missing project template never falls
-  back to a built-in one, or the other way round. `template list` also prints built-in screen packs
-  as `built-in-pack <id> <platform>/<device> <style> <screen count> <name>`, where style is the id of
-  the Design pack the screens were baked from. `--pack` and `--built-in` are mutually exclusive.
-- `theme list` and `theme set <id> [--built-in|--pack]` apply a project-local `themes/<id>.json`
-  theme, a built-in Design Pack, or with `--pack` a project Design pack. A Design Pack also replaces
-  every screen background in the layout.
-- `element list [--screen <id>] [--locale <locale>]` prints every leaf with its id, type, role,
-  JSON-quoted text, or media path. It prints nothing when no screen matches.
-- `element text <screen> <element> [--all-sizes] [--] <content>` replaces one text leaf's content.
-  `--all-sizes` also writes the matching layer on every other exact size of the slot, in one locked
-  write, and reports any size it skips because the layer structure diverged or the layer or its
-  group is locked. A `--` terminator makes every following argument positional, so copy can start with `--`.
-- `element media <screen> <element> <path>` assigns an existing project-relative PNG, JPEG, or WebP
-  file to a screenshot, image, or device-frame leaf. On a device frame this is the screenshot inside
-  the frame; the frame preset and geometry stay unchanged.
-- `element get <screen> <element>` and `screen show <id> [--json]` print the full element or screen as JSON.
-- `element set <screen> <element> [--all-sizes] --json '<patch>'` applies the same per-type field patch as the
-  editor inspector, including nested group children. Unknown fields are rejected, `null` removes
-  `role`, `shadow`, `gradient`, `stroke`, `crop`, `blur`, or a device frame's `assetUrl`, text fonts must be registered, and `assetUrl` must name
-  an existing project image. Resizing a group scales its children like the editor does.
-  With `--all-sizes` the patch may hold only `x`, `y`, `width`, `height`, `rotation`, and `opacity`,
-  and it also applies to the matching layer on every other exact size of the slot.
-- `element add <screen> --type <text|shape|screenshot|image|icon|device-frame> [--json '<props>']`
-  appends a core-default element on top of the stack, then applies the props as a patch.
-  Screenshot and image elements need an `assetUrl`.
-- `element rm <screen> <element>` removes a leaf or group; removing a group's last child removes the group.
-- `screen set <id> --background '<json>'` replaces one screen's solid, linear-gradient, or image background.
+1. Store the app's 12-character Store ID (Partner Center → Product identity):
+   `screenshots publishing set --microsoft-store-id 9NBLGGH4R315`. `publishing clear microsoft`
+   removes it.
+2. Put the `tenantId`, `clientId`, and `clientSecret` of an Azure AD application with the Manager role
+   in Partner Center into a JSON file outside every project folder, and pass it with
+   `--credentials <path>` or `MICROSOFT_STORE_CREDENTIALS_PATH`, or save it with
+   `store-key save --store microsoft --credentials <path>`.
+3. Run `screenshots upload --store microsoft --dry-run` to see the plan, then without `--dry-run`.
 
-### Translation files
+The app needs a published submission, and every uploaded language needs an existing Store listing;
+the upload changes images only. `windows/desktop` screens go to `Screenshot` (up to 10 per listing),
+`windows/xbox` to `XboxScreenshot`, and `windows/holographic` to `HoloLensScreenshot` (up to 8 each).
+Each touched slot is replaced as a whole; other image types, slots, and listings stay as they are.
+The upload refuses an app with an in-progress submission, renders the bundle, creates one submission
+copied from the last published one, uploads one ZIP archive, and commits it once. Any failure before
+the commit deletes the created submission, so the live listing never changes part-way; an unknown
+commit outcome is reported, not cleaned up. Only packaged (MSIX) apps are supported. Prerequisites,
+locale matching, and every failure mode are in
+[Microsoft Store upload](https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/microsoft-store-upload.md).
 
-`copy export [--locale <a,b>] --out <file> [--force]` writes one row per text layer of the base
-locale (the first locale in screen order): `screen`, `element`, `source`, then one column per target
-locale. `--locale` takes a comma list (`de,ar`); a repeated `--locale` keeps only the last value.
-`.csv` (written with a byte-order mark for spreadsheets) or `.json` is picked by the file extension,
-a relative `--out` resolves against the current directory, and an existing file is replaced only
-with `--force`. The file cannot be the project document, its lock file, or anything under `assets/`.
+## Saved store keys
 
-`copy import <file>` changes only text content, so geometry and RTL direction stay as they are.
-Every non-empty cell overwrites the target text, so export only the locales being translated and do
-not edit them in the editor meanwhile. Empty cells are left alone. A row whose `source` no longer
-matches the project is skipped with a warning (`--force` writes it anyway), locked layers and layers
-in locked groups are skipped, and an unknown row key aborts without writing anything. Target cells
-are matched by name and position, never guessed: a locale is skipped when its screens were
-reordered, renamed, added or removed, or when its layer structure differs. Both commands accept
-`--layout` and `--json`.
+```bash
+screenshots store-key save --store apple --key-id <id> --issuer-id <id> --key-path <path>
+screenshots store-key save --store google --service-account <path>
+screenshots store-key save --store microsoft --credentials <path>
+screenshots store-key remove --store <apple|google|microsoft>
+```
 
-### Agent skill
+`store-key save` checks the key file and copies it into `store-credentials/` in the per-user data
+folder (or `SCREENSHOT_STUDIO_DATA_ROOT`), replacing the saved key of that store. The installed
+editor's **Stores** uses the same folder for Apple and Google keys. `store-key remove` deletes the
+saved copy; your original file stays where it is. Both are human-only: they need an interactive
+terminal, refuse to run under `SCREENSHOT_STUDIO_AGENT`, and saving is refused when the folder would
+be inside a project.
+
+Saved keys are plain files. Every save first makes the key folder private to your account and saves
+nothing when it cannot:
+
+- **Linux and macOS.** The data folder and every folder above it must belong to you or root and must
+  not be writable by other users (sticky folders such as `/tmp` excepted); group write on your own
+  folders is accepted on Linux but refused on macOS, where all local users share the `staff` group.
+  The key folder must be a real folder owned by you, is tightened to `0700`, and key files are `0600`.
+  A file system that reports every file as writable by everyone, such as FAT or `/mnt/c` under WSL, is
+  refused.
+- **Windows.** The key folder's access list is replaced with one full-control entry for your account,
+  inheritance is removed, and you become its owner. Saving is refused when the folder is a symbolic
+  link or junction, when another entry remains, or when the drive has no file permissions, such as a
+  FAT32 or exFAT USB drive or some network shares.
+- **Every system.** Removing a key is refused when the key folder is a symbolic link or junction.
+
+When no key flag or variable of the chosen store is given, `upload` uses the saved key.
+An editor run from a repository checkout saves keys under its launch folder instead, where the command
+does not look unless that variable names it. A partly given key is an error and is never completed from
+the saved one.
+
+A saved key always asks: after rendering and before the first change in the store, the command prints
+the plan on stderr and uploads only when you type `yes`; anything else, Ctrl+C included, cancels with
+nothing changed and exit code 1. No flag skips the question, and without an interactive terminal the
+saved key is refused, so CI passes its key explicitly. Uploads with an explicit key do not ask. The
+question guards against an accidental run; it does not stop a program of your user account that
+controls a terminal or reads the key file. Any program running as your user, and any administrator,
+can read saved keys; remove a key you no longer need and revoke it in the store console if it may
+have been exposed.
+
+## Agent skill
 
 The package ships the optional agent skill in `runtime/skills/screenshot-studio`. Once a project
 exists, its generated `AGENTS.md` is all an agent needs; the skill also lets an agent start a project
-from any folder with `screenshots init` and adds art-direction and critique guides. Copy the folder
-into your agent's skills folder, for example for Claude Code on macOS or Linux:
+from any folder with `screenshots init` and adds art-direction, translation, and critique guides. Copy
+the folder into your agent's skills folder, for example for Claude Code on macOS or Linux:
 
 ```bash
 mkdir -p ~/.claude/skills
@@ -386,4 +604,6 @@ Node.js 22.13 or newer is required. The package is local-first and does not incl
 The package carries its Apache-2.0 `LICENSE`, `NOTICE`, and generated third-party notices. Upgrade
 with `npm install --global @screenshot-studio/cli@latest @screenshot-studio/editor@latest` and remove
 them with `npm uninstall --global @screenshot-studio/cli @screenshot-studio/editor`; projects,
-exports, and the shared Chromium cache stay. See the repository's `docs/releasing.md` for limitations and the release process.
+exports, and the shared Chromium cache stay. See
+[Releasing](https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/releasing.md) for
+limitations and the release process.
