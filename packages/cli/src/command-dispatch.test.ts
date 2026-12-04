@@ -148,6 +148,16 @@ describe("command dispatch", () => {
       expect(String(log.mock.calls[0]![0])).toContain(expected);
     });
 
+    it("lists every element subcommand, bezel included", async () => {
+      const log = vi.spyOn(console, "log").mockImplementation(() => {});
+      await dispatchCommand("element", ["--help"], options);
+      const lines = String(log.mock.calls[0]![0]).split("\n").slice(1).map((line) => line.trim().split(" ")[0]);
+      expect(lines).toEqual(["list", "get", "text", "media", "set", "add", "rm", "bezel"]);
+      expect(String(log.mock.calls[0]![0])).toContain(
+        "  bezel <screen> <bezel-image> --screenshot <path> [--screen-area x,y,width,height]",
+      );
+    });
+
     it.each(["init", "export", "check", "dev", "setup"])(
       "prints the general usage for %s, which has no usage line of its own",
       async (command) => {

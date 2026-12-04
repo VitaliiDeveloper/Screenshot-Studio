@@ -77,6 +77,7 @@ const USAGE = [
   "  set <screen> <element> [--all-sizes] --json '<patch>'   (null removes an optional field)",
   `  add <screen> --type <${ADDABLE_TYPES.join("|")}> [--json '<props>']`,
   "  rm <screen> <element>",
+  `  ${BEZEL_USAGE}`,
 ].join("\n");
 
 export function parseJsonObject(value: string | undefined, flag: string): Record<string, unknown> {
