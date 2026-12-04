@@ -17,6 +17,8 @@ on:
       - "scripts/pnpm-command.mjs"
       - "skills/screenshot-studio/**"
       - "e2e/packaged-cli.test.ts"
+      - "e2e/support/packaged-cli-harness.ts"
+      - "e2e/support/mcp-stdio-client.ts"
       - "package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"

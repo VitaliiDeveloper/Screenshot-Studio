@@ -1,21 +1,22 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { execFile as execFileCallback, spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
-import { createServer } from "node:net";
-import { chmod, mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
+import { spawn } from "node:child_process";
+import { mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-import { promisify } from "node:util";
+import { basename, join } from "node:path";
 import JSZip from "jszip";
 import { PNG } from "pngjs";
-import { workspaceSharpRuntimePackages } from "../scripts/packed-sharp-runtime.mjs";
-import { pnpmCommand } from "../scripts/pnpm-command.mjs";
-
-const execFile = promisify(execFileCallback);
-const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
-const stagedPackage = join(repoRoot, "packages", "cli", "package");
-const stagedEditorPackage = join(repoRoot, "packages", "editor", "package");
+import { startMcpClient } from "./support/mcp-stdio-client.js";
+import {
+  freePort,
+  installPackedCli,
+  renderHostDirectories,
+  repoRoot,
+  run,
+  stagedEditorPackage,
+  stagedPackage,
+  stopProcessTree,
+} from "./support/packaged-cli-harness.js";
 
 let directory: string;
 let consumer: string;
@@ -29,103 +30,21 @@ let editorPackedFiles: string[];
 let store: string;
 let sharpRuntimePackageNames: string[];
 
-async function run(command: string, args: string[], cwd: string, timeout = 180_000) {
-  let executable = command;
-  let executableArgs = args;
-  if (command === "pnpm") {
-    [executable, executableArgs] = pnpmCommand(args);
-  } else if (process.platform === "win32" && command.endsWith(".cmd")) {
-    executable = process.env.ComSpec ?? "cmd.exe";
-    executableArgs = ["/d", "/s", "/c", command, ...args];
-  }
-
-  try {
-    return await execFile(executable, executableArgs, {
-      cwd,
-      timeout,
-      maxBuffer: 10 * 1024 * 1024,
-      env: {
-        ...process.env,
-        INIT_CWD: cwd,
-        PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1",
-      },
-    });
-  } catch (error) {
-    const failure = error as Error & { stdout?: string; stderr?: string };
-    throw new Error(
-      `${failure.message}\n${failure.stdout ?? ""}\n${failure.stderr ?? ""}`.trim(),
-      { cause: error },
-    );
-  }
-}
-
-async function renderHostDirectories(): Promise<string[]> {
-  return (await readdir(tmpdir(), { withFileTypes: true }))
-    .filter((entry) => entry.isDirectory() && entry.name.startsWith("screenshot-studio-web-"))
-    .map((entry) => entry.name)
-    .sort();
-}
-
 beforeAll(async () => {
   await run("pnpm", ["build:cli-package"], repoRoot, 300_000);
   directory = await mkdtemp(join(tmpdir(), "packaged-cli-"));
-  consumer = join(directory, "consumer");
-  projectDirectory = join(directory, "project");
-  await mkdir(consumer, { recursive: true });
-  await writeFile(join(consumer, "package.json"), '{"name":"packaged-cli-smoke","private":true}\n');
-
-  const packed = await run("pnpm", [
-    "--dir",
-    stagedPackage,
-    "pack",
-    "--json",
-    "--pack-destination",
-    directory,
-  ], repoRoot);
-  const details = JSON.parse(packed.stdout) as {
-    filename: string;
-    files: Array<{ path: string }>;
-  };
-  packedFiles = details.files.map((file) => file.path);
-  packedBytes = (await stat(details.filename)).size;
-  packedName = basename(details.filename);
-
-  const editorPacked = JSON.parse((await run("pnpm", [
-    "--dir",
-    stagedEditorPackage,
-    "pack",
-    "--json",
-    "--pack-destination",
-    directory,
-  ], repoRoot)).stdout) as { filename: string; files: Array<{ path: string }> };
-  editorTarball = editorPacked.filename;
-  editorPackedFiles = editorPacked.files.map((file) => file.path);
-
-  // The editor package is installed only by the last test: everything before it runs on the slim CLI.
-  store = (await run("pnpm", ["store", "path"], repoRoot)).stdout.trim();
-  await run("pnpm", [
-    "--store-dir",
+  ({
+    consumer,
+    projectDirectory,
+    bin,
+    packedFiles,
+    packedBytes,
+    packedName,
+    editorTarball,
+    editorPackedFiles,
     store,
-    "add",
-    details.filename,
-    "--prefer-offline",
-    "--ignore-scripts",
-  ], consumer);
-  const sharpRuntimePackages = await workspaceSharpRuntimePackages(repoRoot);
-  sharpRuntimePackageNames = sharpRuntimePackages.map((path) => basename(path));
-  await run("pnpm", [
-    "--store-dir",
-    store,
-    "add",
-    ...sharpRuntimePackages,
-    "--prefer-offline",
-    "--ignore-scripts",
-  ], consumer);
-
-  bin = process.platform === "win32"
-    ? join(consumer, "node_modules", ".bin", "screenshots.cmd")
-    : join(consumer, "node_modules", ".bin", "screenshots");
-  if (process.platform !== "win32") await chmod(bin, 0o755);
+    sharpRuntimePackageNames,
+  } = await installPackedCli(directory));
 }, 300_000);
 
 afterAll(async () => {
@@ -480,89 +399,3 @@ describe("Packaged CLI", () => {
     }
   }, 300_000);
 });
-
-async function freePort(): Promise<number> {
-  return new Promise((resolvePort, reject) => {
-    const server = createServer();
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", () => {
-      const address = server.address();
-      server.close(() => resolvePort(typeof address === "object" && address ? address.port : 0));
-    });
-  });
-}
-
-type JsonRpcResponse = { id?: number; result?: unknown; error?: unknown };
-
-/** A minimal newline-delimited JSON-RPC client for an MCP server on the child's stdio. */
-function startMcpClient(server: ChildProcessWithoutNullStreams) {
-  let stderr = "";
-  let buffered = "";
-  let nextId = 1;
-  const pending = new Map<number, { resolve: (value: unknown) => void; reject: (error: Error) => void }>();
-  const exited = new Promise<void>((resolveExit) => server.once("exit", () => resolveExit()));
-
-  server.stderr.on("data", (chunk) => { stderr += String(chunk); });
-  server.stdout.on("data", (chunk) => {
-    buffered += String(chunk);
-    for (let end = buffered.indexOf("\n"); end >= 0; end = buffered.indexOf("\n")) {
-      const line = buffered.slice(0, end).trim();
-      buffered = buffered.slice(end + 1);
-      if (!line) continue;
-      const message = JSON.parse(line) as JsonRpcResponse;
-      const waiter = message.id === undefined ? undefined : pending.get(message.id);
-      if (!waiter) continue;
-      pending.delete(message.id!);
-      if (message.error) waiter.reject(new Error(`MCP error: ${JSON.stringify(message.error)}`));
-      else waiter.resolve(message.result);
-    }
-  });
-  server.once("exit", (code, signal) => {
-    for (const waiter of pending.values()) {
-      waiter.reject(new Error(`MCP server exited (${code ?? signal}) before answering:\n${stderr}`));
-    }
-    pending.clear();
-  });
-
-  const send = (message: object) => server.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", ...message })}\n`);
-
-  return {
-    request(method: string, params: object): Promise<unknown> {
-      const id = nextId++;
-      return new Promise((resolveRequest, rejectRequest) => {
-        const timer = setTimeout(() => {
-          pending.delete(id);
-          rejectRequest(new Error(`MCP ${method} timed out:\n${stderr}`));
-        }, 60_000);
-        pending.set(id, {
-          resolve: (value) => { clearTimeout(timer); resolveRequest(value); },
-          reject: (error) => { clearTimeout(timer); rejectRequest(new Error(`MCP ${method}: ${error.message}`)); },
-        });
-        send({ id, method, params });
-      });
-    },
-    notify(method: string) {
-      send({ method });
-    },
-    // Closing stdin ends a stdio MCP server; kill it only if it does not exit on its own.
-    async close() {
-      if (server.exitCode !== null || server.signalCode !== null) return;
-      server.stdin.end();
-      const timer = setTimeout(() => server.kill(), 10_000);
-      await exited;
-      clearTimeout(timer);
-    },
-  };
-}
-
-async function stopProcessTree(child: ReturnType<typeof spawn>): Promise<void> {
-  if (child.exitCode !== null || child.signalCode !== null) return;
-  const exited = new Promise<void>((resolveExit) => child.once("exit", () => resolveExit()));
-  if (process.platform === "win32") {
-    // Windows has no SIGINT for a child process; end the CLI and the editor host it started together.
-    await execFile("taskkill", ["/pid", String(child.pid), "/T", "/F"]).catch(() => undefined);
-  } else {
-    child.kill("SIGINT");
-  }
-  await exited;
-}
