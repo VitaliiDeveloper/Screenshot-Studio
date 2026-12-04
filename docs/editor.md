@@ -116,7 +116,7 @@ The result lists what was uploaded and replaced per language and slot, or the st
 or failed attempt needs **Review again**, because each confirmation allows one attempt. When the
 project has no store identifier or the store has no key, the review says what is missing and **Open
 Stores** opens the Stores dialog; closing it returns to the review. The store menu lists only stores
-the CLI can upload to: Google Play and App Store Connect.
+the CLI can upload to: Google Play, App Store Connect, and the Microsoft Store.
 
 For App Store Connect the review is grouped per App Store platform and localization and lists each
 display type with the screens it uploads, their size, and that each touched set is replaced as a
@@ -131,11 +131,27 @@ says the versions are read once a key is in Stores. The result lists each set as
 `partial`, `failed`, or `untouched`; when a set is partial or failed, one sentence explains that App
 Store Connect has no atomic commit, so earlier sets stay replaced and later ones untouched.
 
+For the Microsoft Store the review is offline, like Google Play: it is grouped per project locale,
+which `screenshots upload --store microsoft` matches to an existing store listing at upload time, and
+lists each listing image type (desktop, Xbox, HoloLens screenshots) with the screens it uploads, their
+size, and that each touched type is replaced as a whole; the entries skipped with the plan's reason;
+the 10-desktop and 8-other limits; and that the upload creates one submission from the last published
+one, commits it once, and stops before rendering when the app already has an in-progress submission.
+The plan covers every Windows screen of the layout. The confirmed upload hands the CLI the stored key
+file's path only; the result names the committed submission, its Partner Center status, what was
+uploaded and replaced per listing and image type, and the submission's publish mode. Any failure
+before the commit deletes the submission, so a store error means the live listing is unchanged unless
+the error says the commit outcome is unknown.
+
 **Stores** in the tool rail edits the project's `publishing` identifiers (Google Play package name,
-Apple ID) with the schema's own validation, saved through the regular project save, and manages the
-upload key per store: its status (`Key configured · updated …` or `No key configured`), a file picker
-for the Google Play service-account `.json` or the App Store Connect key id, issuer id, and `.p8`, and
-**Remove key**. Stored key values are never shown or read back.
+Apple ID, Microsoft Store ID) with the schema's own validation, saved through the regular project save,
+and manages the upload key per store: its status (`Key configured · updated …` or `No key
+configured`), a file picker for the Google Play service-account `.json`, the App Store Connect key id,
+issuer id, and `.p8`, or the Microsoft Store Azure AD tenant id, client id, and client secret (a
+password field, cleared once saved), and **Remove key**. The Microsoft Store key is saved as the same
+`microsoft-store.json` that `screenshots store-key save --store microsoft` writes, and is checked with
+the upload's own parser. Stored key values are never shown or read back. Saving and removing a key are
+refused while an editor-started agent runs, like the upload routes.
 
 The Layers panel presents one **Screens → Layers** tree for the current exact-size scope. The active screen
 expands to its layers, front-most first; layer reorder applies only to the active screen, and every
