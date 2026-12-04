@@ -90,7 +90,9 @@ describe("Windows key folder restriction", () => {
     const { run } = fakeTools(
       `${folder} HOST\\user:(OI)(CI)(F)\r\n                   Everyone:(R)\r\n\r\nSuccessfully processed 1 files; Failed processing 0 files\r\n`,
     );
-    await expect(restrictWindowsKeyFolder(folder, run)).rejects.toThrow("grants access to other accounts");
+    await expect(restrictWindowsKeyFolder(folder, run)).rejects.toThrow(
+      "The store key folder grants access to other accounts (its access list: HOST\\user, Everyone)",
+    );
   });
 
   it("refuses with fixed text when a tool fails", async () => {

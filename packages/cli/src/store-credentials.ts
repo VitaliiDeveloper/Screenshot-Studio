@@ -218,11 +218,17 @@ const runWindowsTool: RunWindowsTool = async (tool, args) => {
 const WINDOWS_RESTRICT_FAILED_MESSAGE =
   "The store key folder could not be restricted to your Windows account (a drive without file permissions, such as FAT32 or exFAT, cannot hold keys); keys were not saved";
 
-/** Access entries `icacls <path>` lists: the lines before its summary that hold `account:(rights)`. */
-function countAccessEntries(icaclsOutput: string): number {
+/**
+ * The accounts in the access entries `icacls <path>` lists: the lines before its summary that hold
+ * `account:(rights)`, where the first line also starts with the path.
+ */
+function accessEntryAccounts(path: string, icaclsOutput: string): string[] {
   const lines = icaclsOutput.split(/\r?\n/);
   const end = lines.findIndex((line) => line.trim() === "");
-  return (end === -1 ? lines : lines.slice(0, end)).filter((line) => line.includes(":(")).length;
+  return (end === -1 ? lines : lines.slice(0, end))
+    .map((line, index) => (index === 0 && line.startsWith(path) ? line.slice(path.length) : line).trim())
+    .filter((entry) => entry.includes(":("))
+    .map((entry) => entry.slice(0, entry.indexOf(":(")));
 }
 
 /**
@@ -236,20 +242,22 @@ function countAccessEntries(icaclsOutput: string): number {
  * too; an administrator can still take ownership. A drive without ACLs (FAT32, exFAT) fails here.
  */
 export async function restrictWindowsKeyFolder(folder: string, run: RunWindowsTool = runWindowsTool): Promise<void> {
-  let entries: number;
+  let accounts: string[];
   try {
     const sid = /"(S-1-[0-9-]+)"\s*$/.exec((await run("whoami.exe", ["/user", "/fo", "csv", "/nh"])).trim())?.[1];
     if (!sid) throw new Error("no user SID");
     await run("icacls.exe", [folder, "/inheritance:r", "/grant:r", `*${sid}:(OI)(CI)F`, "/q"]);
     await run("icacls.exe", [folder, "/setowner", `*${sid}`, "/q"]);
-    entries = countAccessEntries(await run("icacls.exe", [folder]));
+    accounts = accessEntryAccounts(folder, await run("icacls.exe", [folder]));
   } catch {
     // Fail closed: any failed step leaves the folder's ACL unproven, and the fixed message names the remedy.
     throw new StoreCredentialError(WINDOWS_RESTRICT_FAILED_MESSAGE);
   }
-  if (entries !== 1) {
+  if (accounts.length !== 1) {
+    // Account names are not secrets; naming them tells the user which entries to remove.
     throw new StoreCredentialError(
-      "The store key folder grants access to other accounts; remove the folder or those entries and try again",
+      `The store key folder grants access to other accounts (its access list: ${accounts.join(", ")}); `
+      + "remove the folder or those entries and try again",
     );
   }
 }
