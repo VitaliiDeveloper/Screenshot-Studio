@@ -43,6 +43,33 @@ the slide story, copy rules, a pattern catalog built only from schema fields, an
 loop. When the set is done, offer the read-only critic in
 [`references/critic.md`](references/critic.md) and run it only if the user agrees.
 
+## Translate
+
+When the user asks to translate or localize the screenshots, read
+[`references/translation.md`](references/translation.md) completely before changing anything. It
+uses `screenshots translate status|export|import`, which write only text through the validated path
+and report text that does not fit its box; no translation service or API key is involved.
+
+## Screens and devices
+
+- To bring in a screen from a booted iOS Simulator (macOS) or a connected Android device or emulator,
+  run `screenshots capture devices`, then `screenshots capture ios|android --locale <locale> --name <name>`;
+  add `--refresh` to replace the pixels of a capture the layout already uses. It needs no credentials.
+  If the Simulator or `adb` is unreachable from your sandbox, ask the user to run the command.
+- To show a screenshot inside the user's own device artwork, import it with
+  `screenshots asset import <file>` (an SVG is rasterized to PNG; pass `--width <px>` at least as wide
+  as the device will appear), then run
+  `screenshots element bezel <screen> <bezel-image> --screenshot <path>`, which detects the
+  transparent screen opening. Built-in frames use `element add <screen> --type device-frame`.
+
+## MCP server
+
+If your client lists Screenshot Studio tools, it is running `screenshots mcp`: the tools call the
+same CLI functions, take the same project lock, and validate every write, so use them in place of the
+matching commands. They have no upload or store-key tool. To set the server up for a user, give them
+the client configuration from the repository's `docs/mcp.md` rather than editing their client settings
+yourself.
+
 ## Boundaries
 
 - Delegate schema, layout, copy, translation, asset processing, editor, and export behavior to the
@@ -60,11 +87,13 @@ loop. When the set is done, offer the read-only critic in
   `design-pack.json`) and list as `project-pack` lines in `template list` and `theme list`; apply
   them with `template add <id> --pack` or `theme set <id> --pack`, and save a finished layout as a
   reusable pack with `template export-pack <layout-id> --out packs/<name>`.
-- Never run `screenshots upload` (Google Play or App Store Connect) or `screenshots store-key`, or handle store keys: uploading to
-  a store is a human-only action, and the command refuses to run in an agent the editor started. Setting app identifiers with
-  `screenshots publishing set` is fine. When the user wants to publish, hand
-  over the `upload` commands as the project guide describes; the editor's **Upload to store** is
-  the alternative.
+- Never run `screenshots upload` (App Store Connect, Google Play, or Microsoft Store) or
+  `screenshots store-key`, never ask for store keys, and never set credential variables: uploading to
+  a store is a human-only action, and both commands refuse to run in an agent the editor started,
+  even with `--dry-run`. Setting app identifiers with `screenshots publishing set` (`--apple-app-id`,
+  `--google-package`, `--microsoft-store-id`) is fine. When the user wants to publish, hand over the
+  `upload` commands as the project guide describes; the editor's **Upload to store** is the
+  alternative for App Store Connect and Google Play.
 - Keep AI optional: require no provider SDK, API key, or persisted agent state.
 - Keep all created files inside the explicit target folder.
 - Never overwrite an existing project file or project-local agent guide.
