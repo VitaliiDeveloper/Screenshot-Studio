@@ -56,8 +56,8 @@ export function OfficialBezelSection({ candidate }: { candidate: OfficialBezelCa
       </p>
       <NumberField label="Screen radius" value={screenRadius} onChange={setScreenRadius} min={0} suffix="px" />
       <p className={HELP}>
-        Rounds the screenshot&apos;s corners, in bezel image pixels, like --screen-radius of screenshots element
-        bezel. Keep 0 when the frame around the screen is opaque.
+        Rounds the screenshot&apos;s corners, in pixels of the bezel image. Keep 0 when the frame around the
+        screen is opaque.
       </p>
       <button
         type="button"

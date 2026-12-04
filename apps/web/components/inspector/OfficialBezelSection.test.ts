@@ -21,7 +21,8 @@ describe("OfficialBezelSection", () => {
     const input = html.match(/<input type="number" aria-label="Screen radius"[^>]*>/)?.[0];
     expect(input).toContain("min=\"0\"");
     expect(input).toContain("value=\"0\"");
-    expect(html).toContain("like --screen-radius of screenshots element");
+    expect(html).toContain("in pixels of the bezel image");
+    expect(html).not.toContain("--screen-radius");
     expect(html).toContain("Compose bezel");
   });
 });
