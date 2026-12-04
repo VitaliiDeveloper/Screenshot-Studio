@@ -228,7 +228,7 @@ that take a file are fenced:
   names (the rule project archives use), the per-user store-key folder, and store key file names are
   refused even inside a root.
 - **Writes** (`export_copy`, `export_translation`): `out` is a portable project-relative path with
-  forward slashes and no `..`, not hidden or credential-like, whose nearest existing folder stays in
+  forward slashes and no `..`, ending in `.csv` or `.json`, not hidden or credential-like, whose nearest existing folder stays in
   the project once links are resolved. The runner then refuses the project document, its lock file,
   and `assets/`, and an existing file unless `force` is set. Asset and font imports always publish
   under `assets/` with collision-safe names.
@@ -264,8 +264,9 @@ missing or invalid project is returned as a resource read error with the CLI's m
 - **No upload, no store keys.** `screenshots upload` and `screenshots store-key` are human-only and
   have no tool. The server also sets `SCREENSHOT_STUDIO_AGENT=1` for itself (keeping a value the
   parent already set), so if any code path reached them they would refuse, and it removes the store
-  credential variables (`APP_STORE_CONNECT_*`, `GOOGLE_PLAY_SERVICE_ACCOUNT_PATH`) from its
-  environment, so neither the render host nor Chromium inherits them. Agents may set store app
+  credential variables (`APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID`,
+  `APP_STORE_CONNECT_KEY_PATH`, `GOOGLE_PLAY_SERVICE_ACCOUNT_PATH`, and
+  `MICROSOFT_STORE_CREDENTIALS_PATH`, matched case-insensitively) from its environment, so neither the render host nor Chromium inherits them. Agents may set store app
   identifiers with `set_publishing_ids`; credentials never enter the project document.
 - **Files and network.** File tools read only inside the project folder and the client's MCP roots,
   never hidden, credential-like, or store key paths, and write only project-relative paths

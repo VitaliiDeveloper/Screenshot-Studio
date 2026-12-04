@@ -362,8 +362,9 @@ as `Put Block`/`Put Block List` (never with the Azure AD token), and the submiss
 and polled out of `CommitStarted` with a bounded wait. Any failure before the commit, a rejected
 commit, and `CommitFailed` delete the submission; a commit without a response or a timed-out poll is
 reported as unknown. Endpoints are constants overridable only through the command's dependencies.
-The editor does not offer this store yet. [Microsoft Store upload](microsoft-store-upload.md) is the
-user-facing contract and lists the documented API limits.
+The editor offers this store through the same routes as the others (below).
+[Microsoft Store upload](microsoft-store-upload.md) is the user-facing contract and lists the
+documented API limits.
 
 The editor uploads through the same command, not a second implementation. `POST /api/upload/plan`
 reads one project snapshot and builds the plan with the CLI plan module (the whole layout's Android
@@ -398,6 +399,14 @@ version was picked, the key id and issuer id in the command's `env` dependency (
 which editor-started agents inherit), and the same render, Chromium, progress, and error seams as
 Google. A run that stops part-way returns `201` with the per-set report, and the operation's
 progress ends as failed.
+
+For `store: "microsoft"` the plan route builds the plan offline, like Google, with
+`microsoftStoreUploadPlan` over the layout's Windows entries; the hash input is the same projection
+`screenshots upload --store microsoft --json` prints. Listing keys and the published submission are
+read by the CLI at upload time, after the confirmation. `/api/upload` refuses a plan when the key
+store has no readable Microsoft Store credentials (`not-configured`), then calls
+`runMicrosoftStoreUploadCommand` with `--credentials` set to the key store's `microsoft-store.json`
+and the same render, Chromium, progress, and error seams as Google; the run commits once or throws.
 
 The UI export route renders into a unique request-owned staging directory, copies the finished ZIP
 into the one-shot artifact store, and removes the unpacked staging tree before responding. Its `201`
@@ -554,7 +563,11 @@ Design pack materialization set that locale's built-in text in it when it is reg
 (`missing-glyphs`) when visible text in a built-in identity has characters that identity's bundled
 faces cannot draw, using code point coverage generated from the font files
 (`built-in-font-cmaps.ts`), because those characters would fall back to a machine-dependent system
-font. Project fonts are not checked; core cannot read their files. See `docs/typography.md`.
+font. Project fonts are not checked; core cannot read their files. The editor's Issues row offers a
+Fix only through a registered font: it sets that one layer to the locale's recommended script font
+(for example Noto Sans JP) at the closest registered weight, as one undo step. It never switches the
+layer to another built-in identity and never registers a font itself; without a registered
+recommended font, Go to is the only action. See `docs/typography.md`.
 Importing an installed font copies the chosen file into the project as an ordinary `uploaded` font,
 so it does not make the operating system a dependency of the project.
 
@@ -656,9 +669,22 @@ runner (`runElementCommand`, `runScreenCommand`, `collectCheckReport`, `runExpor
 edits take the same mutation lock and strict-schema write, renders use the same render host and
 publication, and with `SCREENSHOT_STUDIO_RENDER_INBOX` set renders route through the editor as the
 CLI's do. Tool input schemas are strict zod objects; `--project` pins one project and removes the
-per-call `project` argument. `upload`, `store-key`, and commands that read arbitrary paths outside the
-project have no tool. Because stdout carries the protocol, the server sends console output to stderr,
-never prompts (missing browsers fail with the install help), and renders one job at a time. It sets
+per-call `project` argument. `upload` and `store-key` have no tool. Tools that take a file go
+through `mcp-file-access.ts` before the runner sees the path: reads (asset, font, copy, and
+translation imports) must resolve, lexically and canonically, inside the project folder or a `file:`
+root the client declares through MCP `roots/list`, and hidden, credential-like, and key-like paths,
+the per-user store-key folder, and store key file names are refused even there; writes (copy and
+translation exports) take only a portable project-relative path whose nearest existing folder stays
+in the project, and the runner adds its own target rules. The runner then opens the canonical path
+it was given. Because stdout carries the protocol, the server sends console output to stderr,
+never prompts (missing browsers fail with the install help), and renders one job at a time.
+`mcp-cancellation.ts` wraps the export and check runners' render host, browser session, and
+publisher with the request's abort signal instead of adding a second path: a cancelled or
+disconnected render call that has not reached its turn never starts, a running one stops at its next
+step, closes its browser and render host, and publishes nothing. A single-screen export owns a
+browser this layer cannot reach, so cancelling abandons that render (it publishes nothing) and the
+next render waits until it settles. Edits are short locked writes and are not interrupted, and a
+render routed to the editor's broker is not cancelled there; the call only stops waiting for it. It sets
 `SCREENSHOT_STUDIO_AGENT=1` unless already set and deletes the store credential variables from its own
 environment, so its render host and Chromium never inherit them.
 
@@ -729,8 +755,9 @@ passes its packaged host a per-user data folder, because that host runs from a t
 deletes on stop): `google-play-service-account.json`
 is the service-account key as downloaded, and `app-store-connect.json` holds `{ keyId, issuerId }`
 next to `app-store-connect.p8`, the key the Apple upload CLI reads by path. `microsoft-store.json` holds
-the Microsoft Store `{ tenantId, clientId, clientSecret }`; only `screenshots store-key` writes it, and
-`/api/store-credentials` neither reports nor changes it. Saving is refused when that
+the Microsoft Store `{ tenantId, clientId, clientSecret }`, which the Stores dialog posts as three
+fields and the key store validates with the upload's own parser before writing; its status counts it
+configured only when the upload could read it, with the file's time as `updatedAt`. Saving is refused when that
 folder, with symlinks resolved, is inside the active project folder, or when the folder itself is a
 symlink; the project archive never includes it. `/api/store-credentials` (loopback Host,
 `X-Project-Id`, bodies over 64 KiB refused before reading) sets, clears, and reports
@@ -778,7 +805,7 @@ flowchart LR
     HUMAN -->|"review plan, confirm planHash"| UPAPI["/api/upload/plan → /api/upload"]
     UPAPI -->|"key file path"| KEYS
     UPAPI --> RUN["CLI upload command"]
-    RUN --> STORES["Google Play · App Store Connect"]
+    RUN --> STORES["Google Play · App Store Connect · Microsoft Store"]
     AGENT -->|"edits"| PROJECT
     AGENT -.->|"423 while the run is active"| UPAPI
     AGENT -.->|"refused by the agent marker"| CMD["screenshots upload"]
