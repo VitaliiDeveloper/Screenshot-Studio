@@ -199,7 +199,7 @@ strip art is authored left to right; adding the pack to an RTL locale mirrors ea
 artboard, and a connected RTL group runs right to left with the pack's first screen at the right end.
 Together those mirror the art as one strip, so every seam stays continuous. Each shape still leads its
 owner screen's layers, and after mirroring it reaches only screens that render after its owner, so it
-stays behind every screen's copy and device. `packages/core/src/templates/index.test.ts` asserts both
+stays behind every screen's copy and device. `packages/core/src/templates/template-packs.test.ts` asserts both
 the whole-strip mirror and that layering in each direction.
 
 ## Verification
@@ -210,7 +210,7 @@ the whole-strip mirror and that layering in each direction.
 | Generated coverage table, Arabic/Hebrew coverage, LTR ranges untouched | `packages/cli/src/built-in-font-cmaps.test.ts` |
 | Render readiness loads script faces | `packages/core/src/fonts/index.test.ts` |
 | Locale-to-font table, weight choice, retargeting | `packages/core/src/model/script-fonts.test.ts` |
-| Pack and Design pack materialization in a CJK locale | `packages/core/src/templates/index.test.ts` |
+| Pack and Design pack materialization in a CJK locale | `packages/core/src/templates/template-packs.test.ts` |
 | `missing-glyphs` issue and its messages | `packages/core/src/validation/issues.test.ts`, `packages/cli/src/check-command.test.ts`, `apps/web/lib/editor/editor-issues.test.ts` |
 | Editor **Use {font}** fix | `apps/web/lib/editor/editor-issues.test.ts`, `apps/web/lib/editor/editor-glyph-fix.test.ts` |
 | `font apply` | `packages/cli/src/font-commands.test.ts` |
