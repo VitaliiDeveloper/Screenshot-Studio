@@ -16,6 +16,7 @@ import {
   BUILT_IN_FONTS_DIRECTORY,
   builtInFontDistributionFiles,
 } from "../packages/core/src/fonts/built-in-font-files.mjs";
+import { prerenderedBuiltInFontCopies } from "./build-editor-fonts.mjs";
 import { pnpmCommand } from "./pnpm-command.mjs";
 import {
   CLI_NOTICES_DESCRIPTION,
@@ -78,8 +79,11 @@ for (const file of await builtInFontDistributionFiles()) {
 
 await readFile(expectedServer);
 
+// The editor host serves the built-in fonts from its prerendered /fonts route output, checked here
+// against the CLI render host's response, so the traced copy of the shared font files stays out.
+const tracedFontCopies = await prerenderedBuiltInFontCopies({ standaloneRoot, tracingRoot: repoRoot });
 const zip = new JSZip();
-const archiveOptions = { include: isPortableRenderHostPath };
+const archiveOptions = { include: (path) => isPortableRenderHostPath(path) && !tracedFontCopies.has(path) };
 const links = await addDirectory(zip, standaloneRoot, "", archiveOptions);
 links.push(...await addDirectory(zip, join(webRoot, ".next", "static"), "apps/web/.next/static"));
 try {
