@@ -3,6 +3,13 @@
 The versioned filenames and checksums are part of render/export parity. Replace them deliberately and
 update the visual parity baseline when changing these bytes.
 
+Core owns this directory. Every host serves a file here at `/fonts/<file>`, the URL
+`packages/core/src/fonts/built-in-fonts.css` names: the editor through its prerendered `/fonts/[file]`
+route, the CLI render host from a source checkout, and the packaged CLI from the copy
+`pnpm build:cli-package` stages in `runtime/fonts/`. All three resolve the files through
+`@screenshot-studio/core/fonts/files`. The editor-only UI font is not a renderer font and stays in
+`apps/web/public/fonts/ui/`.
+
 ## Screenshot Studio Sans
 
 `screenshot-studio-sans-regular-v1.ttf` is Noto Sans Regular 2.007 exposed to the renderer as

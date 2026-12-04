@@ -30,7 +30,7 @@ export const BUILT_IN_SCRIPT_UNICODE_RANGES: Readonly<Record<BuiltInFallbackScri
 export interface BuiltInFontFace {
   family: (typeof BUILT_IN_FONT_IDENTITIES)[number]["family"];
   weight: (typeof BUILT_IN_FONT_IDENTITIES)[number]["weight"];
-  /** Versioned file under the renderer's `/fonts/` route. */
+  /** Versioned file under the renderer's `/fonts/` route (`packages/core/assets/fonts`). */
   file: string;
   format: "truetype" | "woff2";
   /** Set on a script face, which joins its identity's primary face for that script only. */
@@ -72,6 +72,9 @@ export const BUILT_IN_FONT_FACES: readonly BuiltInFontFace[] = [
     script,
   }))),
 ];
+
+/** Every distinct font file the built-in faces load, in first-use order. */
+export const BUILT_IN_FONT_FILES: readonly string[] = [...new Set(BUILT_IN_FONT_FACES.map((face) => face.file))];
 
 /**
  * Text that touches every face of a built-in identity. `FontFaceSet.load` fetches only the faces

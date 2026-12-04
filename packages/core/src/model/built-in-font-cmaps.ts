@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Generated from apps/web/public/fonts by packages/cli/src/built-in-font-cmaps.test.ts; do not edit.
+// Generated from packages/core/assets/fonts by packages/cli/src/built-in-font-cmaps.test.ts; do not edit.
 // Regenerate with: UPDATE_BUILT_IN_FONT_CMAPS=1 pnpm vitest run packages/cli/src/built-in-font-cmaps.test.ts
 
 /** Hexadecimal code point ranges each built-in identity draws from bundled bytes. */

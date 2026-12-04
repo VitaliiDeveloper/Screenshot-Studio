@@ -68,7 +68,7 @@ The six script faces are the Google Fonts `arabic` and `hebrew` subsets, already
 
 That is under 5% of the CLI's 4 MB packed budget (`MAX_CLI_PACKED_BYTES` in
 `scripts/release-audit.mjs`). Provenance, checksums, and licenses are in
-`apps/web/public/fonts/README.md` and the repository `NOTICE`.
+`packages/core/assets/fonts/README.md` and the repository `NOTICE`.
 
 ## Chinese, Japanese, and Korean
 

@@ -41,11 +41,13 @@ installed CLI finds the version-matched `@screenshot-studio/editor` package thro
 resolution; a source checkout runs
 the workspace's `@screenshot-studio/web` app, accepted by its manifest name at `apps/web` beside
 `packages/cli`, because a dependency cannot resolve the package that depends on it. A packaged CLI,
-which carries `runtime/render-page.js`, never takes the source-checkout branch. The second is a file
-edge: in a source checkout the CLI's own render host (`render-host-server.ts`) serves the built-in
-font files from `apps/web/public/fonts`, while a packaged CLI serves the copies that
-`pnpm build:cli-package` stages in its `runtime/fonts`. Those font files are a known edge waiting to
-move into a package that both surfaces depend on.
+which carries `runtime/render-page.js`, never takes the source-checkout branch. The built-in
+renderer fonts are not such an edge: core owns the files in `packages/core/assets/fonts`, and
+`@screenshot-studio/core/fonts/files` is the one helper that locates and reads them. The editor's
+`/fonts/[file]` route, which `next build` prerenders, and the CLI render host
+(`render-host-server.ts`) both answer `/fonts/<file>` with the same `builtInFontResponse`, and
+`pnpm build:cli-package` copies the same directory into the packaged CLI's `runtime/fonts`, so the
+editor, its `/render` page, and CLI export load identical bytes at identical URLs.
 
 `core` is framework-agnostic and does not depend on Next.js, HTTP, or a particular project picker.
 The web shell owns selection and UI; the CLI owns command parsing and process orchestration. Both
@@ -245,7 +247,8 @@ esbuild into one script; the editor serves that bundle at `/render-page.js` thro
 `render-page-loader.mjs`, so no host compiles its own copy of the render page. The built-in
 `@font-face` rules live in `packages/core/src/fonts/built-in-fonts.css`, imported by the editor and
 bundled into the render page. The packaged CLI ships that bundle as `runtime/render-page.js` and the
-built-in fonts as `runtime/fonts/`; a source checkout builds the bundle with the same function.
+built-in fonts as `runtime/fonts/`; a source checkout builds the bundle with the same function and
+serves the fonts from `packages/core/assets/fonts`.
 `e2e/cli-render-host-parity.test.ts` holds the CLI host to the editor host pixel for pixel.
 
 Every Konva stage in this picture runs in a browser and gets its node configs from the same core

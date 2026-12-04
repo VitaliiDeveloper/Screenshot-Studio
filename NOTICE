@@ -8,9 +8,9 @@ Bundled fonts
 -------------
 
 The renderer ships these fonts, each under the SIL Open Font License 1.1. The license text and
-copyright notice of each travels next to the font files (apps/web/public/fonts/ in the repository,
-runtime/fonts/ in the CLI package, public/fonts/ in the
-editor's web bundle):
+copyright notice of each travels next to the font files (packages/core/assets/fonts/ in the
+repository, runtime/fonts/ in the CLI package, and packages/core/assets/fonts/ in the editor's web
+bundle):
 
 - Noto Sans (Screenshot Studio Sans), Copyright 2015-2021 Google LLC. See OFL.txt.
 - Inter Display (Screenshot Studio Display), Copyright (c) 2016 The Inter Project Authors.

@@ -10,9 +10,10 @@ import {
   BUILT_IN_SCRIPT_UNICODE_RANGES,
 } from "@screenshot-studio/core/model";
 import { readFontkitMetadata } from "@screenshot-studio/cli/system-fonts";
+import { BUILT_IN_FONTS_DIRECTORY } from "@screenshot-studio/core/fonts/files";
 
 const appRoot = dirname(fileURLToPath(import.meta.url));
-const fontRoot = resolve(appRoot, "../public/fonts");
+const fontRoot = BUILT_IN_FONTS_DIRECTORY;
 const builtInFontsCss = resolve(appRoot, "../../../packages/core/src/fonts/built-in-fonts.css");
 
 const FONT_FILES = [
@@ -48,7 +49,7 @@ const FONT_FILES = [
 
 const DISPLAY_FILES = FONT_FILES.filter(({ family }) => family === "Screenshot Studio Display");
 
-/** Noto Sans Arabic and Noto Sans Hebrew script faces; see public/fonts/README.md for provenance. */
+/** Noto Sans Arabic and Noto Sans Hebrew script faces; see packages/core/assets/fonts/README.md for provenance. */
 const SCRIPT_FILES = [
   { filename: "screenshot-studio-arabic-regular-v1.woff2", family: "Noto Sans Arabic", weight: 400, sha256: "4e2ca0745c908761dc5c5db951662873887c59366fa1a5693ad22c0864abf1bd" },
   { filename: "screenshot-studio-arabic-semibold-v1.woff2", family: "Noto Sans Arabic", weight: 600, sha256: "52a2cd4b0ff37ac84ef9af585af2eca0a300d49ea4934cf023827de54fdc354f" },

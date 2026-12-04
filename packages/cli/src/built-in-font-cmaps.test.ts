@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { create, type Font } from "fontkit";
 import { describe, expect, it } from "vitest";
@@ -11,8 +12,8 @@ import {
   builtInFontCovers,
   uncoveredBuiltInCharacters,
 } from "@screenshot-studio/core/model";
+import { BUILT_IN_FONTS_DIRECTORY } from "@screenshot-studio/core/fonts/files";
 
-const fontRoot = new URL("../../../apps/web/public/fonts/", import.meta.url);
 const cmapModule = new URL("../../core/src/model/built-in-font-cmaps.ts", import.meta.url);
 
 function parseUnicodeRange(value: string): [number, number][] {
@@ -36,7 +37,7 @@ function compress(codePoints: Iterable<number>): string {
 async function measuredCmaps(): Promise<{ identities: [string, number][]; ranges: string }[]> {
   const fonts = new Map<string, Font>();
   const fontOf = async (file: string) => {
-    if (!fonts.has(file)) fonts.set(file, create(await readFile(new URL(file, fontRoot))) as Font);
+    if (!fonts.has(file)) fonts.set(file, create(await readFile(join(BUILT_IN_FONTS_DIRECTORY, file))) as Font);
     return fonts.get(file)!;
   };
   const entries: { identities: [string, number][]; ranges: string }[] = [];
@@ -66,7 +67,7 @@ function cmapSource(entries: { identities: [string, number][]; ranges: string }[
     "  },",
   ].join("\n")).join("\n");
   return `// SPDX-License-Identifier: Apache-2.0
-// Generated from apps/web/public/fonts by packages/cli/src/built-in-font-cmaps.test.ts; do not edit.
+// Generated from packages/core/assets/fonts by packages/cli/src/built-in-font-cmaps.test.ts; do not edit.
 // Regenerate with: UPDATE_BUILT_IN_FONT_CMAPS=1 pnpm vitest run packages/cli/src/built-in-font-cmaps.test.ts
 
 /** Hexadecimal code point ranges each built-in identity draws from bundled bytes. */

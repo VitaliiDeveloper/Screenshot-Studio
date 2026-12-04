@@ -10,6 +10,7 @@
     "./export": "./src/export/index.ts",
     "./fonts": "./src/fonts/index.ts",
     "./fonts/built-in-fonts.css": "./src/fonts/built-in-fonts.css",
+    "./fonts/files": "./src/fonts/built-in-font-files.mjs",
     "./themes": "./src/themes/index.ts",
     "./templates": "./src/templates/index.ts",
     "./packs": "./src/packs/index.ts",

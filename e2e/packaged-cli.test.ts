@@ -159,6 +159,7 @@ describe("Packaged CLI", () => {
       "runtime/fonts/OFL-NotoSansArabic.txt",
       "runtime/fonts/OFL-NotoSansHebrew.txt",
       "runtime/fonts/OFL.txt",
+      "runtime/fonts/README.md",
       "runtime/fonts/screenshot-studio-arabic-extrabold-v1.woff2",
       "runtime/fonts/screenshot-studio-arabic-regular-v1.woff2",
       "runtime/fonts/screenshot-studio-arabic-semibold-v1.woff2",
