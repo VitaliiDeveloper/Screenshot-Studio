@@ -2,91 +2,33 @@
 import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
-import sharp from "sharp";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ExportCommandDependencies } from "./export-command.js";
-import { createMcpServer, type McpServerOptions } from "./mcp-server.js";
+import { call, cleanupMcpTests, connect, projectFolder, saved, screen, SHOT, text, textOf } from "./mcp-test-support.js";
 
-const storeSpecsPath = fileURLToPath(new URL("../../../store-specs.json", import.meta.url));
 const roots: string[] = [];
-const closers: Array<() => Promise<void>> = [];
 
 afterEach(async () => {
   vi.restoreAllMocks();
-  await Promise.all(closers.splice(0).map((close) => close()));
+  await cleanupMcpTests();
   await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
 });
-
-const base = { rotation: 0, opacity: 1, locked: false, visible: true };
-const text = (id: string, content: string) => ({
-  id, type: "text", ...base, x: 0, y: 0, width: 600, height: 120, content,
-  fontFamily: "Screenshot Studio Sans", size: 48, weight: 400, lineHeight: 1.2, letterSpacing: 0,
-  align: "left", color: "#FFFFFF",
-});
-
-function screen(id: string, locale: string, elements: unknown[] = [text("title", "Track every run"), text("subtitle", "Every mile")]) {
-  return {
-    id, name: id, platform: "apple", device: "iphone", locale, direction: "ltr",
-    artboard: { width: 1206, height: 2622 }, background: { type: "solid", color: "#111111" }, elements,
-  };
-}
-
-const SHOT = { id: "shot", type: "screenshot", ...base, x: 0, y: 300, width: 600, height: 1200, assetUrl: "assets/shot.png", fit: "cover", cornerRadius: 0 };
-
-async function projectFolder(layouts: unknown[] = [{ id: "default", name: "Default", mode: "isolated", screens: [screen("hero", "en")] }]) {
-  const dir = await mkdtemp(join(tmpdir(), "mcp-server-"));
-  roots.push(dir);
-  await mkdir(join(dir, "assets"));
-  await writeFile(join(dir, "assets", "shot.png"), await sharp({ create: { width: 4, height: 8, channels: 3, background: "#FFFFFF" } }).png().toBuffer());
-  const projectPath = join(dir, "app-store-screenshots.json");
-  await writeFile(projectPath, `${JSON.stringify({
-    meta: { name: "MCP", schemaVersion: 1 },
-    fonts: [],
-    preferredExportLayoutId: (layouts[0] as { id: string }).id,
-    layouts,
-  })}\n`);
-  return { dir, projectPath };
-}
-
-async function connect(options: Partial<McpServerOptions> = {}) {
-  const server = createMcpServer({ storeSpecsPath, version: "0.0.0-test", env: {}, ...options });
-  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-  const client = new Client({ name: "mcp-server-test", version: "1.0.0" });
-  await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
-  closers.push(async () => {
-    await client.close();
-    await server.close();
-  });
-  return client;
-}
-
-async function call(client: Client, name: string, args: Record<string, unknown> = {}): Promise<CallToolResult> {
-  return await client.callTool({ name, arguments: args }) as CallToolResult;
-}
-
-function textOf(result: CallToolResult, index = 0): string {
-  const part = result.content[index];
-  if (part?.type !== "text") throw new Error("expected a text result");
-  return part.text;
-}
-
-async function saved(projectPath: string) {
-  return JSON.parse(await readFile(projectPath, "utf8"));
-}
 
 const EDIT_TOOLS = [
   "set_element_text", "update_element", "add_element", "remove_element", "add_screen", "remove_screen",
   "reorder_screen", "set_screen_background", "copy_screen_to_locale", "add_locale", "set_locale_direction",
-  "remove_locale", "apply_theme", "add_template", "set_publishing_ids",
+  "remove_locale", "apply_theme", "add_template", "set_publishing_ids", "add_bezel", "add_screen_size",
+  "remove_screen_size", "sync_screen_sizes", "fill_screen_sizes", "add_layout", "duplicate_layout", "rename_layout",
+  "set_layout_mode", "prefer_layout", "remove_layout", "import_asset", "add_font_file", "add_google_font", "apply_font",
+  "export_copy", "import_copy", "export_translation", "import_translation",
 ];
 const READ_TOOLS = [
   "inspect_project", "check_project", "list_issues", "get_screen", "list_elements", "get_element",
-  "list_themes", "list_templates", "get_project_schema",
+  "list_themes", "list_templates", "get_project_schema", "translation_status",
 ];
+/** Fetches font bytes from Google Fonts; every other tool touches only local files. */
+const OPEN_WORLD_TOOLS = ["add_google_font"];
 
 describe("tool surface", () => {
   it("lists read, export, and edit tools with strict schemas and never upload or store keys", async () => {
@@ -94,15 +36,15 @@ describe("tool surface", () => {
     const { tools } = await client.listTools();
     const names = tools.map((tool) => tool.name);
     expect(names.sort()).toEqual([...READ_TOOLS, "export_screenshots", ...EDIT_TOOLS].sort());
-    expect(names.some((name) => /upload|store.?key|credential/i.test(name))).toBe(false);
+    expect(names.some((name) => /upload|store.?key|credential|secret/i.test(name))).toBe(false);
     for (const tool of tools) {
       expect(tool.inputSchema.additionalProperties, tool.name).toBe(false);
       expect(tool.inputSchema.properties, tool.name).toHaveProperty("project");
-      expect(tool.annotations?.openWorldHint, tool.name).toBe(false);
+      expect(tool.annotations?.openWorldHint, tool.name).toBe(OPEN_WORLD_TOOLS.includes(tool.name));
       expect(tool.annotations?.readOnlyHint, tool.name).toBe(READ_TOOLS.includes(tool.name));
     }
     const removals = tools.filter((tool) => tool.annotations?.destructiveHint).map((tool) => tool.name).sort();
-    expect(removals).toEqual(["remove_element", "remove_locale", "remove_screen"]);
+    expect(removals).toEqual(["remove_element", "remove_layout", "remove_locale", "remove_screen", "remove_screen_size"]);
     expect(client.getInstructions()).toMatch(/human-only/);
   });
 

@@ -3,6 +3,7 @@ import type { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { SCREEN_DEVICES_BY_PLATFORM } from "@screenshot-studio/core/model";
 import { runElementCommand } from "./element-commands.js";
+import { runLayoutCommand } from "./layout-commands.js";
 import { runLocaleCommand } from "./locale-commands.js";
 import { cliFlags, elementArg, layoutArg, screenArg, type McpToolContext } from "./mcp-tool-support.js";
 import { runPublishingCommand } from "./publishing-commands.js";
@@ -30,6 +31,10 @@ const allSizes = z.boolean().optional()
   .describe("Apply to the same element on every exact store size of the screen's slot.");
 const source = z.enum(["project", "built-in", "pack"]).optional()
   .describe("Where the id comes from: a project file (default), a built-in, or a pack.");
+
+const sizeArg = z.string().min(1).describe("Store size id from store-specs.json, such as 6.9 for an iPhone.");
+const layoutRef = z.string().min(1).describe("Layout id or name, as inspect_project lists it.");
+const layoutMode = z.enum(["isolated", "connected"]);
 
 function sourceFlags(value: "project" | "built-in" | "pack" | undefined): Record<string, string> {
   return value === "built-in" ? { "built-in": "true" } : value === "pack" ? { pack: "true" } : {};
@@ -198,6 +203,127 @@ export function registerMcpEditTools(context: McpToolContext): void {
       ...sourceFlags(args.source), ...cliFlags({ locale: args.locale, layout: args.layout }),
     })
   ));
+
+  register("add_bezel", {
+    title: "Add device bezel",
+    description: "Add a device bezel group, like `element bezel`: a bezel image with a screenshot clipped to its screen area. Both are project images (import_asset brings one in). The screen area is detected from the bezel's transparent screen unless given; placement defaults to centered.",
+    annotations: EDIT,
+  }, {
+    screen: screenArg,
+    bezel: z.string().min(1).describe("Project-relative bezel image with a transparent screen, such as assets/bezel.png."),
+    screenshot: z.string().min(1).describe("Project-relative image shown on the device screen."),
+    screenArea: z.object({
+      x: z.number().int().min(0),
+      y: z.number().int().min(0),
+      width: z.number().int().min(1),
+      height: z.number().int().min(1),
+    }).strict().optional().describe("Screen rectangle in bezel pixels, when detection fails."),
+    screenRadius: z.number().min(0).optional().describe("Screen corner radius in bezel pixels."),
+    x: z.number().optional(),
+    y: z.number().optional(),
+    width: z.number().positive().optional().describe("Group width on the artboard; height follows the bezel's aspect."),
+    layout: layoutArg,
+  }, async (args) => {
+    const area = args.screenArea;
+    return runElementCommand(projectPath(args), ["bezel", args.screen, args.bezel], cliFlags({
+      screenshot: args.screenshot,
+      "screen-area": area && `${area.x},${area.y},${area.width},${area.height}`,
+      "screen-radius": args.screenRadius,
+      x: args.x,
+      y: args.y,
+      width: args.width,
+      layout: args.layout,
+    }));
+  });
+
+  register("add_screen_size", {
+    title: "Add screen size",
+    description: "Add an exact store size variant to a primary screen, like `screen add-size --size`. store-specs.json lists the size ids per platform and device; the lead size is the primary screen itself.",
+    annotations: EDIT,
+  }, { screen: screenArg, size: sizeArg, layout: layoutArg }, async (args) => (
+    runScreenCommand(projectPath(args), storeSpecsPath, ["add-size", args.screen], cliFlags({ size: args.size, layout: args.layout }))
+  ));
+
+  register("remove_screen_size", {
+    title: "Remove screen size",
+    description: "Remove an exact store size variant from a screen's family, like `screen rm-size --size`. When the family's sizes are independent and other screens carry the size too, cascade removes it from all of them.",
+    annotations: REMOVAL,
+  }, {
+    screen: screenArg,
+    size: sizeArg,
+    cascade: z.boolean().optional().describe("Remove the size from every screen of the family that has it."),
+    layout: layoutArg,
+  }, async (args) => (
+    runScreenCommand(projectPath(args), storeSpecsPath, ["rm-size", args.screen], cliFlags({
+      size: args.size, cascade: args.cascade, layout: args.layout,
+    }))
+  ));
+
+  register("sync_screen_sizes", {
+    title: "Sync screen sizes",
+    description: "Set whether a screen family's exact sizes are synchronized (every slot carries the same sizes) or independent, like `screen sync-sizes --mode`.",
+    annotations: IDEMPOTENT_EDIT,
+  }, {
+    screen: screenArg,
+    mode: z.enum(["synchronized", "independent"]),
+    layout: layoutArg,
+  }, async (args) => (
+    runScreenCommand(projectPath(args), storeSpecsPath, ["sync-sizes", args.screen], cliFlags({ mode: args.mode, layout: args.layout }))
+  ));
+
+  register("fill_screen_sizes", {
+    title: "Fill screen sizes",
+    description: "Fill a primary screen's blank exact-size variants from its layers, like `screen fill-sizes`. Variants that already have layers are kept.",
+    annotations: IDEMPOTENT_EDIT,
+  }, { screen: screenArg, layout: layoutArg }, async (args) => (
+    runScreenCommand(projectPath(args), storeSpecsPath, ["fill-sizes", args.screen], cliFlags({ layout: args.layout }))
+  ));
+
+  register("add_layout", {
+    title: "Add layout",
+    description: "Add a layout with one screen shaped like the preferred layout's first primary screen, like `layout add --mode`. Returns the layouts.",
+    annotations: EDIT,
+  }, {
+    name: z.string().min(1),
+    mode: layoutMode,
+  }, async (args) => runLayoutCommand(projectPath(args), ["add", args.name], cliFlags({ mode: args.mode })));
+
+  register("duplicate_layout", {
+    title: "Duplicate layout",
+    description: "Copy a layout with all of its screens, placed right after it, like `layout duplicate [--name]`. Returns the layouts.",
+    annotations: EDIT,
+  }, {
+    layout: layoutRef,
+    name: z.string().min(1).optional().describe("Name of the copy."),
+  }, async (args) => runLayoutCommand(projectPath(args), ["duplicate", args.layout], cliFlags({ name: args.name })));
+
+  register("rename_layout", {
+    title: "Rename layout",
+    description: "Rename a layout, like `layout rename`. Returns the layouts.",
+    annotations: IDEMPOTENT_EDIT,
+  }, { layout: layoutRef, name: z.string().min(1) }, async (args) => (
+    runLayoutCommand(projectPath(args), ["rename", args.layout, args.name], {})
+  ));
+
+  register("set_layout_mode", {
+    title: "Set layout mode",
+    description: "Switch a layout between isolated screens and a connected canvas, like `layout mode --mode`. Returns the layouts.",
+    annotations: IDEMPOTENT_EDIT,
+  }, { layout: layoutRef, mode: layoutMode }, async (args) => (
+    runLayoutCommand(projectPath(args), ["mode", args.layout], cliFlags({ mode: args.mode }))
+  ));
+
+  register("prefer_layout", {
+    title: "Prefer layout",
+    description: "Make a layout the preferred export layout, which reads and exports default to, like `layout prefer`. Returns the layouts.",
+    annotations: IDEMPOTENT_EDIT,
+  }, { layout: layoutRef }, async (args) => runLayoutCommand(projectPath(args), ["prefer", args.layout], {}));
+
+  register("remove_layout", {
+    title: "Remove layout",
+    description: "Remove a layout and all of its screens, like `layout rm`. The last layout cannot be removed. Returns the layouts.",
+    annotations: REMOVAL,
+  }, { layout: layoutRef }, async (args) => runLayoutCommand(projectPath(args), ["rm", args.layout], {}));
 
   register("set_publishing_ids", {
     title: "Set store app identifiers",
