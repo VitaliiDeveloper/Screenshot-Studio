@@ -23,6 +23,11 @@ import {
 import { resolveApplyScope, scopedElementPatches, type ApplyScope } from "./editor-apply-scope.js";
 import { forEachSelectedElement } from "./editor-selection-mutations.js";
 import { recordProjectChange } from "./editor-history.js";
+import {
+  composeOfficialBezel,
+  officialBezelCandidate,
+  type ComposeOfficialBezelInput,
+} from "./editor-official-bezel.js";
 import { selectEditorLayout } from "./editor-store-layouts.js";
 import type { EditorSet, EditorState } from "./editor-store.js";
 
@@ -43,6 +48,11 @@ export interface EditorSelectionActions {
   duplicateSelected: () => void;
   arrangeSelected: (action: ArrangeAction) => void;
   setSelectedOpacity: (opacity: number) => void;
+  /**
+   * Replace the selected image and screenshot with the official-bezel group. `bezelAssetUrl` is the
+   * image that was decoded; the action does nothing if the selection or that image changed meanwhile.
+   */
+  composeSelectedBezel: (request: ComposeOfficialBezelInput & { bezelAssetUrl: string }) => void;
 }
 
 function applyScopeKey(state: Pick<EditorState, "activeScreenId" | "selectedItems">): string {
@@ -276,6 +286,23 @@ export function createEditorSelectionActions(set: EditorSet): EditorSelectionAct
           });
         });
         return recordProjectChange(state, project, "selection-opacity");
+      }),
+    composeSelectedBezel: ({ bezelAssetUrl, ...input }) =>
+      set((state) => {
+        if (!state.project || !state.activeLayoutId) return state;
+        const candidate = officialBezelCandidate(state.project, state.activeLayoutId, state.selectedItems);
+        if (!candidate || candidate.bezel.assetUrl !== bezelAssetUrl) return state;
+        const layout = getLayout(state.project, state.activeLayoutId);
+        const owner = layout.screens.find((screen) => screen.id === candidate.screenId)!;
+        const result = composeOfficialBezel(owner, candidate, input);
+        const project = replaceLayout(state.project, {
+          ...layout,
+          screens: layout.screens.map((screen) => (screen.id === owner.id ? result.screen : screen)),
+        });
+        return recordProjectChange(state, project, null, {
+          activeScreenId: owner.id,
+          selectedItems: [{ screenId: owner.id, elementId: result.group.id }],
+        });
       }),
   };
 }

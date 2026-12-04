@@ -2290,7 +2290,7 @@ window.ARCH_GRAPH = {
       "source": "web-state",
       "target": "core-model",
       "kind": "import",
-      "weight": 28
+      "weight": 30
     },
     {
       "id": "import:web-state->core-validation",
@@ -2517,6 +2517,13 @@ window.ARCH_GRAPH = {
       "weight": 14
     },
     {
+      "id": "import:web-ui-inspector->core-assets",
+      "source": "web-ui-inspector",
+      "target": "core-assets",
+      "kind": "import",
+      "weight": 1
+    },
+    {
       "id": "import:web-ui-inspector->core-engine",
       "source": "web-ui-inspector",
       "target": "core-engine",
@@ -2535,7 +2542,7 @@ window.ARCH_GRAPH = {
       "source": "web-ui-inspector",
       "target": "core-model",
       "kind": "import",
-      "weight": 18
+      "weight": 19
     },
     {
       "id": "import:web-ui-inspector->core-validation",
@@ -2549,14 +2556,14 @@ window.ARCH_GRAPH = {
       "source": "web-ui-inspector",
       "target": "web-clients",
       "kind": "import",
-      "weight": 4
+      "weight": 5
     },
     {
       "id": "import:web-ui-inspector->web-state",
       "source": "web-ui-inspector",
       "target": "web-state",
       "kind": "import",
-      "weight": 13
+      "weight": 14
     },
     {
       "id": "import:web-ui-inspector->web-ui-canvas",
@@ -2570,7 +2577,7 @@ window.ARCH_GRAPH = {
       "source": "web-ui-inspector",
       "target": "web-ui-primitives",
       "kind": "import",
-      "weight": 16
+      "weight": 17
     },
     {
       "id": "import:web-ui-launcher->core-assets",

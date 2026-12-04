@@ -13,6 +13,7 @@ import {
   countIssues,
   issueRowCopy,
   issueSummary,
+  missingGlyphsFix,
   missingProjectImages,
   textSizeStatus,
 } from "./editor-issues";
@@ -119,7 +120,7 @@ describe("editor issues copy", () => {
     });
   });
 
-  it("explains glyphs a built-in font lacks and offers only Go to", () => {
+  it("explains glyphs a built-in font lacks and offers only Go to once the text is covered", () => {
     expect(issueRowCopy(project, {
       kind: "missing-glyphs",
       id: "missing-glyphs:hero:title",
@@ -284,5 +285,95 @@ describe("textSizeStatus", () => {
       "iPhone 18 Pro · 17 Pro · 17 +5 · 1206 × 2622",
       "iPhone 18 Pro Max · Air · 17 Pro Max +5",
     ]);
+  });
+});
+
+describe("missing-glyphs fix", () => {
+  const jp = (weight: number) => ({
+    family: "Noto Sans JP",
+    source: "google",
+    path: `assets/fonts/noto-sans-jp-${weight}.ttf`,
+    weight,
+  });
+
+  function glyphProject(locale: string, text: Record<string, unknown>, fonts: unknown[] = []) {
+    return parseProject({
+      meta: { name: "T", schemaVersion: 1 },
+      fonts,
+      preferredExportLayoutId: "default",
+      layouts: [{
+        id: "default",
+        name: "Default",
+        mode: "isolated",
+        screens: [screen("hero", "Hero", locale, [{ ...createTextElement({}), id: "title", name: "Headline", ...text }])],
+      }],
+    });
+  }
+
+  function glyphIssue(target: ReturnType<typeof glyphProject>) {
+    const issue = collectLayoutIssues(target, "default").find(
+      (candidate): candidate is Extract<ProjectIssue, { kind: "missing-glyphs" }> => candidate.kind === "missing-glyphs",
+    );
+    expect(issue).toBeDefined();
+    return issue!;
+  }
+
+  it("applies the locale's registered script font at the closest registered weight, heavier on a tie", () => {
+    const target = glyphProject(
+      "ja",
+      { content: "今日の予定", fontFamily: "Screenshot Studio Display", weight: 600 },
+      [jp(400), jp(800)],
+    );
+    const issue = glyphIssue(target);
+    expect(missingGlyphsFix(target, issue)).toEqual({ family: "Noto Sans JP", weight: 800, label: "Use Noto Sans JP" });
+    expect(issueRowCopy(target, issue)?.fixLabel).toBe("Use Noto Sans JP");
+  });
+
+  it("offers no fix while the recommended CJK font is not registered", () => {
+    const target = glyphProject("ja", { content: "今日の予定", fontFamily: "Screenshot Studio Display", weight: 800 });
+    const issue = glyphIssue(target);
+    expect(issue.recommendedFamily).toBe("Noto Sans JP");
+    expect(missingGlyphsFix(target, issue)).toBeNull();
+    expect(issueRowCopy(target, issue)?.fixLabel).toBeNull();
+  });
+
+  it("moves text to the bundled identity that draws every character, at the closest weight", () => {
+    const target = glyphProject("uk", { content: "Привіт", fontFamily: "Screenshot Studio Sans", weight: 400 });
+    const issue = glyphIssue(target);
+    expect(issue.recommendedFamily).toBeNull();
+    expect(missingGlyphsFix(target, issue)).toEqual({
+      family: "Screenshot Studio Display",
+      weight: 400,
+      label: "Use Studio Display · Regular",
+    });
+    expect(issueRowCopy(target, issue)?.fixLabel).toBe("Use Studio Display · Regular");
+  });
+
+  it("offers no fix for characters no bundled identity draws", () => {
+    const target = glyphProject("en", { content: "Plan ✈️ trips", fontFamily: "Screenshot Studio Display", weight: 800 });
+    expect(missingGlyphsFix(target, glyphIssue(target))).toBeNull();
+  });
+
+  it("reads the live layer, so a stale issue offers no fix", () => {
+    const before = glyphProject("uk", { content: "Привіт", fontFamily: "Screenshot Studio Sans", weight: 400 });
+    const issue = glyphIssue(before);
+    const covered = glyphProject("uk", { content: "Привіт", fontFamily: "Screenshot Studio Display", weight: 400 });
+    expect(missingGlyphsFix(covered, issue)).toBeNull();
+    const shape = parseProject({
+      ...before,
+      layouts: [{
+        ...before.layouts[0]!,
+        screens: [{ ...before.layouts[0]!.screens[0]!, elements: [{ ...createShapeElement({}), id: "title" }] }],
+      }],
+    });
+    expect(missingGlyphsFix(shape, issue)).toBeNull();
+    expect(missingGlyphsFix(before, { ...issue, elementId: "gone" })).toBeNull();
+  });
+
+  it("clears the issue once the fix is applied", () => {
+    const target = glyphProject("uk", { content: "Привіт", fontFamily: "Screenshot Studio Sans", weight: 400 });
+    const fix = missingGlyphsFix(target, glyphIssue(target))!;
+    const fixed = glyphProject("uk", { content: "Привіт", fontFamily: fix.family, weight: fix.weight });
+    expect(collectLayoutIssues(fixed, "default").filter((issue) => issue.kind === "missing-glyphs")).toEqual([]);
   });
 });

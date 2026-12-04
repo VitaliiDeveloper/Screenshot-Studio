@@ -27,6 +27,7 @@ import type { ProjectIssue } from "@screenshot-studio/core/validation";
 import { editorStore, selectApplyScope, type ElementPatchFor } from "@web/lib/editor/editor-store";
 import { mutateAndSave, mutateAndScheduleSave } from "@web/lib/editor/mutate-and-save";
 import { flushScheduledSave } from "@web/lib/editor/debounced-save";
+import { officialBezelCandidate } from "@web/lib/editor/editor-official-bezel";
 import { typeCountLabel } from "@web/lib/panel-helpers";
 import type { MediaAssetTarget } from "@web/lib/editor/editor-workspace";
 import { cx, editorUi } from "@web/components/editor-ui";
@@ -38,6 +39,7 @@ import { TextSizeStatusSection } from "./TextSizeStatusSection";
 import { InspectorSection as Section } from "./InspectorSection";
 import { InspectorTabs, inspectorPanelId, inspectorTabId } from "./InspectorTabs";
 import { ScreenInspectorSections } from "./ScreenInspectorSections";
+import { OfficialBezelSection } from "./OfficialBezelSection";
 import { deriveInspectorSelection } from "./inspector-selection-model";
 import {
   inspectorHeading,
@@ -114,6 +116,7 @@ export function Inspector({
     sharedOpacity,
   } = deriveInspectorSelection(project, activeLayoutId, activeScreenId, selectedItems);
   const selectionKey = inspectorSelectionKey(selectedItems);
+  const bezelCandidate = officialBezelCandidate(project, activeLayoutId, selectedItems);
   const { setApplyScope } = editorStore.getState();
   const tab = resolveInspectorTab(selectionKey, tabChoice);
   const activeScreen = getScreen(project, activeLayoutId, activeScreenId);
@@ -367,6 +370,7 @@ export function Inspector({
                 </button>
               </div>
             </Section>
+            {bezelCandidate ? <OfficialBezelSection key={selectionKey} candidate={bezelCandidate} /> : null}
             <Section title="Hidden">
               <p className="text-[11px] leading-4 text-[color:var(--editor-color-text-secondary)]">
                 Resize, rotation, and type-specific fields such as text, fill, and media edit one layer

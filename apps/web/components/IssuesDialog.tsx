@@ -8,7 +8,14 @@ import type { Project } from "@screenshot-studio/core/model";
 import type { ProjectIssue } from "@screenshot-studio/core/validation";
 import { cx, DialogShell, editorUi } from "@web/components/editor-ui";
 import { editorStore } from "@web/lib/editor/editor-store";
-import { countIssues, issueRowCopy, issueSummary, overflowTarget } from "@web/lib/editor/editor-issues";
+import {
+  countIssues,
+  issueRowCopy,
+  issueSummary,
+  missingGlyphsFix,
+  overflowTarget,
+} from "@web/lib/editor/editor-issues";
+import { applyMissingGlyphsFix } from "@web/lib/editor/editor-glyph-fix";
 import { applyTextFit } from "@web/lib/editor/editor-text-fit";
 import { mutateAndSave } from "@web/lib/editor/mutate-and-save";
 
@@ -46,10 +53,16 @@ export function IssuesDialog({
       });
     } else if (issue.kind === "text-overflow" && fitSize) {
       applyTextFit(issue.screenId, issue.elementId, fitSize);
+    } else if (issue.kind === "missing-glyphs") {
+      // Resolved from the live project at click time, so a layer edited since render is not overwritten.
+      const current = editorStore.getState().project;
+      const fix = current ? missingGlyphsFix(current, issue) : null;
+      if (fix) applyMissingGlyphsFix(issue.screenId, issue.elementId, fix);
     }
   };
   const project = useStore(editorStore, (state) => state.project);
   if (!project) return null;
+  const offersFontFix = issues.some((issue) => issue.kind === "missing-glyphs" && missingGlyphsFix(project, issue));
 
   return (
     <DialogShell
@@ -129,6 +142,7 @@ export function IssuesDialog({
       )}
       <p className="border-t border-[var(--editor-color-surface-muted)] bg-[var(--editor-color-surface-subtle)] px-4 py-2.5 text-[11px] leading-[1.45] text-[color:var(--editor-color-text-secondary)]">
         Fit text sets the largest size that fits, on this screen only.
+        {offersFontFix ? " Use [font] sets that text layer in a font that draws all of its characters, on this screen only." : null}
       </p>
     </DialogShell>
   );
