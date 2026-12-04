@@ -79,7 +79,10 @@ async function fontResponse(fontsDir: string, name: string): Promise<Response> {
     return new Response(bytes, {
       headers: { "content-type": FONT_TYPES[name.split(".").pop()!]!, "cache-control": "no-store" },
     });
-  } catch {
+  } catch (error) {
+    // A missing font is a 404; any other read failure surfaces as the server error it is.
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code !== "ENOENT" && code !== "ENOTDIR") throw error;
     return textResponse(404, "not found");
   }
 }

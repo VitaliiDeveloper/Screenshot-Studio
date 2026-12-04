@@ -19,7 +19,10 @@ export function storeKeyFolder(root: string): string {
 export async function realPathOf(path: string): Promise<string> {
   try {
     return await realpath(path);
-  } catch {
+  } catch (error) {
+    // Only a not-yet-created path falls back to its parent: a lexical guess past an unreadable or
+    // looping link could let a key folder compare as outside the project or an agent sandbox.
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
     const parent = dirname(path);
     return parent === path ? path : join(await realPathOf(parent), basename(path));
   }
