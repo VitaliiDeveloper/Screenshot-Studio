@@ -30,7 +30,7 @@ flowchart TB
         MODEL["model/<br/>strict schema, project ops"]
         VALID["validation/<br/>Issues engine"]
         ENGINE["engine/<br/>Konva node mapping"]
-        FONTS["fonts/ · assets/<br/>browser loading"]
+        FONTS["fonts/ · assets/<br/>built-in font files, browser loading"]
         EXPORT["export/<br/>specs, bundle, profiles"]
         CATALOG["templates/ · themes/<br/>packs/ · scaffold/"]
         STORAGE["storage/<br/>project file, lock"]
@@ -83,7 +83,7 @@ flowchart TB
             SHELL["editor-shell · toolbar<br/>ToolRail · LeftPanel"]
             CANVAS["canvas-viewport · editor-stage<br/>EditorStage"]
             INSP["inspector/"]
-            DIALOGS["*Dialog.tsx<br/>export, upload, fonts, themes…"]
+            DIALOGS["*Dialog.tsx<br/>export, stores, upload, fonts, themes…"]
             AGUI["agent-panel/"]
             LAUNCH["project-launcher/"]
             PRIM["editor-ui/<br/>local primitives"]
@@ -110,10 +110,10 @@ source: it is the separately published package that carries the built web host, 
 
 | Area | Owns | Contract |
 |---|---|---|
-| `model/` | Strict Zod schema (`schema.ts`), Project ops, device frames and custom-bezel composition ([device frames](device-frames.md)), built-in font identities | [§2](architecture.md#2-project-model-and-ownership) |
+| `model/` | Strict Zod schema (`schema.ts`), Project ops, device frames and custom-bezel composition ([device frames](device-frames.md)), built-in font identities and their generated code point coverage (`built-in-font-cmaps.ts`, `built-in-font-coverage.ts`) | [§2](architecture.md#2-project-model-and-ownership) |
 | `validation/` | Issues engine shared by editor and `screenshots check` | [§3](architecture.md#3-rendering-and-export-parity) |
 | `engine/` | `elementToNodeConfig`, `renderScreen`, text fit: the one Konva mapping | [§3](architecture.md#3-rendering-and-export-parity) |
-| `fonts/`, `assets/` | Browser `FontFace` registration and image preloading before render | [§5](architecture.md#5-resources-and-trust-boundaries) |
+| `fonts/`, `assets/` | Browser `FontFace` registration and image preloading before render; the built-in `@font-face` rules (`built-in-fonts.css`) and `@screenshot-studio/core/fonts/files` (`built-in-font-files.mjs`), the one helper that locates the bundled font bytes in `packages/core/assets/fonts/` for every host | [§5](architecture.md#5-resources-and-trust-boundaries) |
 | `export/` | Decoding `store-specs.json`, bundle entries, profiles, PNG flattening | [§3](architecture.md#3-rendering-and-export-parity) |
 | `templates/`, `themes/`, `packs/`, `scaffold/` | Built-in starters, screen packs, Design packs, project packs, new-project scaffold | [§5](architecture.md#5-resources-and-trust-boundaries) |
 | `storage/` | Project file read/write, mutation lock, no-follow open flags | [Locking](project-mutation-locking.md) |
@@ -131,7 +131,7 @@ source: it is the separately published package that carries the built web host, 
 | Render host | `server.ts`, `packaged-render-host.ts`, `render-driver.ts`, `render-host-readiness.ts`, `browser-setup.ts`, `render-through-editor.ts`, `launch-command.ts`, `dev-command.ts` | Finding and starting the web host (editor package or the checkout's web app) and driving `/render` with Playwright |
 | Export | `export-command.ts`, `export.ts`, `check-command.ts`, `web-share.ts`, `fastlane-*.ts`, `stale-bundle-files.ts`, `store-ready-png.ts`, `native-pixel-check.ts` | Bundles, profiles, `check --render`, 1:1 pixel verification |
 | Store upload | `upload-command.ts`, `app-store-upload-command.ts`, `microsoft-store-upload-command.ts`, `store-upload-plan.ts`, `google-play-client.ts`, `app-store-connect-client.ts`, `microsoft-store-client.ts`, `store-credential-env.ts`, `store-key-command.ts`, `store-credentials.ts`, `store-key-files.ts`, `saved-store-keys.ts` | Human-only upload to Google Play, App Store Connect, and the Microsoft Store |
-| MCP server | `mcp-command.ts`, `mcp-server.ts`, `mcp-edit-tools.ts`, `mcp-tool-support.ts` | `screenshots mcp`: stdio [MCP server](mcp.md) whose tools call the CLI runners; no upload or store keys |
+| MCP server | `mcp-command.ts`, `mcp-server.ts`, `mcp-tool-support.ts`, `mcp-edit-tools.ts`, `mcp-file-tools.ts`, `mcp-file-access.ts`, `mcp-cancellation.ts`, `mcp-resources.ts`, and the test-only `mcp-test-support.ts` | `screenshots mcp`: stdio [MCP server](mcp.md) whose tools call the CLI runners, the file-access fence for tools that read or write files, render cancellation, and read-only resources; no upload or store keys |
 | Capture import | `import-command.ts`, `capture-import-transaction.ts`, `capture-import-recovery.ts`, `capture-command.ts`, `device-capture.ts` | Import transaction, crash recovery, and Simulator and adb capture ([capture.md](capture.md)) |
 | File publication | `safe-file/`, `safe-file-publisher.ts`, `bundle-publisher.ts`, `managed-resource-file.ts`, `read-capped-body.ts` | [Safe file publication](safe-file-publication.md) |
 
@@ -139,16 +139,16 @@ source: it is the separately published package that carries the built web host, 
 
 | Area | Paths | Owns |
 |---|---|---|
-| Pages | `app/home/`, `app/editor/`, `app/render/`, `app/render-page.js/` | Launcher, Workspace route, routes serving the shared render page |
-| UI | `components/` | Editor shell, canvas, inspector, dialogs, agent panel, project launcher, primitives ([editor.md](editor.md)) |
+| Pages | `app/home/`, `app/editor/`, `app/render/`, `app/render-page.js/`, `app/fonts/` | Launcher, Workspace route, routes serving the shared render page and the built-in renderer fonts |
+| UI | `components/` | Editor shell, canvas, inspector, dialogs (including `StoresDialog.tsx` for store ids and keys and `StoreUploadDialog.tsx` for the Google Play, App Store Connect, and Microsoft Store upload review), agent panel, project launcher, primitives ([editor.md](editor.md)) |
 | Client state | `lib/editor/`, `lib/clients/` | Zustand store and history, typed API callers |
-| API | `app/api/`, `proxy.ts` | Loopback-only routes for projects, resources, export, upload, agents |
+| API | `app/api/`, `proxy.ts` | Loopback-only routes for projects, resources, export, store keys (`store-credentials/`), upload (`upload/`, `upload/plan/`), agents |
 | Request guard | `proxy.ts`, `lib/api-request-guard.server.ts`, `lib/api-error-response.server.ts`, `lib/json-*.ts`, `lib/http-etag.ts` | Loopback and same-origin guard, JSON and ETag helpers ([§4](architecture.md#4-project-sources-sessions-and-persistence)) |
 | Sessions | `lib/session/` | Active session, request fence, Project Library, recents ([§4](architecture.md#4-project-sources-sessions-and-persistence)) |
 | Managed projects | `lib/managed-projects/` | Managed catalog, lifecycle, archive, import |
 | Server resources | `lib/project-asset*.server.ts`, `lib/system-fonts.server.ts`, `lib/storage-lock.server.ts`, `lib/private-json-document.server.ts` | Asset serving, system fonts, storage lock, private JSON documents |
 | Agents | `lib/agents/`, `instrumentation.ts` | Agent registry, adapters, run guard, render broker ([§6](architecture.md#6-interfaces-for-people-and-tools)) |
-| Output | `lib/export-*.ts`, `lib/store-upload*.ts`, `lib/store-credentials.server.ts`, `lib/store-key-folder.server.ts` | Export artifacts and progress, upload plan, key store |
+| Output | `lib/export-*.ts`, `lib/store-upload*.ts`, `lib/store-credentials.server.ts`, `lib/store-key-folder.server.ts` | Export artifacts and progress, upload plans for all three stores, key store and its per-store status |
 
 ### Repository root
 
