@@ -6,16 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CheckIssue, CheckReport } from "./check-command.js";
 import { COMMAND_FLAG_SPECS, parseCommandFlags } from "./command-flags.js";
 import { formatCsv, parseCsv } from "./csv.js";
-import {
-  boxLineCapacity,
-  createTextMeasure,
-  explicitLines,
-  graphemeLength,
-  lengthHint,
-  runTranslateCommand,
-  type TranslateImportReport,
-  type TranslationFile,
-} from "./translate-commands.js";
+import { runTranslateCommand } from "./translate-commands.js";
+import type { TranslationFile } from "./translate-file.js";
+import { boxLineCapacity, explicitLines, graphemeLength, lengthHint } from "./translate-fit.js";
+import type { TranslateImportReport } from "./translate-import.js";
+import { createTextMeasure } from "./translate-text-measure.js";
 
 const mocks = vi.hoisted(() => ({
   collectCheckReport: vi.fn(),
