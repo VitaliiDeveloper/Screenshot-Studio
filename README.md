@@ -50,26 +50,67 @@ Other ways to install:
   `screenshots`, for example `npx @screenshot-studio/cli export --browser chrome`.
 - **Skip the 300 MB download:** `screenshots export --browser chrome` or `--browser msedge` uses a
   browser you already have. The download stays the default because only it makes exports
-  reproducible ([details](#installed-cli)).
+  reproducible ([details](packages/cli/README.md#browsers-and-the-chromium-download)).
 
 Commands in this README use the installed `screenshots` binary. To work on Screenshot Studio itself,
 see [From source](#from-source).
+
+## Features
+
+- **One project file.** A strict schema v1 JSON document, `app-store-screenshots.json`, holds the
+  whole campaign: layouts, locales, screens, elements, fonts, and the store sizes each screen exports
+  to. `screenshots check` validates it before every export.
+- **One renderer.** Editor previews, CLI exports, store bundles, and Web Share draw through the same
+  browser render stage, so exports are exact-size, opaque PNGs that match the preview.
+- **Visual editing.** Focus and Overview modes, connected panorama canvases, groups, snapping,
+  inline text editing, undo, and an **Issues** list with Go to and Fix
+  ([Editor](docs/editor.md)).
+- **Device frames.** Brand-neutral vector frames, including seven realistic phone and tablet
+  presets, or your own bezel artwork: `screenshots element bezel` fits a screenshot into its screen
+  opening, and `screenshots asset import` rasterizes SVG artwork
+  ([Device frames](docs/device-frames.md)).
+- **Capture.** `screenshots capture` takes a screenshot of a booted iOS Simulator (macOS) or an
+  Android device or emulator and imports it; `--refresh` swaps new pixels into the same screens
+  ([Capture](docs/capture.md)).
+- **Languages.** Per-locale screens and right-to-left layouts. `screenshots translate` writes one job
+  file per locale with the text-box facts a translator needs, imports it, and reports text that does
+  not fit, with no translation service ([Localization](docs/localization.md)).
+- **Scripts and fonts.** The built-in fonts draw Arabic and Hebrew from bundled files; a Chinese,
+  Japanese, or Korean locale registers a Noto font once, and `check` warns about characters a
+  built-in font cannot draw ([Typography](docs/typography.md)).
+- **Packs.** Built-in Design packs and screen packs, including panoramas that also work in RTL
+  locales, plus project-local packs, themes, templates, and fonts
+  ([Design packs and screen packs](#design-packs-and-screen-packs)).
+- **Agents.** Any coding agent can drive the CLI with the generated project guide, MCP clients can
+  use `screenshots mcp` ([MCP server](docs/mcp.md)), and the editor's Agent panel runs Claude Code or
+  Codex ([Use an agent in the editor](#use-an-agent-in-the-editor)).
+- **Store upload.** Human-only uploads to App Store Connect, Google Play, and the Microsoft Store
+  ([Microsoft Store upload](docs/microsoft-store-upload.md)), or a fastlane-ready export.
+- **CI.** A GitHub Action fails a pull request on check blockers and exports the set as an artifact
+  ([In CI](#in-ci)).
+
+How it compares with fastlane frameit, Figma templates, hosted generators, and agent-based
+generators: [Comparison](docs/comparison.md).
 
 ## Platform support
 
 | | macOS | Linux | Windows |
 |---|---|---|---|
-| CLI: `check`, `export`, project commands | Yes | Yes ([system packages](https://playwright.dev/docs/browsers#install-system-dependencies) may be needed) | Yes |
+| CLI: `check`, `export`, project commands, `mcp` | Yes | Yes ([system packages](https://playwright.dev/docs/browsers#install-system-dependencies) may be needed) | Yes |
 | Editor (`ss-studio`) | Yes | Yes | Yes |
 | `--app` window | Chrome, Edge, Chromium, or Brave | Chrome, Chromium, Edge, or Brave | Edge only |
-| Agent panel in the editor | Yes | Yes | Not yet: use [your own agent](#work-with-your-own-agent) |
-| Your own agent with the CLI | Yes | Yes | Yes |
+| Agent panel in the editor | Claude Code or Codex | Claude Code or Codex | Codex only, on Windows 11 24H2 (build 26100.9278) or later ([why](docs/agents-windows.md)) |
+| Your own agent with the CLI or MCP | Yes | Yes | Yes |
+| `screenshots capture` | iOS Simulator and Android | Android | Android |
 | GitHub Action runner ([In CI](#in-ci)) | No | Yes | No |
-| Source scripts (`run.sh`, `install.sh`, `clean.sh`) | Yes | Yes | Bash only; see [CONTRIBUTING.md](CONTRIBUTING.md) |
+| Source scripts ([From source](#from-source)) | `run.sh`, `install.sh`, `clean.sh` | `run.sh`, `install.sh`, `clean.sh` | `run.ps1`, `install.ps1`, `clean.ps1` (PowerShell 5.1 or 7) |
+| Saved store keys | Folder `0700`, files `0600` | Folder `0700`, files `0600` | Folder access limited to your account; FAT32 and exFAT drives refused |
 | Data folder | `~/Library/Application Support/screenshot-studio` | `$XDG_DATA_HOME/screenshot-studio` or `~/.local/share/screenshot-studio` | `%LOCALAPPDATA%\screenshot-studio` |
 
 The data folder holds managed projects, recent projects, agent consents, and saved store keys;
-`SCREENSHOT_STUDIO_DATA_ROOT` moves it. Projects you open in place stay where they are.
+`SCREENSHOT_STUDIO_DATA_ROOT` moves it. Projects you open in place stay where they are. How saved
+keys are protected on each system, and when saving one is refused, is in
+[SECURITY.md](SECURITY.md#store-key-storage).
 
 ## What it looks like
 
@@ -102,9 +143,6 @@ Export the checked destinations, sizes, and locales as one store bundle, with a 
 
 </details>
 
-How it compares with fastlane frameit, Figma templates, hosted generators, and agent-based
-generators: [docs/comparison.md](docs/comparison.md).
-
 ## CLI workflow
 
 Project commands use the `app-store-screenshots.json` in the current folder, or the file or folder
@@ -126,6 +164,9 @@ screenshots export
 screenshots import ./screenshots --layout "Feature campaign"
 screenshots import ./screenshots --refresh --layout "Feature campaign"
 
+# Or capture straight from a booted Simulator or a connected Android device
+screenshots capture ios --locale en --name home
+
 # Add a starter screen, then change its copy, screenshot, and placement without editing JSON
 screenshots template add iphone-starter --built-in --locale en
 screenshots element list --locale en
@@ -133,9 +174,10 @@ screenshots element text <screen-id> <element-id> "Track every run"
 screenshots element media <screen-id> <element-id> assets/captures/01.png
 screenshots element set <screen-id> <element-id> --json '{"rotation":-6,"x":76,"y":524}'
 
-# Hand every headline to a translator as one flat file, then import the translated cells
-screenshots copy export --locale de,ar --out ./copy.csv
-screenshots copy import ./copy.csv
+# Add a German locale, hand the untranslated copy to a translator, and check that it fits
+screenshots locale add de --from en
+screenshots translate export --locale de --out translations/de.csv
+screenshots translate import translations/de.csv --render
 
 # Print the project file's JSON Schema for editors and agents (check stays authoritative)
 screenshots schema > screenshots.schema.json
@@ -145,8 +187,8 @@ Map the saved schema to `app-store-screenshots.json` in your editor (for example
 `json.schemas` setting) for completion and inline errors. Never add a `$schema` key to the project
 document: the strict schema rejects it as an unknown key.
 
-`screenshots <command> --help` prints each command's usage. The full command, export, and
-translation reference is in [`packages/cli/README.md`](packages/cli/README.md).
+`screenshots <command> --help` prints each command's usage. The full command, export, and upload
+reference is in [`packages/cli/README.md`](packages/cli/README.md).
 
 ## Work with your own agent
 
@@ -178,12 +220,23 @@ Your unsaved edits from that moment are discarded. Projects imported in the brow
 ZIP, or JSON are managed copies. An agent in your original folder changes the original, not the
 copy the editor shows, so open the project in place as in step 2.
 
+An MCP client (Claude Code, Claude Desktop, Cursor, VS Code, and others) can instead use the
+project through `screenshots mcp`, which offers the same validated, locked edits, checks, and exports
+as tools, and no upload. For example, for Claude Code:
+
+```bash
+claude mcp add screenshot-studio -- npx -y @screenshot-studio/cli mcp --project ./my-app-screenshots
+```
+
+[docs/mcp.md](docs/mcp.md) has the configuration for each client, including Windows, and the tool
+list.
+
 ### Install the agent skill (optional)
 
 The project's `AGENTS.md` is enough once a project exists. The
 [agent skill](skills/screenshot-studio/SKILL.md) also lets an agent start a new project from any
-folder and adds art-direction and critique guides. The installed CLI package ships it; copy it into
-your agent's skills folder. For Claude Code, on macOS or Linux:
+folder and adds art-direction, translation, and critique guides. The installed CLI package ships it;
+copy it into your agent's skills folder. For Claude Code, on macOS or Linux:
 
 ```bash
 mkdir -p ~/.claude/skills
@@ -199,15 +252,18 @@ Copy-Item -Recurse "$(npm root -g)\@screenshot-studio\cli\runtime\skills\screens
 
 Homebrew installs the package outside `npm root -g`, so with Homebrew, and for other agents, copy
 [`skills/screenshot-studio`](skills/screenshot-studio) from this repository into the skills folder
-the agent's documentation names. The skill runs the
-installed `screenshots` CLI and needs nothing else; reinstall it after upgrading the CLI.
+the agent's documentation names. The skill runs the installed `screenshots` CLI and needs nothing
+else; reinstall it after upgrading the CLI.
 
 ## Use an agent in the editor
 
 The **Agent** item in the editor's tool rail (⌘J) and the **Start with agent** starting point in New
-project run an official agent CLI that you installed and signed in to with your own subscription.
-On Windows the editor cannot start agents yet and the Agent panel says so; use
-[your own agent](#work-with-your-own-agent) with the CLI instead.
+project run an official agent CLI that you installed and signed in to with your own subscription:
+Claude Code or Codex on macOS and Linux. On Windows the editor starts only Codex, and only after its
+native sandbox passes a check on your computer (Windows 11 24H2 build 26100.9278, 25H2 build
+26200.9278, or later); it never starts Claude Code, whose sandbox does not run on native Windows.
+[Agent panel on Windows](docs/agents-windows.md) explains why and how to read each panel state. On
+any system you can still use [your own agent](#work-with-your-own-agent) with the CLI.
 
 <img src="docs/images/readme/agent-new-project.png" alt="Screenshot Studio New project dialog with the Start with agent starting point" width="640">
 
@@ -223,14 +279,17 @@ validation checks. **Undo run** restores the project file from the snapshot take
 
 ## Upload to a store
 
-Upload from a terminal or from the editor; both run the same upload. Both replace the current
-screenshots of every slot they touch, and an App Store Connect upload is not atomic: a failure can
-leave a set half filled until you upload again. Uploading is a human-only action: an agent the
-editor started cannot run it, and the generated project guidance tells other agents not to.
+`screenshots upload` replaces the current screenshots of every store slot it touches. Uploading is a
+human-only action: the command refuses to run in an agent the editor started, even with `--dry-run`,
+and the generated project guidance tells other agents not to run it.
 
-### From a terminal
+| Store | App identifier (`publishing set`) | Key |
+|---|---|---|
+| App Store Connect | `--apple-app-id <id>` | `--key-id`, `--issuer-id`, and `--key-path` (`.p8` file) |
+| Google Play | `--google-package <name>` | `--service-account <path>` (JSON key) |
+| Microsoft Store | `--microsoft-store-id <id>` | `--credentials <path>` (JSON with tenant, client id, and secret) |
 
-No editor is needed. Set the app id once, look at the plan, then upload:
+Set the app identifier once, look at the plan, then upload:
 
 ```bash
 screenshots publishing set --apple-app-id 1234567890 --project ./my-app-screenshots
@@ -239,45 +298,20 @@ screenshots upload --store apple --project ./my-app-screenshots \
   --key-id KEY_ID --issuer-id ISSUER_ID --key-path ./AuthKey.p8
 ```
 
-The dry run is offline and needs no key. For Google Play use `--google-package`, `--store google`, and
-`--service-account <path>`. In CI, set the environment variables instead of the flags:
-`GOOGLE_PLAY_SERVICE_ACCOUNT_PATH` for Google Play, and `APP_STORE_CONNECT_KEY_ID`,
-`APP_STORE_CONNECT_ISSUER_ID`, and `APP_STORE_CONNECT_KEY_PATH` for App Store Connect. Keep the key
-file outside the project, and do not export the variables in a shell profile: agents started from
-that shell would inherit them.
+The dry run is offline and needs no key. Keep key files outside the project. In CI, pass the key
+through the store's environment variables instead of flags, and do not export those variables in a
+shell profile, where agents started from that shell would inherit them. To stop passing the key, save
+it once with `screenshots store-key save`; an upload with a saved key shows the plan and uploads only
+after you type `yes` in an interactive terminal.
 
-To stop passing the key, save it once in the per-user data folder:
+The editor runs the same Google Play and App Store Connect uploads: open **Stores** in the tool rail,
+set the app and key, export the store bundle, and choose **Upload to store**, which shows what each
+slot will replace before you confirm. Microsoft Store uploads run from the CLI only.
 
-```bash
-screenshots store-key save --store apple --key-id KEY_ID --issuer-id ISSUER_ID --key-path ./AuthKey.p8
-screenshots upload --store apple --project ./my-app-screenshots
-```
-
-With a saved key, also one saved in the installed editor's **Stores**, `upload` renders, shows the plan,
-and uploads only after you type `yes`. Without an interactive terminal it refuses the saved key.
-`screenshots store-key remove --store apple` deletes it. See the
-[CLI reference](packages/cli/README.md#saved-store-keys).
-
-### From the editor
-
-The editor saves the store key for later uploads, its own and the command's.
-
-1. Open the project: `ss-studio ./my-app-screenshots`.
-2. Open **Stores** in the tool rail. Set the Google Play package name and choose the service-account
-   `.json` key, or set the Apple ID and the App Store Connect key id, issuer id, and `.p8` key.
-3. Export the store bundle, then choose **Upload to store** in the export dialog.
-4. Review what will be uploaded and replaced per language and image slot or display type, and confirm.
-
-Nothing changes in the store until you confirm, and a project edited after the review must be reviewed
-again. For App Store Connect the review also shows the editable version of each platform and asks you
-to pick one where there are several.
-
-The key is saved in the editor's data folder (`<data root>/store-credentials/`, mode `0600`), never in
-the project, and the dialog only shows whether a key is configured. The installed editor uses the
-per-user data folder from [Platform support](#platform-support). An editor run from a repository
-checkout keeps its data under the folder it starts in; if that is your project folder, set
-`SCREENSHOT_STUDIO_DATA_ROOT` to a folder outside it, because the editor refuses to save keys inside
-the project. Agents started from the editor cannot upload.
+Each store's plan, limits, and failure behavior differ (an App Store Connect upload is not atomic; a
+Google Play or Microsoft Store upload commits once). The
+[CLI reference](packages/cli/README.md#upload-to-google-play) covers all three, and
+[Microsoft Store upload](docs/microsoft-store-upload.md) covers the Partner Center setup.
 
 ## In CI
 
@@ -303,19 +337,12 @@ Inputs: `project` (the JSON file or its folder), `layout` (default: the layout `
 unique in a run, so a matrix or a job that runs the action twice sets one per entry). Outputs:
 `out`, `check-log` and `cache-hit`.
 
-The action installs `@screenshot-studio/cli` from npm at the version in `packages/cli/package.json`
-at the ref you pin, so a commit between releases runs the last release's CLI, not that commit's
-source, and a commit whose version is not on npm yet fails at the install step. A fork's CLI changes
-do not reach the action until they are published.
-
-The action lives at the root rather than in `action/` so the short `owner/repo@ref` form works. It
-supports Linux runners only. The Playwright
-Chromium is cached under a key that includes the Playwright version the CLI depends on; the
-download happens only on a cache miss. On every run the action installs Playwright's system
-packages and fonts, as this repository's E2E job does. While it installs them, it moves apt sources
-from `packages.microsoft.com` aside and puts them back afterwards. The action sets up Node 22, which
-stays active for the job's later steps; the CLI goes into a private temporary folder, not your
-project.
+The action supports Linux runners only. It installs `@screenshot-studio/cli` from npm at the version
+in `packages/cli/package.json` at the ref you pin, so a commit between releases runs the last
+release's CLI, and a commit whose version is not on npm yet fails at the install step. It caches the
+Playwright Chromium, installs Playwright's system packages and fonts on every run (moving apt sources
+from `packages.microsoft.com` aside meanwhile), sets up Node 22 for the rest of the job, and installs
+the CLI into a private temporary folder, not your project.
 
 ## Design packs and screen packs
 
@@ -333,8 +360,9 @@ project.
 | Clean · iPad, Aurora · iPad, Clean · Android tablet, Aurora · Android tablet, Clean · macOS, Poster · macOS | Screen packs (6 screens each) | `clean-ipad`, `aurora-ipad`, `clean-android-tablet`, `aurora-android-tablet`, `clean-macos`, `poster-macos` | The same six screens laid out for iPad 13″, Android tablet 9:16 portrait, or Mac 2880×1800. |
 | `<style>` showcase · iPhone, `<style>` showcase · Android phone | Screen packs (6 screens each) | `midnight-showcase-iphone`, `midnight-showcase-android-phone`, `poster-showcase-iphone`, `poster-showcase-android-phone` | The same six screens with a different composition on each: a large tilted hero device, two overlapping devices, copy under the device, a big-number rating proof, and tilted devices on the rest. Midnight and Poster only. |
 
-Styled packs set type in the built-in Studio Display family, which covers Latin, Cyrillic, and Greek.
-Arabic, Hebrew, and CJK copy needs a font registered in the project.
+Styled packs set type in the built-in Studio Display family, which covers Latin, Cyrillic, Greek,
+Arabic, and Hebrew. Chinese, Japanese, and Korean copy needs a font registered in the project; adding
+a pack to such a locale then uses it ([Typography](docs/typography.md)).
 
 `theme list` and `template list` print the catalog that your installed version ships.
 
@@ -346,8 +374,8 @@ Arabic, Hebrew, and CJK copy needs a font registered in the project.
 - A **panorama pack** needs a Panorama (connected) layout, where art draws across screen edges. Each
   shape belongs to the screen holding its left edge, so reordering or deleting screens shifts the art.
   Applying a Design pack with a diagonal background (Neutral default, Aurora) shows a seam at every
-  screen edge. RTL locales are not supported yet: the strip always runs left to right, so mirroring
-  moves each shape toward the previous screen, where it covers that screen's device.
+  screen edge. In an RTL locale the whole strip mirrors and runs right to left, so the seams stay
+  continuous.
 
 To apply one manually, open the **Design packs** dialog (**Packs** in the editor tool rail), then use
 **Apply pack** or **Add screens from pack**. Screen packs are listed for the active screen's output
@@ -363,39 +391,10 @@ screenshots template add neutral-iphone-basics --pack --locale en
 screenshots element list --locale en
 ```
 
-### Your own packs
-
-A project can carry its own packs in a `packs/` folder next to `app-store-screenshots.json`. Copy a
-pack folder into another project to reuse a house style there. Each pack is `packs/<id>/` with one
-manifest: `screen-pack.json` for a screen pack or `design-pack.json` for a Design pack, in the same
-shape as the built-in packs. Screen pack images live inside the pack folder and are referenced by
-paths relative to it. Paths that leave the folder, including through a symbolic link, are rejected.
-
-Create a screen pack from a layout you already designed. It writes the manifest and copies every
-image the screens use:
-
-```bash
-screenshots template export-pack default --out packs/house
-```
-
-It exports the layout's main screens for one locale (`--locale`, default the first screen's) and one
-output family. `--out` is relative to the project folder and must be `packs/<name>`. An existing pack
-is overwritten only with `--force`, file by file: files the new export does not write are kept.
-Pack images must be PNG, JPEG, or WebP files of 25 MB or less, like uploaded images.
-
-Project packs appear next to the built-ins with a **Project** badge in the **Design packs** dialog,
-and as `project-pack` lines in `template list` (screen packs) and `theme list` (Design packs). A pack
-that fails validation is listed as an `invalid-pack` line, or a warning in the dialog, with the file
-and the reason. Apply one the same way as a built-in pack:
-
-```bash
-screenshots template add house --pack --locale en
-screenshots theme set house-style --pack
-```
-
-Applying a screen pack copies its images into `assets/packs/<id>/`, so the project keeps working
-without the `packs/` folder. Packs do not carry fonts: register any custom font a pack uses before
-you apply it.
+A project can also carry its own packs in `packs/<id>/` next to `app-store-screenshots.json`; copy a
+pack folder into another project to reuse a house style there. Save a finished layout as one with
+`screenshots template export-pack default --out packs/house`, then apply it like a built-in pack with
+`--pack`. The [CLI reference](packages/cli/README.md#project-packs) has the manifest and image rules.
 
 ## Project format and resources
 
@@ -421,48 +420,12 @@ with its portable project archive.
 The self-contained projects under [`examples/`](examples/README.md), a connected launch deck and an
 RTL multi-locale delivery, are validated and exported as part of the repository's release surfaces.
 
-## Installed CLI
+## Install, upgrade, and remove
 
-`ss-studio`, another name for `screenshots`, with no command starts the production editor from
-`@screenshot-studio/editor` at `http://localhost:4747` and opens the project library in your
-browser; running it again reopens the editor that is already running. `ss-studio .` opens the
-project in the current folder in that editor, starting it first when needed, and offers to create
-one (in `./screenshot-studio` inside a non-empty folder) when there is none. `--port <port>` and
-`--no-open` change that. `--app` opens a window without tabs or an address bar instead of a tab, in
-the first browser it finds from [Platform support](#platform-support) (only Edge on Windows), and
-falls back to a tab with a warning; that browser keeps its own editor settings. Ctrl+C in its
-terminal stops the editor (closing the tab does not). The installed CLI keeps managed projects,
-recent projects, and store keys in the per-user data folder for your platform unless
-`SCREENSHOT_STUDIO_DATA_ROOT` is set. `screenshots dev --project` still starts an editor pinned to
-one project. Without the editor package, or with one at another version than the CLI, these
-commands print the matching `npm install --global @screenshot-studio/editor@<version>` command;
-export, check, and the other commands do not need it.
-
-`screenshots setup` downloads the Chromium headless shell (about 300 MB, in Playwright's shared per-user
-cache) using the Playwright version the CLI depends on; it is safe to re-run. Without it,
-`screenshots export` asks before downloading on first use; when Chrome or Edge is installed, it
-offers a choice between the download (recommended) and exporting now with that browser, and the
-summary then names the browser it used. In CI or other non-interactive runs it exits with the
-install command instead of downloading or asking. Exporting from the editor without it shows both
-options: `screenshots setup`, or `screenshots export --browser auto` in a terminal. On Linux, Chromium may also need Playwright's
-[system packages](https://playwright.dev/docs/browsers#install-system-dependencies).
-
-To skip the download, `screenshots export` can use a Chrome or Edge you already have installed:
-`--browser chrome`, `--browser msedge`, or `--browser auto` (the downloaded Chromium if present,
-otherwise installed Chrome, then Edge). `SCREENSHOTS_BROWSER` takes the same values and `--browser`
-wins. The default, `chromium`, is the pinned Playwright build that `screenshots setup` installs.
-System browsers are opt-in because exports are only reproducible against that build: they run full
-headless Chrome rather than Playwright's headless shell, so output can differ from the default even
-at the same Chromium version, and Chrome and Edge update themselves, so an update can change text
-rendering between two exports of the same project.
-
-Interactive runs of the installed package (not a source checkout, which updates with `git pull`)
-also make one optional request per day to the public npm registry
-(`registry.npmjs.org/@screenshot-studio/cli/latest`) and print a one-line notice when a newer
-version exists. Nothing is sent but the request itself, and failures are ignored. Disable it with
-`SCREENSHOTS_NO_UPDATE_CHECK=1` or `NO_UPDATE_NOTIFIER=1`; it is also skipped when `CI` is set or
-output is not a terminal. Homebrew installs never check: `brew outdated` lists a new version once
-the tap has it.
+The CLI package contains the `screenshots` binary (also `ss-studio`), the store specifications, the
+render page, the built-in fonts, and the agent skill; the editor package contains the prebuilt
+editor web host and must be at the same version. Interactive runs check the npm registry once a day
+for a newer version; `SCREENSHOTS_NO_UPDATE_CHECK=1` turns that off.
 
 Upgrade both packages together with
 `npm install --global @screenshot-studio/cli@latest @screenshot-studio/editor@latest` and remove
@@ -470,16 +433,15 @@ them with `npm uninstall --global @screenshot-studio/cli @screenshot-studio/edit
 `brew upgrade screenshot-studio` and `brew uninstall screenshot-studio`; projects, exports, and the
 Chromium cache stay.
 
-The CLI package contains the built `screenshots` binary, shared store specifications, the render
-page, the built-in fonts, and the agent skill; the editor package contains the prebuilt Next web
-host.
+The [CLI reference](packages/cli/README.md) covers the editor launch flags (`--port`, `--no-open`,
+`--app`), the Chromium download and system browsers, and the update check in full.
 
 ## How it works
 
 ```mermaid
 flowchart LR
     P["app-store-screenshots.json"] <--> E["Visual editor"]
-    P <--> C["CLI or AI agent"]
+    P <--> C["CLI, MCP server, or AI agent"]
     E --> R["Shared browser renderer"]
     C --> R
     S["store-specs.json"] --> R
@@ -491,8 +453,6 @@ flowchart LR
 core and the same browser render stage; Web Share packages those rendered PNGs and never substitutes
 another pixel path.
 
-### Destinations, output families, sizes, and frames
-
 These concepts are independent:
 
 | Concept | Example | What it controls |
@@ -500,87 +460,49 @@ These concepts are independent:
 | Destination | App Store or Google Play | The publishing surface and its configured output families |
 | Device family | iPhone or Android phone | A destination-scoped group of compatible export targets |
 | Export size | 1206×2622 or 1080×1920 | The exact pixel dimensions of one rendered PNG |
-| Visual frame preset | Modern Phone — Dark or Browser — Dark | Only the decorative device-frame element drawn inside an artboard |
+| Visual frame preset | Island Phone — Dark or Browser — Dark | Only the decorative device-frame element drawn inside an artboard |
 
-Choosing a frame never changes a screen's destination, device family, or export size. Screenshot
-Studio bundles brand-neutral vector frame styles rather than vendor product artwork; official Apple
-device artwork is not bundled.
+Choosing a frame never changes a screen's destination, device family, or export size. The bundled
+frames are brand-neutral vector drawings; official device artwork is not bundled, but you can use
+your own with `screenshots element bezel` ([Device frames](docs/device-frames.md)).
 
 The sizes in [`store-specs.json`](store-specs.json) are a curated working set: accepted Apple sizes
-and recommended presets within Google Play and Microsoft Store requirements. They are not a claim
-that every historically accepted resolution is bundled. Store requirements change, so
-`store-specs.json` remains the runtime authority for what this version exports, while the official
+and recommended presets within Google Play and Microsoft Store requirements, not every historically
+accepted resolution. `store-specs.json` is the runtime authority for what this version exports, while
+the official
 [App Store screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/),
 [Google Play preview-asset requirements](https://support.google.com/googleplay/android-developer/answer/9866151?hl=en),
 and [Microsoft Store screenshot guidance](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/screenshots-and-images)
 remain the submission authority. Check the relevant store guidance before publishing.
 
-Projects can be opened explicitly as local files or imported into app-managed storage. A browser
-Folder, ZIP, or JSON selection is always treated as import input, validated, and copied before the
-managed project becomes active. Detailed source, session, rendering, and persistence contracts are
-in [`docs/architecture.md`](docs/architecture.md).
-
-### Export and screen rules
-
-Layout-aware mutations require `--layout <id-or-full-name>` when a project has multiple layouts.
-`dev`, `screen`, `check`, and `export` accept `--store-specs <path>` for an explicit store
-specification. Bundle export writes locale roots at their device lead target and all
-explicit persisted variants at their own targets. A single-screen export resolves explicit `--size`,
-then its persisted `storeTargetId`, then its device lead target. A default or `web-share` bundle writes every
-slide that renders, lists each one that failed with its reason, and then exits 1. A fastlane export
-(`export --profile fastlane`) writes the folder layout `fastlane deliver` and `supply` upload from
-and is all-or-nothing. `screen rm <id> --cascade` explicitly removes a primary screen together with
-paired variants, and `screen fill-sizes <id>` fills its blank exact sizes from the primary screen.
-`check` exits 1 on any blocker, `--strict` also fails on warnings, and it exits 2 when the check
-itself cannot run. The [CLI reference](packages/cli/README.md) has the complete rules.
-
-## Current capabilities
-
-- **One project file.** A strict schema v1 JSON document holds the whole campaign: metadata, fonts,
-  layouts, locales, screens, elements, and the store sizes each screen exports to.
-- **One renderer.** Editor previews, exports, bundles, Web Share, and the CLI draw through the same
-  browser render stage. Store PNGs are exact-size and opaque.
-- **Visual editing.** Focus and Overview modes, isolated and connected (panorama) canvases,
-  multi-selection, groups, snapping, guides, inline text editing, and undo. **Apply to** picks which
-  sizes an edit writes to, and **Issues** lists pre-export problems with Go to and Fix.
-- **Creative elements.** Text, shapes, screenshots, images, vector icons, device frames, badge
-  groups, solid, gradient, and image backgrounds, crop, shadows, gradients, and strokes.
-- **Stores and languages.** Apple, Google Play, Microsoft Store, and Web outputs, exact-size
-  variants, per-locale screens, and right-to-left languages. Export bundles only the checked sizes
-  and locales and previews their file paths.
-- **Reusable resources.** Built-in starters, Design packs, and screen packs, plus project-local
-  fonts, themes, templates, assets, auto-crop, and flat-background removal.
-- **CLI and agents.** The `screenshots` CLI manages layouts, screens, imports, fonts, themes,
-  locales, assets, and exports. Generated project guidance and the optional
-  [agent skill](skills/screenshot-studio/SKILL.md) use the same strict JSON and CLI.
-- **Safe project lifecycle.** Local projects are edited in place; browser imports create validated
-  managed copies. Archives, exports, Close, Remove from recents, and permanent deletion are
-  separate, explicit operations.
+Export, screen, and check rules (size resolution, bundle failures, fastlane layout, exit codes) are
+in the [CLI reference](packages/cli/README.md#export-rules); source, session, rendering, and
+persistence contracts are in [`docs/architecture.md`](docs/architecture.md).
 
 ## From source
 
 To work on Screenshot Studio itself, you need Node.js 22.13+ and pnpm 12.10.1, the version pinned in
 `package.json`. Install pnpm once with `npm install -g pnpm@12.10.1`; an existing Corepack setup
-also works. On macOS and Linux:
+also works.
 
 ```bash
 git clone https://github.com/VitaliiDeveloper/Screenshot-Studio.git && cd Screenshot-Studio
 ./run.sh
 ```
 
-The setup scripts are Bash scripts; for Windows, follow [CONTRIBUTING.md](CONTRIBUTING.md).
-
-`./run.sh` installs or refreshes the pinned dependencies and the Playwright Chromium builds used for
+On Windows, run `.\run.ps1` in PowerShell 5.1 or 7 instead; Git Bash and WSL are not needed.
+`run` installs or refreshes the pinned dependencies and the Playwright Chromium builds used for
 export when they are missing or outdated (a quick no-op otherwise), then starts Screenshot Studio.
 
-| Task | Command |
-|---|---|
-| Start | `./run.sh` |
-| Update | `git pull && ./run.sh` |
-| Prepare without starting | `./install.sh` |
-| Recover from a stale build cache | `./clean.sh && ./run.sh` |
+| Task | macOS and Linux | Windows (PowerShell) |
+|---|---|---|
+| Start | `./run.sh` | `.\run.ps1` |
+| Update | `git pull && ./run.sh` | `git pull; .\run.ps1` |
+| Prepare without starting | `./install.sh` | `.\install.ps1` |
+| Recover from a stale build cache | `./clean.sh && ./run.sh` | `.\clean.ps1; .\run.ps1` |
 
-None of these scripts removes projects or exports.
+None of these scripts removes projects or exports. If PowerShell reports that running scripts is
+disabled, see [CONTRIBUTING.md](CONTRIBUTING.md#windows).
 
 Open [http://localhost:3000](http://localhost:3000), then choose **New project** and a built-in
 starter, or use **Import** to create a managed copy of an existing Folder, project ZIP, or complete
@@ -624,7 +546,7 @@ it in a browser from a clone. The image below is a snapshot and may lag behind t
 
 - `packages/core` — strict model, project operations, renderer mapping, export, resources, and store
   specifications.
-- `packages/cli` — the `screenshots` command and its loopback render host.
+- `packages/cli` — the `screenshots` command, its MCP server, and its loopback render host.
 - `packages/editor` — the published package that carries the built editor web host.
 - `apps/web` — Projects, Project details, Workspace, API routes, and the shared `/render` target.
 - `fixtures` — sample and behavior-specific regression projects.
@@ -651,8 +573,20 @@ matrix and release-surface commands.
 
 ## Documentation
 
+Guides:
+
 - [CLI reference](packages/cli/README.md) — every command, export rules, translation, and uploads.
+- [Device frames](docs/device-frames.md) — realistic presets and your own bezel artwork.
+- [Capture](docs/capture.md) — screenshots from an iOS Simulator or an Android device.
+- [Localization](docs/localization.md) — translation jobs, file formats, and fit checks.
+- [Typography](docs/typography.md) — script coverage, Arabic and Hebrew, and CJK fonts.
+- [MCP server](docs/mcp.md) — client setup, tools, and safety rules.
+- [Microsoft Store upload](docs/microsoft-store-upload.md) — Partner Center setup and upload flow.
+- [Agent panel on Windows](docs/agents-windows.md) — why Codex only, and each panel state.
 - [Comparison](docs/comparison.md) — how Screenshot Studio relates to other screenshot tools.
+
+Contracts and project:
+
 - [Architecture](docs/architecture.md) — model, sources, sessions, rendering, export, and CLI.
 - [Architecture map](docs/architecture-map.md) — where each package, folder, and area lives.
 - [Architecture graph](docs/graph/index.html) — interactive graph of areas, imports, and runtime links.
@@ -662,8 +596,8 @@ matrix and release-surface commands.
 - [Safe file publication](docs/safe-file-publication.md) — asset and output publication boundaries.
 - [Releasing](docs/releasing.md) — candidate verification, publication, upgrade, and uninstall.
 - [Changelog](CHANGELOG.md) — what changed in each release.
-- [Contributing](CONTRIBUTING.md) and [Security](SECURITY.md) — contributor workflow and private
-  vulnerability reporting.
+- [Contributing](CONTRIBUTING.md) and [Security](SECURITY.md) — contributor workflow, store key
+  storage, and private vulnerability reporting.
 
 ## License
 
