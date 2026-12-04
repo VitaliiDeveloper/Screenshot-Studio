@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-import { resolve } from "node:path";
+import { homedir } from "node:os";
+import { dirname, resolve } from "node:path";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
@@ -10,11 +11,18 @@ import {
   resolveLayoutReference,
   type Project,
 } from "@screenshot-studio/core/model";
+import { resolveExistingProjectPath } from "@screenshot-studio/core/storage";
 import { ensureRenderBrowsers, nonInteractiveBrowserSetup, resolveBrowserChoice, type BrowserChoice } from "./browser-setup.js";
 import { collectCheckReport, type CheckCommandDependencies, type CheckIssue, type CheckReport } from "./check-command.js";
+import { packagedDataRoot } from "./data-root.js";
 import { runElementCommand } from "./element-commands.js";
 import { runExportCommand, type ExportCommandDependencies } from "./export-command.js";
+import type { FontCommandDependencies } from "./font-commands.js";
+import { abortableCheck, abortableExport, throwIfCancelled } from "./mcp-cancellation.js";
 import { registerMcpEditTools } from "./mcp-edit-tools.js";
+import { clientRootPaths, type FileAccessPolicy } from "./mcp-file-access.js";
+import { registerMcpFileEditTools, registerMcpFileReadTools, type McpFileToolOptions } from "./mcp-file-tools.js";
+import { registerMcpResources } from "./mcp-resources.js";
 import {
   cliFlags,
   jsonResult,
@@ -29,6 +37,7 @@ import { loadProjectSnapshot, resolveProjectPath } from "./project-io.js";
 import { editorRenderInbox, renderThroughEditor } from "./render-through-editor.js";
 import { runSchemaCommand } from "./schema-command.js";
 import { runScreenCommand } from "./screen-commands.js";
+import { storeKeyFolder } from "./store-key-files.js";
 import { runTemplateCommand } from "./template-commands.js";
 import { runThemeCommand } from "./theme-commands.js";
 
@@ -47,6 +56,8 @@ export interface McpRenderDependencies {
   export?: ExportCommandDependencies;
   check?: CheckCommandDependencies;
   renderThroughEditor?: typeof renderThroughEditor;
+  /** Font downloads for `add_google_font`; tests replace `fetch`. */
+  font?: FontCommandDependencies;
 }
 
 export interface McpServerOptions {
@@ -66,6 +77,8 @@ const INSTRUCTIONS = [
   "Screenshot Studio edits app-store-screenshots.json, a store screenshot project, through the same validated, locked writes as the screenshots CLI.",
   "Start with inspect_project, then check_project or list_issues. After edits, run check_project; export_screenshots renders PNGs into the project's export/ folder.",
   "Tools that take `layout` need it for edits when the project has more than one layout.",
+  "Tools that read a file (import_asset, add_font_file, import_copy, import_translation) accept paths inside the project folder or a root the client shared; tools that write one take a project-relative path.",
+  "Resources: the project schema and the current project document, both read-only.",
   "Store upload and store keys are human-only and not available here; never ask for store credentials.",
 ].join(" ");
 
@@ -183,8 +196,41 @@ export function createMcpServer(options: McpServerOptions): McpServer {
     },
   };
 
+  async function clientRoots(extra: ToolExtra): Promise<string[]> {
+    if (!server.server.getClientCapabilities()?.roots) return [];
+    try {
+      const { roots } = await server.server.listRoots(undefined, { signal: extra.signal, timeout: 10_000 });
+      return clientRootPaths(roots);
+    } catch (error) {
+      throw new Error(`Could not list the client's roots: ${errorMessage(error)}`, { cause: error });
+    }
+  }
+
+  const fileToolOptions: McpFileToolOptions = {
+    async fileAccess(args, extra): Promise<FileAccessPolicy> {
+      const projectRoot = dirname(await resolveExistingProjectPath(context.projectPath(args)));
+      return {
+        projectRoot,
+        readRoots: await clientRoots(extra),
+        storeKeyFolder: storeKeyFolder(packagedDataRoot(env, process.platform, homedir())),
+      };
+    },
+    translateDependencies(args, extra) {
+      const inbox = editorRenderInbox(env);
+      return {
+        // Before the write, so missing browsers leave the project unchanged; the editor owns its own.
+        prepareMeasure: async () => {
+          if (!inbox) await prepareRender("check");
+        },
+        measure: async (layoutId) => (await checkReport({ project: args.project, layout: layoutId, render: true }, extra.signal)).report,
+      };
+    },
+    font: deps.font,
+  };
+
   async function checkReport(
     args: { project?: string; layout?: string; strict?: boolean; render?: boolean },
+    signal: AbortSignal,
   ): Promise<{ report: CheckReport; notes: string[] }> {
     const inbox = args.render ? editorRenderInbox(env) : undefined;
     if (inbox) {
@@ -195,8 +241,10 @@ export function createMcpServer(options: McpServerOptions): McpServer {
     const flags = cliFlags({ project: context.projectPath(args), layout: args.layout, strict: args.strict, render: args.render });
     if (!args.render) return collectCheckReport(flags, options.storeSpecsPath, deps.check);
     return serializeRender(async () => {
+      // A call cancelled while it waited for its turn never starts.
+      throwIfCancelled(signal);
       await prepareRender("check");
-      return collectCheckReport(flags, options.storeSpecsPath, deps.check);
+      return collectCheckReport(flags, options.storeSpecsPath, abortableCheck(deps.check, signal));
     });
   }
 
@@ -224,8 +272,8 @@ export function createMcpServer(options: McpServerOptions): McpServer {
     title: "Check project",
     description: "Validate the project like `screenshots check --json`: strict schema, the editor's Issues, fonts, asset files, and export preflight. `ok` is false when a blocker remains (or a warning, with strict).",
     annotations: READ_ONLY,
-  }, checkShape, async (args) => {
-    const { report, notes } = await checkReport(args);
+  }, checkShape, async (args, extra) => {
+    const { report, notes } = await checkReport(args, extra.signal);
     return jsonResult(notes.length > 0 ? { ...report, notes } : report);
   });
 
@@ -240,8 +288,8 @@ export function createMcpServer(options: McpServerOptions): McpServer {
     screen: z.string().min(1).optional(),
     locale: z.string().min(1).optional(),
     element: z.string().min(1).optional(),
-  }, async (args) => {
-    const { report, notes } = await checkReport(args);
+  }, async (args, extra) => {
+    const { report, notes } = await checkReport(args, extra.signal);
     const issues = report.issues.filter((issue) => issueMatches(issue, args));
     return jsonResult({
       layoutId: report.layoutId,
@@ -305,6 +353,9 @@ export function createMcpServer(options: McpServerOptions): McpServer {
     ],
   }));
 
+  registerMcpFileReadTools(context);
+  registerMcpResources(server, { projectPath: () => context.projectPath({}), errorMessage });
+
   if (options.readOnly) return server;
 
   context.register("export_screenshots", {
@@ -329,6 +380,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
     const { output, exitCode } = inbox
       ? await throughEditor("export", filters, inbox)
       : await serializeRender(async () => {
+        throwIfCancelled(extra.signal);
         const browser = await prepareRender("export");
         const lines: string[] = [];
         const log = (message: string) => {
@@ -336,13 +388,21 @@ export function createMcpServer(options: McpServerOptions): McpServer {
           report(message);
         };
         const flags = { ...filters, project: context.projectPath(args), browser };
-        const result = await runExportCommand(flags, options.storeSpecsPath, { ...deps.export, log }, { skipFailedScreens: true });
-        return { output: lines.join("\n"), exitCode: result.exitCode };
+        const pending = new Set<Promise<void>>();
+        try {
+          const exportDependencies = { ...abortableExport(deps.export, extra.signal, pending), log };
+          const result = await runExportCommand(flags, options.storeSpecsPath, exportDependencies, { skipFailedScreens: true });
+          return { output: lines.join("\n"), exitCode: result.exitCode };
+        } finally {
+          // A cancelled single-screen render still owns a browser; the next render waits for it.
+          await Promise.all(pending);
+        }
       });
     // A bundle with failed screens still publishes the rest, but the call reports failure like the CLI's exit code.
     return { ...(exitCode !== 0 ? { isError: true } : {}), content: [{ type: "text", text: output || "Export finished." }] };
   });
 
   registerMcpEditTools(context);
+  registerMcpFileEditTools(context, fileToolOptions);
   return server;
 }
