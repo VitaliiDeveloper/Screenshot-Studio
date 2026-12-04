@@ -1,14 +1,18 @@
 // SPDX-License-Identifier: Apache-2.0
+import * as React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { NodeConfig } from "@screenshot-studio/core/engine";
 import { deviceFramePreset, type DeviceFrameId } from "@screenshot-studio/core/model";
 import {
+  DeviceFrameFinishSwatch,
   THUMBNAIL_HEIGHT,
   THUMBNAIL_WIDTH,
   deviceFrameFinishColor,
   deviceFrameThumbnailNodeConfig,
 } from "./DeviceFramePresetThumbnail.js";
 
+Object.assign(globalThis, { React });
 vi.mock("react-konva", () => ({ Layer: () => null, Stage: () => null }));
 vi.mock("./editor-stage/stage-node.js", () => ({ renderNodeConfigChild: () => null }));
 
@@ -77,5 +81,19 @@ describe("device frame picker thumbnails", () => {
     expect(dark).not.toBe(silver);
     expect(deviceFrameFinishColor(deviceFramePreset("phone-outline"))).toBeUndefined();
     expect(deviceFrameFinishColor(deviceFramePreset("frameless-phone"))).toBeUndefined();
+  });
+
+  it("renders the swatch in the finish colour and nothing for an outline frame", () => {
+    const swatch = (id: DeviceFrameId) => renderToStaticMarkup(
+      React.createElement(DeviceFrameFinishSwatch, { preset: deviceFramePreset(id) }),
+    );
+
+    expect(swatch("phone-island-dark")).toContain(
+      `background-color:${deviceFrameFinishColor(deviceFramePreset("phone-island-dark"))}`,
+    );
+    expect(swatch("phone-island-silver")).toContain(
+      `background-color:${deviceFrameFinishColor(deviceFramePreset("phone-island-silver"))}`,
+    );
+    expect(swatch("phone-outline")).toBe("");
   });
 });

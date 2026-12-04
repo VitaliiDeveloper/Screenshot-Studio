@@ -50,6 +50,9 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **Choose frame** thumbnails show each preset over a neutral demo screen, enlarged toward its camera,
+  with a finish swatch beside the name, so Island, Pinhole, and Modern phones and their finishes can
+  be told apart.
 - Panorama screen packs are supported in right-to-left locales: the strip mirrors as one, so its
   seams stay continuous.
 - The README leads with its audience, the npm quick start, a feature list, and platform support; the

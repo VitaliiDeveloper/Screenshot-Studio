@@ -82,8 +82,9 @@ export function deviceFrameFinishColor(preset: DeviceFramePreset): string | unde
 let demoScreen: HTMLImageElement | undefined;
 
 /**
- * A neutral light screen drawn through the renderer's own image path, so dark cameras and bezels
- * read against it. Konva draws any canvas image source; only width and height are read for fitting.
+ * A neutral mid-tone screen drawn through the renderer's own image path, so dark cameras and light or
+ * frameless bodies both read against it. Konva draws any canvas image source; fitting reads only
+ * width and height.
  */
 function thumbnailDemoScreen(): HTMLImageElement | undefined {
   if (demoScreen || typeof document === "undefined") return demoScreen;
@@ -93,8 +94,8 @@ function thumbnailDemoScreen(): HTMLImageElement | undefined {
   const context = canvas.getContext("2d");
   if (!context) return undefined;
   const gradient = context.createLinearGradient(0, 0, 0, canvas.height);
-  gradient.addColorStop(0, "#F1F5F9");
-  gradient.addColorStop(1, "#CBD5E1");
+  gradient.addColorStop(0, "#CBD5E1");
+  gradient.addColorStop(1, "#94A3B8");
   context.fillStyle = gradient;
   context.fillRect(0, 0, canvas.width, canvas.height);
   demoScreen = canvas as unknown as HTMLImageElement;
