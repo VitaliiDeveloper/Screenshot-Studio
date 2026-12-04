@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { editorStore } from "./editor-store.js";
+import type { StoreSize } from "@screenshot-studio/core/export";
 import type {
   ElementPatchFor,
   Project,
@@ -53,4 +54,15 @@ export function project(): Project {
       }],
     }],
   };
+}
+
+/** Resets the shared store and loads {@link project}, as a freshly opened editor would. */
+export function loadFixtureProject(): void {
+  editorStore.setState({ project: null, activeScreenId: null, selectedItems: [] });
+  editorStore.getState().load(project());
+}
+
+/** The iPhone 6.5-inch store target, a fresh object per call. */
+export function iphone65Target(): StoreSize {
+  return { id: "6.5", label: "6.5 inch", width: 1284, height: 2778, orientation: "portrait" };
 }
