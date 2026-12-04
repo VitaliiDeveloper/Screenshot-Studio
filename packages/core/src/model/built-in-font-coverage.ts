@@ -66,6 +66,7 @@ const SCRIPT_LABELS: readonly (readonly [string, RegExp])[] = [
   ["Tamil", /\p{Script=Tamil}/u],
   ["Armenian", /\p{Script=Armenian}/u],
   ["Georgian", /\p{Script=Georgian}/u],
+  ["Latin Extended", /\p{Script=Latin}/u],
   ["CJK punctuation", /[\u3000-\u303F\uFF00-\uFFEF]/u],
   ["emoji", /\p{Extended_Pictographic}/u],
 ];

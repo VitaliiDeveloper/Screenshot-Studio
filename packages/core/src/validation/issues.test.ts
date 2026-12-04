@@ -352,6 +352,14 @@ describe("missing-glyphs issues", () => {
     ]))).toEqual([]);
   });
 
+  it("names Latin Extended letters the default font cannot draw", () => {
+    const [issue] = glyphIssues(glyphProject("pl", [
+      { ...text("sans-pl", "Zażółć gęślą jaźń"), fontFamily: "Screenshot Studio Sans", weight: 400 },
+    ]));
+
+    expect(issue).toMatchObject({ characters: ["ż", "ł", "ć", "ę", "ś", "ą", "ź", "ń"], scripts: ["Latin Extended"] });
+  });
+
   it("checks only visible built-in text and suggests any covering font outside CJK locales", () => {
     const project = glyphProject("th", [
       display("hidden", "漢字", 400),
