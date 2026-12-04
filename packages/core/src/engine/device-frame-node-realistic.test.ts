@@ -5,9 +5,10 @@ import { elementToNodeConfig } from "./node-config.js";
 import type { ImageCache, NodeConfig } from "./node-types.js";
 
 const shot = { width: 1206, height: 2622 } as unknown as HTMLImageElement;
-const images: ImageCache = new Map([["assets/shot.png", shot]]);
+const landscapeShot = { width: 2622, height: 1206 } as unknown as HTMLImageElement;
+const images: ImageCache = new Map([["assets/shot.png", shot], ["assets/landscape.png", landscapeShot]]);
 
-function frame(deviceType: DeviceFrameId, width = 600): DeviceFrameElement {
+function frame(deviceType: DeviceFrameId, width = 600, assetUrl = "assets/shot.png"): DeviceFrameElement {
   return {
     id: "frame",
     type: "device-frame",
@@ -20,7 +21,7 @@ function frame(deviceType: DeviceFrameId, width = 600): DeviceFrameElement {
     locked: false,
     visible: true,
     deviceType,
-    assetUrl: "assets/shot.png",
+    assetUrl,
     fit: "cover",
   };
 }
@@ -112,5 +113,30 @@ describe("realistic device-frame rendering", () => {
     const config = image.config as unknown as { cropWidth: number; cropHeight: number };
     expect(Math.abs(config.cropWidth - 1206)).toBeLessThan(4);
     expect(Math.abs(config.cropHeight - 2622)).toBeLessThan(4);
+  });
+
+  it("paints a landscape variant with top and bottom buttons, an upright cutout, and an uncropped capture", () => {
+    const element = frame("phone-island-dark-landscape", 1200, "assets/landscape.png");
+    const { width: W, height: H } = element;
+    const recipe = deviceFramePreset("phone-island-dark-landscape").recipe;
+    const nodes = children(element);
+    const buttons = nodes.slice(2, 2 + recipe.buttons!.length);
+    expect(buttons.map(({ config }) => (config.y as number) === 0 ? "top" : "bottom"))
+      .toEqual(["bottom", "bottom", "bottom", "top"]);
+    for (const { config } of buttons) {
+      expect(config.height).toBeCloseTo(recipe.bodyInset!.top * H, 9);
+      expect((config.x as number) + (config.width as number)).toBeLessThanOrEqual(W + 1e-9);
+    }
+
+    const cutout = nodes.at(-1)!;
+    expect(cutout.konva).toBe("Rect");
+    const { width, height, x } = cutout.config as { width: number; height: number; x: number };
+    expect(height).toBeGreaterThan(width);
+    expect(x).toBeGreaterThan(recipe.spec.slotInset.left * W);
+
+    const image = nodes.find((node) => node.konva === "Image")!;
+    const config = image.config as unknown as { cropWidth: number; cropHeight: number };
+    expect(Math.abs(config.cropWidth - 2622)).toBeLessThan(4);
+    expect(Math.abs(config.cropHeight - 1206)).toBeLessThan(4);
   });
 });

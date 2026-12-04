@@ -116,10 +116,20 @@ export interface CaptureContext {
   env: NodeJS.ProcessEnv;
   /** Parent directory for the private folder `simctl` writes its screenshot into. */
   tempRoot?: string;
+  /** Waits between batch captures; tests replace it so they never sleep. */
+  sleep?: (milliseconds: number) => Promise<void>;
+  /** Progress for a person watching a delayed capture; never part of the command's result. */
+  notify?: (message: string) => void;
 }
 
 export function defaultCaptureContext(): CaptureContext {
-  return { run: createProcessRunner(), platform: process.platform, env: process.env };
+  return {
+    run: createProcessRunner(),
+    platform: process.platform,
+    env: process.env,
+    // stderr, so stdout carries only the command's result.
+    notify: (message) => process.stderr.write(`${message}\n`),
+  };
 }
 
 function describeExit(result: ProcessResult): string {

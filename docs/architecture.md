@@ -183,13 +183,16 @@ determine an export size. Bundled presets use renderer-owned, brand-neutral vect
 Apple device artwork and other vendor frame assets are not bundled. A persisted frame preset id
 therefore selects visual treatment inside the artboard, not a claim about the exported target or a
 specific hardware model. Realistic phone and tablet presets (`phone-island-*`, `phone-pinhole-*`,
-`tablet-slim-*`, `tablet-widescreen-dark`) are authored in millimetres for a generic device class
+`tablet-slim-*`, `tablet-widescreen-dark*`) are authored in millimetres for a generic device class
 (`packages/core/src/model/device-frame-realistic.ts`) and normalized into the same box-relative
-recipe; their screen slots match the native capture proportions of that class. Their side buttons
+recipe; their screen slots match the native capture proportions of that class. Each `-landscape`
+id is derived from its portrait geometry by a rigid quarter turn (`landscapeGeometry`), so its slot
+matches the class's landscape capture and it needs no renderer vocabulary of its own. Their side buttons
 sit in an optional recipe `bodyInset` gap between the element box and the body, so every painted
 pixel stays inside the element box. Recipe additions are additive: a recipe without `bodyInset` or
 `buttons` produces exactly the node configs it produced before, which
-`packages/core/src/engine/device-frame-baseline.test.ts` locks for every earlier preset. Official
+`packages/core/src/engine/device-frame-baseline.test.ts` locks for every earlier preset, including
+the portrait realistic ones. Official
 vendor bezels are user-supplied project images composed with a screenshot in an ordinary group, not a
 frame preset or a new schema field ([device frames](device-frames.md)). `screenshots element bezel`
 detects the bezel's enclosed transparent screen area in core (`custom-bezel.ts`) and adds that group;
@@ -509,12 +512,16 @@ referenced in the layout. Replaced files stay on disk,
 unreferenced. Captures imported before the key naming (resources named after a suffixed screen id)
 are not matched.
 
-Device capture (`screenshots capture ios|android`, see [capture.md](capture.md)) reads one screen
-from a booted iOS Simulator (`xcrun simctl io <udid> screenshot`, macOS only) or an adb device or
-emulator (`adb -s <serial> exec-out screencap -p`, any OS) and hands the PNG bytes in memory to the
-same discovery, plan, and transaction as `import`, as the input path
+Device capture (`screenshots capture ios|android`, see [capture.md](capture.md)) reads screens
+from booted iOS Simulators (`xcrun simctl io <udid> screenshot`, macOS only) or adb devices and
+emulators (`adb -s <serial> exec-out screencap -p`, any OS) and hands the PNG bytes in memory to the
+same discovery, plan, and transaction as `import`, each as the input path
 `<platform>/<device>/<locale>/<name>.png`. A capture therefore has exactly the capture key and refresh
-identity of an imported file at that path; there is no capture-specific project state. Tools run from
+identity of an imported file at that path; there is no capture-specific project state. A run may list
+several names (captured in turn after a `--delay`) and several devices (each resolved to a distinct
+output family before the first capture); the whole batch is one import transaction. `--save-raw`
+publishes each original at its import path through the create-only safe file publisher as soon as it
+is taken, outside the project's managed `assets/`. Tools run from
 argument arrays without a shell, under a timeout and an output cap; `simctl` writes into a fresh
 private temporary folder that is removed afterwards. The project, layout, and store specs load before
 any device is touched, and nothing reaches the project except through the import transaction.

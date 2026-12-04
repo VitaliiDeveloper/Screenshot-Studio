@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
-import { recipeFromPhysicalGeometry, type PhysicalDeviceGeometry } from "./device-frame-geometry.js";
+import {
+  landscapeGeometry,
+  recipeFromPhysicalGeometry,
+  type PhysicalDeviceGeometry,
+} from "./device-frame-geometry.js";
 import { shadow } from "./device-frame-specs.js";
 import type { DeviceFrameRecipe } from "./device-frame-types.js";
 
@@ -8,7 +12,8 @@ import type { DeviceFrameRecipe } from "./device-frame-types.js";
  * screenshot proportions of its class, so a full-screen capture fills the slot under `cover`
  * without visible cropping. These are generic drawings of a device class, never a specific
  * manufacturer's artwork; users who need official bezels supply them as project images
- * (docs/device-frames.md).
+ * (docs/device-frames.md). Each `-landscape` variant is the same device turned a quarter turn, so its
+ * slot matches the class's native landscape capture.
  */
 const glass = "#050506";
 
@@ -103,6 +108,13 @@ export const REALISTIC_DEVICE_GEOMETRY = {
   "tablet-slim-dark": slimTablet(graphite),
   "tablet-slim-silver": slimTablet(silver),
   "tablet-widescreen-dark": widescreenTablet(graphite),
+  "phone-island-dark-landscape": landscapeGeometry(islandPhone(graphite)),
+  "phone-island-silver-landscape": landscapeGeometry(islandPhone(silver)),
+  "phone-pinhole-dark-landscape": landscapeGeometry(pinholePhone(graphite)),
+  "phone-pinhole-silver-landscape": landscapeGeometry(pinholePhone(silver)),
+  "tablet-slim-dark-landscape": landscapeGeometry(slimTablet(graphite)),
+  "tablet-slim-silver-landscape": landscapeGeometry(slimTablet(silver)),
+  "tablet-widescreen-dark-landscape": landscapeGeometry(widescreenTablet(graphite)),
 } as const satisfies Record<string, PhysicalDeviceGeometry>;
 
 export type RealisticDeviceFrameId = keyof typeof REALISTIC_DEVICE_GEOMETRY;

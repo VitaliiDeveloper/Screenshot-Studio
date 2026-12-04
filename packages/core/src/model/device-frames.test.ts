@@ -86,6 +86,9 @@ const INITIAL_BUNDLED_FRAME_SET = {
 const REALISTIC_IDS = [
   "phone-island-dark", "phone-island-silver", "phone-pinhole-dark", "phone-pinhole-silver",
   "tablet-slim-dark", "tablet-slim-silver", "tablet-widescreen-dark",
+  "phone-island-dark-landscape", "phone-island-silver-landscape", "phone-pinhole-dark-landscape",
+  "phone-pinhole-silver-landscape", "tablet-slim-dark-landscape", "tablet-slim-silver-landscape",
+  "tablet-widescreen-dark-landscape",
 ] as const satisfies readonly DeviceFrameId[];
 
 const SEMANTIC_IDS = [...new Set([...Object.values(INITIAL_BUNDLED_FRAME_SET).flat(), ...REALISTIC_IDS])];
@@ -103,8 +106,8 @@ describe("device frame preset catalog", () => {
     const semanticIds = DEVICE_FRAME_PRESETS.filter(({ legacy }) => !legacy).map(({ id }) => id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toEqual(DEVICE_FRAME_IDS);
-    expect(SEMANTIC_IDS).toHaveLength(33);
-    expect(semanticIds).toHaveLength(33);
+    expect(SEMANTIC_IDS).toHaveLength(40);
+    expect(semanticIds).toHaveLength(40);
     expect(new Set(semanticIds)).toEqual(new Set(SEMANTIC_IDS));
     expect(DEVICE_FRAME_PRESETS.filter(({ legacy }) => legacy).map(({ id }) => id))
       .toEqual(Object.keys(LEGACY_SPECS));
@@ -254,6 +257,11 @@ describe("device frame preset catalog", () => {
     expect(listDeviceFramePresets({ group: "phone", finish: "dark", legacy: false })
       .map(({ id }) => id)).toEqual([
         "phone-modern-dark", "phone-punch-hole-dark", "phone-island-dark", "phone-pinhole-dark",
+        "phone-island-dark-landscape", "phone-pinhole-dark-landscape",
+      ]);
+    expect(listDeviceFramePresets({ tags: ["landscape", "silver"] })
+      .map(({ id }) => id)).toEqual([
+        "phone-island-silver-landscape", "phone-pinhole-silver-landscape", "tablet-slim-silver-landscape",
       ]);
     expect(listDeviceFramePresets({ tags: ["minimal", "frameless"] })
       .map(({ id }) => id)).toEqual([

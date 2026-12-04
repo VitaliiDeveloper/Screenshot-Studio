@@ -66,6 +66,13 @@ phone-pinhole-silver
 tablet-slim-dark
 tablet-slim-silver
 tablet-widescreen-dark
+phone-island-dark-landscape
+phone-island-silver-landscape
+phone-pinhole-dark-landscape
+phone-pinhole-silver-landscape
+tablet-slim-dark-landscape
+tablet-slim-silver-landscape
+tablet-widescreen-dark-landscape
 ```
 <!-- DEVICE_FRAME_IDS:END -->
 

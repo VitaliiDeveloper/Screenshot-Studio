@@ -160,11 +160,19 @@ phone-pinhole-silver
 tablet-slim-dark
 tablet-slim-silver
 tablet-widescreen-dark
+phone-island-dark-landscape
+phone-island-silver-landscape
+phone-pinhole-dark-landscape
+phone-pinhole-silver-landscape
+tablet-slim-dark-landscape
+tablet-slim-silver-landscape
+tablet-widescreen-dark-landscape
 ```
 <!-- DEVICE_FRAME_IDS:END -->
 
-The `phone-island-*`, `phone-pinhole-*`, `tablet-slim-*`, and `tablet-widescreen-dark` presets are
-realistic, brand-neutral drawings whose screens match native phone and tablet captures. When the user
+The `phone-island-*`, `phone-pinhole-*`, `tablet-slim-*`, and `tablet-widescreen-dark*` presets are
+realistic, brand-neutral drawings whose screens match native phone and tablet captures; each
+`-landscape` id is the same device turned sideways for a landscape capture. When the user
 supplies official bezel artwork, never download or invent it; import their file (`screenshots asset
 import <file>`, adding `--width <px>` for an SVG) and run `screenshots element bezel <screen-id>
 <bezel-path> --screenshot <screenshot-path>`, which adds a group with the screenshot under the bezel's
@@ -242,7 +250,7 @@ screenshots element get <screen-id> <element-id> --project ./app-store-screensho
 | Set CJK copy in a bundled-byte font | `font add --google "Noto Sans JP" --weight 800` (SC, TC, HK, KR likewise; one per weight the text uses), then `font apply "Noto Sans JP" --locale ja` (fixes `missing-glyphs`) |
 | Import raw captures | `import <dir>` |
 | Refresh re-captured screens | `import <dir> --refresh` |
-| Capture a booted iOS Simulator (macOS) or an adb device or emulator | `capture devices`, then `capture <ios\|android> --locale <l> --name <name> [--udid <udid>\|--serial <serial>] [--device <d>] [--refresh]` |
+| Capture a booted iOS Simulator (macOS) or an adb device or emulator | `capture devices`, then `capture <ios\|android> --locale <l> --name <name>[,...] [--udid <udid>[,...]\|--serial <serial>[,...]] [--device <d>[,...]] [--delay <s>] [--save-raw <dir>] [--refresh]`; several names need `--delay` |
 | Find problems before export | `check --render [--json] [--strict]` |
 | JSON Schema of the project file | `schema` (no `--project`; `check` stays the authoritative validation) |
 | Export a bundle | `export [--locale <l>] [--platform <p> --device <d>]` (writes every good slide, prints a `Failed:` line for each other one, and exits 1 if any failed) |

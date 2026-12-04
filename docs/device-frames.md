@@ -39,6 +39,24 @@ screenshot fills it with almost nothing cropped.
 | `tablet-slim-silver` | Slim Tablet — Silver | Same body with a silver rim | 2064 × 2752 |
 | `tablet-widescreen-dark` | Widescreen Tablet — Dark | ~11" 16:10 Android tablet in portrait | 1600 × 2560 (10 : 16) |
 
+Each of these also comes as a landscape variant: add `-landscape` to the id (for example
+`phone-island-dark-landscape`). The picker lists them under Phone and Tablet as
+"Island Phone Landscape — Dark" and so on, and the catalog tags them `landscape`.
+
+| Landscape preset id | Screen fits captures of |
+|---|---|
+| `phone-island-dark-landscape`, `phone-island-silver-landscape` | 2622 × 1206 (the 6.3" iPhone landscape store size) |
+| `phone-pinhole-dark-landscape`, `phone-pinhole-silver-landscape` | 2424 × 1080 (20 : 9) |
+| `tablet-slim-dark-landscape`, `tablet-slim-silver-landscape` | 2752 × 2064 (the 13" iPad landscape store size) |
+| `tablet-widescreen-dark-landscape` | 2560 × 1600 (the Android 10" tablet landscape store size) |
+
+A landscape variant is the same device turned a quarter turn counter-clockwise: the camera is on the
+left, the side buttons move to the top and bottom edges, and the screen keeps its proportions turned
+sideways. The shadow still falls downwards and has the same physical size as on the upright device,
+so a portrait and a landscape frame of the same device look alike side by side. Use a landscape
+variant on a landscape artboard or for a landscape capture; rotating an upright frame by 90° would
+put its shadow on the side.
+
 The buttons stick out from the body, so each realistic preset's layer box is a little wider (or
 taller) than the body itself. Nothing is drawn outside the layer box, so layout guides and bounds
 checks still see the whole device.
@@ -55,6 +73,7 @@ complete list of preset ids is in the project agent guide that `screenshots init
   ```sh
   screenshots element add hero --type device-frame --json '{"deviceType":"phone-island-dark","assetUrl":"screenshots/en/home.png"}'
   screenshots element set hero <element-id> --json '{"deviceType":"tablet-slim-silver"}'
+  screenshots element add game --type device-frame --json '{"deviceType":"phone-island-dark-landscape","assetUrl":"screenshots/en/level.png"}'
   ```
 
   A frame added without a `width` or `height` gets the preset's own aspect ratio. If you switch an existing frame to a
@@ -179,12 +198,13 @@ for you.
 
 - Realistic presets are defined in millimetres in `packages/core/src/model/device-frame-realistic.ts`.
   `recipeFromPhysicalGeometry` in `device-frame-geometry.ts` converts them into the box-relative
-  recipe that the shared renderer reads.
+  recipe that the shared renderer reads. `landscapeGeometry` derives each `-landscape` variant from
+  its portrait device, so the two never drift apart; it needs no renderer change.
 - To add a preset, add its id to `DEVICE_FRAME_IDS` (strict schema), the catalog, both agent-guide
   id lists, and the catalog tests. Also add a screen-proportion test against `store-specs.json`
   (or the documented native capture size).
 - `packages/core/src/engine/device-frame-baseline.test.ts` locks the node configs of every
-  previously shipped preset. Don't regenerate its snapshot to make a renderer change pass; a
+  previously shipped preset, including the portrait realistic presets. Don't regenerate its snapshot to make a renderer change pass; a
   mismatch there means existing frames, and the golden images that contain them, would change.
 - Custom bezels use only existing schema fields: a group holding a screenshot and an image. The
   project's existing handling of image layers (archives, image-usage checks, missing-image warnings)

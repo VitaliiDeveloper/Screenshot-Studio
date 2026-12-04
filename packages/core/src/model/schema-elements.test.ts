@@ -252,7 +252,9 @@ describe("DeviceFrameElement", () => {
       "watch-rounded", "watch-square", "frameless-watch", "foldable", "foldable-tall", "phone-flip",
       "automotive-display", "xr-viewport", "phone-island-dark", "phone-island-silver",
       "phone-pinhole-dark", "phone-pinhole-silver", "tablet-slim-dark", "tablet-slim-silver",
-      "tablet-widescreen-dark",
+      "tablet-widescreen-dark", "phone-island-dark-landscape", "phone-island-silver-landscape",
+      "phone-pinhole-dark-landscape", "phone-pinhole-silver-landscape", "tablet-slim-dark-landscape",
+      "tablet-slim-silver-landscape", "tablet-widescreen-dark-landscape",
     ] as const;
     expect(DEVICE_FRAME_IDS).toEqual(expectedDeviceFrameIds);
     for (const deviceType of expectedDeviceFrameIds) {
