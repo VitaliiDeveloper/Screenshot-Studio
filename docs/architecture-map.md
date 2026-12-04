@@ -145,7 +145,7 @@ source: it is the separately published package that carries the built web host, 
 | UI | `components/` | Editor shell, canvas, inspector, dialogs (including `StoresDialog.tsx` for store ids and keys and `StoreUploadDialog.tsx` for the Google Play, App Store Connect, and Microsoft Store upload review), agent panel, project launcher, primitives ([editor.md](editor.md)) |
 | Client state | `lib/editor/`, `lib/clients/` | Zustand store and history, typed API callers |
 | API | `app/api/`, `proxy.ts` | Loopback-only routes for projects, resources, export, store keys (`store-credentials/`), upload (`upload/`, `upload/plan/`), agents |
-| Request guard | `proxy.ts`, `lib/api-request-guard.server.ts`, `lib/api-error-response.server.ts`, `lib/json-*.ts`, `lib/http-etag.ts` | Loopback and same-origin guard, JSON and ETag helpers ([§4](architecture.md#4-project-sources-sessions-and-persistence)) |
+| Request guard | `proxy.ts`, `lib/api-request-guard.server.ts`, `lib/api-error-response.server.ts`, `lib/json-*.ts`, `lib/http-etag.ts`, `lib/project-ids.ts` | Loopback and same-origin guard, JSON, ETag, and project id helpers ([§4](architecture.md#4-project-sources-sessions-and-persistence)) |
 | Sessions | `lib/session/` | Active session, request fence, Project Library, recents ([§4](architecture.md#4-project-sources-sessions-and-persistence)) |
 | Managed projects | `lib/managed-projects/` | Managed catalog, lifecycle, archive, import |
 | Server resources | `lib/project-asset*.server.ts`, `lib/system-fonts.server.ts`, `lib/storage-lock.server.ts`, `lib/private-json-document.server.ts` | Asset serving, system fonts, storage lock, private JSON documents |

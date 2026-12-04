@@ -35,7 +35,7 @@ import {
 import { ManagedProjectLifecycleService } from "./managed-project-lifecycle.server.js";
 import { readManagedProjectTree } from "./managed-project-tree.server.js";
 import { hasExactKeys, isRecord } from "@web/lib/json-guards.js";
-import { MANAGED_PROJECT_FILE_PATTERN, MANAGED_PROJECT_ID_PATTERN } from "@web/lib/project-ids.js";
+import { MANAGED_PROJECT_ID_PATTERN, MANAGED_PROJECT_RECOVERY_FILE_PATTERN } from "@web/lib/project-ids.js";
 
 const STAGE_TOKEN_PATTERN = /^stage_[0-9a-f]{32}$/;
 const PROJECT_FILE = "app-store-screenshots.json";
@@ -290,7 +290,7 @@ export class ManagedProjectRepository {
   async reconcile(): Promise<void> {
     await this.#ensureDirectories();
     for (const name of await readdir(this.config.recoveryRoot)) {
-      if (!MANAGED_PROJECT_FILE_PATTERN.test(name)) continue;
+      if (!MANAGED_PROJECT_RECOVERY_FILE_PATTERN.test(name)) continue;
       const projectId = name.slice(0, -".json".length);
       await withManagedProjectLifecycleLock(this.config, projectId, () => this.#reconcileIntent(name));
     }
@@ -366,7 +366,7 @@ export class ManagedProjectRepository {
 
   async #assertStageNotClaimedByRecovery(token: string): Promise<void> {
     for (const name of await readdir(this.config.recoveryRoot)) {
-      if (!MANAGED_PROJECT_FILE_PATTERN.test(name)) continue;
+      if (!MANAGED_PROJECT_RECOVERY_FILE_PATTERN.test(name)) continue;
       let intent: ManagedProjectRecoveryIntent;
       try {
         const value = JSON.parse(await readFile(join(this.config.recoveryRoot, name), "utf8")) as unknown;

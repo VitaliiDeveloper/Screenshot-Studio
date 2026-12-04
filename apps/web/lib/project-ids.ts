@@ -5,8 +5,8 @@
 
 /** A managed project: `project_` plus 32 hex digits (catalog id namespace + 64-bit ordinal). */
 export const MANAGED_PROJECT_ID_PATTERN = /^project_[0-9a-f]{32}$/;
-/** A managed project's catalog file name. */
-export const MANAGED_PROJECT_FILE_PATTERN = /^project_[0-9a-f]{32}\.json$/;
+/** A managed project's recovery file in the recovery root: `<managed project id>.json`. */
+export const MANAGED_PROJECT_RECOVERY_FILE_PATTERN = /^project_[0-9a-f]{32}\.json$/;
 /** A recent-projects entry for a project opened from a local folder. */
 export const RECENT_PROJECT_ID_PATTERN = /^recent_[0-9a-f]{32}$/;
 /** A project opened from a local folder: the SHA-256 hex of its path. */

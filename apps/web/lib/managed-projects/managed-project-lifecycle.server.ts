@@ -30,8 +30,8 @@ import {
 import { readManagedProjectTree } from "./managed-project-tree.server.js";
 import { isRecord } from "@web/lib/json-guards.js";
 import {
-  MANAGED_PROJECT_FILE_PATTERN,
   MANAGED_PROJECT_ID_PATTERN,
+  MANAGED_PROJECT_RECOVERY_FILE_PATTERN,
   PROJECT_DELETION_OPERATION_ID_PATTERN,
 } from "@web/lib/project-ids.js";
 
@@ -181,7 +181,7 @@ export class ManagedProjectLifecycleService {
         (lease) => this.#continuation.run(record, lease)));
     }
     for (const name of await readdir(this.config.recoveryRoot)) {
-      if (!MANAGED_PROJECT_FILE_PATTERN.test(name)) continue;
+      if (!MANAGED_PROJECT_RECOVERY_FILE_PATTERN.test(name)) continue;
       const projectId = name.slice(0, -".json".length);
       await attempt(() => withManagedProjectLifecycleLock(this.config, projectId,
         () => this.#assertDeleteIntentHasEvidence(projectId)));
