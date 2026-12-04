@@ -44,6 +44,7 @@ export async function readAppStoreConnectKey(path: string, keyId: string, issuer
   try {
     privateKey = createPrivateKey(text);
   } catch {
+    // No cause: a key parser message could quote the file, which holds the private key.
     throw new Error("The App Store Connect API key file is not a valid PEM key");
   }
   if (privateKey.asymmetricKeyType !== "ec" || privateKey.asymmetricKeyDetails?.namedCurve !== "prime256v1") {

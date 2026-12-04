@@ -265,6 +265,7 @@ async function describeFile(
   try {
     bytes = await readFile(file.path);
   } catch {
+    // One unreadable system font is listed as unavailable with its reason; it never fails the scan.
     return unreadable("The file cannot be read");
   }
   let metadata: SystemFontMetadata[];

@@ -108,6 +108,7 @@ export async function checkForUpdate(current: string, deps: UpdateCheckDependenc
     }
     return latest && compareVersions(current, latest) === -1 ? formatUpdateNotice(current, latest) : undefined;
   } catch {
+    // The notice is advisory: no clock, cache, or comparison failure may fail the command it accompanies.
     return undefined;
   }
 }
