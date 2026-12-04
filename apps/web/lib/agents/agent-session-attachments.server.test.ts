@@ -7,6 +7,7 @@ import type { AgentAttachment } from "./agent-attachments.js";
 import { AGENT_DEFINITIONS } from "./agents.server.js";
 import { cancelAgentRun, pendingAgentOutcome } from "./agent-session.server.js";
 import {
+  CHILD_PROCESS_TIMEOUT_MS,
   CODEX_SUCCESS_FIXTURE,
   collect,
   exists,
@@ -50,7 +51,7 @@ describe.skipIf(process.platform === "win32")("agent session image attachments",
     expect(await cancelAgentRun(sandbox.projectDir)).toBe(true);
     await collect(run);
     await expect.poll(() => exists(dir), { timeout: 5_000 }).toBe(false);
-  }, 20_000);
+  }, CHILD_PROCESS_TIMEOUT_MS);
 
   it.each([
     ["accepted", `/bin/cat '${SUCCESS_FIXTURE}'`],
@@ -76,7 +77,7 @@ describe.skipIf(process.platform === "win32")("agent session image attachments",
     await run.events.cancel();
     await expect.poll(() => exists(dir), { timeout: 5_000 }).toBe(false);
     await expect.poll(() => cancelAgentRun(sandbox.projectDir), { timeout: 5_000 }).toBe(false);
-  }, 20_000);
+  }, CHILD_PROCESS_TIMEOUT_MS);
 
   it("keeps one run's folder apart from another's", async () => {
     await fakeClaude(`/bin/cat '${SUCCESS_FIXTURE}'`);
@@ -101,7 +102,7 @@ describe.skipIf(process.platform === "win32")("agent session image attachments",
     expect((await folders()).length).toBe(before.length + 1);
     await cancelAgentRun(sandbox.projectDir);
     await collect(run);
-  }, 20_000);
+  }, CHILD_PROCESS_TIMEOUT_MS);
 
   it("does not touch the attachment folder for a text-only run, or for one stopped before launch", async () => {
     await fakeClaude(`/bin/cat '${SUCCESS_FIXTURE}'`);
@@ -117,7 +118,7 @@ describe.skipIf(process.platform === "win32")("agent session image attachments",
     expect(await collect(await pending)).toEqual([{ type: "done", status: "cancelled", summary: null, durationMs: null }]);
     expect(await exists(join(sandbox.root, "argv"))).toBe(false);
     expect(await folders()).toEqual(before);
-  }, 20_000);
+  }, CHILD_PROCESS_TIMEOUT_MS);
 
   it("never launches when Stop lands after the last readiness check, and keeps the pending Undo", async () => {
     await fakeClaude(`/bin/cp '${sandbox.root}/changed.json' app-store-screenshots.json; /bin/cat '${SUCCESS_FIXTURE}'`);
@@ -147,7 +148,7 @@ describe.skipIf(process.platform === "win32")("agent session image attachments",
     expect(await exists(join(sandbox.root, "argv"))).toBe(false);
     expect(await folders()).toEqual(before);
     expect(await pendingAgentOutcome(sandbox.projectDir)).not.toBeNull();
-  }, 20_000);
+  }, CHILD_PROCESS_TIMEOUT_MS);
 
   it("passes Codex one --image per file", async () => {
     await fakeCodex(`/bin/cat '${CODEX_SUCCESS_FIXTURE}'`);

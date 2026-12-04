@@ -13,6 +13,7 @@ import {
 import {
   ACCEPTED,
   CHANGED_PROJECT,
+  CHILD_PROCESS_TIMEOUT_MS,
   collect,
   exists,
   fakeClaude,
@@ -45,7 +46,7 @@ describe.skipIf(process.platform === "win32")("agent session admission", () => {
     const release = await beginEditorWrite(sandbox.projectDir);
     expect(release).not.toBeNull();
     release!();
-  }, 20_000);
+  }, CHILD_PROCESS_TIMEOUT_MS);
 
   it("takes its snapshot only after an editor write already in flight has landed", async () => {
     const projectFile = join(sandbox.projectDir, "app-store-screenshots.json");
@@ -71,7 +72,7 @@ describe.skipIf(process.platform === "win32")("agent session admission", () => {
     expect(events.at(-2)).toEqual(ACCEPTED);
     expect(await exists(join(sandbox.root, "argv"))).toBe(true);
     expect(JSON.parse(await readFile(projectFile, "utf8"))).toEqual(CHANGED_PROJECT);
-  }, 20_000);
+  }, CHILD_PROCESS_TIMEOUT_MS);
 
   it("gives up as project-busy when an editor write does not finish, and frees the slot", async () => {
     await fakeClaude(`/bin/cat '${SUCCESS_FIXTURE}'`);
@@ -82,7 +83,7 @@ describe.skipIf(process.platform === "win32")("agent session admission", () => {
 
     releaseWrite();
     expect((await collect(await start())).at(-1)).toMatchObject({ type: "done", status: "completed" });
-  }, 20_000);
+  }, CHILD_PROCESS_TIMEOUT_MS);
 
   it("refuses to start when the project cannot be snapshotted", async () => {
     await fakeClaude(`/bin/cat '${SUCCESS_FIXTURE}'`);

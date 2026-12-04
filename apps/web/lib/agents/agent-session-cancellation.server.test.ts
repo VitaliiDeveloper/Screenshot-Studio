@@ -7,6 +7,7 @@ import { holdAgentRun } from "./agent-run-test-support.js";
 import { cancelAgentRun } from "./agent-session.server.js";
 import {
   ACCEPTED,
+  CHILD_PROCESS_TIMEOUT_MS,
   collect,
   exists,
   fakeClaude,
@@ -35,7 +36,7 @@ describe.skipIf(process.platform === "win32")("agent session cancellation", () =
     expect(await cancelAgentRun(sandbox.projectDir)).toBe(false);
     await fakeClaude(`/bin/cat '${SUCCESS_FIXTURE}'`);
     expect((await collect(await start())).at(-1)).toMatchObject({ status: "completed" });
-  }, 20_000);
+  }, CHILD_PROCESS_TIMEOUT_MS);
 
   it("has nothing to cancel in a folder that no longer exists", async () => {
     expect(await cancelAgentRun(join(sandbox.root, "removed-project"))).toBe(false);
@@ -50,7 +51,7 @@ describe.skipIf(process.platform === "win32")("agent session cancellation", () =
     expect(await collect(await pending)).toEqual([{ type: "done", status: "cancelled", summary: null, durationMs: null }]);
     expect(await exists(join(sandbox.root, "argv"))).toBe(false);
     expect(await cancelAgentRun(sandbox.projectDir)).toBe(false);
-  }, 20_000);
+  }, CHILD_PROCESS_TIMEOUT_MS);
 
   it("stops a run when the event stream is abandoned", async () => {
     await fakeClaude(hang());
@@ -62,7 +63,7 @@ describe.skipIf(process.platform === "win32")("agent session cancellation", () =
     expect(await processGone(join(sandbox.root, "sleep.pid"))).toBe(true);
     // The slot frees only once the post-run verdict is in, which is asynchronous.
     await expect.poll(() => cancelAgentRun(sandbox.projectDir), { timeout: 5_000 }).toBe(false);
-  }, 20_000);
+  }, CHILD_PROCESS_TIMEOUT_MS);
 
   it("times out a run as a typed error and kills it", async () => {
     await fakeClaude(hang());
@@ -75,7 +76,7 @@ describe.skipIf(process.platform === "win32")("agent session cancellation", () =
       { type: "done", status: "failed", summary: null, durationMs: null },
     ]);
     expect(await processGone(join(sandbox.root, "sleep.pid"))).toBe(true);
-  }, 20_000);
+  }, CHILD_PROCESS_TIMEOUT_MS);
 
   it("does not recreate a project folder removed during the run", async () => {
     await fakeClaude(hang());

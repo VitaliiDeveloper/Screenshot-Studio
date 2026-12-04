@@ -9,6 +9,7 @@ import {
   PROJECT_SESSION_COOKIE,
   projectSessionRegistry,
 } from "@web/lib/session/project-session.server.js";
+import { CHILD_PROCESS_TIMEOUT_MS } from "@web/lib/agents/agent-session-test-fixtures.js";
 import { PUT as putProject } from "@web/app/api/project/route.js";
 import { handleAgentSessionPost } from "./handler.js";
 import { DELETE, POST } from "./route.js";
@@ -171,7 +172,7 @@ describe.skipIf(process.platform === "win32")("/api/agents/session", () => {
 
     expect(await response.text()).toContain('"status":"cancelled"');
     expect((await DELETE(await sessionRequest("DELETE"))).status).toBe(404);
-  }, 20_000);
+  }, CHILD_PROCESS_TIMEOUT_MS);
 
   it("sends keep-alive comments while a run is silent and stops them when it ends", async () => {
     await fakeClaude("exec /bin/sleep 30");
@@ -194,7 +195,7 @@ describe.skipIf(process.platform === "win32")("/api/agents/session", () => {
     }), { heartbeatMs: 10 });
     expect(await finished.text()).toContain('"status":"completed"');
     await new Promise((resolve) => setTimeout(resolve, 100));
-  }, 20_000);
+  }, CHILD_PROCESS_TIMEOUT_MS);
 
   it("refuses editor saves while the agent runs, then cancels it through DELETE", async () => {
     await fakeClaude("exec /bin/sleep 30");
@@ -212,7 +213,7 @@ describe.skipIf(process.platform === "win32")("/api/agents/session", () => {
 
     expect(await response.text()).toContain('"status":"cancelled"');
     expect((await DELETE(await sessionRequest("DELETE"))).status).toBe(404);
-  }, 20_000);
+  }, CHILD_PROCESS_TIMEOUT_MS);
 
   describe("image attachments", () => {
     it("streams a run that received the images and leaves no trace in the project folder", async () => {

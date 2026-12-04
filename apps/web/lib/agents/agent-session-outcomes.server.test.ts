@@ -14,6 +14,7 @@ import {
 import {
   ACCEPTED,
   CHANGED_PROJECT,
+  CHILD_PROCESS_TIMEOUT_MS,
   CODEX_SUCCESS_FIXTURE,
   collect,
   exists,
@@ -171,7 +172,7 @@ describe.skipIf(process.platform === "win32")("agent session outcomes", () => {
     await undoAgentOutcome(sandbox.projectDir);
     expect(JSON.parse(await readFile(projectFile, "utf8"))).toEqual(parseProject(PROJECT));
     expect(await exists(imported)).toBe(true);
-  }, 20_000);
+  }, CHILD_PROCESS_TIMEOUT_MS);
 
   it("names the changed screens and refuses undo once the editor wrote past the run", async () => {
     const projectFile = join(sandbox.projectDir, "app-store-screenshots.json");
