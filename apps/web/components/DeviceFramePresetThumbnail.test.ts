@@ -9,7 +9,7 @@ import { DeviceFramePresetThumbnail } from "./DeviceFramePresetThumbnail.js";
 Object.assign(globalThis, { React });
 
 const mocks = vi.hoisted(() => ({
-  elementToNodeConfig: vi.fn((element: DeviceFrameElement): NodeConfig => ({
+  elementToNodeConfig: vi.fn((element: DeviceFrameElement, _context?: unknown): NodeConfig => ({
     konva: "Rect" as const,
     config: { x: element.x, y: element.y, width: element.width, height: element.height },
   })),
@@ -34,13 +34,17 @@ describe("DeviceFramePresetThumbnail", () => {
     }
 
     expect(mocks.elementToNodeConfig).toHaveBeenCalledTimes(DEVICE_FRAME_PRESETS.length);
-    expect(mocks.elementToNodeConfig.mock.calls.map(([element]) => element)).toEqual(
-      DEVICE_FRAME_PRESETS.map((preset) => expect.objectContaining({
-        type: "device-frame",
-        deviceType: preset.id,
-        assetUrl: undefined,
-        fit: "cover",
-      })),
+    // Server markup has no canvas for the demo screen, so cards fall back to the empty slot.
+    expect(mocks.elementToNodeConfig.mock.calls).toEqual(
+      DEVICE_FRAME_PRESETS.map((preset) => [
+        expect.objectContaining({
+          type: "device-frame",
+          deviceType: preset.id,
+          assetUrl: undefined,
+          fit: "cover",
+        }),
+        {},
+      ]),
     );
     expect(mocks.renderNodeConfigChild).toHaveBeenCalledTimes(DEVICE_FRAME_PRESETS.length);
     for (const [index, preset] of DEVICE_FRAME_PRESETS.entries()) {
