@@ -182,13 +182,14 @@ marks are ignored. Text in a project font is never checked, because core cannot 
 choosing a font that covers the copy is the author's responsibility there. It is a warning, so
 `screenshots check --strict` fails on it while plain export does not.
 
-In the editor, the Issues row offers a one-click **Use {font}** fix only through a registered script
-font: when the locale has a recommended font (Noto Sans JP for `ja`, for example) and the project
-already registers it, the fix sets that one layer to it at the registered weight closest to the
-layer's, with a tie going to the heavier weight as `screenshots font apply` picks it, as one undo
-step on that screen. Otherwise, for example in a CJK locale before its font is added in **Fonts**, or
-for emoji, **Go to** is the only action. The fix never switches the layer to another built-in family
-and never registers a font itself.
+In the editor, the Issues row offers a one-click **Use {font}** fix. When the locale has a recommended
+font (Noto Sans JP for `ja`, for example) and the project already registers it, the fix sets that one
+layer to it at the registered weight closest to the layer's, with a tie going to the heavier weight as
+`screenshots font apply` picks it. Otherwise it switches to a bundled built-in identity that draws
+every character, for example Studio Display for Polish `ł` or Czech `č` set in Studio Sans, at the
+closest weight. Either way it is one undo step on that screen. When neither applies, for example in a
+CJK locale before its font is added in **Fonts**, or for emoji, **Go to** is the only action. The fix
+never registers a font itself.
 
 ## RTL and panorama packs
 

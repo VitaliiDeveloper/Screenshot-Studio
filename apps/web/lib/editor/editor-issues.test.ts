@@ -339,6 +339,18 @@ describe("missing-glyphs fix", () => {
     expect(issueRowCopy(target, issue)?.fixLabel).toBeNull();
   });
 
+  it("moves Latin Extended-A text to the bundled identity that draws every character, at the closest weight", () => {
+    const target = glyphProject("pl", { content: "Zażółć gęślą jaźń", fontFamily: "Screenshot Studio Sans", weight: 400 });
+    const issue = glyphIssue(target);
+    expect(issue.recommendedFamily).toBeNull();
+    expect(missingGlyphsFix(target, issue)).toEqual({
+      family: "Screenshot Studio Display",
+      weight: 400,
+      label: "Use Studio Display · Regular",
+    });
+    expect(issueRowCopy(target, issue)?.fixLabel).toBe("Use Studio Display · Regular");
+  });
+
   it("offers no fix for characters no bundled identity draws", () => {
     const target = glyphProject("en", { content: "Plan ✈️ trips", fontFamily: "Screenshot Studio Display", weight: 800 });
     expect(missingGlyphsFix(target, glyphIssue(target))).toBeNull();

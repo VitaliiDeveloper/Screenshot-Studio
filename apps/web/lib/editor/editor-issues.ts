@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import {
+  BUILT_IN_FONT_IDENTITIES,
   elementLeaves,
   getLayout,
   layoutLocales,
@@ -122,7 +123,7 @@ export interface MissingGlyphsFix extends FontIdentity {
  * and Go to is the only action. The locale's recommended script font wins when the project already
  * registers it, at the registered weight closest to the layer's (as `screenshots font apply` picks
  * it). Otherwise a bundled built-in identity that draws every character of the text, for example
- * Studio Display for Cyrillic set in Studio Sans, at the closest weight. Fonts are never registered
+ * Studio Display for Polish or Czech set in Studio Sans, at the closest weight. Fonts are never registered
  * here: core cannot read a project font's character map, and registering the CJK font is the
  * explicit Fonts action.
  */
@@ -141,9 +142,19 @@ export function missingGlyphsFix(
     ? project.fonts.filter((font) => font.family === recommended).map((font) => font.weight)
     : [];
   const registeredWeight = nearestFontWeight(registeredWeights, element.weight);
-  // Every built-in identity draws the same scripts, so only a registered script font can help.
-  if (!recommended || registeredWeight === undefined) return null;
-  return { family: recommended, weight: registeredWeight, label: `Use ${recommended}` };
+  if (recommended && registeredWeight !== undefined) {
+    return { family: recommended, weight: registeredWeight, label: `Use ${recommended}` };
+  }
+  // Built-ins differ in coverage (Studio Display has Latin Extended-A, Studio Sans does not).
+  const covering = BUILT_IN_FONT_IDENTITIES.filter((identity) =>
+    uncoveredBuiltInCharacters(identity, element.content).length === 0
+  );
+  const weight = nearestFontWeight(covering.map((identity) => identity.weight), element.weight);
+  if (weight === undefined) return null;
+  // Several families can share the closest weight; the layer's own family wins, then catalog order.
+  const atWeight = covering.filter((identity) => identity.weight === weight);
+  const identity = atWeight.find((candidate) => candidate.family === element.fontFamily) ?? atWeight[0]!;
+  return { family: identity.family, weight: identity.weight, label: `Use ${identity.label}` };
 }
 
 /** "A", "A and B", or "A, B, and C". */
