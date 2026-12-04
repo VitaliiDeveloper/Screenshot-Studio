@@ -552,8 +552,8 @@ carry font files, and registering a font at apply time would need the network an
 project, so the renderer ships these bytes instead. Each built-in identity is a composite family:
 `built-in-fonts.css` adds Noto Sans Arabic and Noto Sans Hebrew faces of the same weight under the
 same family name, limited by `unicode-range` to those scripts, and gives Studio Sans, whose primary
-face stops at Latin-1, the Noto Sans Latin Extended, Cyrillic, and Greek subsets the same way. The browser draws those
-scripts from bundled bytes while every other character keeps its primary-face pixels. `BUILT_IN_FONT_FACES`
+face stops at Latin-1, the Noto Sans Latin Extended, Cyrillic, and Greek subsets the same way. The
+browser draws those scripts from bundled bytes while every other character keeps its primary-face pixels. `BUILT_IN_FONT_FACES`
 in core mirrors those rules, and `registerProjectFonts` loads each identity with a sample that reaches
 every face, because `FontFaceSet.load` fetches only faces whose range meets its text. CJK is not
 bundled (one weight of one CJK locale is several megabytes against the CLI's 4 MB package budget): a
@@ -566,8 +566,8 @@ faces cannot draw, using code point coverage generated from the font files
 font. Project fonts are not checked; core cannot read their files. The editor's Issues row offers a
 Fix that reads the live layer: the locale's recommended script font (for example Noto Sans JP) when
 the project registers it, at the closest registered weight; otherwise a built-in identity that draws
-every character (for example Studio Display for Polish or Czech set in Studio Sans, which lacks Latin
-Extended-A), at the closest weight. Either way it changes one layer as one undo step and never
+every character (for example Studio Display for Vietnamese set in Studio Sans, which lacks Vietnamese
+tone letters), at the closest weight. Either way it changes one layer as one undo step and never
 registers a font; when neither applies, Go to is the only action. See `docs/typography.md`.
 Importing an installed font copies the chosen file into the project as an ordinary `uploaded` font,
 so it does not make the operating system a dependency of the project.

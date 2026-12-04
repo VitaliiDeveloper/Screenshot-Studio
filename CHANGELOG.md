@@ -51,8 +51,8 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - Studio Sans, the default text font, draws Latin Extended letters (Polish, Czech, Slovak, Turkish,
-  Romanian, Hungarian, Croatian, Baltic, and more) from a bundled Noto Sans face, as it already draws
-  Cyrillic and Greek, so they render alike on every machine and no longer raise `missing-glyphs`.
+  Romanian, Hungarian, Croatian, Baltic, and more) from a bundled Noto Sans face, so they render
+  alike on every machine and no longer raise `missing-glyphs`.
   Vietnamese tone letters still need Studio Display or a registered font. See `docs/typography.md`.
 - Panorama screen packs are supported in right-to-left locales: the strip mirrors as one, so its
   seams stay continuous.
