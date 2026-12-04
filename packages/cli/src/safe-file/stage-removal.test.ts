@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { link, lstat, open, readFile, readdir, rename, unlink, writeFile } from "node:fs/promises";
+import { link, lstat, mkdir, open, readFile, readdir, rename, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { contentRevision } from "./fs-basics.js";
@@ -390,6 +390,30 @@ describe("removeOwnedStage after a committed hard-link publication", () => {
 
     expect(error.message).toMatch(/^Publication destination changed after committed hard-link publication: /);
     expect(await readFile(extra, "utf8")).toBe("published bytes");
+  });
+
+  it("rejects a foreign second link when the quarantine was moved away and replaced", async () => {
+    const context = await scenario("committed-quarantine-replaced", true);
+    const moved = join(context.root, "moved-away.txt");
+
+    const error = await caught(remove(context, {
+      committed: true,
+      dependencies: {
+        openVerification: async (path, flags) => {
+          if (path.endsWith(".quarantine")) {
+            // Simulate a swap between capture and inspection: our quarantine inode moves to another
+            // name (the destination keeps 2 links) and a directory takes the quarantine path.
+            await rename(path, moved);
+            await mkdir(path);
+            throw new Error("verification open failed");
+          }
+          return open(path, flags);
+        },
+      },
+    }));
+
+    expect(error.message).toMatch(/^Publication destination changed after committed hard-link publication: /);
+    expect(await readFile(moved, "utf8")).toBe("published bytes");
   });
 
   it("restores a destination that gained an unexpected extra link", async () => {
