@@ -15,10 +15,15 @@ import {
   runScreenCommand,
 } from "./screen-commands.js";
 
+// Each scenario chains several locked, fsync'd project writes: well under a second idle, but
+// several seconds on Windows while the full suite saturates disk and CPU.
+const DURABLE_SCENARIO_TIMEOUT_MS = 20_000;
+
 const temporaryRoots: string[] = [];
 
+// Windows can briefly hold fresh temp files open (indexing, antivirus): retry instead of failing.
 afterEach(async () => {
-  await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
+  await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true, maxRetries: 5 })));
 });
 
 async function temporaryDirectory(prefix: string): Promise<string> {
@@ -79,7 +84,7 @@ function sampleProject(): Project {
   };
 }
 
-describe("screen commands", () => {
+describe("screen commands", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("rejects a flag the subcommand would ignore", () => {
     expect(() => resolveScreenAction(["list"], { json: "true" })).toThrow("--json applies only to screen show");
     expect(() => resolveScreenAction(["rm", "hero"], { to: "2" })).toThrow("--to applies only to screen reorder");

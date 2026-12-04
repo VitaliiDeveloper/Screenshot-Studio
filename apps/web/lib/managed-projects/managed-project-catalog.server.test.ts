@@ -13,6 +13,10 @@ import {
 } from "./managed-project-catalog-document.server.js";
 import type { ManagedProjectStorageConfig } from "./managed-project-config.server.js";
 
+// Each scenario stages, publishes, and journals managed projects through locked, fsync'd writes:
+// about 0.1 s idle, but several seconds on Windows while the full suite saturates disk and CPU.
+const DURABLE_SCENARIO_TIMEOUT_MS = 20_000;
+
 const PROJECT_ID = "project_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const ID_NAMESPACE = "1234567890abcdef";
 const PROJECT_REVISION = "1".repeat(64);
@@ -81,8 +85,9 @@ function entry(id: string, name: string): ActiveManagedProjectCatalogEntry {
   };
 }
 
+// Windows can briefly hold fresh temp files open (indexing, antivirus): retry instead of failing.
 afterEach(async () => {
-  await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
+  await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true, maxRetries: 5 })));
 });
 
 describe("resolveManagedProjectStorageConfig", () => {
@@ -240,7 +245,7 @@ describe("parseManagedProjectCatalog", () => {
   });
 });
 
-describe("ManagedProjectCatalogStore", () => {
+describe("ManagedProjectCatalogStore", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("atomically reserves monotonic opaque project ids without reuse", async () => {
     const store = new ManagedProjectCatalogStore(await storageConfig(), {
       createIdNamespace: () => "1234567890abcdef",

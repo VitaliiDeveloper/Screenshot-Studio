@@ -13,12 +13,17 @@ import {
   previewManagedProjectCaptureImport,
 } from "./managed-capture-import.server.js";
 
+// Each scenario stages, publishes, and journals managed projects through locked, fsync'd writes:
+// about 0.1 s idle, but several seconds on Windows while the full suite saturates disk and CPU.
+const DURABLE_SCENARIO_TIMEOUT_MS = 20_000;
+
 const roots: string[] = [];
 const specs = DEFAULT_STORE_SPECS;
 
+// Windows can briefly hold fresh temp files open (indexing, antivirus): retry instead of failing.
 afterEach(async () => {
   vi.restoreAllMocks();
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
+  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true, maxRetries: 5 })));
 });
 
 async function setup() {
@@ -33,7 +38,7 @@ async function setup() {
   return { repository, service };
 }
 
-describe("createManagedProjectFromCaptureImport", () => {
+describe("createManagedProjectFromCaptureImport", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("previews without staging or catalog writes and requires that exact confirmation on apply", async () => {
     const { repository, service } = await setup();
     const png = new Uint8Array(await readFile(new URL(

@@ -10,6 +10,10 @@ import { ManagedProjectImportService } from "./managed-project-import.server.js"
 import { ManagedProjectLifecycleService } from "./managed-project-lifecycle.server.js";
 import { ManagedProjectRepository } from "./managed-project-repository.server.js";
 
+// Each scenario stages, publishes, and journals managed projects through locked, fsync'd writes:
+// about 0.1 s idle, but several seconds on Windows while the full suite saturates disk and CPU.
+const DURABLE_SCENARIO_TIMEOUT_MS = 20_000;
+
 const vanishing = vi.hoisted(() => ({ name: "" }));
 
 // Removes the named entry just before its first inspection, as a lock holder releasing between the
@@ -29,9 +33,10 @@ vi.mock("node:fs/promises", async (importOriginal) => {
 
 const roots: string[] = [];
 
+// Windows can briefly hold fresh temp files open (indexing, antivirus): retry instead of failing.
 afterEach(async () => {
   vanishing.name = "";
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
+  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true, maxRetries: 5 })));
 });
 
 function importProject(repository: ManagedProjectRepository) {
@@ -57,7 +62,7 @@ function importProject(repository: ManagedProjectRepository) {
   });
 }
 
-it("validates a published project while a lock entry disappears mid-walk", async () => {
+it("validates a published project while a lock entry disappears mid-walk", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, async () => {
   const root = await mkdtemp(join(tmpdir(), "managed-project-walk-"));
   roots.push(root);
   const repository = new ManagedProjectRepository(resolveManagedProjectStorageConfig({
@@ -70,7 +75,7 @@ it("validates a published project while a lock entry disappears mid-walk", async
   await expect(repository.open(imported.id)).resolves.toMatchObject({ id: imported.id });
 });
 
-it("quarantines a reserved deletion while a lock entry disappears mid-walk", async () => {
+it("quarantines a reserved deletion while a lock entry disappears mid-walk", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, async () => {
   const root = await mkdtemp(join(tmpdir(), "managed-project-walk-"));
   roots.push(root);
   const config = resolveManagedProjectStorageConfig({ SCREENSHOT_STUDIO_DATA_ROOT: root });

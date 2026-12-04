@@ -14,6 +14,10 @@ import { withManagedProjectReadGuard } from "./managed-project-mutation-guard.se
 import { ManagedProjectNotFoundError, ManagedProjectRepository } from "./managed-project-repository.server.js";
 import { ManagedProjectSourceAdapter, ProjectSessionRegistry } from "@web/lib/session/project-session.server.js";
 
+// Each scenario stages, publishes, and journals managed projects through locked, fsync'd writes:
+// about 0.1 s idle, but several seconds on Windows while the full suite saturates disk and CPU.
+const DURABLE_SCENARIO_TIMEOUT_MS = 20_000;
+
 // A tsx child cold-starts in about 0.6 s on an idle machine and several times slower on a loaded
 // one, so the 5 s default leaves too little headroom for tests that wait on a real child process.
 const CHILD_PROCESS_TIMEOUT_MS = 30_000;
@@ -24,10 +28,11 @@ const WEB_TSCONFIG = fileURLToPath(new URL("../../tsconfig.json", import.meta.ur
 const OPERATION_ID = "operation_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const STATUS_SECRET_HASH = "2".repeat(64);
 
+// Windows can briefly hold fresh temp files open (indexing, antivirus): retry instead of failing.
 afterEach(async () => {
   for (const child of childProcesses) child.kill("SIGKILL");
   childProcesses.clear();
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
+  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true, maxRetries: 5 })));
 });
 
 function waitForChildOutput(child: ChildProcess, expected: string, timeoutMs = CHILD_PROCESS_TIMEOUT_MS / 2): Promise<void> {
@@ -95,7 +100,7 @@ function request(input: Awaited<ReturnType<typeof fixture>>) {
   };
 }
 
-describe("ManagedProjectLifecycleService", () => {
+describe("ManagedProjectLifecycleService", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("permanently deletes a managed project through an internal tombstone and invalidates its session", async () => {
     const input = await fixture();
     const lifecycle = new ManagedProjectLifecycleService(input.config, input.registry);
@@ -529,37 +534,35 @@ describe("ManagedProjectLifecycleService", () => {
     await expect(lstat(stage.path)).rejects.toMatchObject({ code: "ENOENT" });
   });
 
-  it("rejects non-adjacent journal, catalog, and directory states without deleting evidence", async () => {
-    const cases = [
-      { failpoint: "after-intent" as const, phase: "catalog-removed", evidence: "reserved" },
-      { failpoint: "after-catalog-commit" as const, phase: "prepared", evidence: "cleanup-pending" },
-      { failpoint: "after-catalog-journal" as const, phase: "tombstone-removed", evidence: "cleanup-pending" },
-      { failpoint: "after-catalog-journal" as const, phase: null, evidence: "cleanup-pending" },
-    ];
-    for (const testCase of cases) {
-      const input = await fixture();
-      const lifecycle = new ManagedProjectLifecycleService(input.config, input.registry, {
-        failpoint: (point) => {
-          if (point === testCase.failpoint) throw new Error(`pause at ${point}`);
-        },
-      });
-      await expect(lifecycle.permanentlyDelete(request(input))).rejects.toThrow(/pause at/i);
-      const intentPath = join(input.config.recoveryRoot, `${input.project.id}.json`);
-      if (testCase.phase === null) {
-        await rm(intentPath);
-      } else {
-        const intent = JSON.parse(await readFile(intentPath, "utf8")) as Record<string, unknown>;
-        intent.phase = testCase.phase;
-        await writeFile(intentPath, `${JSON.stringify(intent, null, 2)}\n`);
-      }
-      const directoriesBefore = await readdir(input.config.tombstonesRoot);
-
-      await expect(new ManagedProjectLifecycleService(input.config, input.registry).reconcileAll())
-        .rejects.toThrow(/phase|directory state|inconsistent/i);
-      await expect(new ManagedProjectCatalogStore(input.config).getDeletionEvidence(OPERATION_ID))
-        .resolves.toMatchObject({ state: testCase.evidence });
-      await expect(readdir(input.config.tombstonesRoot)).resolves.toEqual(directoriesBefore);
+  // One fixture per case, so each durable scenario gets its own timeout budget.
+  it.each([
+    { failpoint: "after-intent" as const, phase: "catalog-removed", evidence: "reserved" },
+    { failpoint: "after-catalog-commit" as const, phase: "prepared", evidence: "cleanup-pending" },
+    { failpoint: "after-catalog-journal" as const, phase: "tombstone-removed", evidence: "cleanup-pending" },
+    { failpoint: "after-catalog-journal" as const, phase: null, evidence: "cleanup-pending" },
+  ])("rejects a $phase intent after the $failpoint boundary without deleting evidence", async (testCase) => {
+    const input = await fixture();
+    const lifecycle = new ManagedProjectLifecycleService(input.config, input.registry, {
+      failpoint: (point) => {
+        if (point === testCase.failpoint) throw new Error(`pause at ${point}`);
+      },
+    });
+    await expect(lifecycle.permanentlyDelete(request(input))).rejects.toThrow(/pause at/i);
+    const intentPath = join(input.config.recoveryRoot, `${input.project.id}.json`);
+    if (testCase.phase === null) {
+      await rm(intentPath);
+    } else {
+      const intent = JSON.parse(await readFile(intentPath, "utf8")) as Record<string, unknown>;
+      intent.phase = testCase.phase;
+      await writeFile(intentPath, `${JSON.stringify(intent, null, 2)}\n`);
     }
+    const directoriesBefore = await readdir(input.config.tombstonesRoot);
+
+    await expect(new ManagedProjectLifecycleService(input.config, input.registry).reconcileAll())
+      .rejects.toThrow(/phase|directory state|inconsistent/i);
+    await expect(new ManagedProjectCatalogStore(input.config).getDeletionEvidence(OPERATION_ID))
+      .resolves.toMatchObject({ state: testCase.evidence });
+    await expect(readdir(input.config.tombstonesRoot)).resolves.toEqual(directoriesBefore);
   });
 
   it.each([

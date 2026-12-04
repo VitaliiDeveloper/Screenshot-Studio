@@ -11,13 +11,18 @@ import { dispatchCommand } from "./command-dispatch.js";
 import { runElementCommand } from "./element-commands.js";
 import { runScreenCommand } from "./screen-commands.js";
 
+// Each scenario chains several locked, fsync'd project writes: well under a second idle, but
+// several seconds on Windows while the full suite saturates disk and CPU.
+const DURABLE_SCENARIO_TIMEOUT_MS = 20_000;
+
 const storeSpecsPath = fileURLToPath(new URL("../../../store-specs.json", import.meta.url));
 const temporaryRoots: string[] = [];
 
+// Windows can briefly hold fresh temp files open (indexing, antivirus): retry instead of failing.
 afterEach(async () => {
   vi.restoreAllMocks();
   process.exitCode = undefined;
-  await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
+  await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true, maxRetries: 5 })));
 });
 
 function screen(id: string, name: string, locale: string, elements: unknown[] = [], overrides: object = {}) {
@@ -71,7 +76,7 @@ function parse(output: string): CheckReport {
   return JSON.parse(output) as CheckReport;
 }
 
-describe("screenshots check", () => {
+describe("screenshots check", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("fails on a missing image and a screen missing in a locale without a browser", async () => {
     const project = await brokenProject();
     const dependencies = noBrowser();

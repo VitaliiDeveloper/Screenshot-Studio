@@ -22,6 +22,10 @@ import {
   ManagedProjectRepository,
 } from "./managed-project-repository.server.js";
 
+// Each scenario stages, publishes, and journals managed projects through locked, fsync'd writes:
+// about 0.1 s idle, but several seconds on Windows while the full suite saturates disk and CPU.
+const DURABLE_SCENARIO_TIMEOUT_MS = 20_000;
+
 const temporaryRoots: string[] = [];
 
 async function createRepository() {
@@ -58,11 +62,12 @@ async function validStage(repository: ManagedProjectRepository, name = "Managed"
   return stage;
 }
 
+// Windows can briefly hold fresh temp files open (indexing, antivirus): retry instead of failing.
 afterEach(async () => {
-  await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
+  await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true, maxRetries: 5 })));
 });
 
-describe("ManagedProjectRepository", () => {
+describe("ManagedProjectRepository", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("rejects a symlinked configured root before creating managed children in its target", async () => {
     const container = await mkdtemp(join(tmpdir(), "managed-project-root-symlink-"));
     temporaryRoots.push(container);

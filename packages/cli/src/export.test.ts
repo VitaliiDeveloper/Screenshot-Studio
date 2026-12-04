@@ -16,10 +16,15 @@ import {
 import type { RenderOptions } from "./render-driver.js";
 import { renderStoreReadyPng } from "./store-ready-png.js";
 
+// Each scenario chains several locked, fsync'd project writes: well under a second idle, but
+// several seconds on Windows while the full suite saturates disk and CPU.
+const DURABLE_SCENARIO_TIMEOUT_MS = 20_000;
+
 const temporaryRoots: string[] = [];
 
+// Windows can briefly hold fresh temp files open (indexing, antivirus): retry instead of failing.
 afterEach(async () => {
-  await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
+  await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true, maxRetries: 5 })));
 });
 
 async function workspace(prefix: string): Promise<string> {
@@ -95,7 +100,7 @@ describe("public export module", () => {
   });
 });
 
-describe("exportBundle", () => {
+describe("exportBundle", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("renders entries through one session and writes store-ready outputs", async () => {
     const outDir = await workspace("bundle-export-");
     const renderScreenToPng = vi.fn(async (_opts: RenderOptions) => pngBytes());
@@ -261,7 +266,7 @@ describe("exportBundle", () => {
   });
 });
 
-describe("withStableProjectExport", () => {
+describe("withStableProjectExport", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   async function projectFixture(): Promise<{ path: string; bytes: string }> {
     const root = await workspace("stable-project-export-");
     const path = join(root, "app-store-screenshots.json");

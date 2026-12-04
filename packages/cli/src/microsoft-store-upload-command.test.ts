@@ -465,7 +465,9 @@ describe("runMicrosoftStoreUploadCommand", () => {
     expect(store.calls).not.toContain("DELETE /submissions/sub-2");
   });
 
-  it("times out a stalled request and deletes the submission", async () => {
+  // The update and the cleanup delete both stall for the whole 1.5 s request timeout, so 3 s of the
+  // default 5 s budget is deliberate waiting.
+  it("times out a stalled request and deletes the submission", { timeout: 15_000 }, async () => {
     const { projectPath, credentialsPath } = await fixture();
     store.stall = "/submissions/sub-2";
     await expect(run({ project: projectPath, credentials: credentialsPath }, { ...dependencies(), requestTimeoutMs: 1500 }))

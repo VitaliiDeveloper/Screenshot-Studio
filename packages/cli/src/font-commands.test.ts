@@ -6,6 +6,10 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { resolveFontAction, runFontCommand } from "./font-commands.js";
 import { loadProjectFile } from "./project-io.js";
 
+// Each scenario chains several locked, fsync'd project writes: well under a second idle, but
+// several seconds on Windows while the full suite saturates disk and CPU.
+const DURABLE_SCENARIO_TIMEOUT_MS = 20_000;
+
 const temporaryDirectories: string[] = [];
 let validTtf: Buffer;
 
@@ -13,10 +17,12 @@ beforeAll(async () => {
   validTtf = await readFile(new URL("../../../fixtures/sample/assets/fonts/Pacifico-Regular.ttf", import.meta.url));
 });
 
+// Windows can briefly hold fresh temp files open (indexing, antivirus): retry instead of failing.
 afterEach(async () => {
   await Promise.all(temporaryDirectories.splice(0).map((path) => rm(path, {
     recursive: true,
     force: true,
+    maxRetries: 5,
   })));
 });
 
@@ -58,7 +64,7 @@ describe("resolveFontAction", () => {
   });
 });
 
-describe("runFontCommand", () => {
+describe("runFontCommand", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("copies, lists, and removes an uploaded font", async () => {
     const { dir, path } = await projectFile();
     const source = join(dir, "Inter.ttf");

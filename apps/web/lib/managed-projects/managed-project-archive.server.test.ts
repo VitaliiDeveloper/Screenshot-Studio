@@ -10,6 +10,10 @@ import { resolveManagedProjectStorageConfig } from "./managed-project-config.ser
 import { ManagedProjectImportService, type ProjectImportFile } from "./managed-project-import.server.js";
 import { ManagedProjectRepository } from "./managed-project-repository.server.js";
 
+// Each scenario stages, publishes, and journals managed projects through locked, fsync'd writes:
+// about 0.1 s idle, but several seconds on Windows while the full suite saturates disk and CPU.
+const DURABLE_SCENARIO_TIMEOUT_MS = 20_000;
+
 const temporaryRoots: string[] = [];
 
 function projectJson(): string {
@@ -87,11 +91,12 @@ async function archiveFiles(path: string): Promise<Map<string, Uint8Array>> {
   return entries;
 }
 
+// Windows can briefly hold fresh temp files open (indexing, antivirus): retry instead of failing.
 afterEach(async () => {
-  await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
+  await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true, maxRetries: 5 })));
 });
 
-describe("ManagedProjectArchiveService", () => {
+describe("ManagedProjectArchiveService", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("exports only the complete supported portable project surface", async () => {
     const { repository, imported } = await createFixture();
     await mkdir(join(imported.projectDirectory, "export"));

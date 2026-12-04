@@ -13,10 +13,15 @@ import {
 } from "./capture-import-transaction.js";
 import { captureImportIntentPath, reconcileCaptureImport } from "./capture-import-recovery.js";
 
+// Each scenario chains several locked, fsync'd project writes: well under a second idle, but
+// several seconds on Windows while the full suite saturates disk and CPU.
+const DURABLE_SCENARIO_TIMEOUT_MS = 20_000;
+
 const roots: string[] = [];
 
+// Windows can briefly hold fresh temp files open (indexing, antivirus): retry instead of failing.
 afterEach(async () => {
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
+  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true, maxRetries: 5 })));
 });
 
 function project(): Project {
@@ -54,7 +59,7 @@ async function setup() {
   };
 }
 
-describe("capture import transaction", () => {
+describe("capture import transaction", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("conditionally publishes resources and the strict target-layout Project as one transaction", async () => {
     const input = await setup();
 
