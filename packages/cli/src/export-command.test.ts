@@ -23,11 +23,16 @@ import {
 import { resolveTarget, writeBundleOutputs } from "./export.js";
 import type { RenderOptions } from "./render-driver.js";
 
+// Each scenario chains several locked, fsync'd project writes: well under a second idle, but
+// several seconds on Windows while the full suite saturates disk and CPU.
+const DURABLE_SCENARIO_TIMEOUT_MS = 20_000;
+
 const storeSpecsPath = fileURLToPath(new URL("../../../store-specs.json", import.meta.url));
 const temporaryRoots: string[] = [];
 
+// Windows can briefly hold fresh temp files open (indexing, antivirus): retry instead of failing.
 afterEach(async () => {
-  await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
+  await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true, maxRetries: 5 })));
 });
 
 async function workspace(prefix: string): Promise<string> {
@@ -96,7 +101,7 @@ function commandDependencies(
   };
 }
 
-describe("runExportCommand stable single export", () => {
+describe("runExportCommand stable single export", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("pins the rendered revision and safely publishes the final file", async () => {
     const fixture = await projectFixture();
     const outDir = join(fixture.root, "output");
@@ -275,7 +280,7 @@ describe("runExportCommand stable single export", () => {
   });
 });
 
-describe("runExportCommand single-screen failures", () => {
+describe("runExportCommand single-screen failures", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   async function variantFixture() {
     const fixture = await projectFixture();
     const project = JSON.parse(fixture.bytes);
@@ -312,7 +317,7 @@ describe("runExportCommand single-screen failures", () => {
   });
 });
 
-describe("runExportCommand with one broken slide", () => {
+describe("runExportCommand with one broken slide", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   const HERO = "apple/iphone/locale-en/size-6.3/01-hero-6.3.png";
   const DETAILS = "apple/iphone/locale-en/size-6.3/02-details-6.3.png";
   const REASON = "Image missing or unreadable: assets/a.png";
@@ -520,7 +525,7 @@ describe("runExportCommand with one broken slide", () => {
   });
 });
 
-describe("runExportCommand fastlane profile", () => {
+describe("runExportCommand fastlane profile", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("renders only fastlane upload slots at fastlane paths and reports skipped families", async () => {
     const fixture = await projectFixture();
     const project = JSON.parse(fixture.bytes);
@@ -595,7 +600,7 @@ describe("runExportCommand fastlane profile", () => {
   });
 });
 
-describe("runExportCommand fastlane stale files", () => {
+describe("runExportCommand fastlane stale files", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   const CURRENT = "fastlane/screenshots/en-US/01_hero_iphone-6.3.png";
   const STALE = "fastlane/screenshots/en-US/06_settings_iphone-6.3.png";
   const FILTER_WARNING = "Warning: a filtered fastlane export removes nothing, so stale files may remain";

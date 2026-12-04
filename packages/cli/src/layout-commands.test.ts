@@ -11,6 +11,10 @@ import {
   runLayoutCommand,
 } from "./layout-commands.js";
 
+// Each scenario chains several locked, fsync'd project writes: well under a second idle, but
+// several seconds on Windows while the full suite saturates disk and CPU.
+const DURABLE_SCENARIO_TIMEOUT_MS = 20_000;
+
 it("exports layout CLI parsing, formatting, and persistence", async () => {
   const commands = await import("./layout-commands.js").catch(() => ({}));
 
@@ -112,7 +116,7 @@ describe("layout mutation selection", () => {
   });
 });
 
-describe("runLayoutCommand", () => {
+describe("runLayoutCommand", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("persists add, duplicate, rename, prefer, and remove in array order", async () => {
     const dir = await mkdtemp(join(tmpdir(), "layout-command-"));
     const path = join(dir, "app-store-screenshots.json");

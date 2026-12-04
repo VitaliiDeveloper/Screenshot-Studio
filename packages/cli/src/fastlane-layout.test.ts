@@ -18,6 +18,10 @@ import {
   googlePlayLocale,
 } from "./fastlane-layout.js";
 
+// Each scenario chains several locked, fsync'd project writes: well under a second idle, but
+// several seconds on Windows while the full suite saturates disk and CPU.
+const DURABLE_SCENARIO_TIMEOUT_MS = 20_000;
+
 afterEach(cleanupTemporaryRoots);
 
 function entry(platform: string, device: string, sizeId: string, locale: string, name: string): BundleEntry {
@@ -48,7 +52,7 @@ describe("fastlane store locales", () => {
   });
 });
 
-describe("fastlaneBundleEntries", () => {
+describe("fastlaneBundleEntries", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("lays out iPhone and iPad screens in one deliver locale folder with unique names", () => {
     const layout = fastlaneBundleEntries([
       entry("apple", "iphone", "6.9", "en", "Hero"),

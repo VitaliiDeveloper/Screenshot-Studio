@@ -77,6 +77,7 @@ function isPrivateKey(pem: string): boolean {
     createPrivateKey(pem);
     return true;
   } catch {
+    // A probe: any parse failure means "not a key". The parser message could quote key material.
     return false;
   }
 }
@@ -240,6 +241,7 @@ export async function restrictWindowsKeyFolder(folder: string, run: RunWindowsTo
     await run("icacls.exe", [folder, "/setowner", `*${sid}`, "/q"]);
     entries = countAccessEntries(await run("icacls.exe", [folder]));
   } catch {
+    // Fail closed: any failed step leaves the folder's ACL unproven, and the fixed message names the remedy.
     throw new StoreCredentialError(WINDOWS_RESTRICT_FAILED_MESSAGE);
   }
   if (entries !== 1) {
@@ -299,6 +301,8 @@ export function createStoreCredentialStore(root: string): StoreCredentialStore {
     try {
       return await parse();
     } catch {
+      // Status is advisory: a saved key that is missing, unreadable, or invalid cannot be used, so it
+      // reads as not configured, and saving the key again repairs it. Errors could quote key material.
       return undefined;
     }
   };

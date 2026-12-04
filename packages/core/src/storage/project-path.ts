@@ -222,6 +222,7 @@ function parseCreationIntent(
   try {
     value = JSON.parse(bytes.toString("utf8"));
   } catch {
+    // A file that is not JSON proves no creation intent, so recovery leaves it untouched.
     return null;
   }
   if (!isRecord(value) || !hasExactKeys(

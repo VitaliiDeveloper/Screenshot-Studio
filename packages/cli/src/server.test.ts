@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, sep } from "node:path";
 import { PassThrough } from "node:stream";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import JSZip from "jszip";
 import { packagedDataRoot } from "./data-root.js";
 import {
@@ -20,6 +20,27 @@ import {
   materializeSharpRuntime,
   preparePackagedRenderHost,
 } from "./packaged-render-host.js";
+
+// Copies the real Sharp runtime, native libvips binaries included, which antivirus scanning makes
+// slow on a loaded Windows machine.
+const REAL_SHARP_COPY_TIMEOUT_MS = 20_000;
+const temporaryDirectories: string[] = [];
+
+// Cleanup runs even when an assertion fails, and Windows can briefly hold fresh temp files open
+// (indexing, antivirus): retry instead of failing.
+afterEach(async () => {
+  await Promise.all(temporaryDirectories.splice(0).map((directory) => rm(directory, {
+    recursive: true,
+    force: true,
+    maxRetries: 5,
+  })));
+});
+
+async function temporaryDirectory(prefix: string): Promise<string> {
+  const directory = await mkdtemp(join(tmpdir(), prefix));
+  temporaryDirectories.push(directory);
+  return directory;
+}
 
 class FakeChild extends EventEmitter {
   exitCode: number | null = null;
@@ -64,7 +85,7 @@ describe("resolveServerPort", () => {
 
 describe("extractWebArchive", () => {
   it("materializes the packaged standalone host tree", async () => {
-    const directory = await mkdtemp(join(tmpdir(), "render-host-archive-"));
+    const directory = await temporaryDirectory("render-host-archive-");
     const archivePath = join(directory, "web.zip");
     const destination = join(directory, "extracted");
     const archive = new JSZip();
@@ -73,11 +94,10 @@ describe("extractWebArchive", () => {
 
     await extractWebArchive(archivePath, destination);
     await expect(readFile(join(destination, "apps/web/server.js"), "utf8")).resolves.toBe("server");
-    await rm(directory, { recursive: true, force: true });
   });
 
   it("restores internal package directory links from the portable manifest", async () => {
-    const directory = await mkdtemp(join(tmpdir(), "render-host-links-"));
+    const directory = await temporaryDirectory("render-host-links-");
     const archivePath = join(directory, "web.zip");
     const destination = join(directory, "extracted");
     const archive = new JSZip();
@@ -95,11 +115,10 @@ describe("extractWebArchive", () => {
     await extractWebArchive(archivePath, destination);
     await expect(readFile(join(destination, "apps/web/node_modules/react/index.js"), "utf8"))
       .resolves.toBe("react");
-    await rm(directory, { recursive: true, force: true });
   });
 
   it("rejects links whose target escapes the extracted host", async () => {
-    const directory = await mkdtemp(join(tmpdir(), "render-host-link-escape-"));
+    const directory = await temporaryDirectory("render-host-link-escape-");
     const archivePath = join(directory, "web.zip");
     const archive = new JSZip();
     archive.file("apps/web/server.js", "server");
@@ -111,11 +130,10 @@ describe("extractWebArchive", () => {
 
     await expect(extractWebArchive(archivePath, join(directory, "extracted")))
       .rejects.toThrow(/Unsafe packaged render-host link/);
-    await rm(directory, { recursive: true, force: true });
   });
 
   it("rejects an archive entry whose original path escapes the extracted host", async () => {
-    const directory = await mkdtemp(join(tmpdir(), "render-host-path-escape-"));
+    const directory = await temporaryDirectory("render-host-path-escape-");
     const archivePath = join(directory, "web.zip");
     const archive = new JSZip();
     archive.file("../outside.txt", "outside");
@@ -123,11 +141,10 @@ describe("extractWebArchive", () => {
 
     await expect(extractWebArchive(archivePath, join(directory, "extracted")))
       .rejects.toThrow(/Unsafe packaged render-host path/);
-    await rm(directory, { recursive: true, force: true });
   });
 
   it("rejects a link manifest whose original archive path escapes the extracted host", async () => {
-    const directory = await mkdtemp(join(tmpdir(), "render-host-manifest-path-escape-"));
+    const directory = await temporaryDirectory("render-host-manifest-path-escape-");
     const archivePath = join(directory, "web.zip");
     const archive = new JSZip();
     archive.file(
@@ -139,13 +156,12 @@ describe("extractWebArchive", () => {
 
     await expect(extractWebArchive(archivePath, join(directory, "extracted")))
       .rejects.toThrow(/Unsafe packaged render-host path/);
-    await rm(directory, { recursive: true, force: true });
   });
 });
 
 describe("preparePackagedRenderHost", () => {
   it("validates and prepares an extracted standalone host", async () => {
-    const directory = await mkdtemp(join(tmpdir(), "render-host-preparation-"));
+    const directory = await temporaryDirectory("render-host-preparation-");
     const archivePath = join(directory, "web.zip");
     const archive = new JSZip();
     archive.file("apps/web/server.js", "server");
@@ -162,7 +178,6 @@ describe("preparePackagedRenderHost", () => {
     expect(host.env.SCREENSHOT_STUDIO_DATA_ROOT!.startsWith(extracted)).toBe(false);
     expect(materialize).toHaveBeenCalledTimes(1);
     await host.cleanup();
-    await rm(directory, { recursive: true, force: true });
   });
 });
 
@@ -183,18 +198,17 @@ describe("packagedDataRoot", () => {
 });
 
 describe("materializeSharpRuntime", () => {
-  it("finds the installed platform package even when package.json is not exported", async () => {
-    const directory = await mkdtemp(join(tmpdir(), "sharp-runtime-installed-"));
+  it("finds the installed platform package even when package.json is not exported", { timeout: REAL_SHARP_COPY_TIMEOUT_MS }, async () => {
+    const directory = await temporaryDirectory("sharp-runtime-installed-");
     const copied = await materializeSharpRuntime(directory);
 
     expect(copied).toContain("sharp");
     expect(copied).toContain("@img/colour");
     expect(copied.some((name) => /^@img\/sharp-(?!libvips)/.test(name))).toBe(true);
-    await rm(directory, { recursive: true, force: true });
   });
 
   it("copies required and installed optional packages into the extracted host", async () => {
-    const directory = await mkdtemp(join(tmpdir(), "sharp-runtime-"));
+    const directory = await temporaryDirectory("sharp-runtime-");
     const packages = join(directory, "packages");
     const destination = join(directory, "host");
     const manifests = new Map<string, string>();
@@ -220,7 +234,6 @@ describe("materializeSharpRuntime", () => {
       .resolves.toContain('"name":"sharp"');
     await expect(readFile(join(destination, "node_modules", "sharp-native", "package.json"), "utf8"))
       .resolves.toContain('"name":"sharp-native"');
-    await rm(directory, { recursive: true, force: true });
   });
 });
 

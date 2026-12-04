@@ -11,6 +11,10 @@ import {
 import { handleFontDelete, handleFontGet, handleFontPost } from "./handler.js";
 import { DELETE, GET, POST } from "./route.js";
 
+// Each scenario chains several locked, fsync'd project writes: well under a second idle, but
+// several seconds on Windows while the full suite saturates disk and CPU.
+const DURABLE_SCENARIO_TIMEOUT_MS = 20_000;
+
 const validProject = {
   meta: { name: "Fonts", schemaVersion: 1 },
   fonts: [],
@@ -42,11 +46,12 @@ beforeEach(async () => {
   await writeFile(projectPath, JSON.stringify(validProject));
 });
 
+// Windows can briefly hold fresh temp files open (indexing, antivirus): retry instead of failing.
 afterEach(async () => {
   delete process.env.PROJECT_PATH;
   if (originalInitCwd === undefined) delete process.env.INIT_CWD;
   else process.env.INIT_CWD = originalInitCwd;
-  await rm(dir, { recursive: true, force: true });
+  await rm(dir, { recursive: true, force: true, maxRetries: 5 });
 });
 
 function uploadRequest(family = "Inter", weight = "700"): Request {
@@ -57,7 +62,7 @@ function uploadRequest(family = "Inter", weight = "700"): Request {
   return new Request("http://localhost/api/fonts", { method: "POST", body: form });
 }
 
-describe("/api/fonts", () => {
+describe("/api/fonts", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("uploads, lists, and removes a custom font", async () => {
     const added = await handleFontPost(projectPath, uploadRequest());
     expect(added.status).toBe(201);

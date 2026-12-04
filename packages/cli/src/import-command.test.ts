@@ -15,12 +15,17 @@ import {
   previewCaptures,
 } from "./import-command.js";
 
+// Each scenario chains several locked, fsync'd project writes: well under a second idle, but
+// several seconds on Windows while the full suite saturates disk and CPU.
+const DURABLE_SCENARIO_TIMEOUT_MS = 20_000;
+
 // One scenario runs four sequential imports plus a Sharp re-encode, about 0.35 s idle.
 const FOUR_IMPORTS_TIMEOUT_MS = 30_000;
 const temporaryRoots: string[] = [];
 
+// Windows can briefly hold fresh temp files open (indexing, antivirus): retry instead of failing.
 afterEach(async () => {
-  await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
+  await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true, maxRetries: 5 })));
 });
 
 async function workspace(prefix: string): Promise<string> {
@@ -69,7 +74,7 @@ function sampleProject(): Project {
   };
 }
 
-describe("importCaptures", () => {
+describe("importCaptures", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("imports supported PNG captures as screenshot screens", async () => {
     const dir = await workspace("screenshot-studio-import-");
     const projectPath = join(dir, "app-store-screenshots.json");

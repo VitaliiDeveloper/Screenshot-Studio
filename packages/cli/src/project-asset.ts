@@ -26,6 +26,12 @@ const CONTENT_TYPES: Record<string, string> = {
   ".woff2": "font/woff2",
 } satisfies Record<ProjectAssetExtension, string>;
 
+/** A path that does not exist (or runs through a file) is a 404; any other failure is the server's to report. */
+function isMissingPath(error: unknown): boolean {
+  const code = (error as NodeJS.ErrnoException).code;
+  return code === "ENOENT" || code === "ENOTDIR";
+}
+
 export function withPrivateAssetPolicy(response: Response, varyByCookie: boolean): Response {
   response.headers.set("cache-control", ASSET_CACHE_CONTROL);
   if (varyByCookie) {
@@ -48,7 +54,8 @@ export async function serveProjectAssetPath(
   let baseDir: string;
   try {
     baseDir = dirname(await realpath(resolve(projectPath)));
-  } catch {
+  } catch (error) {
+    if (!isMissingPath(error)) throw error;
     return jsonError(404, "project not found");
   }
   const target = resolve(join(baseDir, relativePath));
@@ -66,7 +73,8 @@ export async function serveProjectAssetPath(
     if (!type || !(await stat(canonical)).isFile()) return jsonError(404, "not found");
     const bytes = await readFile(canonical);
     return new Response(bytes, { status: 200, headers: { "content-type": type } });
-  } catch {
+  } catch (error) {
+    if (!isMissingPath(error)) throw error;
     return jsonError(404, "not found");
   }
 }

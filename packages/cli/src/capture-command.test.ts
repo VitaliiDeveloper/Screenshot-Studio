@@ -11,11 +11,16 @@ import { resolveCaptureAction, runCaptureCommand } from "./capture-command.js";
 import type { CaptureContext, ProcessResult, RunProcess } from "./device-capture.js";
 import { CaptureToolMissingError } from "./device-capture.js";
 
+// Each scenario chains several locked, fsync'd project writes: well under a second idle, but
+// several seconds on Windows while the full suite saturates disk and CPU.
+const DURABLE_SCENARIO_TIMEOUT_MS = 20_000;
+
 const STORE_SPECS_PATH = fileURLToPath(new URL("../../../store-specs.json", import.meta.url));
 const temporaryRoots: string[] = [];
 
+// Windows can briefly hold fresh temp files open (indexing, antivirus): retry instead of failing.
 afterEach(async () => {
-  await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
+  await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true, maxRetries: 5 })));
 });
 
 function sampleProject(): Project {
@@ -126,7 +131,7 @@ describe("resolveCaptureAction", () => {
   });
 });
 
-describe("capture android", () => {
+describe("capture android", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("captures the only ready device and imports it as a new screen", async () => {
     const { dir, projectPath } = await projectFolder();
     // Square, so it cannot match the phone lead aspect and import warns.
@@ -218,7 +223,7 @@ describe("capture android", () => {
   });
 });
 
-describe("capture ios", () => {
+describe("capture ios", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   const PHONE = { udid: "PHONE-1", name: "iPhone 16 Pro", state: "Booted", deviceTypeIdentifier: "com.apple.CoreSimulator.SimDeviceType.iPhone-16-Pro" };
   const PAD = { udid: "PAD-1", name: "iPad Air 11-inch (M2)", state: "Booted", deviceTypeIdentifier: "com.apple.CoreSimulator.SimDeviceType.iPad-Air-11-inch-M2" };
 

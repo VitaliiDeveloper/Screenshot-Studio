@@ -22,6 +22,10 @@ import {
   type ProjectDeleteRouteDependencies,
 } from "./handler.js";
 
+// Each scenario stages, publishes, and journals managed projects through locked, fsync'd writes:
+// about 0.1 s idle, but several seconds on Windows while the full suite saturates disk and CPU.
+const DURABLE_SCENARIO_TIMEOUT_MS = 20_000;
+
 const PROJECT_ID = "project_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const OPERATION_ID = "operation_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 const STATUS_SECRET = "3".repeat(64);
@@ -32,8 +36,9 @@ const noReadGuard: NonNullable<ProjectDeleteRouteDependencies["managedReadGuard"
   operation,
 ) => operation();
 
+// Windows can briefly hold fresh temp files open (indexing, antivirus): retry instead of failing.
 afterEach(async () => {
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
+  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true, maxRetries: 5 })));
 });
 
 function projectJson(): string {
@@ -127,7 +132,7 @@ function completeEvidence() {
   };
 }
 
-describe("POST /api/project-delete", () => {
+describe("POST /api/project-delete", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("permanently deletes the exact managed session and remains queryable only by operation secret", async () => {
     const root = await mkdtemp(join(tmpdir(), "project-delete-route-"));
     roots.push(root);

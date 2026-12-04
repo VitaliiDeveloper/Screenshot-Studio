@@ -85,14 +85,14 @@ export function planAddedScreens(
       width: capture.width,
       height: capture.height,
     });
-    if (!captureResources.some(({ destinationPath }) => destinationPath === resourcePath)) {
-      captureResources.push({
-        sourcePath: capture.sourcePath,
-        destinationPath: resourcePath,
-        digest: capture.digest,
-        bytes: new Uint8Array(capture.bytes),
-      });
-    }
+    // Repeated capture keys were rejected above, so every surviving capture owns a distinct
+    // resource path and each planned screen publishes exactly one resource.
+    captureResources.push({
+      sourcePath: capture.sourcePath,
+      destinationPath: resourcePath,
+      digest: capture.digest,
+      bytes: new Uint8Array(capture.bytes),
+    });
   }
   return { project, screens, refreshes: [], unchanged: [], captureResources, warnings: [], invalidEntries };
 }

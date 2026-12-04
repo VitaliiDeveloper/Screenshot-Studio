@@ -9,9 +9,14 @@ import { MAX_PACK_ASSET_BYTES } from "@screenshot-studio/core/packs";
 import { MAX_PROJECT_IMAGE_BYTES } from "./project-image-service.js";
 import { resolveTemplateAction, runTemplateCommand } from "./template-commands.js";
 
+// Each scenario chains several locked, fsync'd project writes: well under a second idle, but
+// several seconds on Windows while the full suite saturates disk and CPU.
+const DURABLE_SCENARIO_TIMEOUT_MS = 20_000;
+
 const roots: string[] = [];
+// Windows can briefly hold fresh temp files open (indexing, antivirus): retry instead of failing.
 afterEach(async () => {
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
+  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true, maxRetries: 5 })));
 });
 
 const layout = (id: string, name: string) => ({
@@ -72,7 +77,7 @@ describe("resolveTemplateAction", () => {
   });
 });
 
-describe("runTemplateCommand", () => {
+describe("runTemplateCommand", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("lists built-in and project templates with their source", async () => {
     const { projectPath, specsPath } = await fixture();
     const lines = (await runTemplateCommand(projectPath, specsPath, ["list"], {})).split("\n");

@@ -9,8 +9,9 @@ import type { BundleEntry } from "@screenshot-studio/core/export";
 const temporaryRoots: string[] = [];
 export const execFileAsync = promisify(execFile);
 
+/** Windows can briefly hold fresh temp files open (indexing, antivirus), so removal retries. */
 export async function cleanupTemporaryRoots(): Promise<void> {
-  await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
+  await Promise.all(temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true, maxRetries: 5 })));
 }
 
 export async function workspace(prefix: string): Promise<string> {

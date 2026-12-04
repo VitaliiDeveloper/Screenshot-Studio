@@ -144,6 +144,18 @@ describe("planAddedScreens", () => {
     expect(parts.captureResources).toHaveLength(2);
   });
 
+  it("plans one resource per added screen, even for captures with identical bytes", () => {
+    const parts = planAddedScreens(project(), "default", [
+      capture(),
+      capture({ sourcePath: "screenshots/apple/iphone/en/02.png", filename: "02.png" }),
+    ], DEFAULT_STORE_SPECS);
+
+    expect(parts.captureResources.map(({ sourcePath, destinationPath }) => ({ sourcePath, destinationPath })))
+      .toEqual(parts.screens.map(({ sourcePath, resourcePath }) => ({ sourcePath, destinationPath: resourcePath })));
+    expect(new Set(parts.captureResources.map(({ destinationPath }) => destinationPath)).size).toBe(2);
+    expect(parts.captureResources[0]!.digest).toBe(parts.captureResources[1]!.digest);
+  });
+
   it("leaves the base project untouched", () => {
     const base = project();
     const snapshot = structuredClone(base);

@@ -41,7 +41,7 @@ function waitForOutput(child: ChildProcess, expected: string): Promise<void> {
 afterEach(async () => {
   for (const child of children) child.kill("SIGKILL");
   children.clear();
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
+  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true, maxRetries: 5 })));
 });
 
 describe("managed project lifecycle lock", () => {
@@ -129,5 +129,36 @@ describe("managed project lifecycle lock", () => {
     await expect(acquireManagedProjectLifecycleLock(config, PROJECT_ID, shortOptions()))
       .rejects.toThrow(/storage root/i);
     await expect(readdir(outside)).resolves.toEqual([]);
+  });
+
+  it.each([
+    [{ timeoutMs: -1 }, /timeoutMs/],
+    [{ staleAfterMs: 4_999 }, /staleAfterMs/],
+    [{ retryDelayMs: 0 }, /retryDelayMs/],
+    [{ heartbeatMs: 999 }, /heartbeatMs/],
+    [{ staleAfterMs: 6_000, heartbeatMs: 3_001 }, /heartbeatMs .*staleAfterMs \/ 2/],
+    [{ timeoutMs: Number.NaN }, /timeoutMs/],
+  ])("rejects unsafe timings %o with a RangeError and holds no lease", async (options, message) => {
+    const root = await mkdtemp(join(tmpdir(), "managed-lifecycle-timings-"));
+    roots.push(root);
+    const config = resolveManagedProjectStorageConfig({ SCREENSHOT_STUDIO_DATA_ROOT: root });
+
+    const rejection = acquireManagedProjectLifecycleLock(config, PROJECT_ID, options);
+    await expect(rejection).rejects.toBeInstanceOf(RangeError);
+    await expect(rejection).rejects.toThrow(message);
+    await expect(stat(managedProjectLifecycleLockPath(config, PROJECT_ID))).rejects.toMatchObject({ code: "ENOENT" });
+  });
+
+  it("applies the shared lease defaults when no timings are given", async () => {
+    const root = await mkdtemp(join(tmpdir(), "managed-lifecycle-defaults-"));
+    roots.push(root);
+    const config = resolveManagedProjectStorageConfig({ SCREENSHOT_STUDIO_DATA_ROOT: root });
+
+    const lease = await acquireManagedProjectLifecycleLock(config, PROJECT_ID);
+    // The default 30 s budget would wait; a zero budget proves the lease is held and contended.
+    await expect(acquireManagedProjectLifecycleLock(config, PROJECT_ID, shortOptions()))
+      .rejects.toThrow(/Timed out waiting for managed project lifecycle lock/);
+    await lease.release();
+    await expect(stat(managedProjectLifecycleLockPath(config, PROJECT_ID))).rejects.toMatchObject({ code: "ENOENT" });
   });
 });

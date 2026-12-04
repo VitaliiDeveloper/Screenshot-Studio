@@ -45,6 +45,7 @@ export async function readGooglePlayServiceAccount(path: string): Promise<Google
   try {
     return { clientEmail, privateKey: createPrivateKey(privateKey) };
   } catch {
+    // No cause: a key parser message could quote the private key.
     throw new Error("The Google Play service account private_key is not a valid PEM key");
   }
 }
