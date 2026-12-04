@@ -20,6 +20,20 @@ const decoratedWatchPresetIds = DEVICE_FRAME_PRESETS
   .filter((preset) => preset.group === "wearable" && preset.finish !== "frameless")
   .map(({ id }) => id);
 
+/**
+ * Realistic landscape presets for landscape artboards of the phone and tablet families: rotating an
+ * upright frame would put its shadow on the side (docs/device-frames.md).
+ */
+const landscapePresetIds: Readonly<Record<string, DeviceFrameId>> = {
+  "apple/iphone": "phone-island-dark-landscape",
+  "android/phone": "phone-pinhole-dark-landscape",
+  "web/mobile": "phone-island-dark-landscape",
+  "apple/ipad": "tablet-slim-silver-landscape",
+  "android/tablet-7": "tablet-widescreen-dark-landscape",
+  "android/tablet-10": "tablet-widescreen-dark-landscape",
+  "web/tablet": "tablet-slim-silver-landscape",
+};
+
 /** Transient authoring guidance; no recommendation or suitability data is persisted. */
 export function deviceFrameContextForScreen(
   screen?: DeviceFrameScreenContext | null,
@@ -80,9 +94,11 @@ export function deviceFrameContextForScreen(
     }
   })();
 
+  const landscapePresetId = screen.artboard.width > screen.artboard.height ? landscapePresetIds[key] : undefined;
+  const presetId = landscapePresetId ?? recommendation[0];
   return {
-    insertionPresetId: recommendation[0],
-    recommendedPresetId: recommendation[0],
+    insertionPresetId: presetId,
+    recommendedPresetId: presetId,
     recommendation: recommendation[1],
     unsuitablePresetIds: [],
   };

@@ -55,7 +55,10 @@ left, the side buttons move to the top and bottom edges, and the screen keeps it
 sideways. The shadow still falls downwards and has the same physical size as on the upright device,
 so a portrait and a landscape frame of the same device look alike side by side. Use a landscape
 variant on a landscape artboard or for a landscape capture; rotating an upright frame by 90° would
-put its shadow on the side.
+put its shadow on the side. On a landscape phone or tablet artboard the editor's frame picker
+recommends a landscape variant, and **Add device mockup** and **Place screenshot in mockup** insert
+it: Island Phone for iPhone and web mobile, Pinhole Phone for Android phones, Slim Tablet — Silver
+for iPad and web tablet, and Widescreen Tablet for Android tablets.
 
 The buttons stick out from the body, so each realistic preset's layer box is a little wider (or
 taller) than the body itself. Nothing is drawn outside the layer box, so layout guides and bounds
