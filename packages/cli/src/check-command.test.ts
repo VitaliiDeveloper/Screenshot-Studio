@@ -185,6 +185,20 @@ describe("screenshots check", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
     })]);
   });
 
+  it("asks only to apply the script font when the project already registers it", async () => {
+    const headline = { ...createTextElement({}), id: "headline", content: "今日の予定", fontFamily: "Screenshot Studio Display", weight: 800 };
+    const project = await projectWith([screen("hero-ja", "Hero", "ja", [headline])], {
+      fonts: [{ family: "Noto Sans JP", source: "google", path: "assets/fonts/noto-sans-jp-400.ttf", weight: 400 }],
+    });
+
+    const result = await runCheckCommand({ project, json: "true" }, storeSpecsPath, noBrowser());
+
+    expect(parse(result.output).issues.filter((issue) => issue.kind === "missing-glyphs")).toEqual([expect.objectContaining({
+      message: "Studio Display · ExtraBold has no glyphs for \"今日の予定\" (CJK ideographs, Japanese kana), which would render in a "
+        + "machine-dependent system font; set this text in Noto Sans JP: screenshots font apply \"Noto Sans JP\" --locale ja",
+    })]);
+  });
+
   it("warns when a re-added Sync sizes screen gets layers on its primary size only", async () => {
     const title = { ...createTextElement({}), id: "title" };
     const slot = (id: string) => [

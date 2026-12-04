@@ -12,6 +12,7 @@ import { collectLayoutIssues, type ProjectIssue } from "@screenshot-studio/core/
 import {
   countIssues,
   issueRowCopy,
+  issuesFooterNote,
   issueSummary,
   missingGlyphsFix,
   missingProjectImages,
@@ -134,6 +135,7 @@ describe("editor issues copy", () => {
       missingCount: 2,
       scripts: ["Korean Hangul"],
       recommendedFamily: "Noto Sans KR",
+      recommendedFamilyRegistered: false,
     })).toEqual({
       title: "Studio Sans · Regular has no glyphs for \"한국\" (Korean Hangul), which would render in a machine-dependent system font; register Noto Sans KR for this locale",
       detail: expect.stringMatching(/^Headline · Hero · iPhone/),
@@ -356,6 +358,46 @@ describe("missing-glyphs fix", () => {
     });
     expect(missingGlyphsFix(shape, issue)).toBeNull();
     expect(missingGlyphsFix(before, { ...issue, elementId: "gone" })).toBeNull();
+  });
+
+  it("names the one font Fix the list offers in the footer, next to Fit text when text overflows", () => {
+    const target = glyphProject("ja", { content: "今日の予定", fontFamily: "Screenshot Studio Display", weight: 800 }, [jp(400)]);
+    const glyph = glyphIssue(target);
+    const overflow = { kind: "text-overflow", id: "text-overflow:hero:title", level: "warning", layoutId: "default", screenId: "hero", elementId: "title" } as const;
+
+    expect(issuesFooterNote(target, [glyph, { ...glyph, id: "again" }])).toBe(
+      "Use Noto Sans JP sets the text layer in a font that draws all of its characters, on this screen only.",
+    );
+    expect(issuesFooterNote(target, [overflow, glyph])).toBe(
+      "Fit text sets the largest size that fits, on this screen only. "
+        + "Use Noto Sans JP sets the text layer in a font that draws all of its characters, on this screen only.",
+    );
+  });
+
+  it("lists every font Fix label when the list offers several, and omits the footer without a Fix", () => {
+    const fonts = [jp(400), { family: "Noto Sans KR", source: "google", path: "assets/fonts/noto-sans-kr-400.ttf", weight: 400 }];
+    const target = parseProject({
+      meta: { name: "T", schemaVersion: 1 },
+      fonts,
+      preferredExportLayoutId: "default",
+      layouts: [{
+        id: "default",
+        name: "Default",
+        mode: "isolated",
+        screens: [
+          screen("hero", "Hero", "ja", [{ ...createTextElement({}), id: "title", content: "今日の予定", fontFamily: "Screenshot Studio Display" }]),
+          screen("hero-ko", "Hero", "ko", [{ ...createTextElement({}), id: "title-ko", content: "오늘의 일정", fontFamily: "Screenshot Studio Display" }]),
+        ],
+      }],
+    });
+    const issues = collectLayoutIssues(target, "default");
+
+    expect(issuesFooterNote(target, issues)).toBe(
+      "Use Noto Sans JP and Use Noto Sans KR each set a text layer in a font that draws all of its characters, on this screen only.",
+    );
+    const unregistered = glyphProject("ja", { content: "今日の予定", fontFamily: "Screenshot Studio Display", weight: 800 });
+    expect(issuesFooterNote(unregistered, [glyphIssue(unregistered)])).toBeNull();
+    expect(issuesFooterNote(target, [])).toBeNull();
   });
 
   it("clears the issue once the fix is applied", () => {

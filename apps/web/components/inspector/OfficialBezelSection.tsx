@@ -14,6 +14,7 @@ import {
   readBezelRaster,
   type OfficialBezelCandidate,
 } from "@web/lib/editor/editor-official-bezel";
+import { NumberField } from "./inspector-fields";
 import { InspectorSection as Section } from "./InspectorSection";
 
 const HELP = "text-[11px] leading-4 text-[color:var(--editor-color-text-secondary)]";
@@ -25,6 +26,7 @@ const HELP = "text-[11px] leading-4 text-[color:var(--editor-color-text-secondar
 export function OfficialBezelSection({ candidate }: { candidate: OfficialBezelCandidate }) {
   const errorId = useId();
   const [status, setStatus] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null });
+  const [screenRadius, setScreenRadius] = useState(0);
 
   const compose = async () => {
     setStatus({ busy: true, error: null });
@@ -38,6 +40,7 @@ export function OfficialBezelSection({ candidate }: { candidate: OfficialBezelCa
         bezelAssetUrl: assetUrl,
         bezelSize: { width: raster.width, height: raster.height },
         screenArea,
+        screenRadius,
       }));
       setStatus({ busy: false, error: null });
     } catch (error) {
@@ -50,6 +53,11 @@ export function OfficialBezelSection({ candidate }: { candidate: OfficialBezelCa
       <p className={HELP}>
         Use the selected image as a device bezel: its transparent screen is detected and the screenshot is
         fitted into it, under the bezel, as one group in the image&apos;s place.
+      </p>
+      <NumberField label="Screen radius" value={screenRadius} onChange={setScreenRadius} min={0} suffix="px" />
+      <p className={HELP}>
+        Rounds the screenshot&apos;s corners, in bezel image pixels, like --screen-radius of screenshots element
+        bezel. Keep 0 when the frame around the screen is opaque.
       </p>
       <button
         type="button"

@@ -170,6 +170,10 @@ render in a machine-dependent system font; register Noto Sans JP for this locale
 --google "Noto Sans JP" --weight 800, then screenshots font apply "Noto Sans JP" --locale ja
 ```
 
+Once the project registers that font, at any weight, the message asks to set the text in it instead
+(`...; set this text in Noto Sans JP`), and `screenshots check` gives only the
+`screenshots font apply "Noto Sans JP" --locale ja` command.
+
 Elsewhere (Thai, Devanagari, emoji, Latin Extended-A letters such as Polish `ł` or Czech `č` in Studio
 Sans, and so on) it asks for any registered font that covers the characters. Cyrillic and Greek no
 longer raise it in either family: Studio Display draws them itself and Studio Sans through its Noto

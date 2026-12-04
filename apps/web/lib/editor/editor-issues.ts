@@ -146,6 +146,33 @@ export function missingGlyphsFix(
   return { family: recommended, weight: registeredWeight, label: `Use ${recommended}` };
 }
 
+/** "A", "A and B", or "A, B, and C". */
+function listLabels(labels: readonly string[]): string {
+  if (labels.length <= 2) return labels.join(" and ");
+  return `${labels.slice(0, -1).join(", ")}, and ${labels.at(-1)}`;
+}
+
+/**
+ * The Issues footer: one sentence per kind of one-click Fix the list offers, naming each font Fix
+ * by its button label; null when the list offers neither Fit text nor a font Fix.
+ */
+export function issuesFooterNote(project: Project, issues: readonly ProjectIssue[]): string | null {
+  const notes: string[] = [];
+  if (issues.some((issue) => issue.kind === "text-overflow" && overflowTarget(project, issue))) {
+    notes.push("Fit text sets the largest size that fits, on this screen only.");
+  }
+  const fontLabels = [...new Set(issues.flatMap((issue) => {
+    const label = issue.kind === "missing-glyphs" ? missingGlyphsFix(project, issue)?.label : undefined;
+    return label ? [label] : [];
+  }))];
+  if (fontLabels.length === 1) {
+    notes.push(`${fontLabels[0]} sets the text layer in a font that draws all of its characters, on this screen only.`);
+  } else if (fontLabels.length > 1) {
+    notes.push(`${listLabels(fontLabels)} each set a text layer in a font that draws all of its characters, on this screen only.`);
+  }
+  return notes.length > 0 ? notes.join(" ") : null;
+}
+
 /** Project-folder images that visible layers of any layout still reference but failed to load. */
 export function missingProjectImages(project: Project, images: ImageCache): string[] {
   const imageMissing = (assetUrl: string) => !images.has(assetUrl);

@@ -19,8 +19,9 @@ import type { SelectionRef } from "./editor-selection.js";
  * Editor side of user-supplied official bezels (docs/editor.md). The editor composes the same
  * screenshot-under-bezel group as `screenshots element bezel`: it detects the screen area with the
  * core `detectBezelScreenArea` and builds the group with the core `createBezelGroup`, so the two
- * entry points never drift. Only the placement source differs: the editor keeps the bezel where the
- * image layer already shows it, which equals the CLI's `--x`, `--y`, and `--width`.
+ * entry points never drift. The screen radius is the CLI's `--screen-radius`, in bezel pixels. Only
+ * the placement source differs: the editor keeps the bezel where the image layer already shows it,
+ * which equals the CLI's `--x`, `--y`, and `--width`, and the group keeps the replaced layers' state.
  */
 
 /** A selection the Inspector can compose: one image (the bezel) and one screenshot on one screen. */
@@ -54,41 +55,64 @@ export function officialBezelCandidate(
 /**
  * Device placement that keeps the bezel where the image layer draws it: the bezel's aspect ratio
  * contained in the layer box and centred, which is exactly what an image layer's `contain` fit
- * shows. A `cover` layer or a box of another aspect ratio gets the largest upright bezel inside it.
+ * shows. A `cover` layer or a box of another aspect ratio gets the largest bezel inside it. Layers
+ * rotate about their top-left corner, so for a rotated box the group's corner is the contained
+ * rectangle's corner turned with the box; the group then takes the box's rotation.
  */
 export function bezelPlacementInBox(
-  box: { x: number; y: number; width: number; height: number },
+  box: { x: number; y: number; width: number; height: number; rotation?: number },
   bezel: { width: number; height: number },
 ): { x: number; y: number; width: number } {
   const scale = Math.min(box.width / bezel.width, box.height / bezel.height);
   const width = bezel.width * scale;
   const height = bezel.height * scale;
-  return { x: box.x + (box.width - width) / 2, y: box.y + (box.height - height) / 2, width };
+  const offsetX = (box.width - width) / 2;
+  const offsetY = (box.height - height) / 2;
+  const radians = ((box.rotation ?? 0) * Math.PI) / 180;
+  const cos = Math.cos(radians);
+  const sin = Math.sin(radians);
+  return { x: box.x + offsetX * cos - offsetY * sin, y: box.y + offsetX * sin + offsetY * cos, width };
 }
 
 export interface ComposeOfficialBezelInput {
   /** Decoded pixel size of the bezel image, as the renderer draws it. */
   bezelSize: { width: number; height: number };
   screenArea: BezelScreenArea;
+  /** Screenshot corner radius in bezel pixels, as `screenshots element bezel --screen-radius`. */
+  screenRadius?: number;
   createId?: () => string;
 }
 
 /**
  * Replace the candidate's image and screenshot layers with the core bezel group, at the stacking
- * position of the upper of the two, so layers above both stay above the device.
+ * position of the upper of the two, so layers above both stay above the device. The group takes
+ * the image layer's rotation, opacity, visibility, and lock, and its Screen child the screenshot
+ * layer's opacity, visibility, and lock; at the defaults the group equals the CLI's.
  */
 export function composeOfficialBezel(
   screen: Screen,
   candidate: OfficialBezelCandidate,
-  { bezelSize, screenArea, createId }: ComposeOfficialBezelInput,
+  { bezelSize, screenArea, screenRadius, createId }: ComposeOfficialBezelInput,
 ): { screen: Screen; group: GroupElement } {
-  const group = createBezelGroup({
-    bezel: { assetUrl: candidate.bezel.assetUrl, ...bezelSize },
+  const { bezel, screenshot } = candidate;
+  const built = createBezelGroup({
+    bezel: { assetUrl: bezel.assetUrl, ...bezelSize },
     screen: screenArea,
-    screenshotAssetUrl: candidate.screenshot.assetUrl,
-    placement: bezelPlacementInBox(candidate.bezel, bezelSize),
+    screenshotAssetUrl: screenshot.assetUrl,
+    screenRadius,
+    placement: bezelPlacementInBox(bezel, bezelSize),
     createId,
   });
+  const group: GroupElement = {
+    ...built,
+    rotation: bezel.rotation,
+    opacity: bezel.opacity,
+    visible: bezel.visible,
+    locked: bezel.locked,
+    children: built.children.map((child) => child.type === "screenshot"
+      ? { ...child, opacity: screenshot.opacity, visible: screenshot.visible, locked: screenshot.locked }
+      : child),
+  };
   const ids = new Set([candidate.bezel.id, candidate.screenshot.id]);
   const highestIndex = Math.max(...screen.elements.map((element, index) => (ids.has(element.id) ? index : -1)));
   const elements = screen.elements.filter((element) => !ids.has(element.id));
