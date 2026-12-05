@@ -37,6 +37,11 @@ import {
   useEditorFontWarnings,
 } from "./use-editor-font-warnings";
 import { responseError } from "@web/lib/json-response";
+import {
+  ProjectMigrationRequired,
+  readProjectMigrationNotice,
+  type ProjectMigrationNotice,
+} from "@web/lib/clients/project-migration-client";
 
 export {
   cacheDecodedProjectImage,
@@ -129,7 +134,16 @@ export async function loadEditorResources(
   const fetchStoreSpecs = dependencies.fetchStoreSpecs ?? (() => fetch("/api/store-specs"));
 
   const projectResponse = await fetchProject();
-  if (!projectResponse.ok) throw await responseError(projectResponse, `Failed to load project (${projectResponse.status})`);
+  if (!projectResponse.ok) {
+    const migration = await readProjectMigrationNotice(projectResponse);
+    if (migration) {
+      if (dependencies.expectedProjectId && migration.projectId !== dependencies.expectedProjectId) {
+        throw new Error("The active project changed before Workspace resources could load.");
+      }
+      throw new ProjectMigrationRequired(migration);
+    }
+    throw await responseError(projectResponse, `Failed to load project (${projectResponse.status})`);
+  }
   const revision = requireProjectRevision(projectResponse.headers.get("etag"));
   const projectId = projectResponse.headers.get("x-project-id")?.trim();
   if (!projectId) throw new Error("Project response is missing its project identifier");
@@ -154,6 +168,7 @@ export async function loadEditorResources(
 
 export function useEditorResources(expectedProjectId: string) {
   const [error, setError] = useState<string | null>(null);
+  const [migration, setMigration] = useState<ProjectMigrationNotice | null>(null);
   const [specs, setSpecs] = useState<StoreSpecs | null>(null);
   const [reloading, setReloading] = useState(false);
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
@@ -188,6 +203,7 @@ export function useEditorResources(expectedProjectId: string) {
   ) => {
     const generation = ++resourceGeneration.current;
     setError(null);
+    setMigration(null);
     if (!keepCurrent) {
       resetImages();
       setSpecs(null);
@@ -212,7 +228,10 @@ export function useEditorResources(expectedProjectId: string) {
         },
       });
     } catch (error: unknown) {
-      if (resourceGeneration.current === generation && !background) setError((error as Error).message);
+      if (resourceGeneration.current === generation && !background) {
+        if (error instanceof ProjectMigrationRequired) setMigration(error.notice);
+        else setError((error as Error).message);
+      }
       return false;
     } finally {
       if (resourceGeneration.current === generation) setReloading(false);
@@ -276,6 +295,7 @@ export function useEditorResources(expectedProjectId: string) {
 
   return {
     error,
+    migration,
     images,
     specs,
     fontWarnings,

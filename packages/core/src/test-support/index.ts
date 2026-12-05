@@ -31,3 +31,5 @@ export async function makeTempRoot(prefix: string): Promise<string> {
 export async function removeTempRoots(): Promise<void> {
   await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true, maxRetries: 5 })));
 }
+
+export { pastVersionProject, TEST_PROJECT_MIGRATIONS } from "./project-migrations.js";

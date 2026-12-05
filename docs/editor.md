@@ -625,6 +625,14 @@ switches instantly. Autoplay advances every 3 s with a progress bar per screen a
 screen; buttons, arrow keys, dragging, a sideways wheel, or a progress-bar click pause it, and Space
 toggles it. Play never changes the active screen, view, or project, and is disabled when that
 bundle cannot be built.
+A project saved with an older schema version stays an available Projects card and opens its Workspace
+route, but Workspace shows the **Update project file** dialog instead of the canvas. It names the
+file's schema version, the version the editor opens, and each migration step, and says the file stays
+exactly as it is until **Update project** is chosen. That button writes the migration through the same
+locked, revision-checked write as a save, then loads the project. If the file changed after the dialog
+read it, nothing is written and the project loads again with its current state. **Back to Projects**,
+the Close button, and Escape leave the file untouched. A project from a newer schema version shows the
+load error with advice to update.
 Project folder and archive import discard Finder's `.DS_Store` metadata and skip, without copying,
 paths outside the portable project layout, such as `export/` output or extra root files. Hidden,
 credential-bearing, or private-key paths still reject the whole import, and resources the project

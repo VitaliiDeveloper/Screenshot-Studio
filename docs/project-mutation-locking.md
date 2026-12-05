@@ -265,7 +265,9 @@ The callback form is preferred because it makes forgotten cleanup harder.
 The examples above show the lock contract with `writeProjectAtomic()`. Real save paths
 (`apps/web/app/api/project/route.ts`, `packages/cli/src/project-io.ts`, and
 `packages/cli/src/capture-import-transaction.ts`) read with `readIdentifiedProjectSnapshot()` and
-write with `writeProjectConditionalAtomic()` inside the same lock:
+write with `writeProjectConditionalAtomic()` inside the same lock. The schema migration in
+`packages/cli/src/project-migration-service.ts` reads with `readMigratableProjectSnapshot()` instead,
+which carries the same revision and file identity:
 
 ```ts
 await withProjectMutation(projectPath, async () => {
