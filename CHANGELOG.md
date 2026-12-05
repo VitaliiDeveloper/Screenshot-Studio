@@ -15,6 +15,11 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and never writes it silently, and a project from a newer version fails with advice to update the
   CLI. Version 1 is still the only schema version, so no project needs migrating yet.
 
+### Fixed
+
+- The editor's Agent panel shows Claude Code's plan steps again: current Claude Code versions plan
+  with the Task tools instead of `TodoWrite`.
+
 ## [0.2.0] - 2026-12-04
 
 ### Added
