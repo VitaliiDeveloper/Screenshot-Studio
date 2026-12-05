@@ -3,6 +3,13 @@
 A code-first, open-source editor for creating App Store, Google Play, and Microsoft Store marketing
 screenshots visually, from the CLI, or together with an AI coding agent.
 
+![Import a project, change a headline in the editor, and export five PNGs at exact store sizes](docs/images/readme/demo.gif)
+
+Use it in [the editor](#quick-start), from [the CLI in CI](#in-ci) with the GitHub Action, or with
+[your own coding agent](#work-with-your-own-agent). Ask questions and share ideas in
+[Discussions](https://github.com/VitaliiDeveloper/Screenshot-Studio/discussions); report bugs in
+[Issues](https://github.com/VitaliiDeveloper/Screenshot-Studio/issues/new/choose).
+
 **For app developers and small teams** who want store screenshots they can keep in git, re-export at
 exact store sizes after every release, and edit by hand, by script, or with a coding agent.
 
