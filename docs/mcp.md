@@ -158,6 +158,13 @@ naming the layout they change. JSON results are returned as text and as `structu
 | `list_templates` | `template list --json` | Templates and packs `add_template` accepts |
 | `get_project_schema` | `schema`, `schema --help` | The generated JSON Schema and the rules it cannot express |
 | `translation_status` | `translate status --json [--locale]` | Translated, untranslated, unmatched, and locked layers per target locale |
+| `get_guide` | none | The agent skill's `art-direction`, `critic`, or `translation` guide |
+
+`get_guide` serves clients that do not have the [agent skill](../skills/screenshot-studio/SKILL.md)
+installed. The server instructions tell the agent to call it, which a client may ignore. The guide is
+the skill's file as shipped, preceded by a note mapping its CLI commands to tools. Exports return
+file paths rather than images, so the visual review the guides ask for needs a client that can open
+those files.
 
 ### Export
 

@@ -5,7 +5,7 @@ import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DURABLE_SCENARIO_TIMEOUT_MS, makeTempRoot } from "@screenshot-studio/core/test-support";
 import type { ExportCommandDependencies } from "./export-command.js";
-import { call, cleanupMcpTests, connect, projectFolder, saved, screen, SHOT, text, textOf } from "./mcp-test-support.js";
+import { call, cleanupMcpTests, connect, projectFolder, saved, screen, SHOT, storeSpecsPath, text, textOf } from "./mcp-test-support.js";
 
 afterEach(async () => {
   vi.restoreAllMocks();
@@ -22,10 +22,32 @@ const EDIT_TOOLS = [
 ];
 const READ_TOOLS = [
   "inspect_project", "check_project", "list_issues", "get_screen", "list_elements", "get_element",
-  "list_themes", "list_templates", "get_project_schema", "translation_status",
+  "list_themes", "list_templates", "get_project_schema", "translation_status", "get_guide",
 ];
 /** Fetches font bytes from Google Fonts; every other tool touches only local files. */
 const OPEN_WORLD_TOOLS = ["add_google_font"];
+
+describe("get_guide", () => {
+  it("returns each skill guide as shipped, whatever store specs are used, and is announced up front", async () => {
+    const elsewhere = await makeTempRoot("mcp-specs-");
+    await cp(storeSpecsPath, join(elsewhere, "store-specs.json"));
+    const client = await connect({ readOnly: true, storeSpecsPath: join(elsewhere, "store-specs.json") });
+    expect(client.getInstructions()).toMatch(/get_guide/);
+    expect(client.getInstructions()!.length).toBeLessThan(2048);
+    const { tools } = await client.listTools();
+    const known = new Set((await (await connect()).listTools()).tools.map((tool) => tool.name));
+    for (const guide of ["art-direction", "critic", "translation"]) {
+      const result = await call(client, "get_guide", { guide });
+      const [preamble, body] = (result as CallToolResult).content.map((part) => (part as { text: string }).text);
+      const file = new URL(`../../../skills/screenshot-studio/references/${guide}.md`, import.meta.url);
+      expect(body).toBe(await readFile(file, "utf8"));
+      const named = [...preamble!.matchAll(/\b[a-z]+(?:_[a-z]+)+\b/g)].map(([name]) => name);
+      expect(named.length).toBeGreaterThan(10);
+      expect(named.filter((name) => !known.has(name))).toEqual([]);
+    }
+    expect(tools.map((tool) => tool.name)).toContain("get_guide");
+  });
+});
 
 describe("tool surface", () => {
   it("lists read, export, and edit tools with strict schemas and never upload or store keys", async () => {
