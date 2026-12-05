@@ -318,6 +318,9 @@ describe("element get/set/add/rm", () => {
       .rejects.toThrow(/Invalid project JSON[\s\S]*color/);
     await expect(runElementCommand(projectPath, ["set", "hero", "title"], { json: '{"fontFamily":"Nope"}' }))
       .rejects.toThrow(/Font "Nope" 400 is not registered/);
+    await expect(runElementCommand(projectPath, ["set", "hero", "title"], {
+      json: '{"fontFamily":"Screenshot Studio Sans","weight":800}',
+    })).rejects.toThrow(/"Screenshot Studio Display" 400, 600, 800/);
     await expect(runElementCommand(projectPath, ["set", "hero", "shot"], { json: '{"assetUrl":"assets/missing.png"}' }))
       .rejects.toThrow(/Media file not found/);
     await expect(runElementCommand(projectPath, ["set", "hero", "title"], { json: "[1]" }))

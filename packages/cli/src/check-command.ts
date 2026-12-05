@@ -13,6 +13,7 @@ import {
   type StoreSpecs,
 } from "@screenshot-studio/core/export";
 import {
+  builtInWeightsHint,
   findUnresolvedFonts,
   getLayout,
   PROJECT_ASSET_EXTENSIONS,
@@ -234,7 +235,7 @@ async function fontIssues(project: Project, layoutId: string, root: string): Pro
     id: `unresolved-font:${font.family}:${font.weight}`,
     kind: "unresolved-font",
     level: "blocker",
-    message: `Font "${font.family}" ${font.weight} is not registered; add it in the Fonts dialog or with screenshots font add`,
+    message: `Font "${font.family}" ${font.weight} is not registered; add it in the Fonts dialog or with screenshots font add${builtInWeightsHint(font.family)}`,
   }));
   const missingFiles = await Promise.all(project.fonts.map(async (font): Promise<CheckIssue[]> =>
     await projectFileMissing(root, font.path)

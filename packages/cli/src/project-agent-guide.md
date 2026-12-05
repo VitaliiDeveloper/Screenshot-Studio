@@ -35,8 +35,11 @@ here. `--project` takes this project's JSON or its folder.
   are immutable. Array order is layout order, layout-local screen order, and z-order inside `elements`.
 - Asset and font paths are project-relative. Do not embed remote URLs, machine-only absolute paths,
   or system-font fallbacks.
-- Every text `(fontFamily, weight)` must match a registered file in `fonts`. Add the font before
-  assigning that identity.
+- Every text `(fontFamily, weight)` must be a built-in font or match a registered file in `fonts`.
+  Built-ins need no `font add` and no `fonts` entry: `Screenshot Studio Sans` 400 only, and
+  `Screenshot Studio Display` 400, 600, or 800. For a bold headline, set `fontFamily` to
+  `Screenshot Studio Display` and `weight` to 800 together. `font list` shows added fonts only, so it
+  prints nothing on a new project. Add any other font before assigning that identity.
 - Layout is literal. There is no responsive constraint engine: write final `x`, `y`, `width`, and
   `height` values for each artboard.
 - Choose layout mode explicitly with `screenshots layout add "Name" --mode isolated|connected`.
@@ -653,7 +656,7 @@ screenshots asset remove-background assets/icons/product.png --background FFFFFF
 - The CLI can list the project without a validation error.
 - `screenshots check --render` exits 0: no blockers, and any warning is deliberate.
 - Copy and media changes are limited to the intended layout, locale, and screens.
-- Every text font identity is registered and contains the required glyphs.
+- Every text font identity is built in or registered, and contains the required glyphs.
 - Focus and Overview show no accidental overlap, clipping, or broken hierarchy.
 - A targeted export succeeds with exact dimensions and store-ready opaque PNG output.
 - The git diff contains only deliberate project and asset changes.
