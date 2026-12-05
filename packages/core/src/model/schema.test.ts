@@ -107,12 +107,23 @@ describe("parseProject", () => {
     expect(() => parseProject(raw)).toThrow(ProjectValidationError);
   });
 
-  it.each([2, 10])("rejects unsupported numeric schema version %s with a dedicated error", (version) => {
+  it.each([2, 10])("rejects newer schema version %s and says to update the CLI", (version) => {
     const raw = validProject();
     raw.meta.schemaVersion = version as typeof SCHEMA_VERSION;
 
     expect(() => parseProject(raw)).toThrow(
-      `Unsupported project schema version ${version}. This build accepts version 1 only.`,
+      `Project schema version ${version} is newer than this build supports (version 1). `
+      + "Update the Screenshot Studio CLI to open it: npm install --global @screenshot-studio/cli@latest, "
+      + "or brew upgrade screenshot-studio.",
+    );
+  });
+
+  it.each([0, 1.5])("rejects schema version %s, which has no migration, with a dedicated error", (version) => {
+    const raw = validProject();
+    raw.meta.schemaVersion = version as typeof SCHEMA_VERSION;
+
+    expect(() => parseProject(raw)).toThrow(
+      `Unsupported project schema version ${version}. This build reads version 1 and has no migration from version ${version}.`,
     );
   });
 

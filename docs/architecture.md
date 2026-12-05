@@ -99,6 +99,25 @@ Elements stay owned by one screen even when connected rendering lets decoration 
 Only strict v1 element types and literals are valid. Workspace selections, viewport state, open panels,
 history, source locators, recents, credentials, and server lifecycle metadata never enter Project JSON.
 
+`meta.schemaVersion` names the schema a document was written in. The strict readers (`parseProject`,
+`readProjectSnapshot`, and every command and route built on them) accept only the current
+`SCHEMA_VERSION`: a newer version fails with advice to update the CLI, and an older one fails with
+`ProjectMigrationRequiredError`, which points to `screenshots migrate`. Projects are never migrated on
+load. An upgrade is an ordered list of pure steps over raw JSON, each from version N to N + 1, in
+`packages/core/src/model/project-migration-registry.ts`; the steps run before strict validation. Two
+writers persist a migration, both through `migrateProjectFile` in
+`packages/cli/src/project-migration-service.ts`: `screenshots migrate` (`--dry-run` prints the same
+steps and field diff and writes nothing) and the editor's update dialog (`POST /api/project/migrate`,
+fenced by `X-Project-Id` and `If-Match` like a save). The transaction runs under the project mutation
+lock and writes with `writeProjectConditionalAtomic`, so the file keeps its bytes until the person
+confirms and the write commits, and a project already at the current version is not rewritten. Paths
+that only show or manage a project (the Projects gallery, session activation, managed lifecycle reads)
+use `readMigratableProjectSnapshot`, which migrates in memory only. `GET /api/project` answers an
+older project with `422` and code `project-migration-required` instead of a document, so the editor
+never holds or autosaves a migrated copy before confirmation. Import and archive export stay strict.
+While version 1 is the only version, the registry is empty and tests drive the pipeline with an
+artificial step.
+
 The optional `publishing` block holds store app identifiers and nothing else:
 `publishing: { apple?: { appId }, google?: { packageName }, microsoft?: { storeId } }`. `appId` is the
 numeric App Store Connect Apple ID; `packageName` is a dotted Android application id; `storeId` is the
@@ -977,5 +996,13 @@ workspace dev dependencies (`pnpm install`); the installed package's bin is the 
   verify changing submission rules against the official store documentation linked above.
 - Treat schema widening, filesystem publication, session identity, and render changes as high-risk
   changes with focused tests.
+- A schema change that is more than a new optional field (a rename, a move, a new required field, a
+  changed meaning or unit) raises `SCHEMA_VERSION` together with its migration step in
+  `project-migration-registry.ts` and a project fixture of the previous version at
+  `fixtures/migrations/v<N>.json`; `project-migration-fixtures.test.ts` fails without it. The step also
+  gets a before/after parity test: the migrated fixture renders the pixels the previous version did.
+  When the step only moves data, equality of the migrated project with its expected current document
+  proves that, because the renderer reads nothing else; when it changes geometry or units, compare
+  against a baseline rendered before the version was raised.
 - Publication is separate from implementation. Candidate verification and owner authorization live in
   [`docs/releasing.md`](releasing.md).

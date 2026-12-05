@@ -3,7 +3,16 @@ import { constants, type BigIntStats } from "node:fs";
 import { createHash, randomUUID } from "node:crypto";
 import { link, lstat, mkdir, open, rename, rm, type FileHandle } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
-import { parseProjectJson, Project, type Project as ProjectModel } from "@screenshot-studio/core/model";
+import {
+  migrateProject,
+  parseProjectJson,
+  parseProjectJsonValue,
+  Project,
+  PROJECT_MIGRATIONS,
+  type Project as ProjectModel,
+  type ProjectMigration,
+  type ProjectMigrationPlan,
+} from "@screenshot-studio/core/model";
 import { syncDirectoryBestEffort, type DirectoryHandle } from "./directory-sync.js";
 import { errorCode, errorText } from "./errors.js";
 import { noFollowFlags } from "./open-flags.js";
@@ -188,6 +197,34 @@ export async function readProjectSnapshot(
 ): Promise<ProjectSnapshot> {
   const { project, revision } = await readIdentifiedProjectSnapshot(projectPath, dependencies);
   return { project, revision };
+}
+
+export interface MigratableProjectSnapshot extends IdentifiedProjectSnapshot {
+  /** The document exactly as parsed from disk. */
+  source: unknown;
+  /** The steps that `project` went through in memory; null when the file is already current. */
+  migration: ProjectMigrationPlan | null;
+}
+
+/**
+ * Like `readIdentifiedProjectSnapshot`, but an older schema version is migrated in memory instead of
+ * rejected. Nothing is written: `revision` and `identity` still describe the bytes on disk, so only a
+ * writer that the person confirmed persists `project` through `writeProjectConditionalAtomic`.
+ */
+export async function readMigratableProjectSnapshot(
+  projectPath: string,
+  options: ProjectFileDependencies & { migrations?: readonly ProjectMigration[] } = {},
+): Promise<MigratableProjectSnapshot> {
+  const snapshot = await readIdentifiedProjectBytes(projectPath, options);
+  const source = parseProjectJsonValue(snapshot.bytes.toString("utf8"));
+  const { project, plan } = migrateProject(source, options.migrations ?? PROJECT_MIGRATIONS);
+  return {
+    project,
+    revision: snapshot.revision,
+    identity: snapshot.identity,
+    source,
+    migration: plan,
+  };
 }
 
 async function createOwnedStage(

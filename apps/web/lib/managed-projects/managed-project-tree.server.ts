@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { lstat, readdir } from "node:fs/promises";
 import { join } from "node:path";
-import { errorCode, readProjectSnapshot } from "@screenshot-studio/core/storage";
+import { errorCode, readMigratableProjectSnapshot, type MigratableProjectSnapshot } from "@screenshot-studio/core/storage";
 import type { ManagedProjectStorageConfig } from "./managed-project-config.server.js";
 
 const PROJECT_FILE = "app-store-screenshots.json";
@@ -9,7 +9,7 @@ const PROJECT_FILE = "app-store-screenshots.json";
 export async function readManagedProjectTree(
   directory: string,
   config: ManagedProjectStorageConfig,
-): Promise<Awaited<ReturnType<typeof readProjectSnapshot>>> {
+): Promise<MigratableProjectSnapshot> {
   const directoryInfo = await lstat(directory);
   if (!directoryInfo.isDirectory() || directoryInfo.isSymbolicLink()) {
     throw new Error("Managed project must be a real directory");
@@ -43,5 +43,7 @@ export async function readManagedProjectTree(
     }
   };
   await walk(directory);
-  return readProjectSnapshot(projectPath);
+  // A managed project saved before a schema change must still open, archive, and delete; only the
+  // editor's confirmed update rewrites it.
+  return readMigratableProjectSnapshot(projectPath);
 }

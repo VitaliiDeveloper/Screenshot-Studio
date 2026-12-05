@@ -127,6 +127,13 @@ authoritative validation. Attach it through an editor-side mapping, for example 
 `json.schemas` pointing at a file written by `screenshots schema > screenshots.schema.json`. Never add
 a `$schema` key to the project document: the strict schema rejects it as an unknown key.
 
+`screenshots migrate [--dry-run]` rewrites a project saved with an older schema version in the current
+one, under the same lock as every project write. It prints each step and each changed field (`+`
+added, `-` removed, `~` changed), including the defaults that validation fills in; `--dry-run` prints
+the same report and writes nothing. A project already at the current version is left as it is. Every
+other command refuses an older project and points here, and the editor asks before it updates one. A
+project from a newer version fails with advice to update the CLI.
+
 ## Export rules
 
 Layout-aware commands require `--layout <id-or-full-name>` when a project has more than one layout.

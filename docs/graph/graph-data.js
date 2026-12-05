@@ -409,6 +409,7 @@ window.ARCH_GRAPH = {
         "packages/cli/src/bezel-command.ts",
         "packages/cli/src/svg-rasterize.ts",
         "packages/cli/src/schema-command.ts",
+        "packages/cli/src/migrate-command.ts",
         "packages/cli/src/csv.ts",
         "packages/cli/src/direction.ts"
       ],
@@ -744,7 +745,7 @@ window.ARCH_GRAPH = {
       "source": "cli-commands",
       "target": "cli-entry",
       "kind": "import",
-      "weight": 9
+      "weight": 10
     },
     {
       "id": "import:cli-commands->cli-export",
@@ -772,7 +773,7 @@ window.ARCH_GRAPH = {
       "source": "cli-commands",
       "target": "cli-services",
       "kind": "import",
-      "weight": 15
+      "weight": 16
     },
     {
       "id": "import:cli-commands->core-export",
@@ -786,7 +787,7 @@ window.ARCH_GRAPH = {
       "source": "cli-commands",
       "target": "core-model",
       "kind": "import",
-      "weight": 13
+      "weight": 14
     },
     {
       "id": "import:cli-commands->core-packs",
@@ -1227,7 +1228,7 @@ window.ARCH_GRAPH = {
       "source": "cli-services",
       "target": "cli-import",
       "kind": "import",
-      "weight": 3
+      "weight": 4
     },
     {
       "id": "import:cli-services->cli-publish",
@@ -1248,7 +1249,7 @@ window.ARCH_GRAPH = {
       "source": "cli-services",
       "target": "core-model",
       "kind": "import",
-      "weight": 7
+      "weight": 8
     },
     {
       "id": "import:cli-services->core-packs",
@@ -1262,7 +1263,7 @@ window.ARCH_GRAPH = {
       "source": "cli-services",
       "target": "core-storage",
       "kind": "import",
-      "weight": 8
+      "weight": 9
     },
     {
       "id": "import:cli-services->core-templates",
@@ -1734,39 +1735,46 @@ window.ARCH_GRAPH = {
       "weight": 1
     },
     {
+      "id": "import:web-api-project->cli-services",
+      "source": "web-api-project",
+      "target": "cli-services",
+      "kind": "import",
+      "weight": 1
+    },
+    {
       "id": "import:web-api-project->core-model",
       "source": "web-api-project",
       "target": "core-model",
       "kind": "import",
-      "weight": 1
+      "weight": 2
     },
     {
       "id": "import:web-api-project->core-storage",
       "source": "web-api-project",
       "target": "core-storage",
       "kind": "import",
-      "weight": 1
+      "weight": 2
     },
     {
       "id": "import:web-api-project->web-agents",
       "source": "web-api-project",
       "target": "web-agents",
       "kind": "import",
-      "weight": 2
+      "weight": 3
     },
     {
       "id": "import:web-api-project->web-http",
       "source": "web-api-project",
       "target": "web-http",
       "kind": "import",
-      "weight": 6
+      "weight": 8
     },
     {
       "id": "import:web-api-project->web-managed",
       "source": "web-api-project",
       "target": "web-managed",
       "kind": "import",
-      "weight": 1
+      "weight": 2
     },
     {
       "id": "import:web-api-project->web-server-resources",
@@ -1780,7 +1788,7 @@ window.ARCH_GRAPH = {
       "source": "web-api-project",
       "target": "web-session",
       "kind": "import",
-      "weight": 6
+      "weight": 8
     },
     {
       "id": "import:web-api-resources->cli-import",
@@ -1899,7 +1907,7 @@ window.ARCH_GRAPH = {
       "source": "web-clients",
       "target": "core-model",
       "kind": "import",
-      "weight": 2
+      "weight": 3
     },
     {
       "id": "import:web-clients->core-scaffold",
@@ -1920,7 +1928,7 @@ window.ARCH_GRAPH = {
       "source": "web-clients",
       "target": "web-http",
       "kind": "import",
-      "weight": 11
+      "weight": 12
     },
     {
       "id": "import:web-clients->web-state",
@@ -2536,7 +2544,7 @@ window.ARCH_GRAPH = {
       "source": "web-ui-dialogs",
       "target": "web-clients",
       "kind": "import",
-      "weight": 9
+      "weight": 10
     },
     {
       "id": "import:web-ui-dialogs->web-http",
@@ -2571,7 +2579,7 @@ window.ARCH_GRAPH = {
       "source": "web-ui-dialogs",
       "target": "web-ui-primitives",
       "kind": "import",
-      "weight": 14
+      "weight": 15
     },
     {
       "id": "import:web-ui-inspector->core-assets",
