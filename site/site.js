@@ -17,18 +17,15 @@ const video = document.querySelector(".demo video");
 const toggle = document.querySelector(".demo .pause");
 if (video && toggle) {
   const sync = () => {
-    toggle.textContent = video.paused ? "Play" : "Pause";
-    toggle.setAttribute("aria-pressed", String(video.paused));
+    toggle.textContent = video.paused ? "Play demo" : "Pause demo";
   };
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    video.removeAttribute("autoplay");
-    video.pause();
-  }
   toggle.addEventListener("click", () => {
     if (video.paused) video.play();
     else video.pause();
   });
   video.addEventListener("play", sync);
   video.addEventListener("pause", sync);
+  toggle.hidden = false;
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) video.play().catch(() => {});
   sync();
 }

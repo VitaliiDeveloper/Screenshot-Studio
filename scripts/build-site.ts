@@ -70,6 +70,8 @@ export function collectGallery(goldenDir: string, storeSpecsPath: string): Galle
 
 export function renderGallery(entries: GalleryEntry[]): string {
   const designs = listBuiltInDesignPacks();
+  const unknown = entries.find((entry) => !designs.some((design) => design.id === entry.designId));
+  if (unknown) throw new Error(`Screen pack ${unknown.packId} uses unknown design pack ${unknown.designId}`);
   return designs.map((design) => {
     const items = entries.filter((entry) => entry.designId === design.id);
     if (items.length === 0) return "";
