@@ -35,6 +35,7 @@ import {
 } from "@web/lib/editor/editor-workspace-navigation";
 import { EditorResourceDialogs } from "./editor-resource-dialogs";
 import { FontWarningsAlert, WorkspaceLoadError } from "./editor-resource-alerts";
+import { ProjectMigrationDialog } from "@web/components/ProjectMigrationDialog";
 import { useEditorEscapeRouting, useEditorKeyboardRouting, type EditorKeyboardHandlers } from "./editor-keyboard";
 import { useEditorCaptureImport } from "./use-editor-capture-import";
 import { useEditorProjectNavigation } from "./use-editor-project-navigation";
@@ -64,6 +65,7 @@ export function EditorWorkspace({ expectedProjectId }: { expectedProjectId: stri
   const pathname = usePathname();
   const {
     error,
+    migration,
     images,
     specs,
     fontWarnings,
@@ -122,7 +124,7 @@ export function EditorWorkspace({ expectedProjectId }: { expectedProjectId: stri
   useEditorSaveGuards(saveStatus);
   // An in-app agent run reloads itself when it ends; poll only while the user can edit.
   const externalConflict = useExternalProjectChanges(
-    Boolean(images && specs) && !error && !agentLocked,
+    Boolean(images && specs) && !error && !migration && !agentLocked,
     reloadExternalChange,
   );
   // Fallback-font metrics would report false overflow, so measure only with every project font loaded.
@@ -237,8 +239,8 @@ export function EditorWorkspace({ expectedProjectId }: { expectedProjectId: stri
   const openDialog = useCallback((next: ResourceDialog) => setDialog(next), []);
   const closeInspector = useCallback(() => setInspectorOpen(false), []);
   const keyboardHandlers = useMemo<EditorKeyboardHandlers>(() => {
-    // The loading and error screens have no panels or toolbar for a key to act on.
-    if (!images || !specs || error) {
+    // The loading, error, and update screens have no panels or toolbar for a key to act on.
+    if (!images || !specs || error || migration) {
       const idle = () => undefined;
       return {
         onOpenDialog: openDialog,
@@ -273,7 +275,7 @@ export function EditorWorkspace({ expectedProjectId }: { expectedProjectId: stri
         if (next) state.selectScreen(next);
       },
     };
-  }, [error, images, layout.compact, openDialog, panel, setPanel, specs]);
+  }, [error, images, layout.compact, migration, openDialog, panel, setPanel, specs]);
   useEditorKeyboardRouting(keyboardHandlers, agentLocked);
   useEditorEscapeRouting({
     dialog,
@@ -285,6 +287,18 @@ export function EditorWorkspace({ expectedProjectId }: { expectedProjectId: stri
     closeInspector,
   });
 
+  if (migration) {
+    return (
+      <main className="grid h-dvh place-items-center bg-[var(--editor-color-surface-subtle)] p-6">
+        <ProjectMigrationDialog
+          key={migration.revision}
+          notice={migration}
+          onUpdated={() => void reloadFromDisk()}
+          onLeave={() => router.push("/")}
+        />
+      </main>
+    );
+  }
   if (error) {
     return (
       <main className="grid h-dvh place-items-center bg-[var(--editor-color-surface-subtle)] p-6">

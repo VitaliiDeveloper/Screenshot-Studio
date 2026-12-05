@@ -3,7 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { ProjectValidationError } from "@screenshot-studio/core/model";
 import {
   ProjectPathError,
-  readProjectSnapshot,
+  readMigratableProjectSnapshot,
   resolveExistingProjectPath,
 } from "@screenshot-studio/core/storage";
 import {
@@ -63,7 +63,8 @@ export class LocalFileProjectSourceAdapter implements ProjectSourceAdapter<
 
   async open(requestedPath: string): Promise<OpenedProjectSource> {
     const projectPath = await resolveExistingProjectPath(requestedPath);
-    const snapshot = await readProjectSnapshot(projectPath);
+    // An older schema version still opens: Workspace then asks before the file is migrated.
+    const snapshot = await readMigratableProjectSnapshot(projectPath);
     return {
       name: snapshot.project.meta.name,
       projectId: createHash("sha256").update(projectPath).digest("hex"),

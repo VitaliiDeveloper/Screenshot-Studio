@@ -39,6 +39,7 @@
     "./export": "./src/export.ts",
     "./project-asset": "./src/project-asset.ts",
     "./project-image-service": "./src/project-image-service.ts",
+    "./project-migration-service": "./src/project-migration-service.ts",
     "./font-service": "./src/font-service.ts",
     "./system-fonts": "./src/system-fonts.ts",
     "./theme-service": "./src/theme-service.ts",

@@ -6,6 +6,13 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `screenshots migrate [--dry-run]` rewrites a project saved with an older schema version in the
+  current one and prints each step and changed field. The editor asks before it updates such a project
+  and never writes it silently, and a project from a newer version fails with advice to update the
+  CLI. Version 1 is still the only schema version, so no project needs migrating yet.
+
 ## [0.2.0] - 2026-12-04
 
 ### Added

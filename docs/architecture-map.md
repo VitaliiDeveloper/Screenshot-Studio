@@ -111,7 +111,7 @@ source: it is the separately published package that carries the built web host, 
 
 | Area | Owns | Contract |
 |---|---|---|
-| `model/` | Strict Zod schema (`schema.ts`, composed from `schema-*.ts`), Project ops, device frames and custom-bezel composition ([device frames](device-frames.md)), built-in font identities and their generated code point coverage (`built-in-font-cmaps.ts`, `built-in-font-coverage.ts`) | [§2](architecture.md#2-project-model-and-ownership) |
+| `model/` | Strict Zod schema (`schema.ts`, composed from `schema-*.ts`), schema version migrations (`project-migration-registry.ts`, `project-migrations.ts`), Project ops, device frames and custom-bezel composition ([device frames](device-frames.md)), built-in font identities and their generated code point coverage (`built-in-font-cmaps.ts`, `built-in-font-coverage.ts`) | [§2](architecture.md#2-project-model-and-ownership) |
 | `validation/` | Issues engine shared by editor and `screenshots check` | [§3](architecture.md#3-rendering-and-export-parity) |
 | `engine/` | `elementToNodeConfig`, `renderScreen`, text fit: the one Konva mapping | [§3](architecture.md#3-rendering-and-export-parity) |
 | `fonts/`, `assets/` | Browser `FontFace` registration and image preloading before render; the built-in `@font-face` rules (`built-in-fonts.css`) and `@screenshot-studio/core/fonts/files` (`built-in-font-files.mjs`), the one helper that locates the bundled font bytes in `packages/core/assets/fonts/` for every host | [§5](architecture.md#5-resources-and-trust-boundaries) |
@@ -127,7 +127,7 @@ source: it is the separately published package that carries the built web host, 
 | Area | Files | Owns |
 |---|---|---|
 | Entry | `index.ts`, `command-dispatch.ts`, `command-flags.ts`, `cli-runtime.ts`, `update-check.ts` | Parsing and routing `screenshots` commands |
-| Project commands | `init.ts`, `*-commands.ts`, `bezel-command.ts`, `svg-rasterize.ts`, `schema-command.ts`, `csv.ts`, `direction.ts` | Structural edits: layouts, screens, elements, locales, copy, assets, fonts, templates, themes, publishing ids; printing the project JSON Schema |
+| Project commands | `init.ts`, `*-commands.ts`, `bezel-command.ts`, `svg-rasterize.ts`, `schema-command.ts`, `migrate-command.ts`, `csv.ts`, `direction.ts` | Structural edits: layouts, screens, elements, locales, copy, assets, fonts, templates, themes, publishing ids; printing the project JSON Schema; schema version migration |
 | Resource services | `*-service.ts`, `project-io.ts`, `project-media-file.ts`, `font-validation.ts`, `system-fonts.ts`, `managed-definition-store.ts` | Resource files and locked project writes |
 | Shared render page | `render-host.ts`, `render-host-server.ts`, `project-asset.ts`, `loopback-host.ts`, `render-page.ts`, `render-page-build.mjs`, `render-page-bundle.ts`, `render-page-loader.mjs` | The framework-free `/render` document, the one browser render page bundle every host serves, and the CLI's loopback host for it |
 | Render host | `server.ts`, `packaged-render-host.ts`, `render-driver.ts`, `render-host-readiness.ts`, `browser-setup.ts`, `render-through-editor.ts`, `launch-command.ts`, `dev-command.ts` | Finding and starting the web host (editor package or the checkout's web app) and driving `/render` with Playwright |

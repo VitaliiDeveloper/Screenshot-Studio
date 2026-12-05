@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { parseProject, type Project } from "@screenshot-studio/core/model";
-import { readProjectSnapshot } from "@screenshot-studio/core/storage";
+import { readMigratableProjectSnapshot, readProjectSnapshot } from "@screenshot-studio/core/storage";
 import type { ActiveManagedProjectCatalogEntry } from "@web/lib/managed-projects/managed-project-catalog-document.server.js";
 import { ManagedProjectCatalogStore } from "@web/lib/managed-projects/managed-project-catalog.server.js";
 import { resolveManagedProjectStorageConfig } from "@web/lib/managed-projects/managed-project-config.server.js";
@@ -115,7 +115,8 @@ export class ProjectLibraryService {
     this.#catalog = dependencies.catalog ?? new ManagedProjectCatalogStore(config);
     this.#repository = dependencies.repository ?? new ManagedProjectRepository(config);
     this.#recent = dependencies.recent ?? recentProjectsStore;
-    this.#readSnapshot = dependencies.readSnapshot ?? readProjectSnapshot;
+    // A project at an older schema version stays an available card; opening it asks before migrating.
+    this.#readSnapshot = dependencies.readSnapshot ?? readMigratableProjectSnapshot;
   }
 
   async list(): Promise<{ entries: ProjectLibraryEntry[] }> {

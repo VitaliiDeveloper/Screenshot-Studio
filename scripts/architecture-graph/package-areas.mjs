@@ -30,6 +30,7 @@ export const CLI_AREAS = [
       "packages/cli/src/bezel-command.ts",
       "packages/cli/src/svg-rasterize.ts",
       "packages/cli/src/schema-command.ts",
+      "packages/cli/src/migrate-command.ts",
       "packages/cli/src/csv.ts",
       "packages/cli/src/direction.ts",
     ],

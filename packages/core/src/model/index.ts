@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 import { ZodError } from "zod";
-import { Project, SCHEMA_VERSION, type Project as ProjectType } from "./schema.js";
+import { type Project as ProjectType } from "./schema.js";
 import { getLayout } from "./project-layout.js";
+import {
+  formatProjectIssues,
+  parseProjectJsonValue,
+  ProjectValidationError,
+  validateProjectData,
+} from "./project-parse.js";
+import { planProjectMigration, ProjectMigrationRequiredError } from "./project-migrations.js";
 
 export * from "./schema.js";
 export * from "./json-schema.js";
@@ -26,23 +33,9 @@ export * from "./element-patch.js";
 export * from "./icons.js";
 export * from "./badge-primitives.js";
 export * from "./assert-never.js";
-
-/** Raised when a project fails schema validation. Carries the human-readable validator report. */
-export class ProjectValidationError extends Error {
-  constructor(
-    message: string,
-    readonly issues: string,
-  ) {
-    super(message);
-    this.name = "ProjectValidationError";
-  }
-}
-
-function formatProjectIssues(issues: readonly { path: readonly PropertyKey[]; message: string }[]): string {
-  return issues
-    .map((i) => `  • ${i.path.map(String).join(".") || "(root)"}: ${i.message}`)
-    .join("\n");
-}
+export * from "./project-migrations.js";
+export * from "./project-data-diff.js";
+export { ProjectValidationError, parseProjectJsonValue, validateProjectData } from "./project-parse.js";
 
 /**
  * Turns a schema failure that escaped an operation (a project mutation, a theme or template
@@ -57,42 +50,18 @@ export function readableProjectError(error: unknown): unknown {
 /**
  * Strictly validate a raw project object into a typed `Project`.
  * The single load path for both UI and CLI — invalid input throws loudly (docs/editor.md),
- * never returns a partially-valid project.
+ * never returns a partially-valid project. An older schema version throws
+ * `ProjectMigrationRequiredError` and is never migrated here: only an explicit, confirmed write does.
  */
 export function parseProject(raw: unknown): ProjectType {
-  const meta = raw && typeof raw === "object" && !Array.isArray(raw)
-    ? (raw as Record<string, unknown>).meta
-    : undefined;
-  const schemaVersion = meta && typeof meta === "object" && !Array.isArray(meta)
-    ? (meta as Record<string, unknown>).schemaVersion
-    : undefined;
-  if (typeof schemaVersion === "number"
-    && Number.isFinite(schemaVersion)
-    && schemaVersion !== SCHEMA_VERSION) {
-    const message = `Unsupported project schema version ${schemaVersion}. This build accepts version ${SCHEMA_VERSION} only.`;
-    throw new ProjectValidationError(message, "");
-  }
-
-  const result = Project.safeParse(raw);
-  if (!result.success) {
-    const issues = formatProjectIssues(result.error.issues);
-    throw new ProjectValidationError(`Invalid project JSON:\n${issues}`, issues);
-  }
-  return result.data;
+  const plan = planProjectMigration(raw);
+  if (plan) throw new ProjectMigrationRequiredError(plan);
+  return validateProjectData(raw);
 }
 
 /** Parse a JSON string into a validated `Project`. */
 export function parseProjectJson(json: string): ProjectType {
-  let raw: unknown;
-  try {
-    raw = JSON.parse(json);
-  } catch (err) {
-    throw new ProjectValidationError(
-      `Project file is not valid JSON: ${(err as Error).message}`,
-      "",
-    );
-  }
-  return parseProject(raw);
+  return parseProject(parseProjectJsonValue(json));
 }
 
 /** Look up a layout-scoped screen by id, or throw with a clear message. */
