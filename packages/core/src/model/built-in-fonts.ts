@@ -14,6 +14,12 @@ export const BUILT_IN_FONT_IDENTITIES = [
 
 export const DEFAULT_TEXT_FONT: FontIdentity = BUILT_IN_FONT_IDENTITIES[0];
 
+/** Suffix for "not registered" errors, so a missing built-in weight does not read as "add a font". */
+export function builtInWeightsHint(family: string): string {
+  if (!BUILT_IN_FONT_IDENTITIES.some((font) => font.family === family)) return "";
+  return `. Built in without font add: "Screenshot Studio Sans" 400; "Screenshot Studio Display" 400, 600, 800`;
+}
+
 /**
  * Scripts the built-in families draw from bundled script faces instead of their primary face. The
  * Latin Extended, Cyrillic, and Greek keys name the Google Fonts subsets of the same name, one file
