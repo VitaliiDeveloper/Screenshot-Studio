@@ -1,0 +1,42 @@
+// SPDX-License-Identifier: Apache-2.0
+import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { z } from "zod";
+import { READ_ONLY, type McpToolContext } from "./mcp-tool-support.js";
+
+/** The agent skill's task guides, served to clients that have the MCP server but not the skill. */
+
+const GUIDES = ["art-direction", "critic", "translation"] as const;
+
+// Resolved from the CLI package, not from the store specs: `--store-specs` may point anywhere.
+const packageRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
+const packagedSkill = join(packageRoot, "runtime", "skills", "screenshot-studio");
+const skillRoot = existsSync(packagedSkill) ? packagedSkill : resolve(packageRoot, "../../skills/screenshot-studio");
+
+const PREAMBLE = `This guide is written for the \`screenshots\` CLI. Over MCP, use these tools instead; there is no shell.
+- export: export_screenshots. check (--render): check_project (render: true), list_issues.
+- screen list, layout list, locale list, font list, publishing show: inspect_project. screen show: get_screen.
+- screen add / rm / reorder: add_screen, remove_screen, reorder_screen. screen set --background: set_screen_background.
+- element list / get: list_elements, get_element. element add / rm: add_element, remove_element.
+- element text: set_element_text. element set, element media: update_element.
+- template list, template add: list_templates, add_template. theme list, theme set: list_themes, apply_theme.
+- layout mode: set_layout_mode. locale add: add_locale. asset import: import_asset. font add: add_font_file, add_google_font.
+- translate status / export / import: translation_status, export_translation, import_translation.
+A project's AGENTS.md may not be loaded: get_project_schema gives the schema rules.
+Where the guide links another guide file, call get_guide for it.
+export_screenshots returns file paths, not images. If you cannot open those PNGs, say that you could not look at the result; do not judge the look from JSON.`;
+
+export function registerMcpGuideTool(context: McpToolContext): void {
+  context.register("get_guide", {
+    title: "Get guide",
+    description: "Return a Screenshot Studio task guide. art-direction: store marketing, headline copy, slide order, a livelier look, or restyling from a reference image. critic: a read-only review of the set, only when the user agrees. translation: localizing the copy.",
+    annotations: READ_ONLY,
+  }, { guide: z.enum(GUIDES) }, async (args) => ({
+    content: [
+      { type: "text", text: PREAMBLE },
+      { type: "text", text: await readFile(join(skillRoot, "references", `${args.guide}.md`), "utf8") },
+    ],
+  }));
+}

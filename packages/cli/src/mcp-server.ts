@@ -21,6 +21,7 @@ import type { FontCommandDependencies } from "./font-commands.js";
 import { abortableCheck, abortableExport, throwIfCancelled } from "./mcp-cancellation.js";
 import { registerMcpEditTools } from "./mcp-edit-tools.js";
 import { clientRootPaths, type FileAccessPolicy } from "./mcp-file-access.js";
+import { registerMcpGuideTool } from "./mcp-guide.js";
 import { registerMcpFileEditTools, registerMcpFileReadTools, type McpFileToolOptions } from "./mcp-file-tools.js";
 import { registerMcpResources } from "./mcp-resources.js";
 import {
@@ -76,6 +77,7 @@ export interface McpServerOptions {
 const INSTRUCTIONS = [
   "Screenshot Studio edits app-store-screenshots.json, a store screenshot project, through the same validated, locked writes as the screenshots CLI.",
   "Start with inspect_project, then check_project or list_issues. After edits, run check_project; export_screenshots renders PNGs into the project's export/ folder.",
+  "Before marketing, copy or restyling work, reviewing the set, or translating, read the matching guide with get_guide.",
   "Tools that take `layout` need it for edits when the project has more than one layout.",
   "Tools that read a file (import_asset, add_font_file, import_copy, import_translation) accept paths inside the project folder or a root the client shared; tools that write one take a project-relative path.",
   "Resources: the project schema and the current project document, both read-only.",
@@ -354,6 +356,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
   }));
 
   registerMcpFileReadTools(context);
+  registerMcpGuideTool(context);
   registerMcpResources(server, { projectPath: () => context.projectPath({}), errorMessage });
 
   if (options.readOnly) return server;

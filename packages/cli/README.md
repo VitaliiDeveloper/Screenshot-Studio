@@ -388,9 +388,10 @@ screenshots mcp [--project <file-or-folder>] [--store-specs <path>] [--read-only
 
 `mcp` runs a [Model Context Protocol](https://modelcontextprotocol.io) server on stdio for MCP clients
 such as Claude Code, Claude Desktop, Cursor, VS Code, and Windsurf. The client starts it; stdout
-carries the protocol and everything else goes to stderr. Its 25 tools call the same functions as the
+carries the protocol and everything else goes to stderr. Its tools call the same functions as the
 CLI commands: reads (`inspect_project`, `check_project`, `list_issues`, `get_screen`, `list_elements`,
-`get_element`, `list_themes`, `list_templates`, `get_project_schema`), `export_screenshots` into
+`get_element`, `list_themes`, `list_templates`, `get_project_schema`, `translation_status`,
+`get_guide` for the art-direction, critic, and translation guides), `export_screenshots` into
 `<project>/export`, and edits for elements, screens, locales, themes, templates, and publishing ids,
 each validated and written under the project lock.
 

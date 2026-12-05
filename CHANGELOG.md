@@ -8,6 +8,8 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `screenshots mcp` has a read-only `get_guide` tool with the agent skill's art-direction, critic, and
+  translation guides, and its instructions tell agents to read the matching one first.
 - `screenshots migrate [--dry-run]` rewrites a project saved with an older schema version in the
   current one and prints each step and changed field. The editor asks before it updates such a project
   and never writes it silently, and a project from a newer version fails with advice to update the
