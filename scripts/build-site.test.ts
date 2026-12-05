@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, describe, expect, it } from "vitest";
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseStoreSpecs } from "../packages/core/src/export/index.ts";
 import { listBuiltInTemplatePacks } from "../packages/core/src/templates/index.ts";
-import { buildSite } from "./build-site.ts";
+import { buildSite, collectGallery } from "./build-site.ts";
 
 const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const goldenDir = join(repoRoot, "e2e/golden/linux");
@@ -44,8 +44,12 @@ describe("site build", () => {
   it("fails when a pack has no golden reference", () => {
     const root = temp();
     const partial = join(root, "golden");
-    cpSync(goldenDir, partial, { recursive: true });
-    rmSync(join(partial, "aurora-iphone"), { recursive: true });
+    // Only the references the build reads: copying every golden times out on Windows runners.
+    for (const entry of collectGallery(goldenDir, join(repoRoot, "store-specs.json"))) {
+      if (entry.packId === "aurora-iphone") continue;
+      mkdirSync(join(partial, entry.packId), { recursive: true });
+      copyFileSync(entry.file, join(partial, entry.packId, basename(entry.file)));
+    }
     expect(() => buildSite({ goldenDir: partial, outDir: join(root, "site") })).toThrow(/aurora-iphone/u);
   });
 });
