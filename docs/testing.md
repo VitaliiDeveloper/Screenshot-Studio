@@ -349,3 +349,12 @@ before publication and the registry install itself is not covered: one job expor
 job removes an asset and expects `screenshots check` to fail with no export. It runs on dispatch, on
 every pull request from `dev` into `main`, and on pull requests into `dev` that change `action.yml`,
 the workflow, or that script.
+
+The `Pages` workflow (`pages.yml`) builds the landing page with `pnpm site:build` on pushes to
+`main` that change `site/`, its build script, the Linux golden references, the core package,
+`store-specs.json`, or the dependency manifests, and on dispatch. The build copies one lead-size LTR
+golden reference per built-in screen pack into `dist/site/gallery/`, so the gallery is never
+committed and fails when a reference is missing; `scripts/build-site.test.ts` covers that in the
+unit suite. The deploy job runs only once the repository's Pages source is set to GitHub Actions;
+until then the build still runs and the deploy is skipped with a notice. Any other error reading the
+Pages settings fails the job.
