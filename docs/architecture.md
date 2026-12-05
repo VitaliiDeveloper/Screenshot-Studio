@@ -908,8 +908,9 @@ A session request may set `mode: "critic"` (default `edit`; any other value is `
 gets the same agent, sandbox, and tool restrictions, but its instructions point at the skill's
 read-only `references/critic.md` instead of `references/art-direction.md`, and the run is refused
 with `409 critic-unavailable` when that file is missing. The server looks for the skill beside the
-store specs, so the packed CLI ships `SKILL.md` and both references under `runtime/skills/` (a
-custom `--store-specs` path leaves them out). Read-only is enforced by the verdict, not by
+store specs, so the packed CLI ships `SKILL.md` and the three references under `runtime/skills/` (a
+custom `--store-specs` path leaves them out). The MCP server's `get_guide` reads the same references
+from the CLI package, whatever the store specs path. Read-only is enforced by the verdict, not by
 the sandbox, because the critic must export to see the set: a critic run that changed or broke
 `app-store-screenshots.json` is restored from its snapshot as `result: rejected`. A critic run never
 drops or replaces the pending outcome of the run it reviews; after such a restore that outcome's

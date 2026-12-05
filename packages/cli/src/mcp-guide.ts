@@ -15,7 +15,8 @@ const packageRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const packagedSkill = join(packageRoot, "runtime", "skills", "screenshot-studio");
 const skillRoot = existsSync(packagedSkill) ? packagedSkill : resolve(packageRoot, "../../skills/screenshot-studio");
 
-const PREAMBLE = `This guide is written for the \`screenshots\` CLI. Over MCP, use these tools instead; there is no shell.
+const PREAMBLE = `This guide is written for the \`screenshots\` CLI. Over MCP, prefer these tools to shell commands.
+A read-only server registers only the read tools: it cannot edit or export.
 - export: export_screenshots. check (--render): check_project (render: true), list_issues.
 - screen list, layout list, locale list, font list, publishing show: inspect_project. screen show: get_screen.
 - screen add / rm / reorder: add_screen, remove_screen, reorder_screen. screen set --background: set_screen_background.

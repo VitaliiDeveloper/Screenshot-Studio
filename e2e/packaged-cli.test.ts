@@ -354,6 +354,13 @@ describe("Packaged CLI", () => {
         };
         expect(inspected.isError).toBeFalsy();
         expect(JSON.stringify(inspected.content)).toContain("Packaged Modules");
+
+        const guide = await mcp.request("tools/call", { name: "get_guide", arguments: { guide: "critic" } }) as {
+          isError?: boolean;
+          content: unknown;
+        };
+        expect(guide.isError).toBeFalsy();
+        expect(JSON.stringify(guide.content)).toContain("# Screenshot critic");
       } finally {
         await mcp.close();
       }
