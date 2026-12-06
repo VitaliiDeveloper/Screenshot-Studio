@@ -14,10 +14,14 @@ export const BUILT_IN_FONT_IDENTITIES = [
 
 export const DEFAULT_TEXT_FONT: FontIdentity = BUILT_IN_FONT_IDENTITIES[0];
 
+const BUILT_IN_WEIGHTS_LIST = [...new Set(BUILT_IN_FONT_IDENTITIES.map((font) => font.family))]
+  .map((family) => `"${family}" ${BUILT_IN_FONT_IDENTITIES.filter((font) => font.family === family).map((font) => font.weight).join(", ")}`)
+  .join("; ");
+
 /** Suffix for "not registered" errors, so a missing built-in weight does not read as "add a font". */
 export function builtInWeightsHint(family: string): string {
   if (!BUILT_IN_FONT_IDENTITIES.some((font) => font.family === family)) return "";
-  return `. Built in without font add: "Screenshot Studio Sans" 400; "Screenshot Studio Display" 400, 600, 800`;
+  return `. Built in without font add: ${BUILT_IN_WEIGHTS_LIST}`;
 }
 
 /**
