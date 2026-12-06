@@ -40,9 +40,9 @@ brief in your reply, every answer drawn from them:
    is not an idea on its own. Build it from the captures (their crop, scale, colours, or real data);
    a layer added to carry it, such as a redrawn copy of the app's UI, must pass "Emphasis earns its
    place".
-8. **Fixed tokens:** frame treatment (one device or all frameless), device scale and position,
-   margins, headline size and position, accent colour, corner radius. Slides vary in message and in
-   the region of the app they show. A device frame always shows its whole capture, so a set with few
+8. **Fixed tokens:** frame treatment (one device or all frameless), device scale (in Frameless crop,
+   the zoom) and position, margins, headline size and position, accent colour, corner radius. Slides
+   vary in message and in the region of the app they show. A device frame always shows its whole capture, so a set with few
    captures uses Frameless crop, or one callout per slide, to show different regions. Slide 1 may be
    larger, bleed, or tilt up to about 8°; from slide 2 the tokens hold. Copy fits the tokens: when a
    line wraps where its neighbours do not, shorten the copy rather than move layers. Compare the
@@ -113,9 +113,9 @@ Pick one look for the set from the brief's category, brand, and tone, and keep i
 Never tilt a device to fill space. Crop or scale so the region that proves the headline fills the
 slide and reads at thumbnail size, not empty UI around it; when a screen is too sparse to fill it, ask
 for a fuller capture (more rows, more alerts). A rounded panel fully inside the artboard shows the
-whole capture. A crop runs off an artboard edge; its edges inside the artboard fall in gaps between
-UI blocks, and the artboard edge may cut a repeating card or row, never a bar, a control, or a lone
-line of text.
+whole capture. A crop runs off one artboard edge, which may cut a repeating card or row but never a
+bar, a control, or a lone line of text. Every other panel edge falls in a gap between UI blocks; the
+side edges cut no content and keep a margin of at least about 3 % of the panel width.
 
 ## Emphasis earns its place
 

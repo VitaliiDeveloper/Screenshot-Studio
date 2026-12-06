@@ -26,7 +26,9 @@ owe it no defence.
   word, `element media`, `element set`, `element add`, `screen set`, a Design pack, or a built-in
   screen pack). When a fix needs something the schema cannot express (perspective, masks, radial
   gradients, a word in another weight, size, or font), say so and name the closest pattern that it
-  can.
+  can. A crop or zoom value you have not exported is a guess: name the target instead (which gap the
+  top edge falls in, the side margin to keep), and never fix empty space with a zoom that pushes
+  cards against the panel sides.
 - Do not invent problems to fill the list. A short report on a strong set is a good report.
 - Never ask for fake ratings, reviews, awards, or press quotes.
 
@@ -79,9 +81,9 @@ Check in this order; the first items cost the most installs.
    locale has captions in its own language.
 9. **Craft.** Alignment and margins consistent; rotations and bleeds look intentional; no awkward
    line breaks or orphaned words, and no layer moved to make room for copy that should be shorter; a
-   rounded panel fully inside the artboard shows its whole capture; a crop edge inside the artboard
-   falls between UI blocks and the artboard edge cuts only a repeating card or row, never a bar, a
-   control, or a lone line; typographic quotes; RTL locales read right to left.
+   rounded panel fully inside the artboard shows its whole capture; a crop runs off one artboard
+   edge, which cuts only a repeating card or row, never a bar, a control, or a lone line; other panel
+   edges fall between UI blocks and the side edges keep a margin; typographic quotes; RTL locales read right to left.
 
 ## Report format
 
