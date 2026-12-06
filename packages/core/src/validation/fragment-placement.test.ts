@@ -11,8 +11,8 @@ function reasonsFor(content: string, direction: "ltr" | "rtl", fragment: string,
   return fragmentPlacementReasons(content, direction, [{ start, end: start + fragment.length, color }]);
 }
 
-// Every row was compared with the browser's own layout of the line. A blocked row is one the canvas
-// prefix width misplaces by more than a couple of pixels; a passing row is placed exactly.
+// A blocked row is an edge whose canvas prefix width is not its visual position; a passing row is one
+// the renderer places exactly.
 const truthTable: Array<[string, "ltr" | "rtl", string, FragmentPlacementReason[]]> = [
   ["Track your sleep tonight", "ltr", "sleep", []],
   ["Unbelievably simple", "ltr", "believ", []],

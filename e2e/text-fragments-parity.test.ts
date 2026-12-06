@@ -213,18 +213,16 @@ describe("text fragment parity", () => {
     const renders: Buffer[] = [];
     for (const suffix of ["", "-plain", "-start", "-end"]) renders.push(await cliPng(`${id}${suffix}`, pixelRatio, project));
     const placement = fragmentPlacement(renders[0]!, renders[1]!, renders[2]!, renders[3]!);
-    console.log(`[text-fragments] placement ${id}: ${JSON.stringify(placement)}`);
     expect(placement.wrapDrift).toBeLessThan(0.01);
     expect(placement.highlight).toBeGreaterThan(500);
     expect(placement.coverage).toBeGreaterThan(0.97);
     expect(placement.outside).toBeLessThan(0.01);
   });
 
-  it.each(LOCALES)("paints every pixel as either the plain or the all-highlight render (%s)", async (locale) => {
+  it.each(LOCALES)("paints under 1% of changed pixels as neither the plain nor the all-highlight render (%s)", async (locale) => {
     const { changed, neither, highlightPixels } = compareToTwins(
       await cliPng(locale), await cliPng(`${locale}-plain`), await cliPng(`${locale}-all`),
     );
-    console.log(`[text-fragments] ${locale}: changed=${changed} neither=${neither} highlight=${highlightPixels}`);
     expect(highlightPixels).toBeGreaterThan(500);
     expect(neither / changed).toBeLessThan(0.01);
   });
@@ -267,7 +265,6 @@ describe("text fragment parity", () => {
         }
         const twin = mismatch(await settledEditorCanvasPng(page, `${locale}-plain`), await cliPng(`${locale}-plain`));
         const highlighted = mismatch(await settledEditorCanvasPng(page, locale), await cliPng(locale));
-        console.log(`[text-fragments] editor vs CLI ${locale}: ${highlighted}px, no-fragment twin ${twin}px`);
         expect(highlighted).toBeLessThanOrEqual(twin + EDITOR_EXTRA_BUDGET_FRACTION * target.width * target.height);
       }
     } finally {
