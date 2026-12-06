@@ -39,8 +39,8 @@ For a ready-made look, follow the generated guide's "Recipe: choose a style".
 
 When the user wants marketing-grade screenshots, a livelier look, or a restyle from a reference
 image, read [`references/art-direction.md`](references/art-direction.md) before editing. It covers
-the slide story, copy rules, a pattern catalog built only from schema fields, and the export-and-look
-loop. When the set is done, offer the read-only critic in
+an art brief drawn from the app, the slide story and its proof, copy rules, looks and emphasis built
+only from schema fields, and the export-and-look loop. When the set is done, offer the read-only critic in
 [`references/critic.md`](references/critic.md) and run it only if the user agrees.
 
 ## Translate

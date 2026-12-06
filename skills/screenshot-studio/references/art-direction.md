@@ -2,190 +2,201 @@
 
 Use this when the user wants screenshots that sell: "make it pop", "less boring", "like top apps",
 or a restyle from a reference image. The project's `AGENTS.md` is still the contract for commands,
-schema, and ids. This guide only decides *what* to build with them.
+schema, and ids; this guide decides *what* to build with them.
 
-Every pattern below uses fields the strict schema already has. Do not invent effects, element types,
-or fields to imitate something you saw elsewhere. If a look needs perspective, masks, or radial
-gradients, say so and offer the closest pattern here instead. A headline can colour one of its words
-(the accent word, section 4), but a word cannot take another weight, size, or font.
+Build only with what the strict schema has: text (a headline word may take another colour),
+screenshots with crop, zoom, and corner radius, device frames, images, rect and ellipse shapes with a
+stroke, two-stop linear gradients, blur, opacity, rotation, icons, one-level groups, and text shadow.
+If a look needs perspective, masks, radial gradients, or a word in another weight, size, or font, say
+so and offer the closest build.
 
-## 1. Write the story before touching layout
+## Art brief: this app, not a template
 
-1. Read the product brief, every capture in `assets/`, and the current screens of the target locale.
-2. Write a slide outline, one line per slide: the user outcome, the capture that proves it, and the
-   pattern from section 4 or the screen pack you will use. Write each headline into the outline
-   before any layout work; if you cannot say what changes for the user in about eight words, the
-   slide is not understood yet. The headline itself stays 2–6 words (section 2).
-3. Order it for the store shelf. Store search shows only the first few slides; on the App Store that
-   is one to three (three portrait, one landscape), and an app preview video, if present, shows
-   first and takes one of those places. They carry the decision:
-   - Slide 1: the main outcome, in the user's words ("Fall asleep in 10 minutes", not "Sleep
-     tracking feature"), with the strongest real UI.
+A set looks templated when its choices could belong to any app. Before any layout, read the brief,
+every capture in `assets/`, the app icon if any, and the target locale's screens, then write a short
+brief in your reply, every answer drawn from them:
+
+1. **Who and when:** who opens the app, in what moment or with what problem.
+2. **Category cues:** the two or three cues that tell a shopper what kind of app this is (a status
+   timeline and a lock-screen alert for a parcel tracker, a balance and a card for a bank). Keep
+   them. Do at most one or two things differently from what every rival does alike (background
+   colour, opening message, layout rhythm). Unseen rivals are assumptions; say so.
+3. **The app's own look:** brand hue, UI accent, light or dark surfaces, and type character, sampled
+   from the icon and captures. Background and accent come from these; use a generic blue or violet
+   gradient only when the app is that colour.
+4. **Tone:** two or three words, each tied to a choice ("calm": muted gradient, wide margins;
+   "quick": heavy type, tight crops).
+5. **Proof inventory:** for every claim, the capture and region that shows it, or "none".
+6. **Look:** one from "Looks" for the whole set.
+7. **The set's idea:** one composition idea on every slide that no other app could reuse unchanged:
+   the parcel's route line continuing across slides, each slide cropped to the card its headline
+   names on the app's own coral, the real balance figure as large as the headline. "Gradient and a
+   phone" is not an idea.
+8. **Fixed tokens:** frame treatment (one device or all frameless), device scale and position,
+   margins, headline size and position, accent colour, corner radius. Slides vary in message, crop,
+   and scale, never in these.
+
+## Story and proof
+
+1. Outline one line per slide: the user outcome, the capture region that proves it, and the
+   treatment, with each headline written first. If you cannot say what changes for the user in about
+   eight words, the slide is not understood yet.
+2. Order for the store shelf. Search shows only the first slides (on the App Store one to three, and
+   an app preview video takes one place), so they carry the decision:
+   - Slide 1: the main outcome in the user's words ("Fall asleep in 10 minutes", not "Sleep tracking
+     feature"), with the strongest real UI.
    - Slides 2–3: the next two reasons to install, or problem → solution.
-   - Social proof (rating, award, user count) by slide 3 or 4 when the brief supplies real numbers.
-     Never invent ratings, review counts, awards, or press quotes; leave a clear placeholder and tell
-     the user instead.
-   - Remaining slides: secondary features, then a closing slide.
+   - Social proof by slide 3 or 4, only with real numbers from the brief. Never invent ratings,
+     reviews, awards, or press quotes; leave a placeholder and tell the user.
+   - Then secondary features and a closing slide.
 
-   For an app that fixes a pain users already recognise, an alternative order works: slide 1 names
-   the pain, slide 2 the change the app brings, slide 3 proof (real numbers from the brief, otherwise
-   a result shown in real UI), then the one or two features that deliver slide 2's promise. Use it
-   when the brief or the user frames the app around that pain, and say in the outline which order
-   you chose. The pain slide still shows real UI, and outcome-first stays the default.
-4. Captions are search text. Store search may index caption text, so put the words users search for
-   into headlines naturally, and translate captions per locale rather than reusing English.
-5. Store rules: every slide shows real in-app UI. Decoration frames the product; it never replaces it.
+   When the brief frames the app around a pain users already know, slide 1 may name the pain, slide 2
+   the change, slide 3 the proof, then the features that deliver it. Say which order you chose.
+3. Proof gate: what a headline promises must be visible in its slide's capture. When no capture
+   proves a claim, in this order: rewrite the headline to what a capture shows; merge the claim into
+   a slide whose capture shows it, cropped there; drop the slide (five to eight strong slides beat ten
+   with filler); ask the user for the capture, naming screen, state, data, and framing ("package
+   detail, In transit, a realistic route between two cities, clean status bar, no real personal
+   data"). Never stand in for missing proof with a badge, glow, ring, or icon.
+4. Store rules: the App Store approves a set only when more than half of each device's screenshots
+   show the app in use and overlays do not crowd it out. Google Play asks for real in-app UI, tagline
+   text on at most about 20 % of the image, no "#1", "best", award, price, or call-to-action claims,
+   and recommends against device imagery.
+5. Captions are search text: use the words users search for, naturally, and translate per locale.
 
-## 2. Copy rules
+## Copy rules
 
-- Headline: 2–6 words, one idea, a verb or an outcome (in the pain-first order, slide 1 names the
-  pain instead). It must read at thumbnail size (section 6).
-- Subline: optional, at most about ten words, adds proof or context, never repeats the headline.
-- Sell the change, not the feature. A headline that only names a feature reads like release notes:
-  "Cloud sync" → "Your notes on every device", "Smart reminders" → "Never miss a refill", "Offline
-  maps" → "Find your way without signal". Test: say "so you can …" after the feature; the end of
-  that sentence is the headline.
-- Exception: when the audience searches for a capability by its name ("RAW editing", "2FA codes"),
-  the name is the benefit. Keep it in the headline and put the outcome in the subline.
-- One idea per slide. If a slide needs "and", split it.
-- Numbers beat adjectives: "3× faster" over "blazing fast", when the brief supports the number.
-- Keep the deck's voice consistent; vary composition, not tone.
+- Headline: 2–6 words, one idea, a verb or an outcome, readable at thumbnail size.
+- Subline: optional, at most about ten words of proof or context, never repeating the headline.
+- Sell the change, not the feature: "Cloud sync" → "Your notes on every device". Say "so you can …"
+  after the feature; the end of that sentence is the headline. When the audience searches for a
+  capability by name ("RAW editing", "2FA codes"), keep the name and put the outcome in the subline.
+- One idea per slide; a slide that needs "and" is two slides.
+- Numbers beat adjectives when the brief supports the number. One voice across the deck.
 
-## 3. Build it through the CLI
+## Looks
 
-Every pattern below can be built with `screenshots` commands, which lock and validate each write:
-`element get` prints an element's fields, `element set <screen-id> <element-id> --json '{…}'` moves,
-resizes, rotates, or restyles it, `element add <screen-id> --type <type> --json '{…}'` adds a leaf,
-`element rm` removes one, and `screen set <screen-id> --background '{…}'` changes a background. Copy
-and media keep their own commands (`element text`, `element media`). `element set` edits one screen,
-so repeat it on each exact size and locale that should change.
+Pick one look for the set from the brief's category, brand, and tone, and keep it on every slide.
 
-For a fast start, built-in screen packs already vary their compositions: run `template list`, prefer
-`built-in-pack` lines whose name or description promises varied layouts (tilted or paired devices, a
-stat slide, a panorama), add one with `template add <pack-id> --pack`, fill its copy and media, and
-remove the screens it replaces. `theme set` restyles colour and type; `screen reorder` sets the story
-order.
-
-## 4. Pattern catalog
-
-Pick a pattern per slide so that adjacent slides differ visibly. Coordinates are artboard pixels.
-`rotation` is in degrees and pivots on the element's top-left corner (`x`, `y`), so after rotating,
-check the export and shift `x`/`y` to recentre. Set geometry with `element set` and add leaves with
-`element add` (section 3).
-
-| Pattern | Build it with | Use for |
+| Look | Defined by | Suits |
 |---|---|---|
-| **Hero bleed** | One `device-frame` 75–90 % of artboard width, bottom 15–30 % below the artboard edge, `rotation` −8…8. Headline above, large. | Slide 1, the main outcome |
-| **Callout zoom** | The device as usual, plus a `screenshot` leaf with the *same* `assetUrl`, `fit: "cover"`, `crop: { x, y, zoom: 2–3 }` aimed at one UI detail, `cornerRadius` ≈ 4 % of width, placed overlapping the device edge. Behind it, a `shape` rect 2–4 % larger with the same radius as a card or outline (`stroke`). | Showing one control, number, or result that is too small inside the phone |
-| **Two devices** | Two `device-frame` leaves with different captures: the front one larger, the back one 80–90 % size, offset, `rotation` of opposite signs (e.g. −6 and 5), the back one optionally `opacity` 0.9. | Before/after, two related flows, light/dark |
-| **Big number** | A `text` leaf at 2–3× headline size with the stat ("4.9★", "2M+", "−40 %"), a short label under it, a small device or none. | Proof slide, results apps |
-| **Rating / award badge** | A one-level `group` of `icon` (`star`, `sparkles`, `check`, `heart`) and `text` leaves on a rounded `shape`. | Proof, inside or under the headline |
-| **Frameless UI card** | A `screenshot` leaf (no device) with `cornerRadius`, 85–92 % width, on a contrasting `shape` card or background. | Dense UI, tablets and desktops, a fresher look than phone frames |
-| **Depth background** | The same capture as a full-bleed `screenshot` or `image` with `blur` 20–40 and `opacity` 0.3–0.5 under the device; or 2–3 large `ellipse` shapes with low `opacity` (0.1–0.25) as glows. | Making a flat gradient feel rich |
-| **Panorama** | A `connected` layout (`layout mode … --mode connected`) whose decoration (a stripe, a device, a shape) crosses screen seams. Required text and critical UI stay complete inside each artboard. | Sets that read as one continuous banner in the store |
+| **Type-led** | Large headline on a plain ground, UI smaller or cropped below | Productivity, writing, apps with a point of view |
+| **Colour block** | One saturated palette colour per slide, heavy sans, flat UI | Consumer, education, fitness with a loud brand |
+| **Dark premium** | Near-black ground, one accent; at most a glow made of a blurred low-opacity `ellipse` | Finance, pro tools, audio |
+| **Frameless crop** | Real UI cropped and enlarged with `cornerRadius`, no device | Dense UIs, photo, social, Google Play |
+| **Framed device** | Upright device at one scale and position, caption above | Utilities, finance, business |
+| **Photo-led** | A project photo sets the mood, UI cards beside or on it, a gradient `shape` as text scrim | Travel, food, fitness; only with the project's photos |
+| **Content-led** | The user's content (maps, photos, recipes) is the hero; colours sampled from it | Media, maps, photo |
+| **Illustrated** | The app's own illustrations share the frame with UI | Kids, wellness; only with the app's art, never invented characters |
 
-Colour and type:
+Tilt and bleed suit playful looks and slide 1 at most; never tilt a device to fill space.
 
-- One accent colour for emphasis (badges, stats, one shape, one headline word); background and text
-  from the theme.
-- Accent word: colour the word or short phrase of the headline that carries the outcome, never a
-  filler or decorative word: "Fall asleep in [10 minutes]", not "[Fall] asleep in 10 minutes". Set
-  it with bracket markup, on every exact size of the slot:
+## Emphasis earns its place
+
+A slide is a headline and a capture. Add one callout, ring, badge, sticker, or arrow only when it
+passes every test:
+
+- **Removal:** describe the slide with and without it; if the sentence does not change, remove it.
+- **Reference:** it points at the region the headline names, visible in the capture.
+- **Gain:** a callout enlarges that region about two times or more and makes readable at thumbnail
+  size what is not readable inside the device; a same-size copy fails.
+- **Real:** a callout crops the same capture, never redrawn UI; a badge states a fact from the brief.
+
+At most one per slide, in the accent colour. Techniques, used only when the content asks:
+
+| Technique | Build | When |
+|---|---|---|
+| **Callout zoom** | `screenshot` leaf, same `assetUrl`, `fit: "cover"`, `crop: { x, y, zoom: 2–3 }`, `cornerRadius` about 4 % of its width, overlapping the device edge; optionally a `shape` 2–4 % larger behind it | The named detail is too small in the device |
+| **Big number** | `text` at 2–3× headline size with a real figure and a short label | Proof from the brief |
+| **Two devices** | Two `device-frame` leaves, different captures, the back one 80–90 % size, offset | A real pair: before/after, two roles |
+| **Badge** | One-level `group` of `icon` and `text` on a rounded `shape` | A real rating or award; not on Google Play |
+| **Depth** | The capture full-bleed, `blur` 20–40, `opacity` 0.3–0.5, under the device | A flat ground needs depth in the brief's tone |
+| **Panorama** | A `connected` layout (`layout mode … --mode connected`) with decoration across seams; text and critical UI complete per artboard | The set's idea is one continuous scene |
+
+## Colour, type, and contrast
+
+- One accent colour for emphasis; background and text from the brief's palette or the theme.
+- Accent word: colour the word or phrase that carries the outcome, never a filler word ("Fall asleep
+  in [10 minutes]"). Set it on every exact size of the slot:
 
   ```bash
   screenshots element text <screen-id> <element-id> --all-sizes --markup --color <accent> -- "Fall asleep in [10 minutes]"
   ```
 
-  `<accent>` is the deck's one accent colour: the `accent` colour of the theme you applied
-  (`themes/<id>.json`), the `color` of a layer whose `role` is `accent` (`element get`), or the
-  accent the user chose. `--color` is required the first time, while neither this layer nor the
-  layers it pairs with (base locale, primary size) has a highlight; later edits with `--markup`
-  reuse the colour. The accent must stand apart from the headline colour. Where the two match or
-  nearly match, as in the built-in `poster` and `sunrise` Design packs, skip the accent word or
-  agree another accent with the user. Use at most one accent word per headline, in the same colour
-  on every slide, and none where no single word carries the outcome. It changes colour only: the
-  word keeps the headline's weight and size. Write highlights only with `--markup`, never as `fragments` through
-  `element set`. `theme set` and Design packs recolour a layer's text but not its highlights, so
-  after a restyle set the accent word again with the new accent colour. For other locales, translate
-  with the brackets ([`translation.md`](translation.md)); `screenshots check` warns
-  `missing-highlights` and blocks on `fragment-placement`.
-- Contrast: headline against its background at least 4.5:1, and the accent word as well: check the
-  accent colour against the background behind that word, not only the headline colour. On busy
-  backgrounds put text on a `shape` panel or add a text `shadow`.
-- Headline weight 700–900 and size about 6–9 % of the artboard's short side on phones; never set
-  body copy below about 3 %. For built-in bold, with no `font add`, use `Screenshot Studio Display`
-  800; `Screenshot Studio Sans` has 400 only. Neither has CJK glyphs: for Chinese, Japanese, or
-  Korean copy, add the locale's Noto Sans family at each weight the text uses with
-  `font add --google "<family>" --weight <weight>`, then run
-  `font apply "<family>" --locale <locale>`.
-- Gradients are two-stop linear (`background` or `shape.gradient`). Neighbouring hues read as
-  premium; complementary hues read as loud.
+  `<accent>` is the deck's one accent: the applied theme's `accent` (`themes/<id>.json`), the
+  `color` of a layer whose `role` is `accent` (`element get`), or the user's choice. `--color` is
+  required while neither this layer nor its paired layers (base locale, primary size) has a
+  highlight; later `--markup` edits reuse it. The accent must stand apart from the headline colour
+  (in the built-in `poster` and `sunrise` Design packs it does not: skip the accent word or agree
+  another accent). At most one per headline, the same colour on every slide, colour only. Write
+  highlights only with `--markup`, never as `fragments` through `element set`. `theme set` and Design
+  packs do not recolour highlights, so set the accent word again after a restyle. Translate with the
+  brackets ([`translation.md`](translation.md)); `screenshots check` warns `missing-highlights` and
+  blocks on `fragment-placement`.
+- Text at least 4.5:1 against what is behind it, the accent word included; on busy backgrounds use a
+  `shape` panel or a text `shadow`.
+- Meaningful icons, rings, strokes, and badge glyphs at least 3:1 against every neighbouring colour.
+  Bright greens, yellows, and oranges fail with white (white on `#34C759` is 2.2:1): use a dark glyph
+  (9.5:1) or a darker fill (white on `#15803D` is 5.0:1). Thin lines fade more than their colour
+  suggests: strokes and icon lines at least about 1 % of the artboard width.
+- Headline weight 700–900, about 6–9 % of the artboard's short side on phones; body copy never below
+  about 3 %. Built-in bold without `font add`: `Screenshot Studio Display` 800 (`Screenshot Studio
+  Sans` has 400 only). Neither has CJK glyphs: add the locale's Noto Sans family at each weight with
+  `font add --google "<family>" --weight <weight>`, then `font apply "<family>" --locale <locale>`.
+- Gradients are two-stop linear. Neighbouring hues read as premium; complementary hues read as loud.
 
-## 5. Restyle from a reference image
+## Build it through the CLI
 
-When the user attaches a competitor or inspiration screenshot:
+`element get` prints fields; `element set <screen-id> <element-id> --json '{…}'` moves, resizes,
+rotates, or restyles; `element add <screen-id> --type <type> --json '{…}'` adds a leaf; `element rm`
+removes one; `screen set <screen-id> --background '{…}'` changes a background; `element text` and
+`element media` change copy and media. `element set` edits one screen, so repeat it on each exact
+size and locale. Coordinates are artboard pixels; `rotation` pivots on the top-left corner, so
+recentre with "Recipe: lay out slides" in `AGENTS.md`.
 
-1. Describe it back in one short list: layout (where text, device, decoration sit), device treatment
-   (size, tilt, bleed, frameless), colour (background, accent), type (weight, case, size relative to
-   width), and the pattern names from section 4 that match.
-2. Name what the schema cannot reproduce (perspective, masks, radial gradients, a word in another
-   weight, size, or font, photos the project lacks) and the substitute you will use. A word in
-   another colour is an accent word (section 4).
-3. Map it onto the project: keep the user's captures, copy, and fonts; take only composition, scale,
-   and colour. Never copy the reference's brand, logo, illustrations, or text.
-4. Apply to one slide, export it, review (section 6), then roll the treatment out to the rest.
+Built-in screen packs (`built-in-pack` lines in `template list`) are a fast start when one fits the
+brief's look and idea: add it with `template add <pack-id> --pack`, fill copy and media, recolour it
+to the palette, and remove the screens it replaces. Never take a pack only for variety.
+`screen reorder` sets the story order.
 
-The reference image is context only. Do not import it into the project unless the user asks.
+## Restyle from a reference image
 
-## 6. Export and look before you finish
+List the reference's composition, device treatment, colour logic, type character, and matching
+look; mark each adopt, adapt, or reject with a reason from the brief, naming substitutes for what the
+schema cannot do. Keep the user's captures, copy, and fonts; never copy the reference's brand, logo,
+illustrations, exact colours, or text. Apply to one slide, review its export, then roll it out. Do
+not import the reference unless the user asks.
 
-Layout JSON is not evidence. After changing a slide:
+## Export and look before you finish
 
-```bash
-screenshots export --screen <screen-id>
-```
+Layout JSON is not evidence. After changing a slide, run `screenshots export --screen <screen-id>`
+and open the PNG it wrote at full size and as a store thumbnail (imagine it about 20 % wide). Fix and
+re-export until:
 
-Open the PNG it wrote (the command prints the folder) with your file-reading tool and check it at two scales: full size, and as a
-store thumbnail (imagine it about 20 % wide). Fix and re-export until:
+- the headline reads at thumbnail size and nothing important is clipped;
+- the slide's outcome is obvious in about a second and its capture visibly proves it;
+- every emphasis element passes "Emphasis earns its place", and meaningful marks survive the
+  thumbnail;
+- the fixed tokens match on every slide, and adjacent slides differ in message and crop;
+- the set's idea and the app's colours show; with the app name covered, the set would not pass for
+  another app's;
+- the headlines alone, in order, make one argument (what changes for me, why believe it, how it
+  works), not a list of release notes.
 
-- the headline is readable at thumbnail size and nothing important is clipped by the artboard,
-  the device bezel, or another layer;
-- the outcome of the slide is obvious in about a second;
-- an accent word, where there is one, marks the outcome and stays readable against its background
-  at thumbnail size;
-- rotated or bled elements look intentional, not misplaced;
-- adjacent slides use different compositions while sharing theme and type;
-- the headlines alone, read in slide order without the images, make one argument (what changes for
-  me, why believe it, how it works) rather than a list of release notes.
+Export one screen at a time while iterating and the locale once at the end. In your final reply, list
+any capture you asked for.
 
-Export one screen at a time while iterating; export the locale once at the end.
+## Offer the critic
 
-## 7. Offer the critic
+When the set is done, ask whether the user wants an independent critic pass; do not start it
+without a yes. Then follow [`critic.md`](critic.md) as a separate read-only step, and apply fixes
+only after the user picks findings.
 
-When the set is done, ask the user whether they want an independent critic pass. Do not start it
-without a yes. If they agree, follow [`critic.md`](critic.md) as a separate, read-only step: switch
-to its rules, judge the exported PNGs, and report findings without editing the project. Apply fixes
-only after the user picks which findings to act on.
+## Test it in the store
 
-## 8. Test it in the store
-
-A new set is a guess until store traffic confirms it. Store tests run in App Store Connect and Play
-Console, which are the user's to operate, like uploads: never set one up, and hand the user a plan
-instead. When a change is material (new headlines, a new slide 1, a new order):
-
-1. The control is the listing that is live in the store; the user uploads only the new set, as a
-   treatment or variant. The project holds one version and re-exports replace files in place, so if
-   the user may want to roll back and the live set is not stored elsewhere, tell them to copy the
-   current export before you re-export, then continue.
-2. Change one thing per test when you can, starting with slide 1 or the headlines, so the result says
-   what worked.
-3. Finish with a short plan: what changed against the live listing, which exported files make the
-   variant, and where to run it:
-   - App Store product page optimization: up to three treatments against the original, one test at
-     a time, running up to 90 days or until stopped. Screenshot-only treatments go through App Review
-     without a new app version, and a running test cannot be changed. Apple advises waiting for at
-     least 90 % confidence before applying a treatment.
-   - Google Play store listing experiments: screenshot variants in the default language, or in up to
-     five languages with a localized experiment; experiments stop after six months.
-4. Promise no lift. Store tests often end without a clear winner, and published lift figures are
-   anecdotes.
+Store tests are the user's to run; never set one up. For a material change (headlines, slide 1,
+order), hand over a plan: the live listing is the control, the new set the treatment (have the user
+copy the current export first, since re-exports replace files); one change per test, slide 1 or the
+headlines first; the exported files; and where: App Store product page optimization (up to three
+treatments, 90 days, no new app version for screenshots, wait for 90 % confidence) or Google Play
+store listing experiments (up to five languages, six months). Promise no lift.

@@ -19,8 +19,9 @@ owe it no defence.
   Review the lead size of each device family in the project's main locale; add another locale only
   when the user asked or captions differ in length a lot.
 - Every finding names a slide (order and screen id), what is wrong, why it costs installs, and one
-  concrete fix in this project's terms (an element, a value, a pattern from
-  [`art-direction.md`](art-direction.md)). No vague taste notes ("could be more modern").
+  concrete fix in this project's terms (an element, a value, a look or technique from
+  [`art-direction.md`](art-direction.md), removing a layer, or asking for a capture). No vague taste
+  notes ("could be more modern").
 - Write fixes the `screenshots` CLI can apply (`element text`, `element text --markup` for an accent
   word, `element media`, `element set`, `element add`, `screen set`, a Design pack, or a built-in
   screen pack). When a fix needs something the schema cannot express (perspective, masks, radial
@@ -36,8 +37,10 @@ Check in this order; the first items cost the most installs.
 1. **Shelf test.** Imagine the first three slides at about 20 % size next to competitors. Is the app's
    main outcome (or, in the pain-first order, the pain and the change) clear in about a second? Is
    slide 1 the strongest?
-2. **Legibility.** Headlines readable at thumbnail size; contrast at least 4.5:1, an accent word's
-   colour included; no text over busy UI without a panel or shadow; nothing clipped by the artboard,
+2. **Legibility.** Headlines readable at thumbnail size; text contrast at least 4.5:1, an accent
+   word's colour included; meaningful icons, rings, strokes, and badge glyphs at least 3:1 against
+   their neighbours and still visible at thumbnail size (white on a bright green, yellow, or orange
+   usually fails); no text over busy UI without a panel or shadow; nothing clipped by the artboard,
    a bezel, or another layer.
 3. **One idea per slide.** Headline is an outcome or verb, 2–6 words; subline adds proof and does not
    repeat it. A headline that only names a feature ("Cloud sync", "Dark mode") reads as release
@@ -45,18 +48,29 @@ Check in this order; the first items cost the most installs.
    outcome. In the pain-first order, slide 1's headline names the pain; that is not a finding. An
    accent word marks the outcome; one on a filler word, one barely distinct from the headline colour,
    or two in one headline, is a finding. A headline without one is not.
-4. **Real product.** Every slide shows real in-app UI (store requirement); decoration never hides
-   the important part of a capture; empty device frames or placeholder text are blockers.
-5. **Story order.** Outcome first, then the next reasons, proof by slide 3–4 when proof exists, no
+4. **Proof.** Every slide shows real in-app UI, and its capture visibly shows what its headline
+   promises. A headline about a feature the capture does not show is a major finding; the fix is a
+   new headline, a merge, a dropped slide, or a named capture to request, never decoration. A badge,
+   ring, glow, or icon standing in for an unseen feature is a major finding. Empty device frames or
+   placeholder text are blockers. On the App Store, more than half of each device's slides must show
+   the app in use.
+5. **Emphasis earns its place.** Each callout, ring, badge, sticker, or arrow passes the tests in
+   "Emphasis earns its place" in `art-direction.md`: removing it would change what the slide says,
+   it points at the region the headline names, and a callout magnifies a detail that is unreadable in
+   the device. A same-size copy of a card, an outline or glow around nothing the headline names, or a
+   decorative icon is a finding whose fix is removal. A slide with no emphasis is not a finding.
+6. **Story order.** Outcome first, then the next reasons, proof by slide 3–4 when proof exists, no
    two slides selling the same thing. Pain → change → proof → features is a valid alternative to
    outcome-first. Read the headlines alone, in order, without the images: they should make one
    argument.
-6. **Variety with consistency.** Adjacent slides differ in composition (device position, scale,
-   tilt, callout, frameless) while type, colour, and voice stay one system: accent words share the
-   set's one accent colour.
-7. **Search text.** Captions contain the words users would search for, written naturally, and each
+7. **One system, made for this app.** Frame treatment, device scale and position, margins, type,
+   and the accent colour stay the same on every slide; adjacent slides differ in message and crop. A
+   set that switches device treatment or effects from slide to slide reads as a template: flag it.
+   The palette and content come from the app (its icon, its UI, its real data); a set that would pass
+   for another app's with the name covered is a finding.
+8. **Search text.** Captions contain the words users would search for, written naturally, and each
    locale has captions in its own language.
-8. **Craft.** Alignment and margins consistent; rotations and bleeds look intentional; no awkward
+9. **Craft.** Alignment and margins consistent; rotations and bleeds look intentional; no awkward
    line breaks or orphaned words; RTL locales read right to left.
 
 ## Report format
@@ -72,5 +86,5 @@ first, at most ten:
 
 End with what already works (one or two lines) so the designer does not break it. Then, if any
 change is worth testing in the store, name the one most worth it, usually slide 1 or the headlines,
-and point the user to section 8 of [`art-direction.md`](art-direction.md) for the test plan; predict
+and point the user to "Test it in the store" in [`art-direction.md`](art-direction.md); predict
 no numbers. Ask the user which findings to apply. Applying them is a separate, normal editing request.

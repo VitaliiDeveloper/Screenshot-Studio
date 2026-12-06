@@ -416,7 +416,8 @@ of issues.
    ```bash
    screenshots element set <screen-id> <element-id> --json '{"rotation":-6,"x":76,"y":524}' --project ./app-store-screenshots.json
    ```
-4. Vary device placement and negative space across adjacent slides. In `isolated` mode, never make
+4. Keep one device treatment, scale, and margin system across the set; vary the message and the
+   crop between adjacent slides. In `isolated` mode, never make
    one slide depend on a neighbouring crop. In `connected` mode, cross-screen decoration may span an
    exact platform/device/locale strip, but required text and critical UI must remain complete in
    every exported artboard.

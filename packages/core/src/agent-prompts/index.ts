@@ -11,7 +11,7 @@ export interface StarterRequest {
 
 export const MAKE_IT_SELL: StarterRequest = {
   label: "Make it sell",
-  request: "Redesign this screenshot set so it sells in the store: an outcome-first story, short benefit headlines, and varied layouts from the art-direction guide. Keep my captures and app facts.",
+  request: "Redesign this screenshot set so it sells in the store, following the art-direction guide: an art direction drawn from this app, an outcome-first story where each capture proves its headline, and short benefit headlines. Keep my captures and app facts.",
 };
 
 export const WRITE_STORE_COPY: StarterRequest = {
