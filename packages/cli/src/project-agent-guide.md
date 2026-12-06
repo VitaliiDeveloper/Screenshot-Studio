@@ -582,7 +582,8 @@ Both bake literals into role-tagged leaves (`role`: `heading`, `body`, `accent`,
 theme sets text color, swaps the text font when the theme names one, and sets shape fill, and leaves
 backgrounds alone. A Design pack also sets the font, text size, line height, and letter spacing,
 recolors icons, and replaces the background of every screen in the layout. Neither moves or resizes
-elements, nor changes untagged elements or media paths. No theme or pack id is persisted, so
+elements, nor changes untagged elements, media paths, or the colors of text highlights: set an
+accent word again with `element text --markup --color <hex>`. No theme or pack id is persisted, so
 re-apply after adding screens. A project theme is `themes/<id>.json`:
 
 ```json
