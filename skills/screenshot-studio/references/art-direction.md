@@ -91,8 +91,9 @@ Colour and type:
 - Headline weight 700–900 and size about 6–9 % of the artboard's short side on phones; never set
   body copy below about 3 %. For built-in bold, with no `font add`, use `Screenshot Studio Display`
   800; `Screenshot Studio Sans` has 400 only. Neither has CJK glyphs: for Chinese, Japanese, or
-  Korean copy, `font add --google` the locale's Noto Sans family at each weight the text uses, then
-  `font apply` it.
+  Korean copy, add the locale's Noto Sans family at each weight the text uses with
+  `font add --google "<family>" --weight <weight>`, then run
+  `font apply "<family>" --locale <locale>`.
 - Gradients are two-stop linear (`background` or `shape.gradient`). Neighbouring hues read as
   premium; complementary hues read as loud.
 
