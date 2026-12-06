@@ -1,0 +1,877 @@
+{
+  "meta": {
+    "name": "Text fragments parity",
+    "schemaVersion": 1
+  },
+  "fonts": [],
+  "preferredExportLayoutId": "default",
+  "layouts": [
+    {
+      "id": "default",
+      "name": "Default",
+      "mode": "isolated",
+      "screens": [
+        {
+          "id": "en",
+          "name": "en",
+          "platform": "apple",
+          "device": "iphone",
+          "locale": "en",
+          "direction": "ltr",
+          "artboard": {
+            "width": 660,
+            "height": 1434
+          },
+          "background": {
+            "type": "solid",
+            "color": "#101828"
+          },
+          "elements": [
+            {
+              "type": "text",
+              "id": "en-wrap",
+              "x": 50,
+              "y": 160,
+              "width": 560,
+              "height": 420,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "content": "Track your sleep and wake up refreshed every morning",
+              "fontFamily": "Screenshot Studio Display",
+              "size": 60,
+              "weight": 800,
+              "lineHeight": 1.1,
+              "letterSpacing": 0,
+              "align": "left",
+              "verticalAlign": "top",
+              "color": "#FFFFFF",
+              "fragments": [
+                {
+                  "start": 11,
+                  "end": 28,
+                  "color": "#FFD60A"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "id": "en-styled",
+              "x": 50,
+              "y": 640,
+              "width": 560,
+              "height": 300,
+              "rotation": 4,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "content": "Budget smarter and save more every month",
+              "fontFamily": "Screenshot Studio Display",
+              "size": 60,
+              "weight": 800,
+              "lineHeight": 1.1,
+              "letterSpacing": 3,
+              "align": "center",
+              "verticalAlign": "top",
+              "color": "#FFFFFF",
+              "fragments": [
+                {
+                  "start": 19,
+                  "end": 28,
+                  "color": "#FFD60A"
+                }
+              ],
+              "shadow": {
+                "color": "#000000",
+                "blur": 12,
+                "offsetX": 6,
+                "offsetY": 8,
+                "opacity": 0.8
+              }
+            },
+            {
+              "type": "text",
+              "id": "en-midword",
+              "x": 50,
+              "y": 1060,
+              "width": 560,
+              "height": 300,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "content": "Unbelievably simple budgeting",
+              "fontFamily": "Screenshot Studio Display",
+              "size": 52,
+              "weight": 800,
+              "lineHeight": 1.1,
+              "letterSpacing": 0,
+              "align": "left",
+              "verticalAlign": "top",
+              "color": "#FFFFFF",
+              "fragments": [
+                {
+                  "start": 2,
+                  "end": 8,
+                  "color": "#FFD60A"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "en-plain",
+          "name": "en-plain",
+          "platform": "apple",
+          "device": "iphone",
+          "locale": "en",
+          "direction": "ltr",
+          "artboard": {
+            "width": 660,
+            "height": 1434
+          },
+          "background": {
+            "type": "solid",
+            "color": "#101828"
+          },
+          "elements": [
+            {
+              "type": "text",
+              "id": "en-wrap-plain",
+              "x": 50,
+              "y": 160,
+              "width": 560,
+              "height": 420,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "content": "Track your sleep and wake up refreshed every morning",
+              "fontFamily": "Screenshot Studio Display",
+              "size": 60,
+              "weight": 800,
+              "lineHeight": 1.1,
+              "letterSpacing": 0,
+              "align": "left",
+              "verticalAlign": "top",
+              "color": "#FFFFFF"
+            },
+            {
+              "type": "text",
+              "id": "en-styled-plain",
+              "x": 50,
+              "y": 640,
+              "width": 560,
+              "height": 300,
+              "rotation": 4,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "content": "Budget smarter and save more every month",
+              "fontFamily": "Screenshot Studio Display",
+              "size": 60,
+              "weight": 800,
+              "lineHeight": 1.1,
+              "letterSpacing": 3,
+              "align": "center",
+              "verticalAlign": "top",
+              "color": "#FFFFFF",
+              "shadow": {
+                "color": "#000000",
+                "blur": 12,
+                "offsetX": 6,
+                "offsetY": 8,
+                "opacity": 0.8
+              }
+            },
+            {
+              "type": "text",
+              "id": "en-midword-plain",
+              "x": 50,
+              "y": 1060,
+              "width": 560,
+              "height": 300,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "content": "Unbelievably simple budgeting",
+              "fontFamily": "Screenshot Studio Display",
+              "size": 52,
+              "weight": 800,
+              "lineHeight": 1.1,
+              "letterSpacing": 0,
+              "align": "left",
+              "verticalAlign": "top",
+              "color": "#FFFFFF"
+            }
+          ]
+        },
+        {
+          "id": "en-all",
+          "name": "en-all",
+          "platform": "apple",
+          "device": "iphone",
+          "locale": "en",
+          "direction": "ltr",
+          "artboard": {
+            "width": 660,
+            "height": 1434
+          },
+          "background": {
+            "type": "solid",
+            "color": "#101828"
+          },
+          "elements": [
+            {
+              "type": "text",
+              "id": "en-wrap-all",
+              "x": 50,
+              "y": 160,
+              "width": 560,
+              "height": 420,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "content": "Track your sleep and wake up refreshed every morning",
+              "fontFamily": "Screenshot Studio Display",
+              "size": 60,
+              "weight": 800,
+              "lineHeight": 1.1,
+              "letterSpacing": 0,
+              "align": "left",
+              "verticalAlign": "top",
+              "color": "#FFD60A"
+            },
+            {
+              "type": "text",
+              "id": "en-styled-all",
+              "x": 50,
+              "y": 640,
+              "width": 560,
+              "height": 300,
+              "rotation": 4,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "content": "Budget smarter and save more every month",
+              "fontFamily": "Screenshot Studio Display",
+              "size": 60,
+              "weight": 800,
+              "lineHeight": 1.1,
+              "letterSpacing": 3,
+              "align": "center",
+              "verticalAlign": "top",
+              "color": "#FFD60A",
+              "shadow": {
+                "color": "#000000",
+                "blur": 12,
+                "offsetX": 6,
+                "offsetY": 8,
+                "opacity": 0.8
+              }
+            },
+            {
+              "type": "text",
+              "id": "en-midword-all",
+              "x": 50,
+              "y": 1060,
+              "width": 560,
+              "height": 300,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "content": "Unbelievably simple budgeting",
+              "fontFamily": "Screenshot Studio Display",
+              "size": 52,
+              "weight": 800,
+              "lineHeight": 1.1,
+              "letterSpacing": 0,
+              "align": "left",
+              "verticalAlign": "top",
+              "color": "#FFD60A"
+            }
+          ]
+        },
+        {
+          "id": "en-same",
+          "name": "en-same",
+          "platform": "apple",
+          "device": "iphone",
+          "locale": "en",
+          "direction": "ltr",
+          "artboard": {
+            "width": 660,
+            "height": 1434
+          },
+          "background": {
+            "type": "solid",
+            "color": "#101828"
+          },
+          "elements": [
+            {
+              "type": "text",
+              "id": "en-wrap-same",
+              "x": 50,
+              "y": 160,
+              "width": 560,
+              "height": 420,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "content": "Track your sleep and wake up refreshed every morning",
+              "fontFamily": "Screenshot Studio Display",
+              "size": 60,
+              "weight": 800,
+              "lineHeight": 1.1,
+              "letterSpacing": 0,
+              "align": "left",
+              "verticalAlign": "top",
+              "color": "#FFFFFF",
+              "fragments": [
+                {
+                  "start": 11,
+                  "end": 28,
+                  "color": "#FFFFFF"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "id": "en-styled-same",
+              "x": 50,
+              "y": 640,
+              "width": 560,
+              "height": 300,
+              "rotation": 4,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "content": "Budget smarter and save more every month",
+              "fontFamily": "Screenshot Studio Display",
+              "size": 60,
+              "weight": 800,
+              "lineHeight": 1.1,
+              "letterSpacing": 3,
+              "align": "center",
+              "verticalAlign": "top",
+              "color": "#FFFFFF",
+              "fragments": [
+                {
+                  "start": 19,
+                  "end": 28,
+                  "color": "#FFFFFF"
+                }
+              ],
+              "shadow": {
+                "color": "#000000",
+                "blur": 12,
+                "offsetX": 6,
+                "offsetY": 8,
+                "opacity": 0.8
+              }
+            },
+            {
+              "type": "text",
+              "id": "en-midword-same",
+              "x": 50,
+              "y": 1060,
+              "width": 560,
+              "height": 300,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "content": "Unbelievably simple budgeting",
+              "fontFamily": "Screenshot Studio Display",
+              "size": 52,
+              "weight": 800,
+              "lineHeight": 1.1,
+              "letterSpacing": 0,
+              "align": "left",
+              "verticalAlign": "top",
+              "color": "#FFFFFF",
+              "fragments": [
+                {
+                  "start": 2,
+                  "end": 8,
+                  "color": "#FFFFFF"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ar",
+          "name": "ar",
+          "platform": "apple",
+          "device": "iphone",
+          "locale": "ar",
+          "direction": "rtl",
+          "artboard": {
+            "width": 660,
+            "height": 1434
+          },
+          "background": {
+            "type": "solid",
+            "color": "#101828"
+          },
+          "elements": [
+            {
+              "type": "text",
+              "id": "ar-phrase",
+              "x": 50,
+              "y": 160,
+              "width": 560,
+              "height": 420,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "content": "تتبع نومك واستيقظ منتعشًا كل صباح مع تطبيقنا",
+              "fontFamily": "Screenshot Studio Display",
+              "size": 60,
+              "weight": 800,
+              "lineHeight": 1.1,
+              "letterSpacing": 0,
+              "align": "right",
+              "verticalAlign": "top",
+              "color": "#FFFFFF",
+              "fragments": [
+                {
+                  "start": 5,
+                  "end": 17,
+                  "color": "#FFD60A"
+                }
+              ],
+              "shadow": {
+                "color": "#000000",
+                "blur": 12,
+                "offsetX": 6,
+                "offsetY": 8,
+                "opacity": 0.8
+              }
+            },
+            {
+              "type": "text",
+              "id": "ar-number",
+              "x": 50,
+              "y": 760,
+              "width": 560,
+              "height": 300,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "content": "خصم 50% اليوم فقط",
+              "fontFamily": "Screenshot Studio Display",
+              "size": 60,
+              "weight": 800,
+              "lineHeight": 1.1,
+              "letterSpacing": 0,
+              "align": "right",
+              "verticalAlign": "top",
+              "color": "#FFFFFF",
+              "fragments": [
+                {
+                  "start": 4,
+                  "end": 7,
+                  "color": "#FFD60A"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ar-plain",
+          "name": "ar-plain",
+          "platform": "apple",
+          "device": "iphone",
+          "locale": "ar",
+          "direction": "rtl",
+          "artboard": {
+            "width": 660,
+            "height": 1434
+          },
+          "background": {
+            "type": "solid",
+            "color": "#101828"
+          },
+          "elements": [
+            {
+              "type": "text",
+              "id": "ar-phrase-plain",
+              "x": 50,
+              "y": 160,
+              "width": 560,
+              "height": 420,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "content": "تتبع نومك واستيقظ منتعشًا كل صباح مع تطبيقنا",
+              "fontFamily": "Screenshot Studio Display",
+              "size": 60,
+              "weight": 800,
+              "lineHeight": 1.1,
+              "letterSpacing": 0,
+              "align": "right",
+              "verticalAlign": "top",
+              "color": "#FFFFFF",
+              "shadow": {
+                "color": "#000000",
+                "blur": 12,
+                "offsetX": 6,
+                "offsetY": 8,
+                "opacity": 0.8
+              }
+            },
+            {
+              "type": "text",
+              "id": "ar-number-plain",
+              "x": 50,
+              "y": 760,
+              "width": 560,
+              "height": 300,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "content": "خصم 50% اليوم فقط",
+              "fontFamily": "Screenshot Studio Display",
+              "size": 60,
+              "weight": 800,
+              "lineHeight": 1.1,
+              "letterSpacing": 0,
+              "align": "right",
+              "verticalAlign": "top",
+              "color": "#FFFFFF"
+            }
+          ]
+        },
+        {
+          "id": "ar-all",
+          "name": "ar-all",
+          "platform": "apple",
+          "device": "iphone",
+          "locale": "ar",
+          "direction": "rtl",
+          "artboard": {
+            "width": 660,
+            "height": 1434
+          },
+          "background": {
+            "type": "solid",
+            "color": "#101828"
+          },
+          "elements": [
+            {
+              "type": "text",
+              "id": "ar-phrase-all",
+              "x": 50,
+              "y": 160,
+              "width": 560,
+              "height": 420,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "content": "تتبع نومك واستيقظ منتعشًا كل صباح مع تطبيقنا",
+              "fontFamily": "Screenshot Studio Display",
+              "size": 60,
+              "weight": 800,
+              "lineHeight": 1.1,
+              "letterSpacing": 0,
+              "align": "right",
+              "verticalAlign": "top",
+              "color": "#FFD60A",
+              "shadow": {
+                "color": "#000000",
+                "blur": 12,
+                "offsetX": 6,
+                "offsetY": 8,
+                "opacity": 0.8
+              }
+            },
+            {
+              "type": "text",
+              "id": "ar-number-all",
+              "x": 50,
+              "y": 760,
+              "width": 560,
+              "height": 300,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "content": "خصم 50% اليوم فقط",
+              "fontFamily": "Screenshot Studio Display",
+              "size": 60,
+              "weight": 800,
+              "lineHeight": 1.1,
+              "letterSpacing": 0,
+              "align": "right",
+              "verticalAlign": "top",
+              "color": "#FFD60A"
+            }
+          ]
+        },
+        {
+          "id": "ar-same",
+          "name": "ar-same",
+          "platform": "apple",
+          "device": "iphone",
+          "locale": "ar",
+          "direction": "rtl",
+          "artboard": {
+            "width": 660,
+            "height": 1434
+          },
+          "background": {
+            "type": "solid",
+            "color": "#101828"
+          },
+          "elements": [
+            {
+              "type": "text",
+              "id": "ar-phrase-same",
+              "x": 50,
+              "y": 160,
+              "width": 560,
+              "height": 420,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "content": "تتبع نومك واستيقظ منتعشًا كل صباح مع تطبيقنا",
+              "fontFamily": "Screenshot Studio Display",
+              "size": 60,
+              "weight": 800,
+              "lineHeight": 1.1,
+              "letterSpacing": 0,
+              "align": "right",
+              "verticalAlign": "top",
+              "color": "#FFFFFF",
+              "fragments": [
+                {
+                  "start": 5,
+                  "end": 17,
+                  "color": "#FFFFFF"
+                }
+              ],
+              "shadow": {
+                "color": "#000000",
+                "blur": 12,
+                "offsetX": 6,
+                "offsetY": 8,
+                "opacity": 0.8
+              }
+            },
+            {
+              "type": "text",
+              "id": "ar-number-same",
+              "x": 50,
+              "y": 760,
+              "width": 560,
+              "height": 300,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "content": "خصم 50% اليوم فقط",
+              "fontFamily": "Screenshot Studio Display",
+              "size": 60,
+              "weight": 800,
+              "lineHeight": 1.1,
+              "letterSpacing": 0,
+              "align": "right",
+              "verticalAlign": "top",
+              "color": "#FFFFFF",
+              "fragments": [
+                {
+                  "start": 4,
+                  "end": 7,
+                  "color": "#FFFFFF"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "he",
+          "name": "he",
+          "platform": "apple",
+          "device": "iphone",
+          "locale": "he",
+          "direction": "rtl",
+          "artboard": {
+            "width": 660,
+            "height": 1434
+          },
+          "background": {
+            "type": "solid",
+            "color": "#101828"
+          },
+          "elements": [
+            {
+              "type": "text",
+              "id": "he-embedded",
+              "x": 50,
+              "y": 160,
+              "width": 560,
+              "height": 420,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "content": "השווה את iPhone 15 Pro לדגמים אחרים בקלות",
+              "fontFamily": "Screenshot Studio Display",
+              "size": 60,
+              "weight": 800,
+              "lineHeight": 1.1,
+              "letterSpacing": 0,
+              "align": "right",
+              "verticalAlign": "top",
+              "color": "#FFFFFF",
+              "fragments": [
+                {
+                  "start": 9,
+                  "end": 22,
+                  "color": "#FFD60A"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "he-plain",
+          "name": "he-plain",
+          "platform": "apple",
+          "device": "iphone",
+          "locale": "he",
+          "direction": "rtl",
+          "artboard": {
+            "width": 660,
+            "height": 1434
+          },
+          "background": {
+            "type": "solid",
+            "color": "#101828"
+          },
+          "elements": [
+            {
+              "type": "text",
+              "id": "he-embedded-plain",
+              "x": 50,
+              "y": 160,
+              "width": 560,
+              "height": 420,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "content": "השווה את iPhone 15 Pro לדגמים אחרים בקלות",
+              "fontFamily": "Screenshot Studio Display",
+              "size": 60,
+              "weight": 800,
+              "lineHeight": 1.1,
+              "letterSpacing": 0,
+              "align": "right",
+              "verticalAlign": "top",
+              "color": "#FFFFFF"
+            }
+          ]
+        },
+        {
+          "id": "he-all",
+          "name": "he-all",
+          "platform": "apple",
+          "device": "iphone",
+          "locale": "he",
+          "direction": "rtl",
+          "artboard": {
+            "width": 660,
+            "height": 1434
+          },
+          "background": {
+            "type": "solid",
+            "color": "#101828"
+          },
+          "elements": [
+            {
+              "type": "text",
+              "id": "he-embedded-all",
+              "x": 50,
+              "y": 160,
+              "width": 560,
+              "height": 420,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "content": "השווה את iPhone 15 Pro לדגמים אחרים בקלות",
+              "fontFamily": "Screenshot Studio Display",
+              "size": 60,
+              "weight": 800,
+              "lineHeight": 1.1,
+              "letterSpacing": 0,
+              "align": "right",
+              "verticalAlign": "top",
+              "color": "#FFD60A"
+            }
+          ]
+        },
+        {
+          "id": "he-same",
+          "name": "he-same",
+          "platform": "apple",
+          "device": "iphone",
+          "locale": "he",
+          "direction": "rtl",
+          "artboard": {
+            "width": 660,
+            "height": 1434
+          },
+          "background": {
+            "type": "solid",
+            "color": "#101828"
+          },
+          "elements": [
+            {
+              "type": "text",
+              "id": "he-embedded-same",
+              "x": 50,
+              "y": 160,
+              "width": 560,
+              "height": 420,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "content": "השווה את iPhone 15 Pro לדגמים אחרים בקלות",
+              "fontFamily": "Screenshot Studio Display",
+              "size": 60,
+              "weight": 800,
+              "lineHeight": 1.1,
+              "letterSpacing": 0,
+              "align": "right",
+              "verticalAlign": "top",
+              "color": "#FFFFFF",
+              "fragments": [
+                {
+                  "start": 9,
+                  "end": 22,
+                  "color": "#FFFFFF"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
