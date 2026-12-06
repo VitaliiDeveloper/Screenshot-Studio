@@ -1379,7 +1379,7 @@ window.ARCH_GRAPH = {
       "source": "core-engine",
       "target": "core-model",
       "kind": "import",
-      "weight": 8
+      "weight": 9
     },
     {
       "id": "import:core-export->core-model",
@@ -1387,6 +1387,13 @@ window.ARCH_GRAPH = {
       "target": "core-model",
       "kind": "import",
       "weight": 4
+    },
+    {
+      "id": "import:core-export->core-validation",
+      "source": "core-export",
+      "target": "core-validation",
+      "kind": "import",
+      "weight": 1
     },
     {
       "id": "import:core-export->root-store-specs",
@@ -1498,7 +1505,7 @@ window.ARCH_GRAPH = {
       "source": "core-validation",
       "target": "core-model",
       "kind": "import",
-      "weight": 2
+      "weight": 3
     },
     {
       "id": "import:web-agents->cli-export",
