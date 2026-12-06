@@ -10,4 +10,9 @@ export {
   type NativePlacementReason,
   type ProjectIssue,
 } from "./issues.js";
+export {
+  fragmentPlacementMessage,
+  fragmentPlacementReasons,
+  type FragmentPlacementReason,
+} from "./fragment-placement.js";
 export { missingImagesOnScreen, type MissingImageIssue } from "./screen-images.js";

@@ -385,3 +385,50 @@ describe("missing-glyphs issues", () => {
     expect(missingGlyphsMessage(issues[0]!)).toMatch(/set this text in a registered font that covers them$/);
   });
 });
+
+describe("fragment-placement issues", () => {
+  const highlight = "#FFD60A";
+  const highlighted = (id: string, content: string, fragment: string, visible = true) => {
+    const start = content.indexOf(fragment);
+    return { ...text(id, content, visible), fragments: [{ start, end: start + fragment.length, color: highlight }] } as Element;
+  };
+  const issuesFor = (locale: string, direction: "ltr" | "rtl", elements: Element[]) => collectLayoutIssues(parseProject({
+    meta: { name: "T", schemaVersion: 1 },
+    fonts: [],
+    preferredExportLayoutId: "default",
+    layouts: [{
+      id: "default",
+      name: "Default",
+      mode: "isolated",
+      screens: [{ ...screen("hero", "Hero", locale, elements), direction }],
+    }],
+  }), "default").filter((issue) => issue.kind === "fragment-placement");
+
+  it("blocks a highlight edge inside an embedded run of the other direction", () => {
+    expect(issuesFor("he", "rtl", [highlighted("title", "השווה את iPhone 15 Pro לדגמים", "15 Pro")])).toEqual([{
+      kind: "fragment-placement",
+      id: "fragment-placement:hero:title",
+      level: "blocker",
+      layoutId: "default",
+      screenId: "hero",
+      elementId: "title",
+      reasons: ["mixed-direction"],
+    }]);
+  });
+
+  it("blocks a highlight inside a group and reads the screen's direction", () => {
+    const group = {
+      id: "group", type: "group", x: 0, y: 0, width: 400, height: 240,
+      children: [highlighted("child", "Say مرحبا بالعالم today", "بالعالم")],
+    } as Element;
+    expect(issuesFor("en", "ltr", [group]).map((issue) => issue.elementId)).toEqual(["child"]);
+  });
+
+  it("reports nothing for a whole run, plain text or a hidden layer", () => {
+    expect(issuesFor("he", "rtl", [
+      highlighted("whole", "השווה את iPhone 15 Pro לדגמים", "iPhone 15 Pro"),
+      text("plain", "השווה את iPhone 15 Pro לדגמים"),
+      highlighted("hidden", "השווה את iPhone 15 Pro לדגמים", "15 Pro", false),
+    ])).toEqual([]);
+  });
+});

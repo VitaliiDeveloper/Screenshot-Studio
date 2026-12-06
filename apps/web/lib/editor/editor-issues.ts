@@ -21,6 +21,7 @@ import {
 import type { ImageCache } from "@screenshot-studio/core/assets";
 import {
   collectLayoutIssues,
+  fragmentPlacementMessage,
   missingGlyphsMessage,
   nativePlacementMessage,
   visibleLeaves,
@@ -265,6 +266,20 @@ export function issueRowCopy(
     if (!found?.element) return null;
     return {
       title: nativePlacementMessage(issue.reasons),
+      detail: [
+        elementLabel(found.element),
+        found.screen.name,
+        screenSizeLabel(found.screen, specs),
+        ...(multipleLocales ? [found.screen.locale] : []),
+      ].join(" · "),
+      fixLabel: null,
+    };
+  }
+  if (issue.kind === "fragment-placement") {
+    const found = findLeaf(project, issue.layoutId, issue.screenId, issue.elementId);
+    if (!found?.element) return null;
+    return {
+      title: fragmentPlacementMessage(issue.reasons),
       detail: [
         elementLabel(found.element),
         found.screen.name,

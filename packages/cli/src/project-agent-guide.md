@@ -329,7 +329,7 @@ text overflow. The JSON report is:
 ```
 
 `kind` is one of `missing-locale-screen`, `missing-image`, `text-overflow`,
-`unequal-connected-artboard`, `empty-variant`, `native-placement`, `invalid-project`,
+`unequal-connected-artboard`, `empty-variant`, `native-placement`, `fragment-placement`, `invalid-project`,
 `unresolved-font`, `missing-font-file`, `unknown-size`, `artboard-size`, `export-path`,
 `android-tablet-screen-count`, `size-set-mismatch`, or `duplicate-promotion`; fields that do not apply
 are `null`. For `missing-locale-screen`, `screenId` is the first-locale screen to copy and `locale` is
