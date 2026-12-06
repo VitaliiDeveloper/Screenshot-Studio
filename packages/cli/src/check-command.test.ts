@@ -255,6 +255,24 @@ describe("screenshots check", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
     })]);
   });
 
+  it("warns about a translation without its base layer's highlights and points at --markup", async () => {
+    const highlighted = { ...createTextElement({}), id: "title", content: "Track every run", fragments: [{ start: 12, end: 15, color: "#FFD60A" }] };
+    const project = await projectWith([
+      screen("hero", "Hero", "en", [highlighted]),
+      screen("hero-de", "Hero", "de", [{ ...createTextElement({}), id: "de-title", content: "Jeden Lauf verfolgen" }]),
+    ]);
+    const result = await runCheckCommand({ project, json: "true" }, storeSpecsPath, noBrowser());
+
+    expect(parse(result.output).issues).toEqual([expect.objectContaining({
+      kind: "missing-highlights",
+      level: "warning",
+      message: "Text has no highlights, but the en text it pairs with has 1 highlight; set them with screenshots element text hero-de de-title '<text with [highlights]>' --markup",
+      screenId: "hero-de",
+      locale: "de",
+      elementId: "de-title",
+    })]);
+  });
+
   it("reports export preflight per screen: unknown sizes, unscalable artboards, fonts", async () => {
     const project = await projectWith([
       screen("hero", "Hero", "en", [{ ...createTextElement({}), id: "title", fontFamily: "Missing Sans" }]),

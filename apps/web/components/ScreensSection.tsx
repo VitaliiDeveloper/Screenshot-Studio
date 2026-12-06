@@ -95,6 +95,8 @@ export function screenRowWarning(
         return onSize(issue.screenId, "1:1 screenshot not exact");
       case "fragment-placement":
         return onSize(issue.screenId, "highlight not exact");
+      case "missing-highlights":
+        return onSize(issue.screenId, "highlights missing");
       default:
         return assertNever(issue);
     }
