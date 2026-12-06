@@ -106,7 +106,12 @@ export function applyElementPatch(element: Element, patch: ElementPatch): void {
     case "text": {
       const typedPatch = patch as ElementPatchFor<"text">;
       applyRolePatch(element, typedPatch);
-      if (typedPatch.content !== undefined) element.content = typedPatch.content;
+      // Fragment offsets index the content they were written for; until edits remap them, a content
+      // change drops them.
+      if (typedPatch.content !== undefined && typedPatch.content !== element.content) {
+        element.content = typedPatch.content;
+        delete element.fragments;
+      }
       if (typedPatch.fontFamily !== undefined) element.fontFamily = typedPatch.fontFamily;
       if (typedPatch.size !== undefined) element.size = typedPatch.size;
       if (typedPatch.weight !== undefined) element.weight = typedPatch.weight;

@@ -390,10 +390,18 @@ export async function runElementCommand(
       }
       updated.push(target);
       return updateLeafInProject(current, layout.id, target.screen, target.element, (leaf) => {
-        if (action.kind === "set") return { ...leaf, ...patch };
+        // Fragment offsets index the content they were written for; until edits remap them, a content
+        // change drops them.
+        if (action.kind === "set") {
+          const next = { ...leaf, ...patch } as LeafElement;
+          if (next.type === "text" && leaf.type === "text" && next.content !== leaf.content) delete next.fragments;
+          return next;
+        }
         if (action.kind === "text") {
           if (leaf.type !== "text") throw new Error(`Element "${leaf.id}" is ${leaf.type}, not text`);
-          return { ...leaf, content: action.content };
+          const next = { ...leaf, content: action.content };
+          if (action.content !== leaf.content) delete next.fragments;
+          return next;
         }
         if (!MEDIA_TYPES.has(leaf.type)) {
           throw new Error(`Element "${leaf.id}" is ${leaf.type}; media needs screenshot, image, or device-frame`);

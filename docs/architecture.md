@@ -146,7 +146,9 @@ Text elements may also persist up to eight colour `fragments`: `{ start, end, co
 `content` in UTF-16 code units, sorted by `start`, not overlapping, ending within the content, with
 no edge inside a surrogate pair. They carry colour only, because a different weight would change
 glyph advances that stock line breaking cannot measure. The field is optional, so a document without
-it is unchanged and no `SCHEMA_VERSION` step exists for it.
+it is unchanged and no `SCHEMA_VERSION` step exists for it. Offsets are not remapped yet, so a write
+that changes a layer's content (the editor, `element text` and `element set`, copy and translate
+import) drops that layer's fragments, and one that keeps the content keeps them.
 Screenshot and decorative-image elements may persist a bounded Gaussian blur radius. Device-frame
 elements use the same field for screenshot content only, leaving the bezel sharp. The editor and
 browser export renderer apply that effect through the same cached Konva filter contract.
