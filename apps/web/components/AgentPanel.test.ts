@@ -100,7 +100,7 @@ describe("AgentPanel", () => {
 
   it("suggests starting points, offers the critic only after a kept run, and applies a critique through the composer", () => {
     const empty = render(chat());
-    expect(empty).toMatch(/role="group" aria-label="Suggestions"[^]*>Make it sell<[^]*>Write store copy<[^]*>Match a reference<[^]*>Critique my set</);
+    expect(empty).toMatch(/role="group" aria-label="Suggestions"[^]*>Make it sell<[^]*>Write store copy<[^]*>Match a reference<[^]*>Translate<[^]*>Critique my set</);
     expect(empty).not.toContain("Run critic");
 
     const kept = createAgentTurn(1, "Claude Code", "Make it sell");

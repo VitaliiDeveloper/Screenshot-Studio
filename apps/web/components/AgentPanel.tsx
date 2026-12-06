@@ -2,6 +2,7 @@
 "use client";
 
 import { Fragment, useEffect, useId, useRef, useState } from "react";
+import { CRITIQUE } from "@screenshot-studio/core/agent-prompts";
 import type { StoreSpecs } from "@screenshot-studio/core/export";
 import type { AgentStatus } from "@web/lib/agents/agent-registry.server";
 import type { IssueCounts } from "@web/lib/editor/editor-issues";
@@ -176,7 +177,7 @@ export function AgentPanel({
                     </button>
                   ))}
                   <button type="button" className={cx(editorUi.buttonSecondary, "!min-h-7 !px-2 text-xs")} disabled={!canCritique} onClick={() => void chat.critique()}>
-                    Critique my set
+                    {CRITIQUE.label}
                   </button>
                 </div>
               </>

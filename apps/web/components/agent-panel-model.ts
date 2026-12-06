@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import { CRITIQUE, MAKE_IT_SELL, TRANSLATE, WRITE_STORE_COPY } from "@screenshot-studio/core/agent-prompts";
 import type { StoreSpecs } from "@screenshot-studio/core/export";
 import type { Project } from "@screenshot-studio/core/model";
 import { attachmentProblem, SNIFF_BYTES } from "@web/lib/agents/agent-attachments";
@@ -107,22 +108,18 @@ export function turnProgressLabel(turn: AgentTurn): string {
 }
 
 /** The critic turn's message; its rules live in the skill's `references/critic.md`. */
-export const CRITIC_REQUEST = "Review this screenshot set as the critic and report what to fix.";
+export const CRITIC_REQUEST = CRITIQUE.request;
 
 /** Starting points for the composer. They prefill it and never send, so the user can edit them. */
 export const AGENT_QUICK_ACTIONS: readonly { label: string; prompt: string }[] = [
-  {
-    label: "Make it sell",
-    prompt: "Redesign this screenshot set so it sells in the store: an outcome-first story, short benefit headlines, and varied layouts from the art-direction guide. Keep my captures and app facts.",
-  },
-  {
-    label: "Write store copy",
-    prompt: "Rewrite the headlines and sublines as short, outcome-first store copy that uses the words people search for. Change only the text.",
-  },
+  { label: MAKE_IT_SELL.label, prompt: MAKE_IT_SELL.request },
+  { label: WRITE_STORE_COPY.label, prompt: WRITE_STORE_COPY.request },
   {
     label: "Match a reference",
     prompt: "Restyle this set after the attached reference image: match its layout, device treatment, and colour, but keep my captures, copy, and fonts.",
   },
+  // The placeholder stays in the composer for the user to replace before sending.
+  { label: TRANSLATE.label, prompt: TRANSLATE.request("[locale, such as de]") },
 ];
 
 // Leaves room under the session route's 20,000-character message limit for the request around it.

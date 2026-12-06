@@ -9,6 +9,7 @@ import { READ_ONLY, type McpToolContext } from "./mcp-tool-support.js";
 /** The agent skill's task guides, served to clients that have the MCP server but not the skill. */
 
 const GUIDES = ["art-direction", "critic", "translation"] as const;
+export type GuideName = (typeof GUIDES)[number];
 
 // Resolved from the CLI package, not from the store specs: `--store-specs` may point anywhere.
 const packageRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
