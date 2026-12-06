@@ -491,6 +491,21 @@ describe("missing-highlights issues", () => {
     })]);
   });
 
+  it("warns on a text layer inside a group, paired by its position in the group", () => {
+    const badge = (id: string, children: Element[]) => ({
+      id, type: "group", x: 0, y: 0, width: 600, height: 200, rotation: 0, opacity: 1, locked: false, visible: true, children,
+    }) as Element;
+    expect(gaps(layoutWith([
+      screen("hero", "Hero", "en", [badge("badge", [marked("badge-label", "Top rated")])]),
+      screen("hero-de", "Hero", "de", [badge("de-badge", [text("de-badge-label", "Bestbewertet")])]),
+    ]))).toEqual([expect.objectContaining({
+      screenId: "hero-de",
+      elementId: "de-badge-label",
+      relation: "base-locale",
+      counterpartElementId: "badge-label",
+    })]);
+  });
+
   it("stays quiet for highlighted, blank, hidden or unpaired layers and a base without highlights", () => {
     expect(gaps(layoutWith([
       screen("hero", "Hero", "en", [marked("title", "Track every run"), marked("blank", "Blank"), marked("hidden", "Hidden"), text("plain", "Plain")]),

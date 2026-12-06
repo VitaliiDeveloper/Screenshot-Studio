@@ -219,6 +219,19 @@ describe("edit tools", () => {
     });
   });
 
+  it("refuses broken markup and a bad colour in set_element_text and leaves the file untouched", async () => {
+    const { projectPath } = await projectFolder();
+    const before = await readFile(projectPath, "utf8");
+    const client = await connect({ project: projectPath });
+    const broken = await call(client, "set_element_text", { screen: "hero", element: "title", text: "Run [faster", markup: true, colors: ["#FFD60A"] });
+    expect(broken.isError).toBe(true);
+    expect(textOf(broken)).toContain('Invalid --markup text: "[" at character 5 is never closed');
+    const badColour = await call(client, "set_element_text", { screen: "hero", element: "title", text: "Run [faster]", markup: true, colors: ["yellow"] });
+    expect(badColour.isError).toBe(true);
+    expect(textOf(badColour)).toContain('--color needs hex colours such as #FFD60A, separated by commas; got "yellow"');
+    expect(await readFile(projectPath, "utf8")).toBe(before);
+  });
+
   it("refuses a field the element type does not allow and leaves the file untouched", async () => {
     const { projectPath } = await projectFolder();
     const before = await readFile(projectPath, "utf8");
