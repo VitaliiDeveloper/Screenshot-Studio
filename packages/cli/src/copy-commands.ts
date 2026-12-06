@@ -7,6 +7,7 @@ import {
   findElementLocation,
   getLayout,
   layoutLocales,
+  localeCounterpartScreen,
   parseProject,
   slotCounterpart,
   type DesignLayout,
@@ -86,41 +87,12 @@ export function requestedLocales(value: string | undefined): string[] | undefine
   return value?.split(",").map((locale) => locale.trim()).filter(Boolean);
 }
 
-/** Screens of one size row share platform, device, and exact-size store target. */
-export function sameSizeRow(left: Screen, right: Screen): boolean {
-  return left.platform === right.platform
-    && left.device === right.device
-    && left.storeTargetId === right.storeTargetId;
-}
-
-/**
- * Locales keep no persisted link between their screens or layers (clones get fresh ids and keep
- * names), so a counterpart is accepted only when it is unambiguous: the base and target size rows
- * have the same length, the paired screen has the same name, and a variant follows its target
- * root through `variantOf` instead of its row position. Anything else has no counterpart.
- */
-function pairedScreen(layout: DesignLayout, base: Screen, locale: string): Screen | undefined {
-  const row = (rowLocale: string) => layout.screens.filter((screen) => screen.locale === rowLocale && sameSizeRow(screen, base));
-  const baseRow = row(base.locale);
-  const targetRow = row(locale);
-  if (baseRow.length !== targetRow.length) return undefined;
-  let target: Screen | undefined;
-  if (base.storeTargetId === undefined) {
-    target = targetRow[baseRow.indexOf(base)];
-  } else {
-    const root = layout.screens.find((screen) => screen.id === base.variantOf);
-    const targetRoot = root && pairedScreen(layout, root, locale);
-    target = targetRoot && targetRow.find((screen) => screen.variantOf === targetRoot.id);
-  }
-  return target?.name === base.name ? target : undefined;
-}
-
 /**
  * The target-locale text layer paired with a base-locale layer, or undefined when the pairing is
  * ambiguous; `locked` names what keeps an import from writing it.
  */
 export function counterpartText(layout: DesignLayout, base: Screen, elementId: string, locale: string) {
-  const screen = pairedScreen(layout, base, locale);
+  const screen = localeCounterpartScreen(layout, base, locale);
   const element = screen && slotCounterpart(base, elementId, screen);
   if (!screen || element?.type !== "text") return undefined;
   const parent = findElementLocation(screen, element.id)?.parent;

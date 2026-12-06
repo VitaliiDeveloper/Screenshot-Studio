@@ -83,10 +83,33 @@ export function removeLocaleSet(
   });
 }
 
-function sameSizeRow(left: Screen, right: Screen): boolean {
+/** Screens of one size row share platform, device, and exact-size store target. */
+export function sameSizeRow(left: Screen, right: Screen): boolean {
   return left.platform === right.platform
     && left.device === right.device
     && left.storeTargetId === right.storeTargetId;
+}
+
+/**
+ * The screen in `locale` paired with `base`. Locales keep no persisted link between their screens
+ * (clones get fresh ids and keep names), so a counterpart is accepted only when it is unambiguous:
+ * the two size rows have the same length, the paired screen has the same name, and a variant
+ * follows its target root through `variantOf` instead of its row position.
+ */
+export function localeCounterpartScreen(layout: DesignLayout, base: Screen, locale: string): Screen | undefined {
+  const row = (rowLocale: string) => layout.screens.filter((screen) => screen.locale === rowLocale && sameSizeRow(screen, base));
+  const baseRow = row(base.locale);
+  const targetRow = row(locale);
+  if (baseRow.length !== targetRow.length) return undefined;
+  let target: Screen | undefined;
+  if (base.storeTargetId === undefined) {
+    target = targetRow[baseRow.indexOf(base)];
+  } else {
+    const root = layout.screens.find((screen) => screen.id === base.variantOf);
+    const targetRoot = root && localeCounterpartScreen(layout, root, locale);
+    target = targetRoot && targetRow.find((screen) => screen.variantOf === targetRoot.id);
+  }
+  return target?.name === base.name ? target : undefined;
 }
 
 /** A family the target locale does not have yet adopts the source family's policy when copied. */

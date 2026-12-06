@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-import { elementLeaves, type DesignLayout, type Screen, type TextElement } from "@screenshot-studio/core/model";
-import { counterpartText, layoutLocalesSplit, sameSizeRow } from "./copy-commands.js";
+import { elementLeaves, sameSizeRow, type DesignLayout, type Screen, type TextElement } from "@screenshot-studio/core/model";
+import { counterpartText, layoutLocalesSplit } from "./copy-commands.js";
 import { boxLineCapacity, explicitLines, graphemeLength, lengthHint } from "./translate-fit.js";
 import {
   TRANSLATION_FORMAT,
