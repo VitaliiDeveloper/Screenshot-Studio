@@ -219,6 +219,27 @@ describe("translation tools", () => {
     expect(contentOf(await saved(projectPath), "hero-de", "de-subtitle")).toBe("Jeder Kilometer");
   });
 
+  it("exports a highlighted row as marked markup and imports its translation into highlights", async () => {
+    const layout = bilingualLayout();
+    const title = layout[0]!.screens[0]!.elements[0]! as Record<string, unknown>;
+    title.fragments = [{ start: 12, end: 15, color: "#FFD60A" }];
+    const { dir, projectPath } = await projectFolder(layout);
+    const client = await connect({ project: projectPath });
+    await call(client, "export_translation", { locale: "de", out: "de.json" });
+    const file = join(dir, "de.json");
+    const job = JSON.parse(await readFile(file, "utf8")) as { rows: Array<{ element: string; source: string; markup: boolean }> };
+    expect(job.rows.map(({ element, source, markup }) => [element, source, markup])).toEqual([
+      ["title", "Track every [run]", true],
+      ["subtitle", "Every mile", false],
+    ]);
+    await fillTranslation(file, { "hero/title": "Jeden [Lauf] verfolgen" });
+
+    const imported = await call(client, "import_translation", { file: "de.json" });
+    expect(imported.structuredContent).toMatchObject({ written: 1, skipped: 0 });
+    const deTitle = (await saved(projectPath)).layouts[0].screens[1].elements[0];
+    expect(deTitle).toMatchObject({ content: "Jeden Lauf verfolgen", fragments: [{ start: 6, end: 10, color: "#FFD60A" }] });
+  });
+
   it("marks the call an error when fit fails, though the text is written", async () => {
     const { dir, projectPath } = await projectFolder(bilingualLayout());
     const client = await connect({ project: projectPath });

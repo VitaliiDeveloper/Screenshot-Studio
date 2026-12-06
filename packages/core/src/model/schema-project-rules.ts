@@ -168,7 +168,7 @@ function validateScreenSetPolicies(
   }
 }
 
-function splitsSurrogatePair(text: string, edge: number): boolean {
+export function splitsSurrogatePair(text: string, edge: number): boolean {
   if (edge <= 0 || edge >= text.length) return false;
   const before = text.charCodeAt(edge - 1);
   const after = text.charCodeAt(edge);

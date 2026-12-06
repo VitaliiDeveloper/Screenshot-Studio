@@ -60,6 +60,10 @@ not in the project folder, and `--layout <id>` when the project has more than on
    screenshots element text <targetScreen> <targetElement> -- "<translation>"
    ```
 
+   When the row's `markup` is `true`, add `--markup` and keep the brackets in the translation:
+   `screenshots element text <targetScreen> <targetElement> --markup -- "Jeden [Lauf] verfolgen"`.
+   When it is `false`, write brackets as plain text and leave `--markup` out.
+
 4. **Translate each row**, using its `context`:
    - `maxLines` is a hard limit: the renderer drops every line past it. Never put more hard line
      breaks in a translation than `maxLines - 1`. Keep the source's line breaks only when they
@@ -75,6 +79,13 @@ not in the project folder, and `--layout <id>` when the project has more than on
      capitalization. Don't add leading or trailing spaces or a final newline.
    - Leave `translation` empty to skip a row, for example a brand name that stays the same. It will
      keep appearing as untranslated, which is expected.
+   - **Highlights.** In a row whose `markup` is `true`, brackets in `source`, as in
+     `Track every [run]`, mark words drawn in a highlight colour. Put brackets around the words of
+     your translation that carry the same meaning, wherever they land: `Jeden [Lauf] verfolgen`.
+     Keep the same number of highlights where the language allows, because the n-th pair takes the
+     n-th colour. In these rows only, write a literal bracket as `\[` or `\]` and a backslash as
+     `\\`. A row whose `markup` is `false` is plain text: brackets there, as in `[NEW]`, are literal,
+     so translate them as `[NEU]`, never escaped. Never write `fragments` offsets.
 
 5. **Check, then write:**
 
@@ -93,7 +104,8 @@ not in the project folder, and `--layout <id>` when the project has more than on
    when `--render` could not measure after writing. `2` means nothing happened: read the message,
    for example an unknown row, an unknown locale, a malformed file, or a browser that could not
    start. Rows reported as `skipped` because the base text changed need a fresh `translate export`,
-   not `--force`, unless the user confirms the old translation still matches.
+   not `--force`, unless the user confirms the old translation still matches. A row skipped for
+   `invalid highlight markup` has unpaired, nested or empty brackets: fix the cell and import again.
 
 6. **Fix overflows.** Change the wording first: edit the translation in the same file and import it
    again. Rows already in place count as `unchanged` and are checked again. Change the layout only
@@ -113,6 +125,11 @@ not in the project folder, and `--layout <id>` when the project has more than on
    ```bash
    screenshots export --locale de
    ```
+
+   A `missing-highlights` warning means a translated layer has no highlights while its base-locale
+   layer has some. Set them with `element text --markup` as in step 3. A `fragment-placement`
+   blocker means a highlight edge falls inside a joined Arabic word or at the edge of a run in the
+   other direction: move the brackets to whole words and import again.
 
    If glyphs are missing (boxes or a fallback font in the PNG), the registered font doesn't cover
    the script. Tell the user, who can register a suitable font with `screenshots font add` or the

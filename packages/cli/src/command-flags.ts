@@ -39,10 +39,10 @@ export const COMMAND_FLAG_SPECS = {
   template: { value: ["project", "store-specs", "locale", "layout", "out"], boolean: ["built-in", "pack", "force", "json"] },
   element: {
     value: [
-      "project", "layout", "screen", "locale", "json", "type",
+      "project", "layout", "screen", "locale", "json", "type", "color",
       "screenshot", "screen-area", "screen-radius", "x", "y", "width",
     ],
-    boolean: ["all-sizes"],
+    boolean: ["all-sizes", "markup"],
   },
   copy: { value: ["project", "layout", "locale", "out"], boolean: ["force", "json"] },
   translate: { value: ["project", "layout", "locale", "out"], boolean: ["all", "dry-run", "render", "strict", "force", "json"] },

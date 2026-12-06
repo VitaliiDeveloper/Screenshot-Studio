@@ -3,6 +3,9 @@ import {
   BUILT_IN_FONT_IDENTITIES,
   elementLeaves,
   getLayout,
+  highlightCounterparts,
+  layoutLocales,
+  localeCounterpartScreen,
   missingLocaleScreens,
   nativeCroppedSize,
   nativePlacements,
@@ -11,6 +14,7 @@ import {
   sameScreenGroup,
   scriptLabels,
   uncoveredBuiltInCharacters,
+  type DesignLayout,
   type LeafElement,
   type Project,
   type Screen,
@@ -92,6 +96,20 @@ export type ProjectIssue =
     recommendedFamilyRegistered: boolean;
   }
   | {
+    kind: "missing-highlights";
+    id: string;
+    level: "warning";
+    layoutId: string;
+    screenId: string;
+    elementId: string;
+    /** The counterpart that has highlights: the base-locale layer first, else the primary size's. */
+    relation: "base-locale" | "primary-size";
+    counterpartScreenId: string;
+    counterpartElementId: string;
+    counterpartLocale: string;
+    counterpartHighlights: number;
+  }
+  | {
     kind: "native-placement";
     id: string;
     level: "blocker";
@@ -157,6 +175,14 @@ export function missingGlyphsMessage(issue: Extract<ProjectIssue, { kind: "missi
   return `${label} has no glyphs for "${issue.characters.join("")}"${more} (${issue.scripts.join(", ")}), which would render in a machine-dependent system font; ${fix}`;
 }
 
+/** One sentence for a missing-highlights issue, shared by the editor and `screenshots check`. */
+export function missingHighlightsMessage(issue: Extract<ProjectIssue, { kind: "missing-highlights" }>): string {
+  const count = `${issue.counterpartHighlights} ${issue.counterpartHighlights === 1 ? "highlight" : "highlights"}`;
+  return issue.relation === "base-locale"
+    ? `Text has no highlights, but the ${issue.counterpartLocale} text it pairs with has ${count}`
+    : `Text has no highlights, but the same layer on the primary size has ${count}`;
+}
+
 export interface IssueChecks {
   /**
    * Shared-renderer text measurement (`textOverflows` from the engine). Omit it until project fonts
@@ -210,6 +236,37 @@ export function screenFragmentPlacements(
     const reasons = fragmentPlacementReasons(leaf.content, screen.direction, leaf.fragments);
     return reasons.length > 0 ? [{ elementId: leaf.id, reasons }] : [];
   });
+}
+
+/**
+ * Visible, non-empty text layers without highlights whose base-locale counterpart, or else whose
+ * primary-size counterpart, has some: an import or edit dropped them, or they were never added
+ * there. Pairing is `highlightCounterparts`, the copy exchange's, which `element text --markup`
+ * also takes colours from, so the fix the warning names works on the layer it reports.
+ */
+function missingHighlights(layout: DesignLayout): Array<Omit<Extract<ProjectIssue, { kind: "missing-highlights" }>, "kind" | "id" | "level" | "layoutId">> {
+  const [baseLocale, ...locales] = layoutLocales(layout);
+  const baseScreenOf = new Map<string, Screen>();
+  for (const base of layout.screens.filter((screen) => screen.locale === baseLocale)) {
+    for (const locale of locales) {
+      const target = localeCounterpartScreen(layout, base, locale);
+      if (target) baseScreenOf.set(target.id, base);
+    }
+  }
+  return layout.screens.flatMap((screen) => visibleLeaves(screen).flatMap((leaf) => {
+    if (leaf.type !== "text" || leaf.fragments || leaf.content.trim() === "") return [];
+    const source = highlightCounterparts(layout, screen, leaf.id, baseScreenOf.get(screen.id))
+      .find((counterpart) => counterpart.element.fragments);
+    return source?.element.fragments ? [{
+      screenId: screen.id,
+      elementId: leaf.id,
+      relation: source.relation,
+      counterpartScreenId: source.screen.id,
+      counterpartElementId: source.element.id,
+      counterpartLocale: source.screen.locale,
+      counterpartHighlights: source.element.fragments.length,
+    }] : [];
+  }));
 }
 
 /** Leaves the renderer draws: a hidden group or layer hides everything under it. */
@@ -296,6 +353,13 @@ export function collectLayoutIssues(
           && project.fonts.some((font) => font.family === recommendedFamily),
       }];
     }));
+  const highlightGaps = missingHighlights(layout).map((gap): ProjectIssue => ({
+    kind: "missing-highlights",
+    id: `missing-highlights:${gap.screenId}:${gap.elementId}`,
+    level: "warning",
+    layoutId: layout.id,
+    ...gap,
+  }));
   const unequalArtboards = layout.mode === "connected"
     ? layout.screens.flatMap((screen): ProjectIssue[] => {
       const { artboard } = layout.screens.find((candidate) => sameScreenGroup(candidate, screen))!;
@@ -348,5 +412,5 @@ export function collectLayoutIssues(
       elementId,
       reasons,
     })));
-  return [...missing, ...missingImages, ...nativeIssues, ...fragmentIssues, ...overflows, ...missingGlyphs, ...unequalArtboards, ...emptyVariants];
+  return [...missing, ...missingImages, ...nativeIssues, ...fragmentIssues, ...overflows, ...missingGlyphs, ...highlightGaps, ...unequalArtboards, ...emptyVariants];
 }

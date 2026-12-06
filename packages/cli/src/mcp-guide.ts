@@ -22,7 +22,7 @@ A read-only server registers only the read tools: it cannot edit or export.
 - screen list, layout list, locale list, font list, publishing show: inspect_project. screen show: get_screen.
 - screen add / rm / reorder: add_screen, remove_screen, reorder_screen. screen set --background: set_screen_background.
 - element list / get: list_elements, get_element. element add / rm: add_element, remove_element.
-- element text: set_element_text. element set, element media: update_element.
+- element text (--markup, --color): set_element_text (markup, colors). element set, element media: update_element.
 - template list, template add: list_templates, add_template. theme list, theme set: list_themes, apply_theme.
 - layout mode: set_layout_mode. locale add: add_locale. asset import: import_asset. font add: add_font_file, add_google_font.
 - translate status / export / import: translation_status, export_translation, import_translation.

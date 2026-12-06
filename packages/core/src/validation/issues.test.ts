@@ -432,3 +432,86 @@ describe("fragment-placement issues", () => {
     ])).toEqual([]);
   });
 });
+
+describe("missing-highlights issues", () => {
+  const yellow = "#FFD60A";
+  const marked = (id: string, content: string) => ({ ...text(id, content), fragments: [{ start: 0, end: 5, color: yellow }] }) as Element;
+  const layoutWith = (screens: unknown[]) => parseProject({
+    meta: { name: "T", schemaVersion: 1 },
+    fonts: [],
+    preferredExportLayoutId: "default",
+    layouts: [{ id: "default", name: "Default", mode: "isolated", screens }],
+  });
+  const gaps = (current: Project) => collectLayoutIssues(current, "default").filter((issue) => issue.kind === "missing-highlights");
+
+  it("warns on a translation that lost its base-locale layer's highlights", () => {
+    expect(gaps(layoutWith([
+      screen("hero", "Hero", "en", [marked("title", "Track every run"), text("note", "Plain")]),
+      screen("hero-de", "Hero", "de", [text("de-title", "Jeden Lauf verfolgen"), text("de-note", "Schlicht")]),
+    ]))).toEqual([{
+      kind: "missing-highlights",
+      id: "missing-highlights:hero-de:de-title",
+      level: "warning",
+      layoutId: "default",
+      screenId: "hero-de",
+      elementId: "de-title",
+      relation: "base-locale",
+      counterpartScreenId: "hero",
+      counterpartElementId: "title",
+      counterpartLocale: "en",
+      counterpartHighlights: 1,
+    }]);
+  });
+
+  it("warns on a size that lacks its primary size's highlights", () => {
+    const sized = ensureStoreTargetVariant(
+      layoutWith([screen("hero", "Hero", "en", [marked("title", "Track every run")])]),
+      "default",
+      "hero",
+      { id: "6.5", width: 1284, height: 2778 },
+    ).project;
+    const layout = sized.layouts[0]!;
+    const variant = layout.screens.find((item) => item.variantOf === "hero")!;
+    const stripped = parseProject({
+      ...sized,
+      layouts: [{
+        ...layout,
+        screens: layout.screens.map((item) => item.id !== variant.id ? item : {
+          ...item,
+          elements: item.elements.map((element) => ({ ...element, fragments: undefined })),
+        }),
+      }],
+    });
+    expect(gaps(stripped)).toEqual([expect.objectContaining({
+      screenId: variant.id,
+      elementId: variant.elements[0]!.id,
+      relation: "primary-size",
+      counterpartScreenId: "hero",
+      counterpartElementId: "title",
+    })]);
+  });
+
+  it("warns on a text layer inside a group, paired by its position in the group", () => {
+    const badge = (id: string, children: Element[]) => ({
+      id, type: "group", x: 0, y: 0, width: 600, height: 200, rotation: 0, opacity: 1, locked: false, visible: true, children,
+    }) as Element;
+    expect(gaps(layoutWith([
+      screen("hero", "Hero", "en", [badge("badge", [marked("badge-label", "Top rated")])]),
+      screen("hero-de", "Hero", "de", [badge("de-badge", [text("de-badge-label", "Bestbewertet")])]),
+    ]))).toEqual([expect.objectContaining({
+      screenId: "hero-de",
+      elementId: "de-badge-label",
+      relation: "base-locale",
+      counterpartElementId: "badge-label",
+    })]);
+  });
+
+  it("stays quiet for highlighted, blank, hidden or unpaired layers and a base without highlights", () => {
+    expect(gaps(layoutWith([
+      screen("hero", "Hero", "en", [marked("title", "Track every run"), marked("blank", "Blank"), marked("hidden", "Hidden"), text("plain", "Plain")]),
+      screen("hero-de", "Hero", "de", [marked("de-title", "Jeden Lauf"), text("de-blank", " "), text("de-hidden", "Versteckt", false), text("de-plain", "Schlicht")]),
+      screen("more", "More", "en", [marked("more-title", "Share it today")]),
+      screen("more-de", "Others", "de", [text("more-de-title", "Teile es heute")]),
+    ]))).toEqual([]);
+  });
+});

@@ -132,25 +132,95 @@ describe("runElementCommand", () => {
       highlighted("hero-uk", "uk"),
     ] }]);
 
-    it("element text drops them on every size it changes and keeps them for the same copy", async () => {
+    const shifted = [{ start: 10, end: 15, color: "#FFD60A" }];
+
+    it("element text carries them over the edit on every size it writes", async () => {
       const { projectPath } = await highlightedFixture();
-      await runElementCommand(projectPath, ["text", "hero-uk", "title", "Track every run"], {});
+      await runElementCommand(projectPath, ["text", "hero", "title", "Now track every run"], { "all-sizes": "true" });
+      for (const id of ["hero", "hero-69"]) {
+        expect((await savedScreen(projectPath, id)).elements[0].fragments).toEqual(shifted);
+      }
       expect((await savedScreen(projectPath, "hero-uk")).elements[0].fragments).toEqual(fragments);
 
-      await runElementCommand(projectPath, ["text", "hero", "title", "Run further"], { "all-sizes": "true" });
+      await runElementCommand(projectPath, ["text", "hero", "title", "Run further"], {});
       expect((await savedScreen(projectPath)).elements[0]).not.toHaveProperty("fragments");
-      expect((await savedScreen(projectPath, "hero-69")).elements[0]).not.toHaveProperty("fragments");
-      expect((await savedScreen(projectPath, "hero-uk")).elements[0].fragments).toEqual(fragments);
     });
 
-    it("element set drops them when it changes the copy and keeps them otherwise", async () => {
+    it("element set carries them over a content change and keeps them for other fields", async () => {
       const { projectPath } = await highlightedFixture();
       const title = async () => (await savedScreen(projectPath)).elements[0];
       await runElementCommand(projectPath, ["set", "hero", "title"], { json: '{"color":"#000000","content":"Track every run"}' });
       expect((await title()).fragments).toEqual(fragments);
 
+      await runElementCommand(projectPath, ["set", "hero", "title"], { json: '{"content":"Now track every run"}' });
+      expect((await title()).fragments).toEqual(shifted);
+
       await runElementCommand(projectPath, ["set", "hero", "title"], { json: '{"content":"Run"}' });
       expect(await title()).not.toHaveProperty("fragments");
+    });
+
+    it("element text --markup sets highlights from brackets, in each size's own colours first", async () => {
+      const { projectPath } = await highlightedFixture();
+      await runElementCommand(projectPath, ["text", "hero", "title", "[Track] every \\[run\\]"], { markup: "true", "all-sizes": "true" });
+      for (const id of ["hero", "hero-69"]) {
+        expect((await savedScreen(projectPath, id)).elements[0]).toMatchObject({
+          content: "Track every [run]",
+          fragments: [{ start: 0, end: 5, color: "#FFD60A" }],
+        });
+      }
+
+      await runElementCommand(projectPath, ["text", "hero", "title", "[Track] [every] [run]"], { markup: "true", color: "#FF5A5F, #0A84FF" });
+      expect((await savedScreen(projectPath)).elements[0].fragments).toEqual([
+        { start: 0, end: 5, color: "#FF5A5F" },
+        { start: 6, end: 11, color: "#0A84FF" },
+        { start: 12, end: 15, color: "#0A84FF" },
+      ]);
+
+      await runElementCommand(projectPath, ["text", "hero", "title", "Track every run"], { markup: "true" });
+      expect((await savedScreen(projectPath)).elements[0]).not.toHaveProperty("fragments");
+    });
+
+    it("element text --markup gives a layer without highlights the colours of the layers it pairs with", async () => {
+      const twoColours = [{ start: 0, end: 5, color: "#FF5A5F" }, { start: 12, end: 15, color: "#0A84FF" }];
+      const { projectPath } = await fixture([{ id: "default", name: "Default", mode: "isolated", screens: [
+        { ...screen("hero", "en"), elements: screen("hero", "en").elements.map((element, index) => (index === 0 ? { ...element, fragments: twoColours } : element)) },
+        variant("hero-69", "6.9"),
+        { ...screen("hero-uk", "uk"), name: "hero" },
+      ] }]);
+
+      await runElementCommand(projectPath, ["text", "hero-uk", "title", "[Стежте] за [бігом]"], { markup: "true" });
+      expect((await savedScreen(projectPath, "hero-uk")).elements[0].fragments).toEqual([
+        { start: 0, end: 6, color: "#FF5A5F" },
+        { start: 10, end: 15, color: "#0A84FF" },
+      ]);
+
+      await runElementCommand(projectPath, ["text", "hero-69", "hero-69-title", "Track every [run]"], { markup: "true" });
+      expect((await savedScreen(projectPath, "hero-69")).elements[0].fragments).toEqual([{ start: 12, end: 15, color: "#FF5A5F" }]);
+    });
+
+    it("element text --markup refuses broken markup, a missing colour, and misplaced flags before writing", async () => {
+      const { projectPath } = await highlightedFixture();
+      const before = await readFile(projectPath, "utf8");
+      await expect(runElementCommand(projectPath, ["text", "hero", "title", "Track [every run"], { markup: "true" }))
+        .rejects.toThrow('Invalid --markup text: "[" at character 7 is never closed');
+      await expect(runElementCommand(projectPath, ["text", "hero", "badge-label", "[4.9] stars"], { markup: "true" }))
+        .rejects.toThrow("hero/badge-label and the layers it pairs with have no highlights to take colours from; pass --color <hex>");
+      await expect(runElementCommand(projectPath, ["text", "hero", "title", "[Run]"], { markup: "true", color: "yellow" }))
+        .rejects.toThrow('--color needs hex colours such as #FFD60A, separated by commas; got "yellow"');
+      expect(() => resolveElementAction(["text", "hero", "title", "Run"], { color: "#FFD60A" })).toThrow("--color applies only with --markup");
+      expect(() => resolveElementAction(["set", "hero", "title"], { markup: "true", json: "{}" })).toThrow("--markup and --color apply only to element text");
+      expect(await readFile(projectPath, "utf8")).toBe(before);
+
+      await runElementCommand(projectPath, ["text", "hero", "badge-label", "[4.9] stars"], { markup: "true", color: "#30D158" });
+      expect((await savedScreen(projectPath)).elements[1].children[0].fragments).toEqual([{ start: 0, end: 3, color: "#30D158" }]);
+    });
+
+    it("element set reports a non-string content on a highlighted layer by its field path", async () => {
+      const { projectPath } = await highlightedFixture();
+      const rejection = runElementCommand(projectPath, ["set", "hero", "title"], { json: '{"content":null}' });
+      await expect(rejection).rejects.toThrow(/content/);
+      await expect(rejection).rejects.not.toThrow(TypeError);
+      expect((await savedScreen(projectPath)).elements[0].fragments).toEqual(fragments);
     });
   });
 

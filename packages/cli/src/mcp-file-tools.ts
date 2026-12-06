@@ -109,7 +109,7 @@ export function registerMcpFileEditTools(context: McpToolContext, options: McpFi
 
   register("export_copy", {
     title: "Export copy",
-    description: "Write a layout's text as a copy table (one row per base-locale text layer, one column per locale) to a project-relative CSV or JSON file, like `copy export`. Edit it and pass it to import_copy.",
+    description: "Write a layout's text as a copy table (one row per base-locale text layer, one column per locale) to a project-relative CSV or JSON file, like `copy export`. Rows whose base-locale layer has highlights carry them as bracket markup, as in \"Track every [run]\", and are marked markup: true; rows marked false are plain text, with literal brackets. Edit it and pass it to import_copy.",
     annotations: EDIT,
   }, {
     out: outputPath("copy/copy.csv"),
@@ -126,11 +126,11 @@ export function registerMcpFileEditTools(context: McpToolContext, options: McpFi
 
   register("import_copy", {
     title: "Import copy",
-    description: "Write a copy table back into the project, like `copy import`: rows whose base text changed since export are skipped unless forced, and locked layers always are. Returns written, skipped, unchanged, and warnings.",
+    description: "Write a copy table back into the project, like `copy import`: rows whose base text or highlights changed since export are skipped unless forced, and locked layers always are. In markup rows, the brackets set the highlights and a cell without them removes the highlights. Returns written, skipped, unchanged, and warnings.",
     annotations: IDEMPOTENT_EDIT,
   }, {
     file: readablePath("Copy table (.csv or .json)"),
-    force: force.describe("Also write rows whose base text changed since export."),
+    force: force.describe("Also write rows whose base text or highlights changed since export."),
     layout: layoutArg,
   }, async (args, extra) => {
     const file = await resolveReadableFile(await options.fileAccess(args, extra), args.file, "Copy file");
@@ -140,7 +140,7 @@ export function registerMcpFileEditTools(context: McpToolContext, options: McpFi
 
   register("export_translation", {
     title: "Export translation job",
-    description: "Write the text layers one locale still has to translate, with each box's fit context, to a project-relative CSV or JSON file, like `translate export`. Fill the translation column and pass it to import_translation.",
+    description: "Write the text layers one locale still has to translate, with each box's fit context, to a project-relative CSV or JSON file, like `translate export`. Rows whose base-locale layer has highlights carry them as bracket markup, as in \"Track every [run]\", and are marked markup: true; rows marked false are plain text, with literal brackets. Fill the translation column, keeping the brackets around the translated words, and pass it to import_translation.",
     annotations: EDIT,
   }, {
     locale: localeCode.describe("Target locale, which must already exist (add_locale)."),
@@ -165,7 +165,7 @@ export function registerMcpFileEditTools(context: McpToolContext, options: McpFi
     dryRun: z.boolean().optional().describe("Report without writing."),
     render: z.boolean().optional().describe("Measure text overflow in the render host after writing (needs the Chromium headless shell)."),
     strict: z.boolean().optional().describe("Count fit warnings and skipped rows as failures."),
-    force: force.describe("Also write rows whose base text changed since export."),
+    force: force.describe("Also write rows whose base text or highlights changed since export."),
     layout: layoutArg,
   }, async (args, extra) => {
     const file = await resolveReadableFile(await options.fileAccess(args, extra), args.file, "Translation file");

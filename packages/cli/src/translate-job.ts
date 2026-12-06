@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-import { elementLeaves, type DesignLayout, type Screen, type TextElement } from "@screenshot-studio/core/model";
-import { counterpartText, layoutLocalesSplit, sameSizeRow } from "./copy-commands.js";
+import { elementLeaves, sameSizeRow, type DesignLayout, type Screen, type TextElement } from "@screenshot-studio/core/model";
+import { counterpartText, exchangeCell, layoutLocalesSplit } from "./copy-commands.js";
 import { boxLineCapacity, explicitLines, graphemeLength, lengthHint } from "./translate-fit.js";
 import {
   TRANSLATION_FORMAT,
@@ -118,14 +118,18 @@ export function buildTranslationFile(layout: DesignLayout, locale: string, all =
   const base = assertTargetLocale(layout, locale);
   const rows = classifyRows(layout, base, locale)
     .filter((row): row is WritableRow => row.status === "untranslated" || (all && row.status === "translated"))
-    .map((row): TranslationRow => ({
-      screen: row.screen.id,
-      element: row.leaf.id,
-      source: row.leaf.content,
-      translation: row.status === "translated" ? row.target.element.content : "",
-      status: row.status,
-      context: contextOf(layout, row),
-    }));
+    .map((row): TranslationRow => {
+      const marked = row.leaf.fragments !== undefined;
+      return {
+        screen: row.screen.id,
+        element: row.leaf.id,
+        source: exchangeCell(row.leaf, marked),
+        markup: marked,
+        translation: row.status === "translated" ? exchangeCell(row.target.element, marked) : "",
+        status: row.status,
+        context: contextOf(layout, row),
+      };
+    });
   const direction = layout.screens.find((screen) => screen.locale === locale)?.direction;
   return {
     format: TRANSLATION_FORMAT,
