@@ -36,7 +36,9 @@ export function serializeFragmentMarkup(content: string, fragments: readonly Tex
 export function parseFragmentMarkup(markup: string): ParsedMarkup | { error: string } {
   let content = "";
   const ranges: MarkupRange[] = [];
-  let open: { offset: number; at: number } | undefined;
+  let open: { offset: number; index: number } | undefined;
+  // Error positions count code points, so an emoji before the bracket counts once.
+  const at = (index: number) => [...markup.slice(0, index)].length + 1;
   for (let index = 0; index < markup.length; index += 1) {
     const char = markup[index]!;
     const next = markup[index + 1];
@@ -44,18 +46,18 @@ export function parseFragmentMarkup(markup: string): ParsedMarkup | { error: str
       content += next;
       index += 1;
     } else if (char === "[") {
-      if (open) return { error: `"[" at character ${index + 1} opens a highlight inside another; highlights cannot nest` };
-      open = { offset: content.length, at: index + 1 };
+      if (open) return { error: `"[" at character ${at(index)} opens a highlight inside another; highlights cannot nest` };
+      open = { offset: content.length, index };
     } else if (char === "]") {
-      if (!open) return { error: `"]" at character ${index + 1} closes no highlight; write \\] for a literal bracket` };
-      if (open.offset === content.length) return { error: `empty highlight "[]" at character ${open.at}` };
+      if (!open) return { error: `"]" at character ${at(index)} closes no highlight; write \\] for a literal bracket` };
+      if (open.offset === content.length) return { error: `empty highlight "[]" at character ${at(open.index)}` };
       ranges.push({ start: open.offset, end: content.length });
       open = undefined;
     } else {
       content += char;
     }
   }
-  if (open) return { error: `"[" at character ${open.at} is never closed; write \\[ for a literal bracket` };
+  if (open) return { error: `"[" at character ${at(open.index)} is never closed; write \\[ for a literal bracket` };
   if (ranges.length > TEXT_FRAGMENTS_MAX) {
     return { error: `${ranges.length} highlights; a text layer holds at most ${TEXT_FRAGMENTS_MAX}` };
   }

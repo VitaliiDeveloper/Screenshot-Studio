@@ -54,6 +54,8 @@ describe("parseFragmentMarkup", () => {
     ["an empty highlight", "Track [] sleep", 'empty highlight "[]" at character 7'],
     ["more than eight highlights", "[a][b][c][d][e][f][g][h][i]", "9 highlights; a text layer holds at most 8"],
     ["an edge inside a surrogate pair", "\u{D83D}[\u{DE00}]", "a highlight edge splits a character"],
+    ["a stray bracket after an emoji, counted as one character", "\u{1F600} ]", '"]" at character 3 closes no highlight'],
+    ["an unclosed bracket after an emoji", "\u{1F600}\u{1F600}[a", '"[" at character 3 is never closed'],
   ])("refuses %s", (_name, markup, error) => {
     const parsed = parseFragmentMarkup(markup);
     expect(parsed).toHaveProperty("error");
