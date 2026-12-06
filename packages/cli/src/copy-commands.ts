@@ -3,17 +3,24 @@ import { lstat, readFile, realpath } from "node:fs/promises";
 import { basename, dirname, extname, join, resolve, sep } from "node:path";
 import {
   applyElementPatch,
+  colorMarkupRanges,
   elementLeaves,
   findElementLocation,
   getLayout,
   layoutLocales,
   localeCounterpartScreen,
+  markupPalette,
+  parseFragmentMarkup,
   parseProject,
+  sameMarkupText,
+  serializeFragmentMarkup,
   slotCounterpart,
+  writeMarkupText,
   type DesignLayout,
   type Project,
   type Screen,
   type TextElement,
+  type TextFragment,
 } from "@screenshot-studio/core/model";
 import { projectMutationLockPath, resolveExistingProjectPath, type ProjectLockOptions } from "@screenshot-studio/core/storage";
 import { formatCsv, parseCsv } from "./csv.js";
@@ -111,6 +118,30 @@ export function baseTextLayer(
   return screen && leaf?.type === "text" ? { screen, leaf } : undefined;
 }
 
+/**
+ * A text layer as an exchange cell. Every cell of a row whose base layer has highlights is bracket
+ * markup (`Track your [sleep]`, literal brackets escaped); every other row stays plain content, so
+ * literal brackets in existing copy and in files exported before markup keep their meaning.
+ */
+export function exchangeCell(element: TextElement, marked: boolean): string {
+  return marked ? serializeFragmentMarkup(element.content, element.fragments) : element.content;
+}
+
+/**
+ * The text and highlights a markup cell writes to `target`. The n-th highlight takes the colour of
+ * the target's own n-th highlight, else the base layer's, so an unedited round trip keeps the
+ * target's colours; highlights past both take the last colour.
+ */
+export function readMarkupCell(
+  cell: string,
+  base: TextElement,
+  target: TextElement | undefined,
+): { content: string; fragments: TextFragment[] | undefined } | { error: string } {
+  const parsed = parseFragmentMarkup(cell);
+  if ("error" in parsed) return { error: `invalid highlight markup: ${parsed.error}` };
+  return { content: parsed.content, fragments: colorMarkupRanges(parsed.ranges, markupPalette(target?.fragments, base.fragments)) };
+}
+
 export function layoutLocalesSplit(layout: DesignLayout): { base: string; others: string[] } {
   const [base, ...others] = layoutLocales(layout);
   if (!base) throw new Error("Layout has no screens");
@@ -126,15 +157,19 @@ export function buildCopyTable(layout: DesignLayout, requested?: readonly string
     if ((FIXED_COLUMNS as readonly string[]).includes(locale)) throw new Error(`Locale "${locale}" collides with a column name`);
   }
   const rows = layout.screens.filter((screen) => screen.locale === base).flatMap((screen) =>
-    screen.elements.flatMap(elementLeaves).flatMap((leaf): CopyRow[] => leaf.type !== "text" ? [] : [{
-      screen: screen.id,
-      element: leaf.id,
-      source: leaf.content,
-      text: Object.fromEntries(locales.map((locale) => [
-        locale,
-        counterpartText(layout, screen, leaf.id, locale)?.element.content ?? "",
-      ])),
-    }]));
+    screen.elements.flatMap(elementLeaves).flatMap((leaf): CopyRow[] => {
+      if (leaf.type !== "text") return [];
+      const marked = leaf.fragments !== undefined;
+      return [{
+        screen: screen.id,
+        element: leaf.id,
+        source: exchangeCell(leaf, marked),
+        text: Object.fromEntries(locales.map((locale) => {
+          const target = counterpartText(layout, screen, leaf.id, locale)?.element;
+          return [locale, target ? exchangeCell(target, marked) : ""];
+        })),
+      }];
+    }));
   return { layout: layout.id, base, locales, rows };
 }
 
@@ -194,8 +229,11 @@ export function parseCopyTable(text: string, format: ExchangeFormat): CopyTable 
 
 /**
  * Writes translated cells through the same `applyElementPatch` and `parseProject` path as
- * `element set`, with `content` as the only patched field so geometry and direction stay put.
- * Structural problems throw before anything is applied; the caller's lock then writes nothing.
+ * `element set`, with `content` as the only patched field so geometry and direction stay put. A row
+ * whose base layer has highlights reads each cell as markup and replaces the target's highlights
+ * with the cell's (`readMarkupCell`); whether a row is markup follows the base layer now, and a file
+ * exported under the other rule fails the staleness check. Structural problems throw before
+ * anything is applied; the caller's lock then writes nothing.
  */
 export function applyCopyTable(
   project: Project,
@@ -233,13 +271,18 @@ export function applyCopyTable(
   const nextLayout = getLayout(next, layout.id);
   const report: CopyImportReport = { written: 0, skipped: 0, unchanged: 0, warnings: [] };
   for (const { row, screen, leaf } of resolved as NonNullable<typeof resolved[number]>[]) {
-    const stale = leaf.content !== row.source;
+    const marked = leaf.fragments !== undefined;
+    const stale = exchangeCell(leaf, marked) !== row.source;
     for (const locale of table.locales) {
       const cell = row.text[locale] ?? "";
       if (cell === "") continue;
       const label = `${row.screen}/${row.element} [${locale}]`;
       const target = counterpartText(layout, screen, row.element, locale);
-      if (target?.element.content === cell) {
+      const read = marked ? readMarkupCell(cell, leaf, target?.element) : undefined;
+      const unchanged = target !== undefined && (read === undefined
+        ? target.element.content === cell
+        : !("error" in read) && sameMarkupText(target.element, read.content, read.fragments));
+      if (unchanged) {
         report.unchanged += 1;
         continue;
       }
@@ -258,9 +301,15 @@ export function applyCopyTable(
         report.warnings.push(`Skipped ${label}: ${target.locked} is locked`);
         continue;
       }
+      if (read && "error" in read) {
+        report.skipped += 1;
+        report.warnings.push(`Skipped ${label}: ${read.error}`);
+        continue;
+      }
       const nextScreen = nextLayout.screens.find((candidate) => candidate.id === target.screen.id)!;
       const element = findElementLocation(nextScreen, target.element.id)!.element as TextElement;
-      applyElementPatch(element, { content: cell });
+      if (read) writeMarkupText(element, read.content, read.fragments);
+      else applyElementPatch(element, { content: cell });
       assertTextFontRegistered(next, element);
       report.written += 1;
     }

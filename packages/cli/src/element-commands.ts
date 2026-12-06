@@ -13,8 +13,12 @@ import {
   fontIdentityKey,
   getLayout,
   builtInWeightsHint,
+  colorMarkupRanges,
+  HexColor,
   isBuiltInFontIdentity,
+  markupPalette,
   mapElementLeaves,
+  parseFragmentMarkup,
   parseProject,
   preferredAuthoringFont,
   replaceLayout,
@@ -26,8 +30,11 @@ import {
   type ElementPatch,
   type ElementPatchFor,
   type LeafElement,
+  type MarkupRange,
   type Project,
   type Screen,
+  type TextFragment,
+  writeMarkupText,
   writeTextContent,
 } from "@screenshot-studio/core/model";
 import type { ProjectLockOptions } from "@screenshot-studio/core/storage";
@@ -38,7 +45,15 @@ import { loadProjectFile, updateProjectFile } from "./project-io.js";
 
 export type ElementAction =
   | { kind: "list"; screen?: string; locale?: string }
-  | { kind: "text"; screen: string; element: string; content: string; allSizes: boolean }
+  | {
+    kind: "text";
+    screen: string;
+    element: string;
+    content: string;
+    allSizes: boolean;
+    /** Set by --markup: `content` is the markup's plain text, and these ranges become highlights. */
+    markup?: { ranges: MarkupRange[]; colors?: string[] };
+  }
   | { kind: "media"; screen: string; element: string; path: string }
   | { kind: "get"; screen: string; element: string }
   | { kind: "set"; screen: string; element: string; patch: Record<string, unknown>; allSizes: boolean }
@@ -74,7 +89,7 @@ const USAGE = [
   "Usage: screenshots element <command>",
   "  list [--screen <id>] [--locale <locale>]",
   "  get <screen> <element>",
-  "  text <screen> <element> [--all-sizes] [--] <content>",
+  "  text <screen> <element> [--all-sizes] [--markup [--color <hex>[,<hex>...]]] [--] <content>",
   "  media <screen> <element> <path>",
   "  set <screen> <element> [--all-sizes] --json '<patch>'   (null removes an optional field)",
   `  add <screen> --type <${ADDABLE_TYPES.join("|")}> [--json '<props>']`,
@@ -110,6 +125,14 @@ function assertGeometryPatch(patch: Record<string, unknown>): asserts patch is G
   }
 }
 
+function markupColors(value: string | undefined): string[] | undefined {
+  if (value === undefined) return undefined;
+  const colors = value.split(",").map((color) => color.trim());
+  const invalid = colors.find((color) => !HexColor.safeParse(color).success);
+  if (invalid !== undefined) throw new Error(`--color needs hex colours such as #FFD60A, separated by commas; got "${invalid}"`);
+  return colors;
+}
+
 export function resolveElementAction(args: string[], flags: Record<string, string>): ElementAction {
   const [subcommand, screen, element, value, extra] = args;
   if (flags["all-sizes"] === "true" && subcommand !== "text" && subcommand !== "set") {
@@ -119,6 +142,10 @@ export function resolveElementAction(args: string[], flags: Record<string, strin
     throw new Error("--json applies only to element set and element add");
   }
   if (flags.type !== undefined && subcommand !== "add") throw new Error("--type applies only to element add");
+  if ((flags.markup !== undefined || flags.color !== undefined) && subcommand !== "text") {
+    throw new Error("--markup and --color apply only to element text");
+  }
+  if (flags.color !== undefined && flags.markup !== "true") throw new Error("--color applies only with --markup");
   const bezelFlag = BEZEL_FLAGS.find((flag) => flags[flag] !== undefined);
   if (bezelFlag && subcommand !== "bezel") throw new Error(`--${bezelFlag} applies only to element bezel`);
   if (subcommand === "bezel") {
@@ -129,7 +156,12 @@ export function resolveElementAction(args: string[], flags: Record<string, strin
     return { kind: "list", screen: flags.screen, locale: flags.locale };
   }
   if (subcommand === "text" && screen && element && value !== undefined && extra === undefined) {
-    return { kind: "text", screen, element, content: value, allSizes: flags["all-sizes"] === "true" };
+    const allSizes = flags["all-sizes"] === "true";
+    if (flags.markup !== "true") return { kind: "text", screen, element, content: value, allSizes };
+    const parsed = parseFragmentMarkup(value);
+    if ("error" in parsed) throw new Error(`Invalid --markup text: ${parsed.error}`);
+    const colors = markupColors(flags.color);
+    return { kind: "text", screen, element, content: parsed.content, allSizes, markup: { ranges: parsed.ranges, ...(colors ? { colors } : {}) } };
   }
   if (subcommand === "media" && screen && element && value && extra === undefined) {
     return { kind: "media", screen, element, path: value };
@@ -374,6 +406,10 @@ export async function runElementCommand(
       ? slotTargets(layout, action.screen, action.element)
       : { targets: [{ screen: action.screen, element: action.element }], skipped: [] };
     const updated: typeof targets = [];
+    const addressed = action.kind === "text"
+      ? findElementLocation(requireScreen(layout, action.screen), action.element)?.element
+      : undefined;
+    const addressedFragments: TextFragment[] | undefined = addressed?.type === "text" ? addressed.fragments : undefined;
     const nextProject = targets.reduce((current, target) => {
       let patch: GeometryPatch | undefined;
       if (action.kind === "set") {
@@ -395,7 +431,16 @@ export async function runElementCommand(
         if (action.kind === "text") {
           if (leaf.type !== "text") throw new Error(`Element "${leaf.id}" is ${leaf.type}, not text`);
           const next = { ...leaf };
-          writeTextContent(next, action.content);
+          if (!action.markup) {
+            writeTextContent(next, action.content);
+            return next;
+          }
+          // Each size keeps its own colours by position, then takes the addressed layer's.
+          const palette = action.markup.colors ?? markupPalette(leaf.fragments, addressedFragments);
+          if (action.markup.ranges.length > 0 && palette.length === 0) {
+            throw new Error(`${target.screen}/${target.element} has no highlights to take colours from; pass --color <hex>`);
+          }
+          writeMarkupText(next, action.content, colorMarkupRanges(action.markup.ranges, palette));
           return next;
         }
         if (!MEDIA_TYPES.has(leaf.type)) {

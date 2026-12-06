@@ -70,6 +70,26 @@ describe("translate export", () => {
     });
   });
 
+  it("writes markup in the source and translation of a highlighted row and keeps fit context on visible text", async () => {
+    const { projectPath, file } = await fixture();
+    const raw = JSON.parse(await read(projectPath));
+    raw.layouts[0].screens[0].elements[0].fragments = [{ start: 12, end: 15, color: "#FFD60A" }];
+    Object.assign(raw.layouts[0].screens[2].elements[0], {
+      content: "Verfolge jeden Lauf",
+      fragments: [{ start: 15, end: 19, color: "#FFD60A" }],
+    });
+    raw.layouts[0].screens[1].elements[1].children[0].content = "[Top] rated";
+    await writeFile(projectPath, JSON.stringify(raw));
+    await exportFile(projectPath, file("de.json"), { all: "true" });
+    const job = JSON.parse(await read(file("de.json"))) as TranslationFile;
+    expect(job.rows.map((row) => [row.screen, row.element, row.source, row.translation])).toEqual([
+      ["hero", "title", "Track every [run]", "Verfolge jeden [Lauf]"],
+      ["hero", "badge-label", "4.9 stars", "4,9 Sterne"],
+      ["more", "badge-label", "[Top] rated", "Top rated"],
+    ]);
+    expect(job.rows[0]!.context).toMatchObject({ sourceLength: 15, lengthHint: 20 });
+  });
+
   it("requires exactly one target locale and an output file, and refuses unsafe targets", async () => {
     const { projectPath, file } = await fixture();
     await expect(runTranslateCommand(projectPath, ["export"], { out: file("x.csv") })).rejects.toThrow(/one --locale/);

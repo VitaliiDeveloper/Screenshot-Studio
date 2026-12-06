@@ -46,10 +46,22 @@ export function registerMcpEditTools(context: McpToolContext): void {
 
   register("set_element_text", {
     title: "Set element text",
-    description: "Replace the content of a text element, like `element text`.",
+    description: "Replace the content of a text element, like `element text`. With markup, brackets set the colour highlights: \"Track your [sleep]\" highlights \"sleep\". Prefer this to writing fragment offsets with update_element.",
     annotations: IDEMPOTENT_EDIT,
-  }, { screen: screenArg, element: elementArg, text: z.string().describe("New content; may be empty."), allSizes, layout: layoutArg }, async (args) => (
-    runElementCommand(projectPath(args), ["text", args.screen, args.element, args.text], cliFlags({ layout: args.layout, "all-sizes": args.allSizes }))
+  }, {
+    screen: screenArg,
+    element: elementArg,
+    text: z.string().describe("New content; may be empty."),
+    markup: z.boolean().optional()
+      .describe("Read text as bracket markup: [word] is a highlight; \\[, \\] and \\\\ are literal characters. Without markup the layer's highlights follow the edit."),
+    colors: z.array(z.string()).optional()
+      .describe("Highlight colours in order, as hex such as #FFD60A; the last one repeats. Default: the layer's own highlight colours in order. Needs markup."),
+    allSizes,
+    layout: layoutArg,
+  }, async (args) => (
+    runElementCommand(projectPath(args), ["text", args.screen, args.element, args.text], cliFlags({
+      layout: args.layout, "all-sizes": args.allSizes, markup: args.markup, color: args.colors?.join(","),
+    }))
   ));
 
   register("update_element", {

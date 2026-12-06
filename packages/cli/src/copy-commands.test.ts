@@ -345,3 +345,101 @@ describe("copy import", () => {
       .toEqual({ args: ["import", "c.csv"], flags: { force: "true", json: "true", layout: "default" } });
   });
 });
+
+describe("copy highlight markup", () => {
+  const red = "#FF5A5F";
+  const blue = "#0A84FF";
+  const green = "#30D158";
+
+  /** English "[Track] every [run]" in red and blue; German highlights "Lauf" in green; two layers hold literal brackets. */
+  async function highlighted() {
+    const setup = await fixture();
+    await editProject(setup.projectPath, (project) => {
+      const [hero, , heroDe, moreDe, heroAr] = project.layouts[0].screens;
+      hero.elements[0].fragments = [{ start: 0, end: 5, color: red }, { start: 12, end: 15, color: blue }];
+      heroDe.elements[0].fragments = [{ start: 15, end: 19, color: green }];
+      heroAr.elements[0].content = "[جديد] تتبع";
+      moreDe.elements[0].content = "[NEU] Teile es";
+    });
+    return setup;
+  }
+
+  const titles = async (projectPath: string) => {
+    const screens = JSON.parse(await read(projectPath)).layouts[0].screens;
+    return { de: screens[2].elements[0], ar: screens[4].elements[0], moreDe: screens[3].elements[0] };
+  };
+
+  async function importCells(projectPath: string, file: string, cells: Record<string, string>, flags: Record<string, string> = {}) {
+    const records = parseCsv(await read(file));
+    for (const [key, value] of Object.entries(cells)) {
+      const [row, column] = key.split(":").map(Number) as [number, number];
+      records[row]![column] = value;
+    }
+    await writeFile(file, formatCsv(records));
+    return JSON.parse(await runCopyCommand(projectPath, ["import", file], { json: "true", ...flags }));
+  }
+
+  it("writes markup only in rows whose base layer has highlights, escaping literal brackets there", async () => {
+    const { projectPath, copyPath } = await highlighted();
+    const records = await exportCsv(projectPath, copyPath("copy.csv"));
+    expect(records[1]).toEqual(["hero", "title", "[Track] every [run]", "Verfolge jeden [Lauf]", "\\[جديد\\] تتبع"]);
+    expect(records[3]).toEqual(["more", "title", "Share it", "[NEU] Teile es", "شاركه"]);
+
+    expect(await importCells(projectPath, copyPath("copy.csv"), {})).toEqual({ written: 0, skipped: 0, unchanged: 8, warnings: [] });
+  });
+
+  it("keeps a moved highlight on its word, in the target's own colours and then the base layer's", async () => {
+    const { projectPath, copyPath } = await highlighted();
+    await exportCsv(projectPath, copyPath("copy.csv"));
+    const report = await importCells(projectPath, copyPath("copy.csv"), {
+      "1:3": "[Lauf] und [Tempo] verfolgen",
+      "1:4": "[جري] تتبع",
+      "3:3": "[NEU] Teile es jetzt",
+    });
+    expect(report).toEqual({ written: 3, skipped: 0, unchanged: 5, warnings: [] });
+    const { de, ar, moreDe } = await titles(projectPath);
+    expect(de).toMatchObject({ content: "Lauf und Tempo verfolgen", fragments: [{ start: 0, end: 4, color: green }, { start: 9, end: 14, color: blue }] });
+    expect(ar).toMatchObject({ content: "جري تتبع", fragments: [{ start: 0, end: 3, color: red }] });
+    expect(moreDe.content).toBe("[NEU] Teile es jetzt");
+    expect(moreDe).not.toHaveProperty("fragments");
+  });
+
+  it("skips a cell with broken markup, and a cell without brackets removes the highlights", async () => {
+    const { projectPath, copyPath } = await highlighted();
+    await exportCsv(projectPath, copyPath("copy.csv"));
+    const report = await importCells(projectPath, copyPath("copy.csv"), {
+      "1:3": "Verfolge [jeden Lauf",
+      "1:4": "تتبع كل جري",
+    });
+    expect(report).toMatchObject({ written: 1, skipped: 1 });
+    expect(report.warnings).toEqual([
+      'Skipped hero/title [de]: invalid highlight markup: "[" at character 10 is never closed; write \\[ for a literal bracket',
+    ]);
+    const { de, ar } = await titles(projectPath);
+    expect(de).toMatchObject({ content: "Verfolge jeden Lauf", fragments: [{ start: 15, end: 19, color: green }] });
+    expect(ar.content).toBe("تتبع كل جري");
+    expect(ar).not.toHaveProperty("fragments");
+  });
+
+  it("treats a file exported under the other row rule as stale", async () => {
+    const plain = await fixture();
+    await exportCsv(plain.projectPath, plain.copyPath("copy.csv"));
+    await editProject(plain.projectPath, (project) => {
+      project.layouts[0].screens[0].elements[0].fragments = [{ start: 12, end: 15, color: red }];
+    });
+    expect((await importCells(plain.projectPath, plain.copyPath("copy.csv"), { "1:3": "Jeden [Lauf] verfolgen" })).warnings)
+      .toEqual(["Skipped hero/title [de]: base text changed since export (use --force to write anyway)"]);
+
+    const { projectPath, copyPath } = await highlighted();
+    await exportCsv(projectPath, copyPath("copy.csv"));
+    await editProject(projectPath, (project) => {
+      delete project.layouts[0].screens[0].elements[0].fragments;
+    });
+    // The Arabic cell was escaped as markup, so it no longer equals its plain target either.
+    expect((await importCells(projectPath, copyPath("copy.csv"), { "1:3": "Jeden [Lauf] verfolgen" })).warnings).toEqual([
+      "Skipped hero/title [de]: base text changed since export (use --force to write anyway)",
+      "Skipped hero/title [ar]: base text changed since export (use --force to write anyway)",
+    ]);
+    expect((await titles(projectPath)).de.content).toBe("Verfolge jeden Lauf");
+  });
+});

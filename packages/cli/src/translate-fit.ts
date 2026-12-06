@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import type { DesignLayout, Screen, TextElement } from "@screenshot-studio/core/model";
+import { parseFragmentMarkup, type DesignLayout, type Screen, type TextElement } from "@screenshot-studio/core/model";
 import type { CheckReport } from "./check-command.js";
 import { baseTextLayer, counterpartText } from "./copy-commands.js";
 import type { TranslationFile, TranslationRow } from "./translate-file.js";
@@ -37,6 +37,14 @@ export interface FitTarget {
   row: TranslationRow;
   screen: Screen;
   element: TextElement;
+  /** The row's cells as the text they render, without highlight markup. */
+  source: string;
+  translation: string;
+}
+
+function visibleText(cell: string): string | undefined {
+  const parsed = parseFragmentMarkup(cell);
+  return "error" in parsed ? undefined : parsed.content;
 }
 
 const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
@@ -71,7 +79,12 @@ export function fitTargets(layout: DesignLayout, base: string, file: Translation
     if (row.translation === "") return [];
     const layer = baseTextLayer(layout, base, row.screen, row.element);
     const target = layer && counterpartText(layout, layer.screen, row.element, file.locale);
-    return target && target.element.content === row.translation ? [{ row, screen: target.screen, element: target.element }] : [];
+    if (!layer || !target) return [];
+    const marked = layer.leaf.fragments !== undefined;
+    const translation = marked ? visibleText(row.translation) : row.translation;
+    if (translation === undefined || target.element.content !== translation) return [];
+    const source = (marked ? visibleText(row.source) : undefined) ?? row.source;
+    return [{ row, screen: target.screen, element: target.element, source, translation }];
   });
 }
 
@@ -80,31 +93,32 @@ function fixHint(target: FitTarget): string {
 }
 
 export function staticFitIssues(targets: FitTarget[]): FitIssue[] {
-  return targets.flatMap(({ row, screen, element }): FitIssue[] => {
+  return targets.flatMap((target): FitIssue[] => {
+    const { row, screen, element, source, translation } = target;
     const where = { screen: row.screen, element: row.element, targetScreen: screen.id, targetElement: element.id };
     const label = `${screen.id}/${element.id}`;
     const issues: FitIssue[] = [];
     const capacity = boxLineCapacity(element);
-    const lines = explicitLines(row.translation);
+    const lines = explicitLines(translation);
     if (lines > capacity) {
       issues.push({
         ...where,
         kind: "line-limit",
         level: "error",
-        message: `${label}: ${lines} ${lines === 1 ? "line" : "lines"} but the box holds ${capacity}; the renderer drops the rest. Fix: ${fixHint({ row, screen, element })}`,
+        message: `${label}: ${lines} ${lines === 1 ? "line" : "lines"} but the box holds ${capacity}; the renderer drops the rest. Fix: ${fixHint(target)}`,
       });
     }
-    const length = graphemeLength(row.translation);
-    const hint = lengthHint(graphemeLength(row.source));
+    const length = graphemeLength(translation);
+    const hint = lengthHint(graphemeLength(source));
     if (length > hint) {
       issues.push({
         ...where,
         kind: "length-risk",
         level: "warning",
-        message: `${label}: ${length} characters against a hint of ${hint} (source ${graphemeLength(row.source)}); verify the fit with --render`,
+        message: `${label}: ${length} characters against a hint of ${hint} (source ${graphemeLength(source)}); verify the fit with --render`,
       });
     }
-    if (row.translation !== row.translation.trim() && row.source === row.source.trim()) {
+    if (translation !== translation.trim() && source === source.trim()) {
       issues.push({
         ...where,
         kind: "whitespace",

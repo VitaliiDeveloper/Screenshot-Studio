@@ -207,6 +207,18 @@ describe("edit tools", () => {
     expect(elements[1]).toMatchObject({ assetUrl: "assets/shot.png" });
   });
 
+  it("sets highlights from bracket markup with set_element_text", async () => {
+    const { projectPath } = await projectFolder();
+    const client = await connect({ project: projectPath });
+    expect(textOf(await call(client, "set_element_text", {
+      screen: "hero", element: "title", text: "Run [faster]", markup: true, colors: ["#FFD60A"],
+    }))).toBe("Updated text of hero/title");
+    expect((await saved(projectPath)).layouts[0].screens[0].elements[0]).toMatchObject({
+      content: "Run faster",
+      fragments: [{ start: 4, end: 10, color: "#FFD60A" }],
+    });
+  });
+
   it("refuses a field the element type does not allow and leaves the file untouched", async () => {
     const { projectPath } = await projectFolder();
     const before = await readFile(projectPath, "utf8");
