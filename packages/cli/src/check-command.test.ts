@@ -252,6 +252,20 @@ describe("screenshots check", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
     ]);
   });
 
+  it("lists the built-in weights only when the unresolved font is a built-in family", async () => {
+    const project = await projectWith([screen("hero", "Hero", "en", [
+      { ...createTextElement({}), id: "title", fontFamily: "Screenshot Studio Sans", weight: 700 },
+      { ...createTextElement({}), id: "body", fontFamily: "Missing Sans", weight: 400 },
+    ])]);
+
+    const result = await runCheckCommand({ project, json: "true" }, storeSpecsPath, noBrowser());
+
+    expect(parse(result.output).issues.map((issue) => issue.message)).toEqual([
+      "Font \"Screenshot Studio Sans\" 700 is not registered; add it in the Fonts dialog or with screenshots font add. Built in without font add: \"Screenshot Studio Sans\" 400; \"Screenshot Studio Display\" 400, 600, 800",
+      "Font \"Missing Sans\" 400 is not registered; add it in the Fonts dialog or with screenshots font add",
+    ]);
+  });
+
   it("reports an invalid project as a blocker instead of throwing", async () => {
     const project = await projectWith([screen("hero", "Hero", "en", [], { unknownField: true })]);
 
