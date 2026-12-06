@@ -143,11 +143,14 @@ describe("copy import", () => {
     expect((JSON.parse(await read(projectPath))).layouts[0].screens[2].elements[0].content).toBe('Hallo, "Welt"\r\nzweite Zeile,');
   });
 
-  it("drops the highlights of a layer whose imported copy changes and keeps the rest", async () => {
+  it("carries an imported layer's highlights over the edit and keeps unchanged layers", async () => {
     const { projectPath, copyPath } = await fixture();
     const kept = [{ start: 0, end: 5, color: "#FFD60A" }];
     await editProject(projectPath, (project) => {
-      project.layouts[0].screens[2].elements[0].fragments = [{ start: 0, end: 8, color: "#FFD60A" }];
+      project.layouts[0].screens[2].elements[0].fragments = [
+        { start: 0, end: 8, color: "#FFD60A" },
+        { start: 15, end: 19, color: "#FF5A5F" },
+      ];
       project.layouts[0].screens[3].elements[0].fragments = kept;
     });
     const records = await exportCsv(projectPath, copyPath("copy.csv"));
@@ -155,8 +158,10 @@ describe("copy import", () => {
     await writeFile(copyPath("copy.csv"), formatCsv(records));
     await runCopyCommand(projectPath, ["import", copyPath("copy.csv")], {});
     const screens = JSON.parse(await read(projectPath)).layouts[0].screens;
-    expect(screens[2].elements[0]).toMatchObject({ content: "Folge jedem Lauf" });
-    expect(screens[2].elements[0]).not.toHaveProperty("fragments");
+    expect(screens[2].elements[0]).toMatchObject({
+      content: "Folge jedem Lauf",
+      fragments: [{ start: 12, end: 16, color: "#FF5A5F" }],
+    });
     expect(screens[3].elements[0].fragments).toEqual(kept);
   });
 

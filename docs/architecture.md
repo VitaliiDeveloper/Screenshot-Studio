@@ -146,9 +146,21 @@ Text elements may also persist up to eight colour `fragments`: `{ start, end, co
 `content` in UTF-16 code units, sorted by `start`, not overlapping, ending within the content, with
 no edge inside a surrogate pair. They carry colour only, because a different weight would change
 glyph advances that stock line breaking cannot measure. The field is optional, so a document without
-it is unchanged and no `SCHEMA_VERSION` step exists for it. Offsets are not remapped yet, so a write
-that changes a layer's content (the editor, `element text` and `element set`, copy and translate
-import) drops that layer's fragments, and one that keeps the content keeps them.
+it is unchanged and no `SCHEMA_VERSION` step exists for it. Every write that changes a layer's
+content goes through `writeTextContent` (`model/text-fragment-remap.ts`): `applyElementPatch` (editor
+inline editing, the inspector, Apply to, copy and translate import), `element text` with or without
+`--all-sizes`, and `element set`. Its `remapFragments` takes the edit as the span between the common
+prefix and suffix of the old and new text, widened to grapheme boundaries. A fragment before the
+span keeps its offsets, one after it shifts, and one that contains it grows or shrinks with it. An
+insertion at a fragment's edge stays outside it, so typing right after a highlighted word does not
+extend the highlight. A fragment with an edge strictly inside the span is dropped, because nothing
+says which part of the new text it covers, so no write keeps offsets that index the old text. A full
+rewrite such as a translation therefore keeps only highlights that lie entirely inside the prefix or
+suffix it leaves unchanged. The prefix is matched first, so when the old text repeats, the edit is
+placed after the earliest match. Deleting the first "ab" of "abab" keeps the first "ab"'s highlight
+and drops the second's, although the text that remains was the second; the result is valid, only the
+colour can be the wrong one. Locale clone and copy-to-locale copy each layer whole, text and fragments
+together.
 Screenshot and decorative-image elements may persist a bounded Gaussian blur radius. Device-frame
 elements use the same field for screenshot content only, leaving the bezel sharp. The editor and
 browser export renderer apply that effect through the same cached Konva filter contract.

@@ -166,6 +166,28 @@ describe("editorStore apply scope", () => {
       .toEqual(getLayout(before, "default").screens);
   });
 
+  it("carries each destination's highlights over the edit against its own old text", () => {
+    const seeded = fixture();
+    const highlight = (screenId: string, elementId: string, content: string, start: number, end: number, color: string) =>
+      Object.assign(element(seeded, screenId, elementId), { content, fragments: [{ start, end, color }] });
+    highlight("hero", "title", "Track your sleep", 11, 16, "#FFD60A");
+    highlight("hero-69", "title-69", "Track your sleep", 11, 16, "#FFD60A");
+    highlight("hero-ipad", "title-ipad", "Track sleep", 6, 11, "#FF5A5F");
+    editorStore.getState().load(seeded);
+
+    editorStore.getState().patchElement({
+      id: "title", screenId: "hero", type: "text", patch: { content: "Track your deep sleep" }, scope: "destinations",
+    });
+
+    const after = editorStore.getState().project!;
+    for (const [screenId, elementId, color] of [["hero", "title", "#FFD60A"], ["hero-69", "title-69", "#FFD60A"], ["hero-ipad", "title-ipad", "#FF5A5F"]]) {
+      expect(element(after, screenId!, elementId!)).toMatchObject({
+        content: "Track your deep sleep",
+        fragments: [{ start: 16, end: 21, color }],
+      });
+    }
+  });
+
   it("writes a background across the slot as one undo step", () => {
     editorStore.getState().selectScreen("hero");
     editorStore.getState().setBackground({ type: "solid", color: "#FFFFFF" }, "family");

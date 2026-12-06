@@ -132,25 +132,39 @@ describe("runElementCommand", () => {
       highlighted("hero-uk", "uk"),
     ] }]);
 
-    it("element text drops them on every size it changes and keeps them for the same copy", async () => {
+    const shifted = [{ start: 10, end: 15, color: "#FFD60A" }];
+
+    it("element text carries them over the edit on every size it writes", async () => {
       const { projectPath } = await highlightedFixture();
-      await runElementCommand(projectPath, ["text", "hero-uk", "title", "Track every run"], {});
+      await runElementCommand(projectPath, ["text", "hero", "title", "Now track every run"], { "all-sizes": "true" });
+      for (const id of ["hero", "hero-69"]) {
+        expect((await savedScreen(projectPath, id)).elements[0].fragments).toEqual(shifted);
+      }
       expect((await savedScreen(projectPath, "hero-uk")).elements[0].fragments).toEqual(fragments);
 
-      await runElementCommand(projectPath, ["text", "hero", "title", "Run further"], { "all-sizes": "true" });
+      await runElementCommand(projectPath, ["text", "hero", "title", "Run further"], {});
       expect((await savedScreen(projectPath)).elements[0]).not.toHaveProperty("fragments");
-      expect((await savedScreen(projectPath, "hero-69")).elements[0]).not.toHaveProperty("fragments");
-      expect((await savedScreen(projectPath, "hero-uk")).elements[0].fragments).toEqual(fragments);
     });
 
-    it("element set drops them when it changes the copy and keeps them otherwise", async () => {
+    it("element set carries them over a content change and keeps them for other fields", async () => {
       const { projectPath } = await highlightedFixture();
       const title = async () => (await savedScreen(projectPath)).elements[0];
       await runElementCommand(projectPath, ["set", "hero", "title"], { json: '{"color":"#000000","content":"Track every run"}' });
       expect((await title()).fragments).toEqual(fragments);
 
+      await runElementCommand(projectPath, ["set", "hero", "title"], { json: '{"content":"Now track every run"}' });
+      expect((await title()).fragments).toEqual(shifted);
+
       await runElementCommand(projectPath, ["set", "hero", "title"], { json: '{"content":"Run"}' });
       expect(await title()).not.toHaveProperty("fragments");
+    });
+
+    it("element set reports a non-string content on a highlighted layer by its field path", async () => {
+      const { projectPath } = await highlightedFixture();
+      const rejection = runElementCommand(projectPath, ["set", "hero", "title"], { json: '{"content":null}' });
+      await expect(rejection).rejects.toThrow(/content/);
+      await expect(rejection).rejects.not.toThrow(TypeError);
+      expect((await savedScreen(projectPath)).elements[0].fragments).toEqual(fragments);
     });
   });
 

@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { Project as ProjectSchema, type Project, type Screen, type ScreenSetPolicy } from "./schema.js";
 import { createTextElement } from "./factories.js";
-import { copyScreenToLocale, missingLocaleScreens } from "./project-locale-ops.js";
+import { cloneLocaleSet, copyScreenToLocale, missingLocaleScreens } from "./project-locale-ops.js";
 
 const IPHONE = { width: 1320, height: 2868 };
 const IPHONE_65 = { width: 1284, height: 2778 };
@@ -199,5 +199,29 @@ describe("missing locale screens", () => {
     expect(() => copyScreenToLocale(source, "default", "hero", "en")).toThrow(/already in locale/);
     expect(() => copyScreenToLocale(source, "default", "hero", "fr")).toThrow(/Unknown locale/);
     expect(() => copyScreenToLocale(source, "default", "hero-65", "de")).toThrow(/primary screen/);
+  });
+});
+
+describe("highlights across locales", () => {
+  const fragments = [{ start: 11, end: 16, color: "#FFD60A" }];
+  const highlighted = () => project([
+    screen("hero", "Hero", "en", {
+      elements: [{ ...createTextElement({}), id: "title", content: "Track your sleep", fragments }],
+    }),
+    screen("details", "Details", "en"),
+    screen("details-de", "Details", "de"),
+  ]);
+  const title = (value: Project, locale: string) => layoutOf(value).screens
+    .find((candidate) => candidate.locale === locale && candidate.name === "Hero")!.elements[0]!;
+
+  it("clones a locale with each text and its highlights together", () => {
+    const cloned = cloneLocaleSet(highlighted(), "default", "en", "fr");
+    expect(title(cloned, "fr")).toMatchObject({ content: "Track your sleep", fragments });
+    expect(() => ProjectSchema.parse(cloned)).not.toThrow();
+  });
+
+  it("copies a screen into a locale with each text and its highlights together", () => {
+    const { project: copied } = copyScreenToLocale(highlighted(), "default", "hero", "de");
+    expect(title(copied, "de")).toMatchObject({ content: "Track your sleep", fragments });
   });
 });

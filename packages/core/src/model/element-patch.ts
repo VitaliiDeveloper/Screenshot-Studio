@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { assertNever } from "./assert-never.js";
 import { resizeGroupUniform } from "./group-ops.js";
+import { writeTextContent } from "./text-fragment-remap.js";
 import {
   type DeviceFrameElement,
   type Element,
@@ -106,12 +107,7 @@ export function applyElementPatch(element: Element, patch: ElementPatch): void {
     case "text": {
       const typedPatch = patch as ElementPatchFor<"text">;
       applyRolePatch(element, typedPatch);
-      // Fragment offsets index the content they were written for; until edits remap them, a content
-      // change drops them.
-      if (typedPatch.content !== undefined && typedPatch.content !== element.content) {
-        element.content = typedPatch.content;
-        delete element.fragments;
-      }
+      if (typedPatch.content !== undefined) writeTextContent(element, typedPatch.content);
       if (typedPatch.fontFamily !== undefined) element.fontFamily = typedPatch.fontFamily;
       if (typedPatch.size !== undefined) element.size = typedPatch.size;
       if (typedPatch.weight !== undefined) element.weight = typedPatch.weight;

@@ -22,8 +22,9 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Text layers can carry colour highlights in an optional `fragments` field: up to eight
   `{ start, end, color }` ranges of the layer's text. The editor and export draw them through the
   shared renderer. `screenshots check`, the editor's Issues and export refuse a highlight edge the
-  renderer cannot place exactly, and changing a layer's text drops its highlights. The field comes
-  without a schema version step, so older editor and CLI versions reject a project that uses it.
+  renderer cannot place exactly. Editing a layer's text carries its highlights over the edit and
+  drops a highlight the edit cuts through. The field comes without a schema version step, so older
+  editor and CLI versions reject a project that uses it.
 
 ### Fixed
 
