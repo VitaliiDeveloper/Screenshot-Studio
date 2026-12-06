@@ -60,6 +60,13 @@ export default tseslint.config(
     rules: { "layout/one-top-level-statement-per-line": "error" },
   },
   {
+    // The landing page script runs in the browser as plain JS.
+    files: ["site/**/*.js"],
+    languageOptions: {
+      globals: { document: "readonly", navigator: "readonly", window: "readonly", setTimeout: "readonly" },
+    },
+  },
+  {
     files: ["**/*.{ts,tsx,mts,cts}"],
     rules: {
       // TypeScript checks identifier resolution itself; core `no-undef` only produces false

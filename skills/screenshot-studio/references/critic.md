@@ -33,15 +33,20 @@ owe it no defence.
 Check in this order; the first items cost the most installs.
 
 1. **Shelf test.** Imagine the first three slides at about 20 % size next to competitors. Is the app's
-   main outcome clear in about a second? Is slide 1 the strongest?
+   main outcome (or, in the pain-first order, the pain and the change) clear in about a second? Is
+   slide 1 the strongest?
 2. **Legibility.** Headlines readable at thumbnail size; contrast at least 4.5:1; no text over busy
    UI without a panel or shadow; nothing clipped by the artboard, a bezel, or another layer.
 3. **One idea per slide.** Headline is an outcome or verb, 2–6 words; subline adds proof and does not
-   repeat it.
+   repeat it. A headline that only names a feature ("Cloud sync", "Dark mode") reads as release
+   notes; flag it unless the audience searches for that capability by name and the subline gives the
+   outcome. In the pain-first order, slide 1's headline names the pain; that is not a finding.
 4. **Real product.** Every slide shows real in-app UI (store requirement); decoration never hides
    the important part of a capture; empty device frames or placeholder text are blockers.
 5. **Story order.** Outcome first, then the next reasons, proof by slide 3–4 when proof exists, no
-   two slides selling the same thing.
+   two slides selling the same thing. Pain → change → proof → features is a valid alternative to
+   outcome-first. Read the headlines alone, in order, without the images: they should make one
+   argument.
 6. **Variety with consistency.** Adjacent slides differ in composition (device position, scale,
    tilt, callout, frameless) while type, colour, and voice stay one system.
 7. **Search text.** Captions contain the words users would search for, written naturally, and each
@@ -60,5 +65,7 @@ first, at most ten:
   Fix: "Your notes on every device"; keep the subline.
 ```
 
-End with what already works (one or two lines) so the designer does not break it, and ask the user
-which findings to apply. Applying them is a separate, normal editing request.
+End with what already works (one or two lines) so the designer does not break it. Then, if any
+change is worth testing in the store, name the one most worth it, usually slide 1 or the headlines,
+and point the user to section 8 of [`art-direction.md`](art-direction.md) for the test plan; predict
+no numbers. Ask the user which findings to apply. Applying them is a separate, normal editing request.

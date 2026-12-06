@@ -43,6 +43,30 @@ describe("Claude Code adapter", () => {
     ]);
   });
 
+  // Shapes captured from Claude Code 2.1.336, which replaces TodoWrite with the Task tools.
+  it("builds step progress from TaskCreate and TaskUpdate results", async () => {
+    const events = await normalize("claude-stream-tasks.ndjson");
+
+    expect(events.map(({ type }) => type)).toEqual([...Array<string>(6).fill("progress"), "done"]);
+    expect(events[2]).toMatchObject({ step: 1, total: 3 });
+    expect(events[5]).toEqual({
+      type: "progress", step: 2, total: 2,
+      steps: [
+        { label: "Read project", status: "completed" },
+        { label: "Add locale German", status: "in_progress" },
+      ],
+    });
+  });
+
+  it("offers and pre-approves both the Task tools and the older TodoWrite", () => {
+    const args = claudeCodeAdapter.args(REQUEST);
+    const tools = ["TodoWrite", "TaskCreate", "TaskUpdate", "TaskList", "TaskGet"];
+
+    expect(args[args.indexOf("--tools") + 1]?.split(",")).toEqual(expect.arrayContaining(tools));
+    expect(args.slice(args.indexOf("--allowedTools") + 1, args.indexOf("--disallowedTools")))
+      .toEqual(expect.arrayContaining(tools));
+  });
+
   it("ignores the init and tool-result lines that verbose output adds", () => {
     const normalizer = claudeCodeAdapter.normalizer();
     expect(normalizer.line(JSON.stringify({ type: "system", subtype: "init", cwd: "/project", tools: ["Bash"] }))).toEqual([]);

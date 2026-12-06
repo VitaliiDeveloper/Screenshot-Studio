@@ -50,6 +50,7 @@ export const COMMAND_FLAG_SPECS = {
   "store-key": { value: ["store", "service-account", "key-id", "issuer-id", "key-path", "credentials"], boolean: [] },
   publishing: { value: ["project", "google-package", "apple-app-id", "microsoft-store-id"], boolean: ["json"] },
   schema: { value: [], boolean: ["help"] },
+  migrate: { value: ["project"], boolean: ["dry-run"] },
   mcp: { value: ["project", "store-specs"], boolean: ["read-only"] },
 } as const satisfies Record<string, CommandFlagSpec>;
 
@@ -67,6 +68,7 @@ const MAX_POSITIONALS: Partial<Record<CliCommand, number>> = {
   dev: 0,
   setup: 0,
   mcp: 0,
+  migrate: 0,
   import: 1,
   screen: 2,
 };

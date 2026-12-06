@@ -12,9 +12,12 @@ gradients, or a two-colour headline, say so and offer the closest pattern here i
 
 1. Read the product brief, every capture in `assets/`, and the current screens of the target locale.
 2. Write a slide outline, one line per slide: the user outcome, the capture that proves it, and the
-   pattern from section 4 or the screen pack you will use.
-3. Order it for the store shelf. Search results show only the first two or three slides, so they
-   carry the decision:
+   pattern from section 4 or the screen pack you will use. Write each headline into the outline
+   before any layout work; if you cannot say what changes for the user in about eight words, the
+   slide is not understood yet. The headline itself stays 2–6 words (section 2).
+3. Order it for the store shelf. Store search shows only the first few slides; on the App Store that
+   is one to three (three portrait, one landscape), and an app preview video, if present, shows
+   first and takes one of those places. They carry the decision:
    - Slide 1: the main outcome, in the user's words ("Fall asleep in 10 minutes", not "Sleep
      tracking feature"), with the strongest real UI.
    - Slides 2–3: the next two reasons to install, or problem → solution.
@@ -22,14 +25,27 @@ gradients, or a two-colour headline, say so and offer the closest pattern here i
      Never invent ratings, review counts, awards, or press quotes; leave a clear placeholder and tell
      the user instead.
    - Remaining slides: secondary features, then a closing slide.
+
+   For an app that fixes a pain users already recognise, an alternative order works: slide 1 names
+   the pain, slide 2 the change the app brings, slide 3 proof (real numbers from the brief, otherwise
+   a result shown in real UI), then the one or two features that deliver slide 2's promise. Use it
+   when the brief or the user frames the app around that pain, and say in the outline which order
+   you chose. The pain slide still shows real UI, and outcome-first stays the default.
 4. Captions are search text. Store search may index caption text, so put the words users search for
    into headlines naturally, and translate captions per locale rather than reusing English.
 5. Store rules: every slide shows real in-app UI. Decoration frames the product; it never replaces it.
 
 ## 2. Copy rules
 
-- Headline: 2–6 words, one idea, a verb or an outcome. It must read at thumbnail size (section 6).
+- Headline: 2–6 words, one idea, a verb or an outcome (in the pain-first order, slide 1 names the
+  pain instead). It must read at thumbnail size (section 6).
 - Subline: optional, at most about ten words, adds proof or context, never repeats the headline.
+- Sell the change, not the feature. A headline that only names a feature reads like release notes:
+  "Cloud sync" → "Your notes on every device", "Smart reminders" → "Never miss a refill", "Offline
+  maps" → "Find your way without signal". Test: say "so you can …" after the feature; the end of
+  that sentence is the headline.
+- Exception: when the audience searches for a capability by its name ("RAW editing", "2FA codes"),
+  the name is the benefit. Keep it in the headline and put the outcome in the subline.
 - One idea per slide. If a slide needs "and", split it.
 - Numbers beat adjectives: "3× faster" over "blazing fast", when the brief supports the number.
 - Keep the deck's voice consistent; vary composition, not tone.
@@ -73,7 +89,8 @@ Colour and type:
 - Contrast: headline against its background at least 4.5:1. On busy backgrounds put text on a
   `shape` panel or add a text `shadow`.
 - Headline weight 700–900 and size about 6–9 % of the artboard's short side on phones; never set
-  body copy below about 3 %.
+  body copy below about 3 %. For built-in bold, with no `font add`, use `Screenshot Studio Display`
+  800; `Screenshot Studio Sans` has 400 only.
 - Gradients are two-stop linear (`background` or `shape.gradient`). Neighbouring hues read as
   premium; complementary hues read as loud.
 
@@ -107,7 +124,9 @@ store thumbnail (imagine it about 20 % wide). Fix and re-export until:
   the device bezel, or another layer;
 - the outcome of the slide is obvious in about a second;
 - rotated or bled elements look intentional, not misplaced;
-- adjacent slides use different compositions while sharing theme and type.
+- adjacent slides use different compositions while sharing theme and type;
+- the headlines alone, read in slide order without the images, make one argument (what changes for
+  me, why believe it, how it works) rather than a list of release notes.
 
 Export one screen at a time while iterating; export the locale once at the end.
 
@@ -117,3 +136,26 @@ When the set is done, ask the user whether they want an independent critic pass.
 without a yes. If they agree, follow [`critic.md`](critic.md) as a separate, read-only step: switch
 to its rules, judge the exported PNGs, and report findings without editing the project. Apply fixes
 only after the user picks which findings to act on.
+
+## 8. Test it in the store
+
+A new set is a guess until store traffic confirms it. Store tests run in App Store Connect and Play
+Console, which are the user's to operate, like uploads: never set one up, and hand the user a plan
+instead. When a change is material (new headlines, a new slide 1, a new order):
+
+1. The control is the listing that is live in the store; the user uploads only the new set, as a
+   treatment or variant. The project holds one version and re-exports replace files in place, so if
+   the user may want to roll back and the live set is not stored elsewhere, tell them to copy the
+   current export before you re-export, then continue.
+2. Change one thing per test when you can, starting with slide 1 or the headlines, so the result says
+   what worked.
+3. Finish with a short plan: what changed against the live listing, which exported files make the
+   variant, and where to run it:
+   - App Store product page optimization: up to three treatments against the original, one test at
+     a time, running up to 90 days or until stopped. Screenshot-only treatments go through App Review
+     without a new app version, and a running test cannot be changed. Apple advises waiting for at
+     least 90 % confidence before applying a treatment.
+   - Google Play store listing experiments: screenshot variants in the default language, or in up to
+     five languages with a localized experiment; experiments stop after six months.
+4. Promise no lift. Store tests often end without a clear winner, and published lift figures are
+   anecdotes.

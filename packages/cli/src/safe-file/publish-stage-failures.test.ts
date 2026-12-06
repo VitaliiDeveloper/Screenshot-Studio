@@ -12,7 +12,7 @@ import {
 } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
+import { DURABLE_SCENARIO_TIMEOUT_MS, makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   utf8,
   publishWithDependencies,
@@ -21,7 +21,7 @@ import {
 
 afterEach(removeTempRoots);
 
-describe("publishFileSafely", () => {
+describe("publishFileSafely", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("syncs the complete sibling stage before the destination becomes visible", async () => {
     const root = await makeTempRoot("safe-file-stage-sync-order-");
     const destination = join(root, "resource.txt");

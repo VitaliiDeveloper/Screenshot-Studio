@@ -1,0 +1,17 @@
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"c1","name":"TaskCreate","input":{"subject":"Read project","description":"Read project"}}]}}
+{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"c1","content":"Task #1 created successfully: Read project"}]},"tool_use_result":{"task":{"id":"1","subject":"Read project"}}}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"c2","name":"TaskCreate","input":{"subject":"Add locale DE","description":"Add locale DE"}}]}}
+{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"c2","content":"Task #2 created successfully: Add locale DE"}]},"tool_use_result":{"task":{"id":"2","subject":"Add locale DE"}}}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"c3","name":"TaskCreate","input":{"subject":"Spare step","description":"Spare step"}}]}}
+{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"c3","content":"Task #3 created successfully: Spare step"}]},"tool_use_result":{"task":{"id":"3","subject":"Spare step"}}}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"u1","name":"TaskUpdate","input":{"taskId":"1","status":"completed"}}]}}
+{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"u1","content":"Updated task"}]},"tool_use_result":{"success":true,"taskId":"1"}}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"u2","name":"TaskUpdate","input":{"taskId":"2","status":"in_progress","subject":"Add locale German"}}]}}
+{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"u2","content":"Updated task"}]},"tool_use_result":{"success":true,"taskId":"2"}}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"u3","name":"TaskUpdate","input":{"taskId":"3","status":"deleted"}}]}}
+{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"u3","content":"Updated task"}]},"tool_use_result":{"success":true,"taskId":"3"}}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"u4","name":"TaskUpdate","input":{"taskId":"99","status":"completed"}}]}}
+{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"u4","content":"Task not found"}]},"tool_use_result":{"success":false,"taskId":"99"}}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"l1","name":"TaskList","input":{}}]}}
+{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"l1","content":"#1 [completed] Read project"}]},"tool_use_result":{"tasks":[]}}
+{"type":"result","subtype":"success","is_error":false,"duration_ms":10,"result":"Done."}

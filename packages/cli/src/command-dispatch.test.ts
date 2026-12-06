@@ -10,7 +10,7 @@ import type { LaunchDependencies } from "./launch-command.js";
 
 const USAGE = [
   "Usage: screenshots [./project-folder] [--port <port>] [--no-open] [--app]",
-  "       screenshots <init|export|check|screen|dev|import|capture|font|theme|locale|asset|layout|setup|template|element|copy|translate|publishing|schema|mcp|upload|store-key> [flags]",
+  "       screenshots <init|export|check|screen|dev|import|capture|font|theme|locale|asset|layout|setup|template|element|copy|translate|publishing|schema|migrate|mcp|upload|store-key> [flags]",
   "       screenshots -h, --help | -v, --version",
   "ss-studio is another name for screenshots.",
 ].join("\n");

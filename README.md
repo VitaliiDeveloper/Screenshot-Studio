@@ -3,6 +3,13 @@
 A code-first, open-source editor for creating App Store, Google Play, and Microsoft Store marketing
 screenshots visually, from the CLI, or together with an AI coding agent.
 
+![Import a project, change a headline in the editor, and export five PNGs at exact store sizes](docs/images/readme/demo.gif)
+
+Use it in [the editor](#quick-start), from [the CLI in CI](#in-ci) with the GitHub Action, or with
+[your own coding agent](#work-with-your-own-agent). Ask questions and share ideas in
+[Discussions](https://github.com/VitaliiDeveloper/Screenshot-Studio/discussions); report bugs in
+[Issues](https://github.com/VitaliiDeveloper/Screenshot-Studio/issues/new/choose).
+
 **For app developers and small teams** who want store screenshots they can keep in git, re-export at
 exact store sizes after every release, and edit by hand, by script, or with a coding agent.
 
@@ -276,6 +283,32 @@ your request.
 After a run the panel shows the agent's result, the screens it changed with **Go to**, and the
 validation checks. **Undo run** restores the project file from the snapshot taken before the run;
 **Keep changes** accepts it.
+
+## Make screenshots that sell
+
+Choose **Make it sell** among the Agent panel's suggestions, or ask your own agent for store copy.
+The agent follows the skill's [art-direction guide](skills/screenshot-studio/references/art-direction.md):
+it writes the story before the layout, gives each slide one headline of 2–6 words that says what
+changes for the user rather than naming a feature, leads with the main outcome (or with the pain the
+app fixes), uses only proof your brief supplies, and exports and looks at every slide before it
+reports.
+
+![The same four slides before and after one Make it sell run with Claude Code and with Codex](docs/images/readme/agent-make-it-sell.png)
+
+The same four-slide demo project, with one capture and a short brief, before and after a single
+**Make it sell** run in the editor with Claude Code and with Codex (5 December 2026). The agents
+changed the copy, layout, and colour and kept the capture.
+
+After a run, **Run critic** starts a read-only review against the
+[critic rubric](skills/screenshot-studio/references/critic.md). It flags headlines that only name a
+feature, reads the headlines alone in order to check that they make one argument, and names the one
+change most worth testing in the store. Nothing changes until you choose which findings to apply.
+
+A new set is still a guess until store traffic confirms it. The agent never starts a store test: it
+hands you a plan for App Store product page optimization or a Google Play store listing experiment,
+with the live listing as the control, and promises no lift. Your own agent reads the same guides
+through the [agent skill](#install-the-agent-skill-optional), and an MCP client through the
+`get_guide` tool.
 
 ## Upload to a store
 

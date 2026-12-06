@@ -23,15 +23,62 @@ const FAILURE: CliFailure = {
   },
 };
 
+// Current Claude Code plans with the Task tools; `TodoWrite` is what older or opted-out setups offer.
+const PLAN_TOOLS = ["TodoWrite", "TaskCreate", "TaskUpdate", "TaskList", "TaskGet"];
+
+function stepStatus(value: unknown): AgentStep["status"] {
+  return value === "completed" || value === "in_progress" ? value : "pending";
+}
+
 function todoProgress(input: Record<string, unknown>): AgentEvent[] {
   if (!Array.isArray(input.todos)) return [];
   return progressEvent(input.todos.filter(isRecord).map((todo): AgentStep => ({
     label: text(todo.content) ?? "",
-    status: todo.status === "completed" || todo.status === "in_progress" ? todo.status : "pending",
+    status: stepStatus(todo.status),
   })));
 }
 
-function assistantEvents(message: unknown): AgentEvent[] {
+/**
+ * The Task tools change one task per call and only the result names a new task's id, so one run's
+ * list is rebuilt from each call and applied when its result confirms it.
+ */
+function taskTracker() {
+  const calls = new Map<string, { tool: string; input: Record<string, unknown> }>();
+  const tasks = new Map<string, AgentStep>();
+  return {
+    call(id: string, tool: string, input: Record<string, unknown>): void {
+      calls.set(id, { tool, input });
+    },
+    results(message: Record<string, unknown>): AgentEvent[] {
+      const content = isRecord(message.message) ? message.message.content : null;
+      const result = message.tool_use_result;
+      if (!Array.isArray(content) || !isRecord(result)) return [];
+      return content.filter(isRecord).flatMap((block): AgentEvent[] => {
+        const call = calls.get(text(block.tool_use_id) ?? "");
+        if (!call || block.is_error === true) return [];
+        const created = call.tool === "TaskCreate" && isRecord(result.task) ? text(result.task.id) : null;
+        const id = created ?? text(call.input.taskId);
+        if (!id) return [];
+        if (created) {
+          tasks.set(id, { label: text(call.input.subject) ?? "", status: "pending" });
+        } else {
+          const task = tasks.get(id);
+          if (!task || result.success !== true) return [];
+          if (call.input.status === "deleted") tasks.delete(id);
+          else {
+            tasks.set(id, {
+              label: text(call.input.subject) ?? task.label,
+              status: call.input.status === undefined ? task.status : stepStatus(call.input.status),
+            });
+          }
+        }
+        return progressEvent([...tasks.values()]);
+      });
+    },
+  };
+}
+
+function assistantEvents(message: unknown, tasks: ReturnType<typeof taskTracker>): AgentEvent[] {
   if (!isRecord(message) || !Array.isArray(message.content)) return [];
   return message.content.filter(isRecord).flatMap((block): AgentEvent[] => {
     const value = text(block.text);
@@ -39,6 +86,10 @@ function assistantEvents(message: unknown): AgentEvent[] {
     if (block.type !== "tool_use" || !isRecord(block.input)) return [];
     const tool = text(block.name) ?? "unknown";
     if (tool === "TodoWrite") return todoProgress(block.input);
+    if (PLAN_TOOLS.includes(tool)) {
+      tasks.call(text(block.id) ?? "", tool, block.input);
+      return [];
+    }
     return [{
       type: "tool-use",
       tool,
@@ -68,8 +119,8 @@ export const claudeCodeAdapter: AgentAdapter = {
       // Never `--bare`: it ignores the subscription login. `--restricted` drops user/project
       // settings, hooks and MCP, and keeps shell and web tools off unless named in `--tools`.
       "--restricted",
-      "--tools", "Bash,Read,Glob,Grep,TodoWrite",
-      "--allowedTools", "Bash(screenshots *)", "Read", "Glob", "Grep", "TodoWrite",
+      "--tools", ["Bash", "Read", "Glob", "Grep", ...PLAN_TOOLS].join(","),
+      "--allowedTools", "Bash(screenshots *)", "Read", "Glob", "Grep", ...PLAN_TOOLS,
       "--disallowedTools", "Bash(screenshots dev *)", "WebSearch", "WebFetch", "mcp__*",
       "--permission-mode", "dontAsk",
       "--permission-prompts", "none",
@@ -93,7 +144,7 @@ export const claudeCodeAdapter: AgentAdapter = {
       "--append-system-prompt", [
         projectInstructions(
           request,
-          "Plan the work as a short todo list with TodoWrite and keep each item's status current.",
+          "Plan the work as a short todo list with TaskCreate and TaskUpdate, or TodoWrite if that is what you have, and keep each item's status current.",
         ),
         // Codex sees the same images through `--image`.
         ...(request.attachments.length > 0 ? ["View the attached images with the Read tool."] : []),
@@ -107,9 +158,11 @@ export const claudeCodeAdapter: AgentAdapter = {
     ];
   },
   normalizer() {
+    const tasks = taskTracker();
     return jsonLineNormalizer(
       (message) => {
-        if (message.type === "assistant") return assistantEvents(message.message);
+        if (message.type === "assistant") return assistantEvents(message.message, tasks);
+        if (message.type === "user") return tasks.results(message);
         return message.type === "result" ? resultEvents(message) : [];
       },
       (stderr) => failedRun(FAILURE, stderr, null),

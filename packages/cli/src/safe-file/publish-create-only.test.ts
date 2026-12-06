@@ -3,7 +3,7 @@ import { link, open, readFile, readdir, rename, unlink, utimes, writeFile } from
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { afterEach, describe, expect, it } from "vitest";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
+import { DURABLE_SCENARIO_TIMEOUT_MS, makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { publishFileSafely, SafeFileConflictError } from "../safe-file-publisher.js";
 import {
   utf8,
@@ -15,7 +15,7 @@ import type { VerificationHandle } from "./test-support.js";
 
 afterEach(removeTempRoots);
 
-describe("publishFileSafely", () => {
+describe("publishFileSafely", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("returns created false for exact create-only reuse", async () => {
     const root = await makeTempRoot("safe-file-create-reuse-");
     const destination = join(root, "resource.txt");

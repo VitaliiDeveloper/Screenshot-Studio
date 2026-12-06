@@ -127,6 +127,13 @@ authoritative validation. Attach it through an editor-side mapping, for example 
 `json.schemas` pointing at a file written by `screenshots schema > screenshots.schema.json`. Never add
 a `$schema` key to the project document: the strict schema rejects it as an unknown key.
 
+`screenshots migrate [--dry-run]` rewrites a project saved with an older schema version in the current
+one, under the same lock as every project write. It prints each step and each changed field (`+`
+added, `-` removed, `~` changed), including the defaults that validation fills in; `--dry-run` prints
+the same report and writes nothing. A project already at the current version is left as it is. Every
+other command refuses an older project and points here, and the editor asks before it updates one. A
+project from a newer version fails with advice to update the CLI.
+
 ## Export rules
 
 Layout-aware commands require `--layout <id-or-full-name>` when a project has more than one layout.
@@ -381,9 +388,10 @@ screenshots mcp [--project <file-or-folder>] [--store-specs <path>] [--read-only
 
 `mcp` runs a [Model Context Protocol](https://modelcontextprotocol.io) server on stdio for MCP clients
 such as Claude Code, Claude Desktop, Cursor, VS Code, and Windsurf. The client starts it; stdout
-carries the protocol and everything else goes to stderr. Its 25 tools call the same functions as the
+carries the protocol and everything else goes to stderr. Its tools call the same functions as the
 CLI commands: reads (`inspect_project`, `check_project`, `list_issues`, `get_screen`, `list_elements`,
-`get_element`, `list_themes`, `list_templates`, `get_project_schema`), `export_screenshots` into
+`get_element`, `list_themes`, `list_templates`, `get_project_schema`, `translation_status`,
+`get_guide` for the art-direction, critic, and translation guides), `export_screenshots` into
 `<project>/export`, and edits for elements, screens, locales, themes, templates, and publishing ids,
 each validated and written under the project lock.
 

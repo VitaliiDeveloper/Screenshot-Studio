@@ -2,7 +2,7 @@
 import { link, readFile, readdir, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
+import { DURABLE_SCENARIO_TIMEOUT_MS, makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { publishFileSafely } from "../safe-file-publisher.js";
 import {
   utf8,
@@ -12,7 +12,7 @@ import {
 
 afterEach(removeTempRoots);
 
-describe("publishFileSafely", () => {
+describe("publishFileSafely", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("returns created false when replacing an existing regular file", async () => {
     const root = await makeTempRoot("safe-file-replace-existing-");
     const destination = join(root, "resource.txt");

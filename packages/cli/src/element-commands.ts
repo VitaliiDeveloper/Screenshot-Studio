@@ -12,6 +12,7 @@ import {
   fitElementsToArtboard,
   fontIdentityKey,
   getLayout,
+  builtInWeightsHint,
   isBuiltInFontIdentity,
   mapElementLeaves,
   parseProject,
@@ -177,7 +178,7 @@ export function assertTextFontRegistered(project: Project, element: Element): vo
   const key = fontIdentityKey(identity);
   if (isBuiltInFontIdentity(identity) || project.fonts.some((font) => fontIdentityKey(font) === key)) return;
   throw new Error(
-    `Font "${identity.family}" ${identity.weight} is not registered; add it with screenshots font add first`,
+    `Font "${identity.family}" ${identity.weight} is not registered; add it with screenshots font add first${builtInWeightsHint(identity.family)}`,
   );
 }
 

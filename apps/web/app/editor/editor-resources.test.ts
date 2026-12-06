@@ -14,6 +14,7 @@ import {
   type EditorResourceSerializer,
 } from "./editor-resources";
 import { editorStore } from "@web/lib/editor/editor-store";
+import { ProjectMigrationRequired } from "@web/lib/clients/project-migration-client";
 import {
   clearProjectPersistenceIdentity,
   setProjectPersistenceIdentity,
@@ -270,6 +271,33 @@ describe("editor resources", () => {
     invalid.fetchProject.mockResolvedValue(Response.json({ nope: true }, { headers: { etag: '"revision-1"' } }));
     await expect(loadEditorResources(invalid)).rejects.toThrow();
     expect(invalid.loadImages).not.toHaveBeenCalled();
+  });
+
+  it("turns an older project's notice into a question instead of a load error", async () => {
+    const plan = { fromVersion: 0, toVersion: 1, steps: [{ from: 0, to: 1, description: "Rename a field" }] };
+    const notice = () => Response.json(
+      { error: "This project uses schema version 0.", code: "project-migration-required", migration: plan },
+      { status: 422, headers: { etag: '"revision-0"', "x-project-id": "project-route" } },
+    );
+    const dependencies = { ...successfulDependencies(), expectedProjectId: "project-route" };
+    dependencies.fetchProject.mockResolvedValue(notice());
+
+    const error = await loadEditorResources(dependencies).catch((caught: unknown) => caught);
+
+    expect(error).toBeInstanceOf(ProjectMigrationRequired);
+    expect((error as ProjectMigrationRequired).notice).toEqual({
+      projectId: "project-route",
+      revision: '"revision-0"',
+      plan,
+      message: "This project uses schema version 0.",
+    });
+    expect(dependencies.loadImages).not.toHaveBeenCalled();
+
+    const otherProject = { ...successfulDependencies(), expectedProjectId: "another-project" };
+    otherProject.fetchProject.mockResolvedValue(notice());
+    const mismatch = await loadEditorResources(otherProject).catch((caught: unknown) => caught);
+    expect(mismatch).not.toBeInstanceOf(ProjectMigrationRequired);
+    expect((mismatch as Error).message).toMatch(/active project changed/i);
   });
 
   it("requires an opaque project identifier before loading dependent resources", async () => {
