@@ -28,8 +28,12 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `screenshots element text --markup` (MCP `set_element_text` with `markup`) writes it; rows of
   layers without highlights stay plain text. Older CLI versions reject a CSV exchange file with the
   new `markup` column. `screenshots check` and Issues warn about a layer that lacks the highlights
-  of its base-locale or primary-size counterpart. The field comes without a schema version step, so
-  older editor and CLI versions reject a project that uses it.
+  of its base-locale or primary-size counterpart. In the editor, the selection toolbar's Color
+  highlights the words selected in the inline editor, growing the selection to edges the renderer
+  can place exactly; the inline editor shows the highlights while typing, and the Layer tab lists
+  them with Remove. The agent skill's art-direction and critic guides add an accent word: one
+  headline word in the deck's accent colour, checked for contrast. The field comes without a schema
+  version step, so older editor and CLI versions reject a project that uses it.
 
 ### Fixed
 

@@ -6,6 +6,7 @@ import {
   type Element,
   type ElementPatchRequest,
   findElementLocation,
+  type TextFragment,
   getLayout,
   groupElements as groupElementsCore,
   replaceLayout,
@@ -39,6 +40,11 @@ export interface EditorSelectionActions {
   setSelection: (items: SelectionRef[]) => void;
   setApplyScope: (scope: ApplyScope) => void;
   patchElement: <T extends Element["type"]>(request: PatchElementRequest<T>) => void;
+  /** Replace text layers' highlights in one recorded step; a write without fragments removes them. */
+  setTextFragments: (
+    writes: ReadonlyArray<{ screenId: string; elementId: string; fragments: TextFragment[] | undefined }>,
+    historyGroupKey: string | null,
+  ) => void;
   moveSelected: (delta: { x: number; y: number }) => void;
   removeSelected: () => void;
   setSelectedLocked: (locked: boolean) => void;
@@ -113,6 +119,21 @@ export function createEditorSelectionActions(set: EditorSet): EditorSelectionAct
         });
         // Every screen in scope changes in this one recorded step, so one undo reverts them all.
         return recordProjectChange(state, project, `element:${ownerScreenId}:${id}:${scope}`);
+      }),
+    setTextFragments: (writes, historyGroupKey) =>
+      set((state) => {
+        if (!state.project || !state.activeLayoutId || writes.length === 0) return state;
+        const project = produce(state.project, (draft) => {
+          const screens = draft.layouts.find((layout) => layout.id === state.activeLayoutId)?.screens ?? [];
+          for (const write of writes) {
+            const screen = screens.find((candidate) => candidate.id === write.screenId);
+            const element = screen ? findElementLocation(screen, write.elementId)?.element : undefined;
+            if (element?.type !== "text") continue;
+            if (write.fragments) element.fragments = write.fragments;
+            else delete element.fragments;
+          }
+        });
+        return recordProjectChange(state, project, historyGroupKey);
       }),
     moveSelected: (delta) =>
       set((state) => {

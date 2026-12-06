@@ -14,6 +14,7 @@ import {
   type Element,
   type FontAsset,
   type Screen,
+  type TextFragment,
 } from "@screenshot-studio/core/model";
 import type { ElementPatchFor } from "@web/lib/editor/editor-store";
 import { editorUi, InsetPanel } from "@web/components/editor-ui";
@@ -57,6 +58,7 @@ export function ElementTypeInspectorSections({
   screen,
   textSizeAccessory,
   nativeReasons,
+  onRemoveHighlight,
 }: {
   element: Element;
   fonts: FontAsset[];
@@ -70,6 +72,7 @@ export function ElementTypeInspectorSections({
   screen?: Pick<Screen, "platform" | "device" | "artboard">;
   textSizeAccessory?: ReactNode;
   nativeReasons?: readonly NativePlacementReason[];
+  onRemoveHighlight?: (fragment: TextFragment) => void;
 }) {
   const [framePickerOpen, setFramePickerOpen] = useState(false);
   const patchText = (change: ElementPatchFor<"text">) => onPatch(element.id, "text", change);
@@ -112,6 +115,7 @@ export function ElementTypeInspectorSections({
             element={element}
             fonts={fonts}
             onChange={patchText}
+            onRemoveHighlight={onRemoveHighlight}
             sizeAccessory={textSizeAccessory}
           />
         </Section>

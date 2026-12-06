@@ -425,8 +425,9 @@ On the editable artboard a selection shows a **W × H** badge below its rotation
 artboard px: the layer box for one layer, the selection bounds for several. A single unlocked text
 layer also gets a selection toolbar above it with **Font**, **Color**, and **Fit**, the same edits
 the Layer tab makes; Fit is the Fit text fix and is enabled only while the layer overflows. Badge and
-toolbar step aside while a layer is dragged, transformed, or edited inline, so the pink snap guides
-stay readable. With a selection, focus outside a control, and no menu open, arrows nudge it 10 px
+toolbar step aside while a layer is dragged or transformed, so the pink snap guides stay readable.
+While a layer is edited inline the badge stays hidden, and the toolbar shows only while words are
+selected in the text. With a selection, focus outside a control, and no menu open, arrows nudge it 10 px
 and Shift+arrows 50 px, one undo step per press; locked layers stay put. ⌘D duplicates, ⌘G groups,
 and Delete removes the selection.
 
@@ -440,6 +441,26 @@ opens the search; ⌘J (Ctrl+J) toggles the Agent panel. The app cancels the bro
 and Ctrl+E do not move focus to Chrome's address bar, and Ctrl+J does not open its downloads. Letter shortcuts match the typed character, so AZERTY keeps Z on its Z key;
 where the layout has no Latin letter (Cyrillic), they use the physical key instead, with the same
 result for the bracket keys. `[` and `]` also work when Option or AltGr produces them.
+
+With words selected in the inline editor, the toolbar's **Color** highlights those words instead of
+recolouring the layer. A press on Color commits the text and keeps the words selected for the
+picker, and the toolbar stays on them until the canvas is pressed or focus leaves for another
+control. The selection grows outward to edges the shared renderer can place exactly: to whole
+characters, to whole words of joined (Arabic-script) letters, and to the whole run of the other
+writing direction, such as "iPhone 15 Pro" in Hebrew copy. Colouring words inside a highlight cuts
+it back, touching highlights of one colour merge, and the layer's own colour removes the highlight
+from those words. A ninth highlight is refused with a note in the toolbar. One picker session on
+the same words is one undo step. A press on Color commits the typed text first, so typing and then
+highlighting makes two undo steps: the first undo removes the highlight, the next the typing. The change follows **Apply to** and skips a counterpart that is
+locked or whose text differs; each size snaps the words in its own writing direction. While a
+highlighted layer is edited inline, the editor paints the highlights over the typed text, carried
+over each edit as the commit carries them. This view is editor-only: the browser lays the text out a
+second time over the textarea, with the same box, font, spacing, direction, and wrapping. Should a
+browser ever wrap the two differently, the colours sit off the typed letters until the text is
+committed; the canvas and export draw the committed highlights through the shared renderer and are
+unaffected. The Layer tab lists a text layer's **Highlights** under Content, each with its colour
+and words. **Remove** takes that highlight out whole, without snapping, as its own undo step and
+under the same Apply to rule; focus moves to the next row, or to Content when none is left.
 
 A text layer that Issues reports as overflowing gets an amber state on every artboard that shows it:
 an amber frame on the layer box, which stays the box the layer is moved and resized by, and a dashed

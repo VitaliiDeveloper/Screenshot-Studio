@@ -25,6 +25,7 @@ import { findStoreTarget, leadStoreSizeId, type StoreSpecs } from "@screenshot-s
 import { getScreen, type Element } from "@screenshot-studio/core/model";
 import type { ProjectIssue } from "@screenshot-studio/core/validation";
 import { editorStore, selectApplyScope, type ElementPatchFor } from "@web/lib/editor/editor-store";
+import { removeTextHighlight } from "@web/lib/editor/editor-text-highlights";
 import { mutateAndSave, mutateAndScheduleSave } from "@web/lib/editor/mutate-and-save";
 import { flushScheduledSave } from "@web/lib/editor/debounced-save";
 import { officialBezelCandidate } from "@web/lib/editor/editor-official-bezel";
@@ -386,6 +387,15 @@ export function Inspector({
               element={element}
               fonts={project.fonts}
               onPatch={patch}
+              onRemoveHighlight={element.type === "text" && selectedItems[0]
+                ? (fragment) => removeTextHighlight({
+                  screenId: selectedItems[0]!.screenId,
+                  elementId: element.id,
+                  content: element.content,
+                  range: fragment,
+                  scope: applyScope,
+                })
+                : undefined}
               onDuplicate={() => mutateAndSave(() => editorStore.getState().duplicateSelected())}
               onUngroup={() => mutateAndSave(() => editorStore.getState().ungroupSelected())}
               screen={screen}

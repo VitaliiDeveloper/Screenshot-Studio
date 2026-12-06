@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from "vitest";
-import { fragmentPlacementMessage, fragmentPlacementReasons, type FragmentPlacementReason } from "./fragment-placement.js";
+import {
+  fragmentPlacementMessage,
+  fragmentPlacementReasons,
+  snapFragmentRange,
+  type FragmentPlacementReason,
+} from "./fragment-placement.js";
 
 const color = "#FFD60A";
 
@@ -109,5 +114,30 @@ describe("fragmentPlacementReasons", () => {
     expect(fragmentPlacementMessage(["grapheme", "mixed-direction", "joined-word"])).toBe(
       "Highlight cannot be placed exactly: an edge splits a character; an edge falls inside text of the other writing direction; an edge splits a word whose letters join",
     );
+  });
+});
+
+describe("snapFragmentRange", () => {
+  const snapped = (content: string, direction: "ltr" | "rtl", selected: string, occurrence = 0) => {
+    let start = -1;
+    for (let found = 0; found <= occurrence; found += 1) start = content.indexOf(selected, start + 1);
+    const range = snapFragmentRange(content, direction, { start, end: start + selected.length });
+    return content.slice(range.start, range.end);
+  };
+
+  it.each([
+    ["keeps a range the canvas places exactly", "Unbelievably simple", "ltr", "believ", "believ"],
+    ["widens a partial joined Arabic word to the word", "تتبع كل جري", "rtl", "تب", "تتبع"],
+    ["widens a word inside an opposite-direction run to the whole run", "Say مرحبا بالعالم to the world", "ltr", "بالعالم", "مرحبا بالعالم"],
+    ["widens a Latin word inside right-to-left text to its run", "השווה את iPhone 15 Pro לדגמים", "rtl", "15", "iPhone 15 Pro"],
+    ["widens a digit inside a number to the number", "חסוך 50% היום", "rtl", "0", "50%"],
+  ] as const)("%s", (_name, content, direction, selected, expected) => {
+    expect(snapped(content, direction, selected)).toBe(expected);
+  });
+
+  it("widens an edge inside a character, and keeps the text's ends and line breaks", () => {
+    expect(snapFragmentRange("Go \u{1F680} now", "ltr", { start: 4, end: 5 })).toEqual({ start: 3, end: 5 });
+    expect(snapFragmentRange("مرحبا", "rtl", { start: 0, end: 5 })).toEqual({ start: 0, end: 5 });
+    expect(snapFragmentRange("Say مرحبا\nworld", "ltr", { start: 4, end: 9 })).toEqual({ start: 4, end: 9 });
   });
 });

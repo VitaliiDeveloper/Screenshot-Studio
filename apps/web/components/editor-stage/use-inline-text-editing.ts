@@ -1,16 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 
-import { useRef, useState } from "react";
+import { useReducer, useRef } from "react";
 import type { Element } from "@screenshot-studio/core/model";
 import type { StageProjection } from "./stage-model.js";
-import { deriveInlineTextStyle } from "./inline-text-editing-model.js";
-
-export interface InlineTextEditingState {
-  screenId: string;
-  id: string;
-  value: string;
-}
+import { deriveInlineTextStyle, draftHighlights, inlineTextEditing } from "./inline-text-editing-model.js";
 
 export interface InlineTextEditingInput {
   projections: readonly StageProjection[];
@@ -31,7 +25,7 @@ export function useInlineTextEditing({
   selectElement,
   commitText,
 }: InlineTextEditingInput) {
-  const [editing, setEditing] = useState<InlineTextEditingState | null>(null);
+  const [editing, dispatch] = useReducer(inlineTextEditing, null);
   const endingRef = useRef(false);
   const editingProjection = editing
     ? projections.find((projection) => projection.screen.id === editing.screenId)
@@ -56,13 +50,15 @@ export function useInlineTextEditing({
     })
     : undefined;
 
+  const draftFragments = editing && editingElement ? draftHighlights(editingElement, editing.value) : undefined;
+
   const finishEditing = (save: boolean) => {
     if (!editing || endingRef.current) return;
     endingRef.current = true;
     if (save && !getLiveElement(editing.screenId, editing.id)?.locked) {
       commitText(editing.screenId, editing.id, editing.value);
     }
-    setEditing(null);
+    dispatch({ type: "end" });
     queueMicrotask(() => { endingRef.current = false; });
   };
 
@@ -74,20 +70,21 @@ export function useInlineTextEditing({
     if (!canEdit || element.locked) return;
     endingRef.current = false;
     selectElement(screenId, element.id);
-    setEditing({ screenId, id: element.id, value });
+    dispatch({ type: "begin", screenId, id: element.id, value });
   };
 
-  const setValue = (value: string) => {
-    if (editing) setEditing({ ...editing, value });
-  };
+  const setValue = (value: string) => dispatch({ type: "value", value });
+  const setSelection = (selection: { start: number; end: number }) => dispatch({ type: "select", selection });
 
   return {
     editing,
     editingProjection,
     editingElement,
+    draftFragments,
     style,
     beginTextEditing,
     finishEditing,
     setValue,
+    setSelection,
   };
 }

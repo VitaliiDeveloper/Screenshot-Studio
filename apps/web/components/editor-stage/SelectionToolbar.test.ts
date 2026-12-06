@@ -10,7 +10,7 @@ Object.assign(globalThis, { React });
 
 const element = { ...createTextElement({ x: 0, y: 0 }), color: "#112233" };
 
-function render(fitSize: number | null | undefined) {
+function render(fitSize: number | null | undefined, extra: Partial<React.ComponentProps<typeof SelectionToolbar>> = {}) {
   return renderToStaticMarkup(React.createElement(SelectionToolbar, {
     element,
     fonts: [],
@@ -18,6 +18,7 @@ function render(fitSize: number | null | undefined) {
     style: {},
     onChange: () => undefined,
     onFit: () => undefined,
+    ...extra,
   })).replace(/ class="[^"]*"/g, "");
 }
 
@@ -34,5 +35,14 @@ describe("SelectionToolbar", () => {
   it("disables Fit unless the layer overflows and a size fits", () => {
     expect(render(undefined)).toMatch(/aria-label="Fit text" disabled="" title="The text fits its box\."/);
     expect(render(null)).toMatch(/aria-label="Fit text" disabled="" title="The text overflows even at 1 px\./);
+  });
+
+  it("colours the selected words while the inline editor has them, and says why a highlight was refused", () => {
+    const markup = render(undefined, { range: { color: "#ff5a5f" }, notice: "A text layer holds at most 8 highlights" });
+    expect(markup).toContain('aria-label="Selected text color" value="#ff5a5f"');
+    expect(markup).not.toContain('aria-label="Selection color"');
+    expect(markup).toContain("Highlight the selected words. The layer&#x27;s own colour removes their highlight.");
+    expect(markup).toContain('<span role="status">A text layer holds at most 8 highlights</span>');
+    expect(render(undefined)).not.toContain('role="status"');
   });
 });
