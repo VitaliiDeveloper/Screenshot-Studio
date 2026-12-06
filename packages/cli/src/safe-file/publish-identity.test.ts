@@ -3,7 +3,7 @@ import { constants } from "node:fs";
 import { link, lstat, open, readFile, readdir, rename, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
+import { DURABLE_SCENARIO_TIMEOUT_MS, makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   execFileAsync,
   utf8,
@@ -14,7 +14,7 @@ import type { VerificationHandle } from "./test-support.js";
 
 afterEach(removeTempRoots);
 
-describe("publishFileSafely", () => {
+describe("publishFileSafely", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("uses BigIntStats for exact publication identity and link-count checks", async () => {
     const root = await makeTempRoot("safe-file-published-bigint-identity-");
     const statOptions: unknown[] = [];
