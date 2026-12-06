@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { TextElement } from "@screenshot-studio/core/model";
+import { applyElementPatchToScope } from "./editor-apply-to.js";
 import { editorStore } from "./editor-store.js";
 import { iphone65Target, project } from "./editor-store-test-fixtures.js";
 import { colorTextRange, removeTextHighlight, type TextHighlightRequest } from "./editor-text-highlights.js";
@@ -83,6 +84,24 @@ describe("colorTextRange", () => {
     expect(headline().fragments).toEqual([{ start: 0, end: 5, color: yellow }, { start: 12, end: 15, color: red }]);
     // The variant keeps only its own highlight, which followed the edit from "run" to "ride".
     expect(headline(variantIndex)).toMatchObject({ content: "Track every ride", fragments: [{ start: 12, end: 16, color: red }] });
+  });
+});
+
+describe("highlighting after typing", () => {
+  it("commits the typed text with its highlights moved, then adds the new one as a second undo step", () => {
+    colorTextRange(request({ start: 12, end: 15 }, red));
+    editorStore.getState().endHistoryGroup();
+    // A press on Color first commits the inline editor's text through the stage's own call.
+    const typed = "Track every long run";
+    applyElementPatchToScope({ id: "headline", type: "text", patch: { content: typed }, screenId: "hero", scope: "screen" });
+    expect(headline()).toMatchObject({ content: typed, fragments: [{ start: 17, end: 20, color: red }] });
+
+    colorTextRange(request({ start: 0, end: 5 }, yellow, { content: typed }));
+    expect(headline().fragments).toEqual([{ start: 0, end: 5, color: yellow }, { start: 17, end: 20, color: red }]);
+    editorStore.getState().undo();
+    expect(headline()).toMatchObject({ content: typed, fragments: [{ start: 17, end: 20, color: red }] });
+    editorStore.getState().undo();
+    expect(headline()).toMatchObject({ content, fragments: [{ start: 12, end: 15, color: red }] });
   });
 });
 

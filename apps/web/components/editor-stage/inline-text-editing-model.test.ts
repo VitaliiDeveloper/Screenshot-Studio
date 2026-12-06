@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from "vitest";
-import type { TextElement } from "@screenshot-studio/core/model";
+import { writeTextContent, type TextElement } from "@screenshot-studio/core/model";
 import {
   deriveInlineTextStyle,
+  draftHighlights,
   highlightSegments,
   inlineTextEditing,
   rangeColor,
@@ -65,5 +66,17 @@ describe("inlineTextEditing", () => {
     expect(inlineTextEditing(selected, { type: "end" })).toBeNull();
     expect(inlineTextEditing(selected, begin)).toEqual({ screenId: "hero", id: "headline", value: "Ship it" });
     expect(inlineTextEditing(null, { type: "select", selection: { start: 0, end: 4 } })).toBeNull();
+  });
+});
+
+describe("draftHighlights", () => {
+  it("paints the highlights the commit will write for the typed text", () => {
+    const highlighted = { ...element, content: "Track every run", fragments: [{ start: 0, end: 5, color: "#FFD60A" }, { start: 12, end: 15, color: "#FF5A5F" }] };
+    for (const draft of ["Track every long run", "Now track every run", "Track run", "Track every", "Track every run"]) {
+      const committed = structuredClone(highlighted);
+      writeTextContent(committed, draft);
+      expect(draftHighlights(highlighted, draft)).toEqual(committed.fragments);
+    }
+    expect(draftHighlights(element, "Typed")).toBeUndefined();
   });
 });
