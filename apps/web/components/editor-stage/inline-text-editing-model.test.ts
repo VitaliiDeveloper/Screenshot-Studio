@@ -34,6 +34,15 @@ describe("inline text editing model", () => {
       textAlign: "right",
     });
   });
+
+  it("keeps the canvas's default font smoothing, so the draft keeps the rendered weight", () => {
+    expect(deriveInlineTextStyle({
+      element,
+      projection: { x: 0, y: 0, direction: "ltr" },
+      baseX: 0,
+      zoom: 1,
+    })).toMatchObject({ WebkitFontSmoothing: "auto", MozOsxFontSmoothing: "auto" });
+  });
 });
 
 describe("inline highlight segments", () => {
