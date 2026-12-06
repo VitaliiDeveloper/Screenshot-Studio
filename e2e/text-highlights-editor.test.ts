@@ -59,6 +59,24 @@ describe("text highlights in the editor", () => {
     expect(await mirror.count()).toBe(0);
   });
 
+  it("keeps the selected words when Tab moves into the toolbar, and drops them on a new selection", async () => {
+    const page = await openEditor();
+    const textarea = await editHeadline(page);
+    await textarea.evaluate((element: HTMLTextAreaElement) => element.setSelectionRange(0, 0));
+    for (let step = 0; step < 4; step += 1) await textarea.press("Shift+ArrowRight");
+    const toolbar = page.getByRole("toolbar", { name: "Selection actions" });
+    await toolbar.waitFor({ state: "visible" });
+    await textarea.press("Tab");
+    await toolbar.getByLabel("Selected text color", { exact: true }).fill("#0000ff");
+    await expect.poll(() => headline().fragments).toEqual([{ start: 0, end: 4, color: "#0000ff" }]);
+
+    await page.getByRole("button", { name: "Hero support", exact: true }).click();
+    await page.getByRole("button", { name: "Hero headline", exact: true }).click();
+    await toolbar.getByLabel("Selection color", { exact: true }).fill("#00ff00");
+    await expect.poll(() => (heroLayer("headline") as { color?: string }).color).toBe("#00ff00");
+    expect(headline().fragments).toEqual([{ start: 0, end: 4, color: "#0000ff" }]);
+  });
+
   it("removes a highlight from the inspector list, with undo and redo", async () => {
     const page = await openEditor();
     const textarea = await editHeadline(page);
