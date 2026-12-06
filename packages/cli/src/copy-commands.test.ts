@@ -79,11 +79,11 @@ describe("copy export", () => {
     const { projectPath, copyPath } = await fixture();
     const records = await exportCsv(projectPath, copyPath("copy.csv"));
     expect(records).toEqual([
-      ["screen", "element", "source", "de", "ar"],
-      ["hero", "title", "Track every run", "Verfolge jeden Lauf", "تتبع كل جري"],
-      ["hero", "badge-label", "4.9 stars", "4,9 Sterne", "٤٫٩ نجوم"],
-      ["more", "title", "Share it", "Teile es", "شاركه"],
-      ["more", "badge-label", "Top rated", "Bestbewertet", "الأعلى تقييمًا"],
+      ["screen", "element", "source", "de", "ar", "markup"],
+      ["hero", "title", "Track every run", "Verfolge jeden Lauf", "تتبع كل جري", "false"],
+      ["hero", "badge-label", "4.9 stars", "4,9 Sterne", "٤٫٩ نجوم", "false"],
+      ["more", "title", "Share it", "Teile es", "شاركه", "false"],
+      ["more", "badge-label", "Top rated", "Bestbewertet", "الأعلى تقييمًا", "false"],
     ]);
   });
 
@@ -92,7 +92,7 @@ describe("copy export", () => {
     const out = JSON.parse(await runCopyCommand(projectPath, ["export"], { out: copyPath("copy.json"), locale: "ar", json: "true" }));
     expect(out).toMatchObject({ layout: "default", base: "en", locales: ["ar"], rows: 4 });
     const table = JSON.parse(await read(copyPath("copy.json")));
-    expect(table.rows[0]).toEqual({ screen: "hero", element: "title", source: "Track every run", text: { ar: "تتبع كل جري" } });
+    expect(table.rows[0]).toEqual({ screen: "hero", element: "title", source: "Track every run", markup: false, text: { ar: "تتبع كل جري" } });
   });
 
   it.each([
@@ -165,7 +165,7 @@ describe("copy import", () => {
     expect(screens[3].elements[0].fragments).toEqual(kept);
   });
 
-  it("skips rows whose base text changed since export, and --force writes them", async () => {
+  it("skips rows whose base text or highlights changed since export, and --force writes them", async () => {
     const { projectPath, copyPath } = await fixture();
     const records = await exportCsv(projectPath, copyPath("copy.csv"));
     records[1]![3] = "Neu";
@@ -175,7 +175,7 @@ describe("copy import", () => {
 
     const skipped = await runCopyCommand(projectPath, ["import", copyPath("copy.csv")], {});
     expect(skipped).toBe([
-      "Skipped hero/title [de]: base text changed since export (use --force to write anyway)",
+      "Skipped hero/title [de]: base text or highlights changed since export (use --force to write anyway)",
       "Written 1, skipped 1, unchanged 6",
     ].join("\n"));
     let project = JSON.parse(await read(projectPath));
@@ -192,7 +192,7 @@ describe("copy import", () => {
     const { projectPath, copyPath } = await fixture();
     const records = await exportCsv(projectPath, copyPath("copy.csv"));
     records[1]![3] = "Valid edit";
-    records.push(["hero", "no-such-layer", "x", "y", ""], ["hero-de", "title", "x", "y", ""]);
+    records.push(["hero", "no-such-layer", "x", "y", "", ""], ["hero-de", "title", "x", "y", "", ""]);
     await writeFile(copyPath("copy.csv"), formatCsv(records));
     const before = await read(projectPath);
     await expect(runCopyCommand(projectPath, ["import", copyPath("copy.csv")], {}))
@@ -273,7 +273,7 @@ describe("copy import", () => {
     expect(output).toContain("Skipped hero/title [de]");
     expect(await read(projectPath)).toBe(before);
     const after = await exportCsv(projectPath, copyPath("after.csv"));
-    expect(after.slice(1).map((record) => record.slice(3))).toEqual(Array(6).fill(["", ""]));
+    expect(after.slice(1).map((record) => record.slice(3, 5))).toEqual(Array(6).fill(["", ""]));
   });
 
   it("pairs exact-size variants through their root, not their row position", async () => {
@@ -382,8 +382,9 @@ describe("copy highlight markup", () => {
   it("writes markup only in rows whose base layer has highlights, escaping literal brackets there", async () => {
     const { projectPath, copyPath } = await highlighted();
     const records = await exportCsv(projectPath, copyPath("copy.csv"));
-    expect(records[1]).toEqual(["hero", "title", "[Track] every [run]", "Verfolge jeden [Lauf]", "\\[جديد\\] تتبع"]);
-    expect(records[3]).toEqual(["more", "title", "Share it", "[NEU] Teile es", "شاركه"]);
+    expect(records[0]).toEqual(["screen", "element", "source", "de", "ar", "markup"]);
+    expect(records[1]).toEqual(["hero", "title", "[Track] every [run]", "Verfolge jeden [Lauf]", "\\[جديد\\] تتبع", "true"]);
+    expect(records[3]).toEqual(["more", "title", "Share it", "[NEU] Teile es", "شاركه", "false"]);
 
     expect(await importCells(projectPath, copyPath("copy.csv"), {})).toEqual({ written: 0, skipped: 0, unchanged: 8, warnings: [] });
   });
@@ -421,6 +422,34 @@ describe("copy highlight markup", () => {
     expect(ar).not.toHaveProperty("fragments");
   });
 
+  it("imports a file without the markup column, written before it existed, exactly as one with it", async () => {
+    const outcomes = [];
+    for (const keepMarker of [true, false]) {
+      const { projectPath, copyPath } = await highlighted();
+      const records = await exportCsv(projectPath, copyPath("copy.csv"));
+      await writeFile(copyPath("copy.csv"), formatCsv(keepMarker ? records : records.map((record) => record.slice(0, 5))));
+      const report = await importCells(projectPath, copyPath("copy.csv"), { "1:3": "[Lauf] verfolgen", "3:3": "[NEU] Teile es jetzt" });
+      outcomes.push({ report, ...(await titles(projectPath)) });
+    }
+    expect(outcomes[0]).toMatchObject({
+      report: { written: 2, skipped: 0, warnings: [] },
+      de: { content: "Lauf verfolgen", fragments: [{ start: 0, end: 4, color: green }] },
+      moreDe: { content: "[NEU] Teile es jetzt" },
+    });
+    expect(outcomes[1]).toEqual(outcomes[0]);
+  });
+
+  it("skips a row whose base layer only moved a highlight since export", async () => {
+    const { projectPath, copyPath } = await highlighted();
+    await exportCsv(projectPath, copyPath("copy.csv"));
+    await editProject(projectPath, (project) => {
+      project.layouts[0].screens[0].elements[0].fragments = [{ start: 6, end: 11, color: red }];
+    });
+    const report = await importCells(projectPath, copyPath("copy.csv"), { "1:3": "Verfolge [jeden] Lauf" });
+    expect(report.warnings).toContain("Skipped hero/title [de]: base text or highlights changed since export (use --force to write anyway)");
+    expect((await titles(projectPath)).de).toMatchObject({ content: "Verfolge jeden Lauf", fragments: [{ start: 15, end: 19, color: green }] });
+  });
+
   it("treats a file exported under the other row rule as stale", async () => {
     const plain = await fixture();
     await exportCsv(plain.projectPath, plain.copyPath("copy.csv"));
@@ -428,7 +457,7 @@ describe("copy highlight markup", () => {
       project.layouts[0].screens[0].elements[0].fragments = [{ start: 12, end: 15, color: red }];
     });
     expect((await importCells(plain.projectPath, plain.copyPath("copy.csv"), { "1:3": "Jeden [Lauf] verfolgen" })).warnings)
-      .toEqual(["Skipped hero/title [de]: base text changed since export (use --force to write anyway)"]);
+      .toEqual(["Skipped hero/title [de]: base text or highlights changed since export (use --force to write anyway)"]);
 
     const { projectPath, copyPath } = await highlighted();
     await exportCsv(projectPath, copyPath("copy.csv"));
@@ -437,8 +466,8 @@ describe("copy highlight markup", () => {
     });
     // The Arabic cell was escaped as markup, so it no longer equals its plain target either.
     expect((await importCells(projectPath, copyPath("copy.csv"), { "1:3": "Jeden [Lauf] verfolgen" })).warnings).toEqual([
-      "Skipped hero/title [de]: base text changed since export (use --force to write anyway)",
-      "Skipped hero/title [ar]: base text changed since export (use --force to write anyway)",
+      "Skipped hero/title [de]: base text or highlights changed since export (use --force to write anyway)",
+      "Skipped hero/title [ar]: base text or highlights changed since export (use --force to write anyway)",
     ]);
     expect((await titles(projectPath)).de.content).toBe("Verfolge jeden Lauf");
   });

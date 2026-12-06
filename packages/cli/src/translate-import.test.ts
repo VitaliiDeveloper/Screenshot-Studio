@@ -3,7 +3,7 @@ import { writeFile } from "node:fs/promises";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { removeTempRoots } from "@screenshot-studio/core/test-support";
 import type { CheckReport } from "./check-command.js";
-import { formatCsv } from "./csv.js";
+import { formatCsv, parseCsv } from "./csv.js";
 import { runTranslateCommand } from "./translate-commands.js";
 import type { TranslationFile } from "./translate-file.js";
 import { checkReport, exportFile, fillCsv, fixture, importFile, read, textOf } from "./translate-test-support.js";
@@ -69,6 +69,30 @@ describe("translate import", () => {
     ]);
   });
 
+  it("imports a file without the markup column, written before it existed, exactly as one with it", async () => {
+    const results = [];
+    for (const keepMarker of [true, false]) {
+      const { projectPath, file } = await fixture();
+      const raw = JSON.parse(await read(projectPath));
+      raw.layouts[0].screens[0].elements[0].fragments = [{ start: 12, end: 15, color: "#FFD60A" }];
+      await writeFile(projectPath, JSON.stringify(raw));
+      await exportFile(projectPath, file("de.csv"));
+      const records = parseCsv(await read(file("de.csv")));
+      expect(records[0]![4]).toBe("markup");
+      await writeFile(file("de.csv"), formatCsv(keepMarker ? records : records.map((record) => record.filter((_, column) => column !== 4))));
+      await fillCsv(file("de.csv"), { "hero/title": "Jeden [Lauf] verfolgen", "more/badge-label": "[Top] bewertet" });
+      const { report } = await importFile(projectPath, file("de.csv"));
+      const screens = JSON.parse(await read(projectPath)).layouts[0].screens;
+      results.push({ report, title: screens[2].elements[0], badge: screens[3].elements[1].children[0] });
+    }
+    expect(results[0]).toMatchObject({
+      report: { written: 2, skipped: 0, ok: true },
+      title: { content: "Jeden Lauf verfolgen", fragments: [{ start: 6, end: 10, color: "#FFD60A" }] },
+      badge: { content: "[Top] bewertet" },
+    });
+    expect(results[1]).toEqual(results[0]);
+  });
+
   it("dry-run reports without writing a byte", async () => {
     const { projectPath, file } = await fixture();
     await exportFile(projectPath, file("de.json"));
@@ -125,7 +149,7 @@ describe("translate import", () => {
     expect(report).toMatchObject({ written: 0, skipped: 2, ok: true });
     expect(exitCode).toBe(0);
     expect(report.warnings).toEqual([
-      "Skipped hero/title [de]: base text changed since export (use --force to write anyway)",
+      "Skipped hero/title [de]: base text or highlights changed since export (use --force to write anyway)",
       "Skipped more/title [de]: layer is locked",
     ]);
     expect((await importFile(projectPath, file("de.csv"), { strict: "true" })).exitCode).toBe(1);

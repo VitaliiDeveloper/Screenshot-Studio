@@ -2,6 +2,7 @@
 import {
   BYTE_ORDER_MARK,
   EXCHANGE_FIXED_COLUMNS,
+  EXCHANGE_MARKUP_COLUMN,
   exchangeCsvRecords,
   type CopyTable,
   type ExchangeFormat,
@@ -49,6 +50,8 @@ export interface TranslationRow {
   screen: string;
   element: string;
   source: string;
+  /** Export sets it: whether `source` and `translation` are bracket markup. Import ignores it and follows the base layer. */
+  markup?: boolean;
   translation: string;
   status?: TranslationStatus;
   context?: TranslationContext;
@@ -66,19 +69,19 @@ export interface TranslationFile {
 
 /** CSV context columns, in order, after the translation column. Import ignores their values. */
 const CONTEXT_COLUMNS = [
-  "status", "target_screen", "target_element", "screen_name", "slide", "size", "element_name", "role", "box_width", "box_height",
+  EXCHANGE_MARKUP_COLUMN, "status", "target_screen", "target_element", "screen_name", "slide", "size", "element_name", "role", "box_width", "box_height",
   "font_size", "line_height", "max_lines", "source_lines", "source_length", "length_hint",
 ] as const;
 
 export function serializeTranslationFile(file: TranslationFile, format: ExchangeFormat): string {
   if (format === "json") return `${JSON.stringify(file, null, 2)}\n`;
-  const cell = (value: string | number | null | undefined) => value === null || value === undefined ? "" : String(value);
+  const cell = (value: string | number | boolean | null | undefined) => value === null || value === undefined ? "" : String(value);
   return `${BYTE_ORDER_MARK}${formatCsv([
     [...EXCHANGE_FIXED_COLUMNS, file.locale, ...CONTEXT_COLUMNS],
     ...file.rows.map((row) => {
       const context = row.context;
       return [
-        row.screen, row.element, row.source, row.translation, cell(row.status),
+        row.screen, row.element, row.source, row.translation, cell(row.markup), cell(row.status),
         cell(context?.targetScreen), cell(context?.targetElement), cell(context?.screenName), cell(context?.slide), cell(context?.size), cell(context?.elementName),
         cell(context?.role), cell(context?.boxWidth), cell(context?.boxHeight), cell(context?.fontSize),
         cell(context?.lineHeight), cell(context?.maxLines), cell(context?.sourceLines),

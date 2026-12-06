@@ -60,8 +60,9 @@ not in the project folder, and `--layout <id>` when the project has more than on
    screenshots element text <targetScreen> <targetElement> -- "<translation>"
    ```
 
-   When the row's `source` has brackets, add `--markup` and keep the brackets in the translation:
+   When the row's `markup` is `true`, add `--markup` and keep the brackets in the translation:
    `screenshots element text <targetScreen> <targetElement> --markup -- "Jeden [Lauf] verfolgen"`.
+   When it is `false`, write brackets as plain text and leave `--markup` out.
 
 4. **Translate each row**, using its `context`:
    - `maxLines` is a hard limit: the renderer drops every line past it. Never put more hard line
@@ -78,12 +79,13 @@ not in the project folder, and `--layout <id>` when the project has more than on
      capitalization. Don't add leading or trailing spaces or a final newline.
    - Leave `translation` empty to skip a row, for example a brand name that stays the same. It will
      keep appearing as untranslated, which is expected.
-   - **Highlights.** Brackets in `source`, as in `Track every [run]`, mark words drawn in a highlight
-     colour. Put brackets around the words of your translation that carry the same meaning, wherever
-     they land: `Jeden [Lauf] verfolgen`. Keep the same number of highlights where the language
-     allows, because the n-th pair takes the n-th colour. In these rows only, write a literal bracket
-     as `\[` or `\]` and a backslash as `\\`; rows without brackets in `source` take brackets
-     literally. Never write `fragments` offsets.
+   - **Highlights.** In a row whose `markup` is `true`, brackets in `source`, as in
+     `Track every [run]`, mark words drawn in a highlight colour. Put brackets around the words of
+     your translation that carry the same meaning, wherever they land: `Jeden [Lauf] verfolgen`.
+     Keep the same number of highlights where the language allows, because the n-th pair takes the
+     n-th colour. In these rows only, write a literal bracket as `\[` or `\]` and a backslash as
+     `\\`. A row whose `markup` is `false` is plain text: brackets there, as in `[NEW]`, are literal,
+     so translate them as `[NEU]`, never escaped. Never write `fragments` offsets.
 
 5. **Check, then write:**
 
@@ -125,7 +127,9 @@ not in the project folder, and `--layout <id>` when the project has more than on
    ```
 
    A `missing-highlights` warning means a translated layer has no highlights while its base-locale
-   layer has some. Set them with `element text --markup` as in step 3.
+   layer has some. Set them with `element text --markup` as in step 3. A `fragment-placement`
+   blocker means a highlight edge falls inside a joined Arabic word or at the edge of a run in the
+   other direction: move the brackets to whole words and import again.
 
    If glyphs are missing (boxes or a fallback font in the PNG), the registered font doesn't cover
    the script. Tell the user, who can register a suitable font with `screenshots font add` or the

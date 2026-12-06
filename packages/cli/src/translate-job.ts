@@ -124,6 +124,7 @@ export function buildTranslationFile(layout: DesignLayout, locale: string, all =
         screen: row.screen.id,
         element: row.leaf.id,
         source: exchangeCell(row.leaf, marked),
+        markup: marked,
         translation: row.status === "translated" ? exchangeCell(row.target.element, marked) : "",
         status: row.status,
         context: contextOf(layout, row),

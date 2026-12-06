@@ -34,6 +34,8 @@ export interface CopyRow {
   screen: string;
   element: string;
   source: string;
+  /** Export sets it: whether the row's cells are bracket markup. Import ignores it and follows the base layer. */
+  markup?: boolean;
   text: Record<string, string>;
 }
 
@@ -57,6 +59,9 @@ export type ExchangeFormat = "csv" | "json";
 
 const FIXED_COLUMNS = ["screen", "element", "source"] as const;
 
+/** Export marks markup rows in this column, after the text columns; import ignores its values. */
+const MARKUP_COLUMN = "markup";
+
 /** Spreadsheets need it to read a UTF-8 CSV as UTF-8; every exchange CSV starts with one. */
 export const BYTE_ORDER_MARK = String.fromCharCode(0xfeff);
 
@@ -66,7 +71,7 @@ const USAGE = [
   "  import <file.csv|file.json> [--layout <id>] [--force]",
 ].join("\n");
 
-export { FIXED_COLUMNS as EXCHANGE_FIXED_COLUMNS, USAGE as COPY_USAGE };
+export { FIXED_COLUMNS as EXCHANGE_FIXED_COLUMNS, MARKUP_COLUMN as EXCHANGE_MARKUP_COLUMN, USAGE as COPY_USAGE };
 
 /** The exchange format a file's extension names; `kind` ("Copy", "Translation") labels the error. */
 export function exchangeFormatOf(file: string, kind: string): ExchangeFormat {
@@ -154,7 +159,7 @@ export function buildCopyTable(layout: DesignLayout, requested?: readonly string
   for (const locale of locales) {
     if (locale === base) throw new Error(`"${locale}" is the base locale; it is the source column`);
     if (!others.includes(locale)) throw new Error(`Unknown locale "${locale}"; layout locales: ${[base, ...others].join(", ")}`);
-    if ((FIXED_COLUMNS as readonly string[]).includes(locale)) throw new Error(`Locale "${locale}" collides with a column name`);
+    if ([...FIXED_COLUMNS, MARKUP_COLUMN].includes(locale)) throw new Error(`Locale "${locale}" collides with a column name`);
   }
   const rows = layout.screens.filter((screen) => screen.locale === base).flatMap((screen) =>
     screen.elements.flatMap(elementLeaves).flatMap((leaf): CopyRow[] => {
@@ -164,6 +169,7 @@ export function buildCopyTable(layout: DesignLayout, requested?: readonly string
         screen: screen.id,
         element: leaf.id,
         source: exchangeCell(leaf, marked),
+        markup: marked,
         text: Object.fromEntries(locales.map((locale) => {
           const target = counterpartText(layout, screen, leaf.id, locale)?.element;
           return [locale, target ? exchangeCell(target, marked) : ""];
@@ -176,8 +182,10 @@ export function buildCopyTable(layout: DesignLayout, requested?: readonly string
 export function serializeCopyTable(table: CopyTable, format: ExchangeFormat): string {
   if (format === "json") return `${JSON.stringify(table, null, 2)}\n`;
   return `${BYTE_ORDER_MARK}${formatCsv([
-    [...FIXED_COLUMNS, ...table.locales],
-    ...table.rows.map((row) => [row.screen, row.element, row.source, ...table.locales.map((locale) => row.text[locale] ?? "")]),
+    [...FIXED_COLUMNS, ...table.locales, MARKUP_COLUMN],
+    ...table.rows.map((row) => [
+      row.screen, row.element, row.source, ...table.locales.map((locale) => row.text[locale] ?? ""), String(row.markup ?? ""),
+    ]),
   ])}`;
 }
 
@@ -211,14 +219,17 @@ function parseCsvTable(text: string): CopyTable {
   if (!header || FIXED_COLUMNS.some((column, index) => header[index] !== column)) {
     throw new Error(`Copy CSV header must start with ${FIXED_COLUMNS.join(",")}`);
   }
-  const locales = header.slice(FIXED_COLUMNS.length);
+  // Files exported before the markup column have only locale columns after `source`.
+  const columns = header.slice(FIXED_COLUMNS.length);
+  const locales = columns.filter((column) => column !== MARKUP_COLUMN);
   if (header.some((column) => column === "")) throw new Error("Copy CSV header has an empty column name");
-  if (new Set(locales).size !== locales.length) throw new Error("Copy CSV repeats a locale column");
+  if (new Set(columns).size !== columns.length) throw new Error("Copy CSV repeats a column");
   return {
     locales,
     rows: exchangeCsvRecords(records, header.length, "Copy").map((record) => {
       const [screen, element, source, ...cells] = record as [string, string, string, ...string[]];
-      return { screen, element, source, text: Object.fromEntries(locales.map((locale, column) => [locale, cells[column]!])) };
+      const text = Object.fromEntries(columns.flatMap((column, index) => (column === MARKUP_COLUMN ? [] : [[column, cells[index]!]])));
+      return { screen, element, source, text };
     }),
   };
 }
@@ -288,7 +299,7 @@ export function applyCopyTable(
       }
       if (stale && !force) {
         report.skipped += 1;
-        report.warnings.push(`Skipped ${label}: base text changed since export (use --force to write anyway)`);
+        report.warnings.push(`Skipped ${label}: base text or highlights changed since export (use --force to write anyway)`);
         continue;
       }
       if (!target) {

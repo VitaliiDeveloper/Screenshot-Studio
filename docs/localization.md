@@ -102,8 +102,9 @@ quoting: fields with commas, quotes, or line breaks are quoted.
 | Column | Meaning |
 |---|---|
 | `screen`, `element` | Row key: the base-locale screen id and text layer id. Don't edit. |
-| `source` | The base text when the file was exported, with any highlights as bracket markup (see [Highlights](#highlights)). Rows whose base text has changed since then are skipped on import. |
+| `source` | The base text when the file was exported, with any highlights as bracket markup (see [Highlights](#highlights)). Rows whose base text or highlights have changed since then are skipped on import. |
 | `<locale>` (for example `de`) | **The translation.** The only column you fill in. The header names the target locale. |
+| `markup` | `true` when `source` and the translation are bracket markup, `false` when brackets in them are plain text. |
 | `status` | `untranslated` or `translated` (the latter only with `--all`). |
 | `target_screen`, `target_element` | The target-locale screen and layer the translation is written to. Use these ids with `screenshots element text` or `element set`. |
 | `screen_name`, `slide`, `size` | The screen's name, its 1-based position in its size row, and `platform/device` (plus `@<store size>` for an exact-size variant). |
@@ -136,6 +137,7 @@ box.
       "screen": "hero",
       "element": "title",
       "source": "Track every run",
+      "markup": false,
       "translation": "",
       "status": "untranslated",
       "context": {
@@ -156,7 +158,9 @@ unless `--layout` overrides it. When `base` is present it must match the layout'
 
 A text layer can draw some of its words in their own colours. Rows whose **base-locale** layer has
 highlights carry them as bracket markup in `source` and in every locale cell, in both
-`translate` and `copy` files. Every other row is plain text, as before.
+`translate` and `copy` files, and export marks them with `markup` set to `true`: a row field in
+JSON, and a `markup` column after the text columns in CSV. Every other row has `markup` set to
+`false` and is plain text, as before; `[NEW]` there is literal text, never escaped.
 
 ```text
 source: Track every [run]
@@ -165,7 +169,7 @@ de:     Jeden [Lauf] verfolgen
 
 - Put brackets around the translated words that carry the highlight, wherever they land in the
   target language. A cell without brackets writes the text without highlights.
-- In these rows, `\[`, `\]` and `\\` stand for a literal bracket and backslash, and export escapes
+- In markup rows, `\[`, `\]` and `\\` stand for a literal bracket and backslash, and export escapes
   the ones already in the text. A backslash before any other character is kept as written.
 - Brackets must pair up and cannot nest, a highlight cannot be empty, and a layer holds at most 8.
   A cell that breaks these rules is skipped with a warning that names the character, and the rest of
@@ -176,11 +180,15 @@ de:     Jeden [Lauf] verfolgen
   the usual case, their order does not matter. A translation that reorders differently coloured
   highlights swaps their colours; set them again with `element text --markup --color`.
 - `source_length`, `length_hint` and the fit checks count the text without brackets.
-- Whether a row uses markup follows the base layer at import time. When the base layer has gained
-  or lost highlights since export, the row's `source` differs, so the row is skipped as stale;
-  `--force` writes it under the current rule.
+- Import ignores the `markup` value: whether a row uses markup follows the base layer at import
+  time. When the base layer has gained, lost or moved highlights since export, the row's `source`
+  differs, so the row is skipped as stale; `--force` writes it under the current rule.
 - Rows of base layers without highlights take brackets literally, so copy such as `[NEW]` and files
-  exported before highlights existed import exactly as before.
+  exported before highlights existed import exactly as before. A file without the `markup` column
+  imports the same way.
+- Run `screenshots check` after importing markup. A highlight edge inside a joined Arabic word, or at
+  the edge of a run in the other direction, passes import but blocks export (`fragment-placement`);
+  move the brackets to whole words and import again.
 
 `screenshots check` and the editor's Issues warn (`missing-highlights`) when a text layer has no
 highlights but the layer it pairs with in the base locale, or else the same layer on the primary
@@ -234,8 +242,9 @@ screenshots element text <target_screen> <target_element> -- "Jeden Lauf im Blic
 
 `translate status` then shows progress, and `screenshots check --render` measures overflow for the
 whole layout. The import-time `line-limit` and `whitespace` checks don't run on this path, so keep
-to `max_lines` by hand. When the row's `source` has brackets, add `--markup` and keep them; without
-it the layer's highlights stay only on text the edit leaves unchanged.
+to `max_lines` by hand. When the row's `markup` is `true`, add `--markup` and keep the brackets;
+without it the layer's highlights stay only on text the edit leaves unchanged. When it is `false`,
+write brackets as plain text and leave `--markup` out.
 
 ## Exit codes
 

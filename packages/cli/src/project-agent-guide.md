@@ -448,16 +448,20 @@ of issues.
    current directory, an existing file needs `--force`, and the project document, its lock file and
    `assets/` are refused. Fill the target cells, then `screenshots copy import copy.csv`. Every
    non-empty cell overwrites the target text, so export only the locales being translated and do not
-   edit them in the editor meanwhile. Empty cells stay untouched, rows whose `source` changed since
-   export are skipped with a warning (`--force` overrides), locked layers and locked groups are
+   edit them in the editor meanwhile. Empty cells stay untouched, rows whose `source` text or
+   highlights changed since export are skipped with a warning (`--force` overrides), locked layers and locked groups are
    skipped, and an unknown row key writes nothing. Use `--layout` when the project has several
    layouts and `--json` for machine-readable counts.
 
    A row whose base layer has highlights carries them as bracket markup in `source` and in every
-   locale cell: `Track every [run]`. Keep brackets around the translated words that carry the
-   highlight; a cell without brackets writes no highlights. In those rows only, write a literal
-   bracket as `\[` or `\]` and a backslash as `\\`. Highlights take the target layer's colours in
-   order, then the base layer's.
+   locale cell (`Track every [run]`), and export marks it with `markup` set to `true`: a row field in
+   JSON, a `markup` column after the locale columns in CSV. Keep brackets around the translated
+   words that carry the highlight; a cell without brackets writes no highlights. In rows marked
+   `true` only, write a literal bracket as `\[` or `\]` and a backslash as `\\`. A row marked
+   `false` is plain text: write brackets such as `[NEU]` as they are, never escaped. Highlights take
+   the target layer's colours in order, then the base layer's. Run `screenshots check` after
+   importing markup: a highlight edge inside a joined Arabic word or at the edge of a run in the
+   other direction passes import but blocks export (`fragment-placement`).
 
    Target cells are paired by name and position: the target size row must have as many screens as the
    base row, the paired screen must have the same name, and an exact-size variant follows its target
@@ -483,8 +487,8 @@ of issues.
    so shorten it and import again; a `not-measured` error means `--render` could not measure after
    writing. Exit 2 means nothing was written. Without file-editing tools,
    write each row with `screenshots element text <targetScreen> <targetElement> -- "<text>"` instead,
-   adding `--markup` when the row's `source` has brackets. `check` warns `missing-highlights` for a
-   layer that has no highlights while its base-locale layer has some.
+   adding `--markup` only when the row's `markup` is `true`. `check` warns `missing-highlights` for
+   a layer that has no highlights while its base-locale layer has some.
 4. Replace screenshots or other media only when a locale-specific asset exists (see the media
    recipe). Shared asset paths are intentional until then.
 5. Verify that every target glyph is covered by the registered file-backed font. If a different font

@@ -24,11 +24,12 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   shared renderer. `screenshots check`, the editor's Issues and export refuse a highlight edge the
   renderer cannot place exactly. Editing a layer's text carries its highlights over the edit and
   drops a highlight the edit cuts through. Translation and copy files carry a highlighted layer's
-  text as bracket markup (`Track every [run]`), and `screenshots element text --markup` (MCP
-  `set_element_text` with `markup`) writes it; rows of layers without highlights stay plain text.
-  `screenshots check` and Issues warn about a layer that lacks the highlights of its base-locale or
-  primary-size counterpart. The field comes without a schema version step, so older
-  editor and CLI versions reject a project that uses it.
+  text as bracket markup (`Track every [run]`) and mark each row with `markup`, and
+  `screenshots element text --markup` (MCP `set_element_text` with `markup`) writes it; rows of
+  layers without highlights stay plain text. Older CLI versions reject a CSV exchange file with the
+  new `markup` column. `screenshots check` and Issues warn about a layer that lacks the highlights
+  of its base-locale or primary-size counterpart. The field comes without a schema version step, so
+  older editor and CLI versions reject a project that uses it.
 
 ### Fixed
 
