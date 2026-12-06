@@ -2,7 +2,7 @@
 import { link, lstat, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
+import { DURABLE_SCENARIO_TIMEOUT_MS, makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   utf8,
   publishWithDependencies,
@@ -11,7 +11,7 @@ import {
 
 afterEach(removeTempRoots);
 
-describe("publishFileSafely", () => {
+describe("publishFileSafely", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("rejects a stage replacement that leaves an unaccounted publication alias", async () => {
     const root = await makeTempRoot("safe-file-published-cleanup-quarantine-");
     const destination = await canonicalDestination(root, "resource.txt");

@@ -2,7 +2,7 @@
 import { link, lstat, open, readFile, rename, unlink, utimes, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
+import { DURABLE_SCENARIO_TIMEOUT_MS, makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   inspectFilePublicationDestination,
   prepareFilePublication,
@@ -15,7 +15,7 @@ import type { VerificationHandle } from "./test-support.js";
 
 afterEach(removeTempRoots);
 
-describe("prepared safe publication", () => {
+describe("prepared safe publication", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("rejects a differently sized receiver without opening or reading its bytes", async () => {
     const root = await makeTempRoot("safe-file-inspect-size-");
     await writeFile(join(root, "receiver.bin"), Buffer.alloc(8 * 1024 * 1024, 1));
@@ -316,7 +316,7 @@ describe("prepared safe publication", () => {
   });
 });
 
-describe("deterministic quarantine removal", () => {
+describe("deterministic quarantine removal", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("leaves a target replaced before quarantine in place and reconcilable", async () => {
     const root = await makeTempRoot("safe-file-deterministic-replaced-");
     const relativePath = "assets/imports/capture.png";

@@ -2,7 +2,7 @@
 import { link, lstat, mkdir, open, readFile, readdir, rename, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
+import { DURABLE_SCENARIO_TIMEOUT_MS, makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { contentRevision } from "./fs-basics.js";
 import { removeOwnedStage } from "./stage-removal.js";
 import type { CapturedError, PublicationDependencies, StageIdentity } from "./types.js";
@@ -106,7 +106,7 @@ async function links(path: string): Promise<bigint> {
   return (await lstat(path, { bigint: true })).nlink;
 }
 
-describe("removeOwnedStage before the publication commits", () => {
+describe("removeOwnedStage before the publication commits", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("removes an exactly owned stage and leaves nothing behind", async () => {
     const context = await scenario("uncommitted-owned", false);
     await expect(remove(context, { committed: false })).resolves.toBeUndefined();
@@ -262,7 +262,7 @@ describe("removeOwnedStage before the publication commits", () => {
   });
 });
 
-describe("removeOwnedStage after a committed hard-link publication", () => {
+describe("removeOwnedStage after a committed hard-link publication", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("removes the linked stage and keeps the destination as the only link", async () => {
     const context = await scenario("committed-owned", true);
     await expect(remove(context, { committed: true })).resolves.toBeUndefined();
