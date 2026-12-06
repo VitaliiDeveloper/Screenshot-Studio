@@ -391,16 +391,7 @@ export async function runElementCommand(
       }
       updated.push(target);
       return updateLeafInProject(current, layout.id, target.screen, target.element, (leaf) => {
-        if (action.kind === "set") {
-          const next = { ...leaf, ...patch } as LeafElement;
-          const content = action.patch.content;
-          // A non-string content is left for project validation to reject.
-          if (next.type === "text" && leaf.type === "text" && typeof content === "string") {
-            next.content = leaf.content;
-            writeTextContent(next, content);
-          }
-          return next;
-        }
+        if (action.kind === "set") return { ...leaf, ...patch };
         if (action.kind === "text") {
           if (leaf.type !== "text") throw new Error(`Element "${leaf.id}" is ${leaf.type}, not text`);
           const next = { ...leaf };
