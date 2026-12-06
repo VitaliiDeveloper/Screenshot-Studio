@@ -4,6 +4,23 @@ This directory is a screenshots project, not the Screenshot Studio application s
 the strict `app-store-screenshots.json` contract and the `screenshots` CLI. Keep the project usable
 without an agent: agent assistance generates ordinary copy, layout literals, and localized assets.
 
+## Read by task
+
+Always read "Command spelling", "Source of truth and guardrails", "Check before export", and
+"Completion checklist". Then read only what the task needs:
+
+| Task | Also read |
+|---|---|
+| Copy or headlines | "Recipe: generate or refresh copy" |
+| Layout, restyle, or store marketing | "Enforced v1 shape", "Recipe: lay out slides", "Recipe: choose a style", "Recipe: apply a theme or design pack" |
+| Translation | "Recipe: translate a locale" |
+| Captures, images, or assets | "Recipe: replace a screenshot or image", "Recipe: import PNG captures", "Recipe: process a local asset" |
+| Direct JSON edits | "Enforced v1 shape" |
+| A read-only review | nothing more |
+
+Before running a command no section you read shows, read its lines in "Command map" or run
+`screenshots <command> --help`. When a task spans rows, read every row it touches.
+
 ## Command spelling
 
 The recipes use the packaged command name:

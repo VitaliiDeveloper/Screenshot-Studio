@@ -11,7 +11,8 @@ Use the packaged `screenshots` CLI to create the project, then treat the generat
 ## Enter a project
 
 1. Check the target folder for `app-store-screenshots.json`.
-2. If it exists, do not initialize again. Read that folder's `AGENTS.md` completely and follow it.
+2. If it exists, do not initialize again. Read that folder's `AGENTS.md`: its "Read by task"
+   section, the sections it always requires, and those your task needs. Follow them.
 3. If it does not exist, initialize it with the installed CLI and an explicit target:
 
    ```bash
@@ -20,7 +21,7 @@ Use the packaged `screenshots` CLI to create the project, then treat the generat
 
    `init` refuses to overwrite an existing `app-store-screenshots.json`, `AGENTS.md`, or `CLAUDE.md`.
 
-4. Read the newly generated `<target-folder>/AGENTS.md` completely before editing project files or
+4. Read the newly generated `<target-folder>/AGENTS.md` the same way before editing project files or
    running another command.
 
 In Windows PowerShell, run `screenshots.cmd` instead of `screenshots`; the default execution policy
