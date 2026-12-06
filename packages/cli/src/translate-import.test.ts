@@ -3,7 +3,7 @@ import { writeFile } from "node:fs/promises";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { removeTempRoots } from "@screenshot-studio/core/test-support";
 import type { CheckReport } from "./check-command.js";
-import { formatCsv } from "./csv.js";
+import { formatCsv, parseCsv } from "./csv.js";
 import { runTranslateCommand } from "./translate-commands.js";
 import type { TranslationFile } from "./translate-file.js";
 import { checkReport, exportFile, fillCsv, fixture, importFile, read, textOf } from "./translate-test-support.js";
@@ -41,6 +41,56 @@ describe("translate import", () => {
     expect(screens[2].elements[0]).toMatchObject({ content: "Jeden Lauf tracken" });
     expect(screens[2].elements[0]).not.toHaveProperty("fragments");
     expect(screens[3].elements[1].children[0]).toMatchObject({ content: "Top bewertet", fragments: [{ start: 0, end: 3, color: yellow }] });
+  });
+
+  it("reads markup rows into highlights and checks their fit on the visible text", async () => {
+    const { projectPath, file } = await fixture();
+    const yellow = "#FFD60A";
+    const raw = JSON.parse(await read(projectPath));
+    raw.layouts[0].screens[0].elements[0].fragments = [{ start: 12, end: 15, color: yellow }];
+    raw.layouts[0].screens[2].elements[0].fragments = [{ start: 12, end: 15, color: yellow }];
+    await writeFile(projectPath, JSON.stringify(raw));
+    await exportFile(projectPath, file("de.csv"));
+
+    await fillCsv(file("de.csv"), { "hero/title": "Eins\n[Zwei]\nDrei" });
+    const tooTall = await importFile(projectPath, file("de.csv"), { "dry-run": "true" });
+    expect(tooTall.report.fit).toEqual([expect.objectContaining({ kind: "line-limit", screen: "hero", element: "title" })]);
+
+    // 22 characters with brackets, 20 without: exactly the hint, so no length warning.
+    await fillCsv(file("de.csv"), { "hero/title": "Jeden [Lauf] verfolgen" });
+    expect((await importFile(projectPath, file("de.csv"))).report).toMatchObject({ written: 1, fit: [], ok: true });
+    const title = JSON.parse(await read(projectPath)).layouts[0].screens[2].elements[0];
+    expect(title).toMatchObject({ content: "Jeden Lauf verfolgen", fragments: [{ start: 6, end: 10, color: yellow }] });
+    expect((await importFile(projectPath, file("de.csv"))).report).toMatchObject({ written: 0, unchanged: 1 });
+
+    await fillCsv(file("de.csv"), { "hero/title": "Jeden [Lauf] und jeden Tag verfolgen" });
+    expect((await importFile(projectPath, file("de.csv"))).report.fit).toEqual([
+      expect.objectContaining({ kind: "length-risk", message: expect.stringContaining("34 characters against a hint of 20 (source 15)") }),
+    ]);
+  });
+
+  it("imports a file without the markup column, written before it existed, exactly as one with it", async () => {
+    const results = [];
+    for (const keepMarker of [true, false]) {
+      const { projectPath, file } = await fixture();
+      const raw = JSON.parse(await read(projectPath));
+      raw.layouts[0].screens[0].elements[0].fragments = [{ start: 12, end: 15, color: "#FFD60A" }];
+      await writeFile(projectPath, JSON.stringify(raw));
+      await exportFile(projectPath, file("de.csv"));
+      const records = parseCsv(await read(file("de.csv")));
+      expect(records[0]![4]).toBe("markup");
+      await writeFile(file("de.csv"), formatCsv(keepMarker ? records : records.map((record) => record.filter((_, column) => column !== 4))));
+      await fillCsv(file("de.csv"), { "hero/title": "Jeden [Lauf] verfolgen", "more/badge-label": "[Top] bewertet" });
+      const { report } = await importFile(projectPath, file("de.csv"));
+      const screens = JSON.parse(await read(projectPath)).layouts[0].screens;
+      results.push({ report, title: screens[2].elements[0], badge: screens[3].elements[1].children[0] });
+    }
+    expect(results[0]).toMatchObject({
+      report: { written: 2, skipped: 0, ok: true },
+      title: { content: "Jeden Lauf verfolgen", fragments: [{ start: 6, end: 10, color: "#FFD60A" }] },
+      badge: { content: "[Top] bewertet" },
+    });
+    expect(results[1]).toEqual(results[0]);
   });
 
   it("dry-run reports without writing a byte", async () => {
@@ -99,7 +149,7 @@ describe("translate import", () => {
     expect(report).toMatchObject({ written: 0, skipped: 2, ok: true });
     expect(exitCode).toBe(0);
     expect(report.warnings).toEqual([
-      "Skipped hero/title [de]: base text changed since export (use --force to write anyway)",
+      "Skipped hero/title [de]: base text or highlights changed since export (use --force to write anyway)",
       "Skipped more/title [de]: layer is locked",
     ]);
     expect((await importFile(projectPath, file("de.csv"), { strict: "true" })).exitCode).toBe(1);

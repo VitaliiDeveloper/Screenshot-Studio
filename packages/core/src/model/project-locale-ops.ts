@@ -6,6 +6,7 @@ import {
   type Project as ProjectModel,
   type ScreenSetMode,
   type Screen,
+  type TextElement,
 } from "./schema.js";
 import { mirrorBackground, mirrorElement } from "./element-tree.js";
 import { cloneScreenWithFreshIds } from "./project-screen-ops.js";
@@ -16,6 +17,7 @@ import {
   isPrimaryScreen,
   sameOutputFamily,
   screenSetModeFor,
+  slotCounterpart,
 } from "./screen-set-policy.js";
 
 /** Clone every screen in one locale as an independent target set, preserving source order. */
@@ -83,10 +85,67 @@ export function removeLocaleSet(
   });
 }
 
-function sameSizeRow(left: Screen, right: Screen): boolean {
+/** Screens of one size row share platform, device, and exact-size store target. */
+export function sameSizeRow(left: Screen, right: Screen): boolean {
   return left.platform === right.platform
     && left.device === right.device
     && left.storeTargetId === right.storeTargetId;
+}
+
+/**
+ * The screen in `locale` paired with `base`. Locales keep no persisted link between their screens
+ * (clones get fresh ids and keep names), so a counterpart is accepted only when it is unambiguous:
+ * the two size rows have the same length, the paired screen has the same name, and a variant
+ * follows its target root through `variantOf` instead of its row position.
+ */
+export function localeCounterpartScreen(layout: DesignLayout, base: Screen, locale: string): Screen | undefined {
+  const row = (rowLocale: string) => layout.screens.filter((screen) => screen.locale === rowLocale && sameSizeRow(screen, base));
+  const baseRow = row(base.locale);
+  const targetRow = row(locale);
+  if (baseRow.length !== targetRow.length) return undefined;
+  let target: Screen | undefined;
+  if (base.storeTargetId === undefined) {
+    target = targetRow[baseRow.indexOf(base)];
+  } else {
+    const root = layout.screens.find((screen) => screen.id === base.variantOf);
+    const targetRoot = root && localeCounterpartScreen(layout, root, locale);
+    target = targetRoot && targetRow.find((screen) => screen.variantOf === targetRoot.id);
+  }
+  return target?.name === base.name ? target : undefined;
+}
+
+/** The base-locale screen `localeCounterpartScreen` pairs with `screen`, when `screen` is a translation. */
+export function baseLocaleCounterpart(layout: DesignLayout, screen: Screen): Screen | undefined {
+  const [baseLocale] = layoutLocales(layout);
+  if (screen.locale === baseLocale) return undefined;
+  return layout.screens.find((base) => base.locale === baseLocale
+    && sameSizeRow(base, screen)
+    && localeCounterpartScreen(layout, base, screen.locale)?.id === screen.id);
+}
+
+export interface HighlightCounterpart {
+  relation: "base-locale" | "primary-size";
+  screen: Screen;
+  element: TextElement;
+}
+
+/**
+ * The text layers a layer takes highlight colours from when it has none of its own, in order: the
+ * layer it pairs with on `baseScreen` (from `baseLocaleCounterpart`), then the same layer on its
+ * primary size. Pairing is the copy exchange's, so these are the layers an import reads.
+ */
+export function highlightCounterparts(
+  layout: DesignLayout,
+  screen: Screen,
+  elementId: string,
+  baseScreen: Screen | undefined,
+): HighlightCounterpart[] {
+  const root = screen.variantOf ? layout.screens.find((candidate) => candidate.id === screen.variantOf) : undefined;
+  const others = [["base-locale", baseScreen], ["primary-size", root]] as const;
+  return others.flatMap(([relation, other]) => {
+    const element = other && slotCounterpart(screen, elementId, other);
+    return other && element?.type === "text" ? [{ relation, screen: other, element }] : [];
+  });
 }
 
 /** A family the target locale does not have yet adopts the source family's policy when copied. */

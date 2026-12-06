@@ -23,6 +23,7 @@ import {
   collectLayoutIssues,
   fragmentPlacementMessage,
   missingGlyphsMessage,
+  missingHighlightsMessage,
   nativePlacementMessage,
   visibleLeaves,
   type ProjectIssue,
@@ -280,6 +281,20 @@ export function issueRowCopy(
     if (!found?.element) return null;
     return {
       title: fragmentPlacementMessage(issue.reasons),
+      detail: [
+        elementLabel(found.element),
+        found.screen.name,
+        screenSizeLabel(found.screen, specs),
+        ...(multipleLocales ? [found.screen.locale] : []),
+      ].join(" · "),
+      fixLabel: null,
+    };
+  }
+  if (issue.kind === "missing-highlights") {
+    const found = findLeaf(project, issue.layoutId, issue.screenId, issue.elementId);
+    if (!found?.element) return null;
+    return {
+      title: missingHighlightsMessage(issue),
       detail: [
         elementLabel(found.element),
         found.screen.name,

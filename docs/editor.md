@@ -336,6 +336,11 @@ size and offers **Go to** and a fix:
   has an edge the shared renderer cannot place: inside a character, inside a word whose letters join
   (Arabic script), or inside a run of the other writing direction, such as "15 Pro" alone within
   "iPhone 15 Pro" in Hebrew copy. Highlighting the whole run is exact. Go to is the only action.
+- *Text has no highlights* (warning) flags a visible, non-empty text layer without highlights whose
+  base-locale counterpart, or else whose primary-size counterpart, has some: a translation or edit
+  dropped them, or they were never added there. Counterparts pair the way copy and translation
+  import pair them. Go to is the only action; `screenshots element text --markup` or a translation
+  file with bracket markup sets them.
 - *Image missing from the project folder* (blocker) is the editor's missing-asset placeholder: a
   background, or a visible screenshot, image, or device-frame layer, whose project image did not
   load. It is reported per screen and layer once the image cache has loaded, and the row names the

@@ -160,7 +160,20 @@ suffix it leaves unchanged. The prefix is matched first, so when the old text re
 placed after the earliest match. Deleting the first "ab" of "abab" keeps the first "ab"'s highlight
 and drops the second's, although the text that remains was the second; the result is valid, only the
 colour can be the wrong one. Locale clone and copy-to-locale copy each layer whole, text and fragments
-together.
+together. Text leaves the document with its highlights only as bracket markup
+(`model/text-fragment-markup.ts`): `Track every [run]`, with `\[`, `\]` and `\\` as literals. Copy
+and translation files use it in every cell of a row whose base-locale layer has fragments, and in no
+other row, so literal brackets in existing copy and older files keep their meaning. Staleness
+compares the serialized source, fit counts the text without brackets, and import replaces the
+target's fragments with the cell's instead of remapping them. Markup carries no colour: the n-th
+highlight takes the target layer's n-th fragment colour, else the base layer's, else the last of
+those, so an unedited round trip writes nothing and reordered highlights of different colours swap
+colours. `element text --markup` reads the same markup with the layer's own colours, then the
+addressed layer's under `--all-sizes`, then those of its `highlightCounterparts`, or `--color`.
+The `missing-highlights` Issues warning reports a text layer without fragments whose base-locale
+counterpart, or else primary-size counterpart, has some. Both go through `highlightCounterparts`,
+which pairs through `localeCounterpartScreen` and `slotCounterpart` as copy import does, so the
+`--markup` fix the warning names takes the colours of the layer it reports.
 Screenshot and decorative-image elements may persist a bounded Gaussian blur radius. Device-frame
 elements use the same field for screenshot content only, leaving the bezel sharp. The editor and
 browser export renderer apply that effect through the same cached Konva filter contract.

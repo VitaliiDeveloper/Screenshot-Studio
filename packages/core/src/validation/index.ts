@@ -3,6 +3,7 @@ export {
   collectLayoutIssues,
   MISSING_GLYPH_SAMPLE_SIZE,
   missingGlyphsMessage,
+  missingHighlightsMessage,
   nativePlacementMessage,
   screenFragmentPlacements,
   visibleLeaves,

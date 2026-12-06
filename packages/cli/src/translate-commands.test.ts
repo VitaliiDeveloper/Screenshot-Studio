@@ -44,11 +44,11 @@ describe("translate export", () => {
     expect(raw.charCodeAt(0)).toBe(0xfeff);
     expect(raw.startsWith("screen", 1)).toBe(true);
     expect(parseCsv(raw)).toEqual([
-      ["screen", "element", "source", "de", "status", "target_screen", "target_element", "screen_name", "slide", "size", "element_name", "role",
+      ["screen", "element", "source", "de", "markup", "status", "target_screen", "target_element", "screen_name", "slide", "size", "element_name", "role",
         "box_width", "box_height", "font_size", "line_height", "max_lines", "source_lines", "source_length", "length_hint"],
-      ["hero", "title", "Track every run", "", "untranslated", "hero-de", "de-title", "Hero", "1", "apple/iphone", "Headline", "heading",
+      ["hero", "title", "Track every run", "", "false", "untranslated", "hero-de", "de-title", "Hero", "1", "apple/iphone", "Headline", "heading",
         "500", "120", "48", "1.2", "2", "1", "15", "20"],
-      ["more", "badge-label", "Top rated", "", "untranslated", "more-de", "de-badge-label", "More", "2", "apple/iphone", "", "",
+      ["more", "badge-label", "Top rated", "", "false", "untranslated", "more-de", "de-badge-label", "More", "2", "apple/iphone", "", "",
         "500", "120", "48", "1.2", "2", "1", "9", "13"],
     ]);
   });
@@ -68,6 +68,34 @@ describe("translate export", () => {
       targetScreen: "hero-de", targetElement: "de-title", screenName: "Hero", slide: 1, size: "apple/iphone", elementName: "Headline", role: "heading",
       boxWidth: 500, boxHeight: 120, fontSize: 48, lineHeight: 1.2, maxLines: 2, sourceLines: 1, sourceLength: 15, lengthHint: 20,
     });
+  });
+
+  it("writes markup in the source and translation of a highlighted row and keeps fit context on visible text", async () => {
+    const { projectPath, file } = await fixture();
+    const raw = JSON.parse(await read(projectPath));
+    raw.layouts[0].screens[0].elements[0].fragments = [{ start: 12, end: 15, color: "#FFD60A" }];
+    Object.assign(raw.layouts[0].screens[2].elements[0], {
+      content: "Verfolge jeden Lauf",
+      fragments: [{ start: 15, end: 19, color: "#FFD60A" }],
+    });
+    raw.layouts[0].screens[1].elements[1].children[0].content = "[Top] rated";
+    await writeFile(projectPath, JSON.stringify(raw));
+    await exportFile(projectPath, file("de.json"), { all: "true" });
+    const job = JSON.parse(await read(file("de.json"))) as TranslationFile;
+    expect(job.rows.map((row) => [row.screen, row.element, row.source, row.markup, row.translation])).toEqual([
+      ["hero", "title", "Track every [run]", true, "Verfolge jeden [Lauf]"],
+      ["hero", "badge-label", "4.9 stars", false, "4,9 Sterne"],
+      ["more", "badge-label", "[Top] rated", false, "Top rated"],
+    ]);
+    expect(job.rows[0]!.context).toMatchObject({ sourceLength: 15, lengthHint: 20 });
+
+    await exportFile(projectPath, file("de.csv"), { all: "true" });
+    expect(parseCsv(await read(file("de.csv"))).map((record) => record.slice(2, 5))).toEqual([
+      ["source", "de", "markup"],
+      ["Track every [run]", "Verfolge jeden [Lauf]", "true"],
+      ["4.9 stars", "4,9 Sterne", "false"],
+      ["[Top] rated", "Top rated", "false"],
+    ]);
   });
 
   it("requires exactly one target locale and an output file, and refuses unsafe targets", async () => {

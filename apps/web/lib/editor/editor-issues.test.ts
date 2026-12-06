@@ -137,6 +137,26 @@ describe("editor issues copy", () => {
     });
   });
 
+  it("explains highlights a counterpart has and this layer lacks, offering only Go to", () => {
+    expect(issueRowCopy(project, {
+      kind: "missing-highlights",
+      id: "missing-highlights:hero:title",
+      level: "warning",
+      layoutId: "default",
+      screenId: "hero",
+      elementId: "title",
+      relation: "base-locale",
+      counterpartScreenId: "hero-en",
+      counterpartElementId: "title-en",
+      counterpartLocale: "en",
+      counterpartHighlights: 2,
+    })).toEqual({
+      title: "Text has no highlights, but the en text it pairs with has 2 highlights",
+      detail: expect.stringMatching(/^Headline · Hero · iPhone/),
+      fixLabel: null,
+    });
+  });
+
   it("explains glyphs a built-in font lacks and offers only Go to once the text is covered", () => {
     expect(issueRowCopy(project, {
       kind: "missing-glyphs",
