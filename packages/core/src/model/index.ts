@@ -31,6 +31,7 @@ export * from "./element-tree.js";
 export * from "./group-ops.js";
 export * from "./element-patch.js";
 export * from "./text-fragment-remap.js";
+export * from "./text-fragment-markup.js";
 export * from "./icons.js";
 export * from "./badge-primitives.js";
 export * from "./assert-never.js";
