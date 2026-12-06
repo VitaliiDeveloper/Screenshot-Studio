@@ -15,6 +15,7 @@ export {
 export {
   fragmentPlacementMessage,
   fragmentPlacementReasons,
+  snapFragmentRange,
   type FragmentPlacementReason,
 } from "./fragment-placement.js";
 export { missingImagesOnScreen, type MissingImageIssue } from "./screen-images.js";
