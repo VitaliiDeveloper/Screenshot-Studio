@@ -158,6 +158,14 @@ describe("runElementCommand", () => {
       await runElementCommand(projectPath, ["set", "hero", "title"], { json: '{"content":"Run"}' });
       expect(await title()).not.toHaveProperty("fragments");
     });
+
+    it("element set reports a non-string content on a highlighted layer by its field path", async () => {
+      const { projectPath } = await highlightedFixture();
+      const rejection = runElementCommand(projectPath, ["set", "hero", "title"], { json: '{"content":null}' });
+      await expect(rejection).rejects.toThrow(/content/);
+      await expect(rejection).rejects.not.toThrow(TypeError);
+      expect((await savedScreen(projectPath)).elements[0].fragments).toEqual(fragments);
+    });
   });
 
   it("updates the counterpart layer on every matching exact size with --all-sizes", async () => {

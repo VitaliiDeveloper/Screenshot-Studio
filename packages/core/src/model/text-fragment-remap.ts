@@ -36,6 +36,11 @@ export function remapFragments(
  */
 export function writeTextContent(element: TextElement, content: string): void {
   if (content === element.content) return;
+  // Unvalidated input can carry a non-string; project validation reports it by field path.
+  if (typeof content !== "string") {
+    element.content = content;
+    return;
+  }
   const fragments = element.fragments && remapFragments(element.content, content, element.fragments);
   element.content = content;
   if (fragments) element.fragments = fragments;
