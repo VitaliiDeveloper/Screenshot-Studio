@@ -103,15 +103,19 @@ describe("applyElementPatch — optional fields", () => {
     expect(card).not.toHaveProperty("role");
   });
 
-  it("drops colour fragments when the content changes and keeps them when it does not", () => {
+  it("carries colour fragments over a content change and keeps them for other fields", () => {
     const highlighted = (): TextElement => ({
       ...text(), content: "Track your sleep", fragments: [{ start: 11, end: 16, color: "#FFD60A" }],
     });
-    const changed = highlighted();
-    applyElementPatch(changed, { content: "Sleep better" });
-    expect(changed).toMatchObject({ content: "Sleep better" });
-    expect(changed).not.toHaveProperty("fragments");
-    expect(ElementSchema.safeParse(changed).success).toBe(true);
+    const moved = highlighted();
+    applyElementPatch(moved, { content: "Track your deep sleep" });
+    expect(moved.fragments).toEqual([{ start: 16, end: 21, color: "#FFD60A" }]);
+
+    const rewritten = highlighted();
+    applyElementPatch(rewritten, { content: "Sleep better" });
+    expect(rewritten).toMatchObject({ content: "Sleep better" });
+    expect(rewritten).not.toHaveProperty("fragments");
+    expect(ElementSchema.safeParse(rewritten).success).toBe(true);
 
     const same = highlighted();
     applyElementPatch(same, { content: "Track your sleep", color: "#000000" });

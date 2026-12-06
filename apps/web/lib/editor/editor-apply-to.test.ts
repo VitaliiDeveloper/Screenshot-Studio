@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { TextElement } from "@screenshot-studio/core/model";
 import { editorStore, selectApplyScope } from "./editor-store.js";
 import { project } from "./editor-store-test-fixtures.js";
 import { applyElementPatchToScope } from "./editor-apply-to.js";
@@ -35,6 +36,23 @@ describe("discrete layer edits", () => {
     expect(elementX(id)).toBe(12);
     store.undo();
     expect(elementX(id)).toBe(x);
+  });
+});
+
+describe("inline text edits", () => {
+  it("carry highlights over the edit, and undo brings back the text and its highlights", () => {
+    const seeded = project();
+    const headline = seeded.layouts[0]!.screens[0]!.elements[0]! as TextElement;
+    headline.fragments = [{ start: 0, end: 5, color: "#FFD60A" }];
+    editorStore.setState({ project: null, activeScreenId: null, selectedItems: [], applyScopeChoice: null });
+    editorStore.getState().load(seeded);
+    const live = () => editorStore.getState().project!.layouts[0]!.screens[0]!.elements[0]! as TextElement;
+
+    applyElementPatchToScope({ id: "headline", type: "text", patch: { content: "Oh, Hello" }, screenId: "hero", scope: "screen" });
+    expect(live()).toMatchObject({ content: "Oh, Hello", fragments: [{ start: 4, end: 9, color: "#FFD60A" }] });
+
+    editorStore.getState().undo();
+    expect(live()).toMatchObject({ content: "Hello", fragments: [{ start: 0, end: 5, color: "#FFD60A" }] });
   });
 });
 

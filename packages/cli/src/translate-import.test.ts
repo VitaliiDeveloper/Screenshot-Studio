@@ -26,6 +26,23 @@ describe("translate import", () => {
     expect(again.report).toMatchObject({ written: 0, unchanged: 2, ok: true });
   });
 
+  it("carries highlights over each imported edit and drops the ones a rewrite cuts through", async () => {
+    const { projectPath, file } = await fixture();
+    const yellow = "#FFD60A";
+    const raw = JSON.parse(await read(projectPath));
+    raw.layouts[0].screens[2].elements[0].fragments = [{ start: 6, end: 11, color: yellow }, { start: 12, end: 15, color: yellow }];
+    raw.layouts[0].screens[3].elements[1].children[0].fragments = [{ start: 0, end: 3, color: yellow }];
+    await writeFile(projectPath, JSON.stringify(raw));
+    await exportFile(projectPath, file("de.csv"));
+    await fillCsv(file("de.csv"), { "hero/title": "Jeden Lauf tracken", "more/badge-label": "Top bewertet" });
+    expect((await importFile(projectPath, file("de.csv"))).report).toMatchObject({ written: 2, ok: true });
+
+    const screens = JSON.parse(await read(projectPath)).layouts[0].screens;
+    expect(screens[2].elements[0]).toMatchObject({ content: "Jeden Lauf tracken" });
+    expect(screens[2].elements[0]).not.toHaveProperty("fragments");
+    expect(screens[3].elements[1].children[0]).toMatchObject({ content: "Top bewertet", fragments: [{ start: 0, end: 3, color: yellow }] });
+  });
+
   it("dry-run reports without writing a byte", async () => {
     const { projectPath, file } = await fixture();
     await exportFile(projectPath, file("de.json"));
