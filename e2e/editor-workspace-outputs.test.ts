@@ -283,8 +283,7 @@ describe("editor workspace", () => {
         const canvas = card.querySelector("canvas");
         const item = card.closest('[data-testid="artboard-preview-item"]');
         const label = item?.querySelector('[data-testid="artboard-preview-label"]');
-        const caption = item?.querySelector('[data-testid="artboard-preview-caption"]');
-        const metadataLabel = caption?.querySelector('[data-testid="artboard-preview-metadata"]');
+        const metadataLabel = item?.querySelector('[data-testid="artboard-preview-metadata"]') ?? null;
         const cardRect = card.getBoundingClientRect();
         const canvasRect = canvas?.getBoundingClientRect();
         return {
@@ -297,8 +296,6 @@ describe("editor workspace", () => {
           canvasHeight: canvasRect?.height ?? 0,
           labelHeight: label?.clientHeight ?? 0,
           labelScrollHeight: label?.scrollHeight ?? 0,
-          captionHeight: caption?.clientHeight ?? 0,
-          captionScrollHeight: caption?.scrollHeight ?? 0,
           metadataVisible: metadataLabel !== null,
         };
       }));
@@ -310,10 +307,7 @@ describe("editor workspace", () => {
     expect(cardGeometry.every((entry) =>
       entry.labelHeight === 20 && entry.labelScrollHeight === entry.labelHeight,
     )).toBe(true);
-    expect(cardGeometry.every((entry) =>
-      entry.captionHeight === 20 && entry.captionScrollHeight === entry.captionHeight,
-    )).toBe(true);
-    expect(cardGeometry.every((entry) => entry.metadataVisible)).toBe(true);
+    expect(cardGeometry.every((entry) => !entry.metadataVisible)).toBe(true);
     const rowTops = cardGeometry.reduce<Record<string, number[]>>((groups, entry) => {
       (groups[entry.row] ??= []).push(entry.cardTop);
       return groups;

@@ -421,6 +421,11 @@ Canvas overlays are editor-only: they are drawn over the stage and never reach t
 export. The canvas footer holds zoom, Fit, and the canvas pattern menu; **Add** at the canvas's top
 left opens the Add panel, the same entry as the Layers add button.
 
+Each preview shows its screen name above the artwork. An Overview row shares one size and locale,
+so its header names the size and its master or variant role once, for Panorama rows too, and the
+screens carry no caption. Focus shows a lone screen, so it adds the caption below the artwork: size,
+pixels, and locale.
+
 On the editable artboard a selection shows a **W × H** badge below its rotation-aware bounds, in
 artboard px: the layer box for one layer, the selection bounds for several. A single unlocked text
 layer also gets a selection toolbar above it with **Font**, **Color**, and **Fit**, the same edits

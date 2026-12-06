@@ -20,7 +20,7 @@ export function screenPreviewMetadata(screen: Screen, specs?: StoreSpecs): strin
   ].filter(Boolean).join(" · ");
 }
 
-/** Every canvas mode uses the same preview hierarchy: title above artwork, metadata below it. */
+/** Every canvas mode titles a preview above its artwork; Focus alone adds the metadata below it. */
 export function ScreenPreviewTitle({
   screen,
   active,
