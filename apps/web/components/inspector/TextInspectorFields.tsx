@@ -71,20 +71,37 @@ const verticalAlignOptions = [
   },
 ] as const;
 
-/** The layer's highlights in text order, each with the words it colours and a Remove button. */
+/**
+ * The layer's highlights in text order, each with the words it colours and a Remove button. After a
+ * Remove, focus moves to the row that took its place, else the one before; `onEmptied` takes it when
+ * no row is left.
+ */
 export function TextHighlightList({
   element,
   onRemove,
+  onEmptied,
 }: {
   element: TextElement;
   onRemove: (fragment: TextFragment) => void;
+  onEmptied?: () => void;
 }) {
-  if (!element.fragments) return null;
+  const listRef = React.useRef<HTMLUListElement>(null);
+  const removedAt = React.useRef<number | null>(null);
+  const fragments = element.fragments;
+  React.useEffect(() => {
+    const index = removedAt.current;
+    if (index === null) return;
+    removedAt.current = null;
+    const buttons = listRef.current?.querySelectorAll("button") ?? [];
+    if (buttons.length > 0) buttons[Math.min(index, buttons.length - 1)]!.focus();
+    else onEmptied?.();
+  }, [fragments, onEmptied]);
+  if (!fragments) return null;
   return (
     <div className="flex flex-col gap-1.5">
       <span className="text-xs text-[color:var(--editor-color-text-secondary)]">Highlights</span>
-      <ul aria-label="Highlights" className="flex flex-col gap-1">
-        {element.fragments.map((fragment) => {
+      <ul ref={listRef} aria-label="Highlights" className="flex flex-col gap-1">
+        {fragments.map((fragment, index) => {
           const words = element.content.slice(fragment.start, fragment.end);
           return (
             <li key={`${fragment.start}-${fragment.end}`} className="flex min-h-6 items-center gap-2 text-xs">
@@ -93,12 +110,18 @@ export function TextHighlightList({
                 className="size-3 shrink-0 rounded-sm border border-[var(--editor-color-border-strong)]"
                 style={{ backgroundColor: fragment.color }}
               />
-              <span className="min-w-0 flex-1 truncate" title={words}>{words}</span>
+              <span className="min-w-0 flex-1 truncate" title={words}>
+                {words}
+                <span className="sr-only">{fragment.color}</span>
+              </span>
               <button
                 type="button"
-                aria-label={`Remove highlight "${words}"`}
+                aria-label={`Remove highlight "${words}", ${fragment.color}`}
                 className={editorUi.rowIconButton}
-                onClick={() => onRemove(fragment)}
+                onClick={() => {
+                  removedAt.current = index;
+                  onRemove(fragment);
+                }}
               >
                 <X size={12} aria-hidden="true" />
               </button>
@@ -125,15 +148,21 @@ export function TextInspectorFields({
   /** Rendered beside Size (the Apply to scope picker). */
   sizeAccessory?: React.ReactNode;
 }) {
+  const contentRef = React.useRef<HTMLDivElement>(null);
+  const focusContent = React.useCallback(() => contentRef.current?.querySelector("textarea")?.focus(), []);
   return (
     <>
-      <TextField
-        label="Content"
-        value={element.content}
-        multiline
-        onChange={(content) => onChange({ content })}
-      />
-      {onRemoveHighlight ? <TextHighlightList element={element} onRemove={onRemoveHighlight} /> : null}
+      <div ref={contentRef}>
+        <TextField
+          label="Content"
+          value={element.content}
+          multiline
+          onChange={(content) => onChange({ content })}
+        />
+      </div>
+      {onRemoveHighlight
+        ? <TextHighlightList element={element} onRemove={onRemoveHighlight} onEmptied={focusContent} />
+        : null}
 
       <div className="flex flex-col gap-2.5 border-t border-[var(--editor-color-border)] pt-3">
         <span className={editorUi.sectionLabel}>Style</span>

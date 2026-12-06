@@ -92,8 +92,9 @@ describe("ElementTypeInspectorSections highlights", () => {
     };
     const markup = render(highlighted, vi.fn());
     expect(markup).toContain('aria-label="Highlights"');
-    expect(markup).toMatch(/background-color:#FF5A5F[^]*>Track<[^]*aria-label="Remove highlight &quot;Track&quot;"/);
-    expect(markup).toMatch(/background-color:#FFD60A[^]*>run<[^]*aria-label="Remove highlight &quot;run&quot;"/);
+    // The swatch is hidden from assistive technology, so the row and its button name the colour.
+    expect(markup).toMatch(/background-color:#FF5A5F[^]*>Track<[^]*class="sr-only">#FF5A5F<[^]*aria-label="Remove highlight &quot;Track&quot;, #FF5A5F"/);
+    expect(markup).toMatch(/background-color:#FFD60A[^]*>run<[^]*class="sr-only">#FFD60A<[^]*aria-label="Remove highlight &quot;run&quot;, #FFD60A"/);
     expect(markup.indexOf("Content")).toBeLessThan(markup.indexOf("Highlights"));
     expect(markup.indexOf("Highlights")).toBeLessThan(markup.indexOf("Font"));
   });
