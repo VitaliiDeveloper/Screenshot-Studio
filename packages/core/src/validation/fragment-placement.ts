@@ -48,7 +48,7 @@ function graphemeBoundaries(text: string): Set<number> {
 }
 
 const JOINING_LETTER =
-  /^[\p{Script=Arabic}\p{Script=Syriac}\p{Script=Nko}\p{Script=Mongolian}\p{Script=Adlam}\p{Script=Hanifi_Rohingya}\p{Script=Mandaic}]$/u;
+  /^[\p{Script_Extensions=Arabic}\p{Script_Extensions=Syriac}\p{Script_Extensions=Nko}\p{Script_Extensions=Mongolian}\p{Script_Extensions=Adlam}\p{Script_Extensions=Hanifi_Rohingya}\p{Script_Extensions=Mandaic}]$/u;
 const JOIN_TRANSPARENT = /^[\p{M}\u{200D}]$/u;
 
 function splitsJoinedWord(text: string, edge: number): boolean {
@@ -59,14 +59,15 @@ function splitsJoinedWord(text: string, edge: number): boolean {
 }
 
 // Reduced Unicode Bidirectional Algorithm (UAX #9): implicit levels only, rules W1–W7, N1–N2 and
-// I1–I2, with bidi classes approximated from script and general category. No explicit embeddings
+// I1–I2, with bidi classes approximated from script extensions (so the Arabic tatweel counts as
+// Arabic) and general category. No explicit embeddings
 // or isolates. A paragraph is a `\n`-separated block, as Konva splits them.
 
 type BidiClass = "L" | "R" | "AL" | "EN" | "AN" | "ES" | "ET" | "CS" | "NSM" | "ON";
 
-const AL_SCRIPT = /^[\p{Script=Arabic}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Hanifi_Rohingya}\u{061C}]$/u;
+const AL_SCRIPT = /^[\p{Script_Extensions=Arabic}\p{Script_Extensions=Syriac}\p{Script_Extensions=Thaana}\p{Script_Extensions=Hanifi_Rohingya}\u{061C}]$/u;
 const R_SCRIPT =
-  /^[\p{Script=Hebrew}\p{Script=Nko}\p{Script=Samaritan}\p{Script=Mandaic}\p{Script=Adlam}\p{Script=Mende_Kikakui}\p{Script=Imperial_Aramaic}\p{Script=Phoenician}\u{200F}]$/u;
+  /^[\p{Script_Extensions=Hebrew}\p{Script_Extensions=Nko}\p{Script_Extensions=Samaritan}\p{Script_Extensions=Mandaic}\p{Script_Extensions=Adlam}\p{Script_Extensions=Mende_Kikakui}\p{Script_Extensions=Imperial_Aramaic}\p{Script_Extensions=Phoenician}\u{200F}]$/u;
 const EN_DIGIT = /^[0-9\u{06F0}-\u{06F9}\u{00B2}\u{00B3}\u{00B9}\u{2070}\u{2074}-\u{2079}\u{2080}-\u{2089}\u{FF10}-\u{FF19}]$/u;
 const AN_DIGIT = /^[\u{0600}-\u{0605}\u{0660}-\u{0669}\u{066B}\u{066C}\u{06DD}\u{08E2}\u{10D30}-\u{10D39}]$/u;
 const ES_CHAR = /^[+\-\u{207A}\u{207B}\u{208A}\u{208B}\u{2212}\u{FB29}\u{FE62}\u{FE63}\u{FF0B}\u{FF0D}]$/u;

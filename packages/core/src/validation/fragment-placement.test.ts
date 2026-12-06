@@ -83,6 +83,14 @@ describe("fragmentPlacementReasons", () => {
     expect(fragmentPlacementReasons("ب\u200Dت", "rtl", [{ start: 0, end: 2, color }])).toEqual(["joined-word"]);
   });
 
+  it("treats the Arabic tatweel as a joining Arabic letter", () => {
+    const kashida = "تتبع نـومك";
+    expect(fragmentPlacementReasons(kashida, "rtl", [{ start: 5, end: 6, color }])).toEqual(["joined-word"]);
+    expect(fragmentPlacementReasons(kashida, "rtl", [{ start: 5, end: kashida.length, color }])).toEqual([]);
+    expect(reasonsFor(`Say ${kashida} now`, "ltr", kashida)).toEqual([]);
+    expect(reasonsFor(`Say ${kashida} now`, "ltr", "ومك")).toEqual(["mixed-direction", "joined-word"]);
+  });
+
   it("judges each paragraph on its own and ignores edges at line starts and ends", () => {
     const content = "Say مرحبا\nworld today";
     expect(fragmentPlacementReasons(content, "ltr", [{ start: content.indexOf("world"), end: content.length, color }]))
