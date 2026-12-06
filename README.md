@@ -297,9 +297,11 @@ capture cannot, and exports and looks at every slide before it reports.
 
 ![The same four slides before and after one Make it sell run with Claude Code and with Codex](docs/images/readme/agent-make-it-sell.png)
 
-The same four-slide demo project, with one capture and a short brief, before and after a single
-**Make it sell** run in the editor with Claude Code and with Codex (5 December 2026). The agents
-changed the copy, layout, and colour and kept the capture.
+The same four-slide demo project, with four captures of a fictional parcel tracker and a short
+brief, before and after a single **Make it sell** run in the editor with Claude Code and with Codex
+(6 December 2026). Both agents took the background from the parcels in the app's own photos, kept
+one layout system across the set, and changed the copy, layout, and colour while keeping the
+captures.
 
 After a run, **Run critic** starts a read-only review against the
 [critic rubric](skills/screenshot-studio/references/critic.md). It flags headlines that only name a
