@@ -8,6 +8,7 @@ import {
   bundlePreflightWarnings,
   parseStoreSpecs,
   validateBundleArtboards,
+  validateBundleFragments,
   type BundleEntry,
 } from "@screenshot-studio/core/export";
 import { resolveLayoutReference } from "@screenshot-studio/core/model";
@@ -219,6 +220,7 @@ export async function runMicrosoftStoreUploadCommand(
   const draft = microsoftStoreUploadPlan(bundle, specs);
   if (draft.entries.length === 0) throw new Error("No selected screen has a Microsoft Store screenshot slot");
   validateBundleArtboards(draft.entries, specs);
+  validateBundleFragments(draft.entries);
   const warn = dependencies.warn ?? console.error;
   for (const warning of bundlePreflightWarnings(draft.entries, specs)) warn(`Warning: ${warning.message}`);
   const json = flags.json === "true";

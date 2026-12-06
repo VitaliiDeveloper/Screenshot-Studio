@@ -38,8 +38,11 @@ here. `--project` takes this project's JSON or its folder.
 - Every text `(fontFamily, weight)` must be a built-in font or match a registered file in `fonts`.
   Built-ins need no `font add` and no `fonts` entry: `Screenshot Studio Sans` 400 only, and
   `Screenshot Studio Display` 400, 600, or 800. For a bold headline, set `fontFamily` to
-  `Screenshot Studio Display` and `weight` to 800 together. `font list` shows added fonts only, so it
-  prints nothing on a new project. Add any other font before assigning that identity.
+  `Screenshot Studio Display` and `weight` to 800 together. Built-ins have no CJK glyphs: for Chinese,
+  Japanese, or Korean copy, add the locale's Noto Sans family at each weight the text uses with
+  `font add --google "<family>" --weight <weight>`, then run `font apply "<family>" --locale <locale>`.
+  `font list` shows added fonts only, so it prints nothing on a new project. Add any other font before
+  assigning that identity.
 - Layout is literal. There is no responsive constraint engine: write final `x`, `y`, `width`, and
   `height` values for each artboard.
 - Choose layout mode explicitly with `screenshots layout add "Name" --mode isolated|connected`.
@@ -329,7 +332,7 @@ text overflow. The JSON report is:
 ```
 
 `kind` is one of `missing-locale-screen`, `missing-image`, `text-overflow`,
-`unequal-connected-artboard`, `empty-variant`, `native-placement`, `invalid-project`,
+`unequal-connected-artboard`, `empty-variant`, `native-placement`, `fragment-placement`, `invalid-project`,
 `unresolved-font`, `missing-font-file`, `unknown-size`, `artboard-size`, `export-path`,
 `android-tablet-screen-count`, `size-set-mismatch`, or `duplicate-promotion`; fields that do not apply
 are `null`. For `missing-locale-screen`, `screenId` is the first-locale screen to copy and `locale` is

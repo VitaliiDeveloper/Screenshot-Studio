@@ -121,6 +121,39 @@ describe("runElementCommand", () => {
     expect((await savedScreen(projectPath, "hero-uk")).elements[0].content).toBe("Track every run");
   });
 
+  describe("highlights on a content change", () => {
+    const fragments = [{ start: 6, end: 11, color: "#FFD60A" }];
+    const highlightTitle = (elements: Elements): Elements =>
+      elements.map((element, index) => (index === 0 ? { ...element, fragments } : element));
+    const highlighted = (id: string, locale: string) => ({ ...screen(id, locale), elements: highlightTitle(screen(id, locale).elements) });
+    const highlightedFixture = () => fixture([{ id: "default", name: "Default", mode: "isolated", screens: [
+      highlighted("hero", "en"),
+      variant("hero-69", "6.9", highlightTitle),
+      highlighted("hero-uk", "uk"),
+    ] }]);
+
+    it("element text drops them on every size it changes and keeps them for the same copy", async () => {
+      const { projectPath } = await highlightedFixture();
+      await runElementCommand(projectPath, ["text", "hero-uk", "title", "Track every run"], {});
+      expect((await savedScreen(projectPath, "hero-uk")).elements[0].fragments).toEqual(fragments);
+
+      await runElementCommand(projectPath, ["text", "hero", "title", "Run further"], { "all-sizes": "true" });
+      expect((await savedScreen(projectPath)).elements[0]).not.toHaveProperty("fragments");
+      expect((await savedScreen(projectPath, "hero-69")).elements[0]).not.toHaveProperty("fragments");
+      expect((await savedScreen(projectPath, "hero-uk")).elements[0].fragments).toEqual(fragments);
+    });
+
+    it("element set drops them when it changes the copy and keeps them otherwise", async () => {
+      const { projectPath } = await highlightedFixture();
+      const title = async () => (await savedScreen(projectPath)).elements[0];
+      await runElementCommand(projectPath, ["set", "hero", "title"], { json: '{"color":"#000000","content":"Track every run"}' });
+      expect((await title()).fragments).toEqual(fragments);
+
+      await runElementCommand(projectPath, ["set", "hero", "title"], { json: '{"content":"Run"}' });
+      expect(await title()).not.toHaveProperty("fragments");
+    });
+  });
+
   it("updates the counterpart layer on every matching exact size with --all-sizes", async () => {
     const { projectPath } = await fixture([{ id: "default", name: "Default", mode: "isolated", screens: [
       screen("hero", "en"),

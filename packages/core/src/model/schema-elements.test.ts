@@ -323,3 +323,59 @@ describe("GroupElement (schema v3)", () => {
     expect(() => parseProject(project)).toThrow(/duplicate element id/);
   });
 });
+
+describe("text fragments", () => {
+  const highlight = "#FFD60A";
+  function projectWithText(content: string, fragments: unknown, inGroup = false) {
+    const project = validProject();
+    const text = { ...project.layouts[0]!.screens[0]!.elements[0]!, content, fragments };
+    project.layouts[0]!.screens[0]!.elements = [inGroup
+      ? { id: "g", type: "group", x: 0, y: 0, width: 1320, height: 600, children: [text] }
+      : text] as never;
+    return project;
+  }
+
+  it("accepts colour fragments and keeps them", () => {
+    const parsed = parseProject(projectWithText("Track your sleep", [{ start: 11, end: 16, color: highlight }]));
+    expect(parsed.layouts[0]!.screens[0]!.elements[0]).toMatchObject({
+      fragments: [{ start: 11, end: 16, color: highlight }],
+    });
+  });
+
+  it("rejects a weight, an empty list, more than eight entries and invalid offsets", () => {
+    const nine = Array.from({ length: 9 }, (_, index) => ({ start: index, end: index + 1, color: highlight }));
+    for (const fragments of [
+      [{ start: 0, end: 5, color: highlight, weight: 700 }],
+      [],
+      nine,
+      [{ start: -1, end: 5, color: highlight }],
+      [{ start: 0, end: 0, color: highlight }],
+      [{ start: 0, end: 5, color: "yellow" }],
+    ]) {
+      expect(() => parseProject(projectWithText("Track your sleep", fragments))).toThrow(ProjectValidationError);
+    }
+  });
+
+  it("requires start before end and end within the content", () => {
+    expect(() => parseProject(projectWithText("Hello", [{ start: 3, end: 2, color: highlight }])))
+      .toThrow(/fragment start must be less than end/);
+    expect(() => parseProject(projectWithText("Hello", [{ start: 1, end: 6, color: highlight }])))
+      .toThrow(/fragment end exceeds content length \(5\)/);
+  });
+
+  it("requires fragments sorted by start without overlap, also inside a group", () => {
+    const overlapping = [{ start: 0, end: 3, color: highlight }, { start: 2, end: 5, color: highlight }];
+    const unsorted = [{ start: 3, end: 5, color: highlight }, { start: 0, end: 2, color: highlight }];
+    expect(() => parseProject(projectWithText("Hello", overlapping))).toThrow(/must not overlap/);
+    expect(() => parseProject(projectWithText("Hello", unsorted, true))).toThrow(/sorted by start/);
+    const adjacent = [{ start: 0, end: 2, color: highlight }, { start: 2, end: 5, color: "#FF0000" }];
+    expect(() => parseProject(projectWithText("Hello", adjacent, true))).not.toThrow();
+  });
+
+  it("rejects an edge inside a surrogate pair and accepts one around it", () => {
+    const content = "Go 🚀 now";
+    expect(() => parseProject(projectWithText(content, [{ start: 3, end: 4, color: highlight }])))
+      .toThrow(/fragment edge splits a surrogate pair/);
+    expect(() => parseProject(projectWithText(content, [{ start: 3, end: 5, color: highlight }]))).not.toThrow();
+  });
+});

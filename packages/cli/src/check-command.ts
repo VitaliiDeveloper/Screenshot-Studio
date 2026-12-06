@@ -25,6 +25,7 @@ import {
 import { readIdentifiedProjectSnapshot, resolveExistingProjectPath } from "@screenshot-studio/core/storage";
 import {
   collectLayoutIssues,
+  fragmentPlacementMessage,
   missingGlyphsMessage,
   nativePlacementMessage,
   type IssueLevel,
@@ -168,6 +169,8 @@ function fromEngine(issue: ProjectIssue, project: Project, specs: StoreSpecs): C
         ? `Artboard differs from its connected strip (${issue.stripArtboard.width}×${issue.stripArtboard.height}), so seams mix scales`
         : issue.kind === "native-placement"
           ? nativePlacementMessage(issue.reasons)
+          : issue.kind === "fragment-placement"
+          ? fragmentPlacementMessage(issue.reasons)
           : issue.kind === "missing-glyphs"
             ? missingGlyphsCheckMessage(issue, screen.locale)
             : issue.kind === "empty-variant"

@@ -235,8 +235,9 @@ as tools, and no upload. For example, for Claude Code:
 claude mcp add screenshot-studio -- npx -y @screenshot-studio/cli mcp --project ./my-app-screenshots
 ```
 
-[docs/mcp.md](docs/mcp.md) has the configuration for each client, including Windows, and the tool
-list.
+[docs/mcp.md](docs/mcp.md) has the configuration for each client, including Windows, the tool
+list, and the starter prompts (Make it sell, Write store copy, Translate, Critique) the client can
+offer in its prompt menu.
 
 ### Install the agent skill (optional)
 

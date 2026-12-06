@@ -143,6 +143,23 @@ describe("copy import", () => {
     expect((JSON.parse(await read(projectPath))).layouts[0].screens[2].elements[0].content).toBe('Hallo, "Welt"\r\nzweite Zeile,');
   });
 
+  it("drops the highlights of a layer whose imported copy changes and keeps the rest", async () => {
+    const { projectPath, copyPath } = await fixture();
+    const kept = [{ start: 0, end: 5, color: "#FFD60A" }];
+    await editProject(projectPath, (project) => {
+      project.layouts[0].screens[2].elements[0].fragments = [{ start: 0, end: 8, color: "#FFD60A" }];
+      project.layouts[0].screens[3].elements[0].fragments = kept;
+    });
+    const records = await exportCsv(projectPath, copyPath("copy.csv"));
+    records[1]![3] = "Folge jedem Lauf";
+    await writeFile(copyPath("copy.csv"), formatCsv(records));
+    await runCopyCommand(projectPath, ["import", copyPath("copy.csv")], {});
+    const screens = JSON.parse(await read(projectPath)).layouts[0].screens;
+    expect(screens[2].elements[0]).toMatchObject({ content: "Folge jedem Lauf" });
+    expect(screens[2].elements[0]).not.toHaveProperty("fragments");
+    expect(screens[3].elements[0].fragments).toEqual(kept);
+  });
+
   it("skips rows whose base text changed since export, and --force writes them", async () => {
     const { projectPath, copyPath } = await fixture();
     const records = await exportCsv(projectPath, copyPath("copy.csv"));

@@ -20,13 +20,14 @@
     "./scaffold": "./src/scaffold/index.ts",
     "./capture-import": "./src/capture-import/index.ts",
     "./validation": "./src/validation/index.ts",
-    "./agent-render": "./src/agent-render/index.ts"
+    "./agent-render": "./src/agent-render/index.ts",
+    "./agent-prompts": "./src/agent-prompts/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "konva": "^10.3.0",
+    "konva": "~10.3.0",
     "pngjs": "^7.0.0",
     "proper-lockfile": "4.1.2",
     "zod": "^4.6.6"

@@ -6,6 +6,7 @@ import {
   bundlePreflightWarnings,
   parseStoreSpecs,
   validateBundleArtboards,
+  validateBundleFragments,
 } from "@screenshot-studio/core/export";
 import { assertProjectFontsResolved, resolveLayoutReference } from "@screenshot-studio/core/model";
 import { readProjectSnapshot, resolveExistingProjectPath } from "@screenshot-studio/core/storage";
@@ -169,6 +170,7 @@ export async function computeUploadPlan(
     const plan = googlePlayUploadPlan(buildBundleEntries(project, layoutId, specs, { platform: "android" }));
     if (plan.entries.length === 0) throw new Error("No screen in this layout has a Google Play screenshot slot");
     validateBundleArtboards(plan.entries, specs);
+    validateBundleFragments(plan.entries);
     const view = planView(plan);
     return {
       ...base,
@@ -183,6 +185,7 @@ export async function computeUploadPlan(
     const plan = microsoftStoreUploadPlan(buildBundleEntries(project, layoutId, specs, { platform: "windows" }), specs);
     if (plan.entries.length === 0) throw new Error("No screen in this layout has a Microsoft Store screenshot slot");
     validateBundleArtboards(plan.entries, specs);
+    validateBundleFragments(plan.entries);
     const view = microsoftStorePlanView(plan);
     return {
       ...base,
@@ -195,6 +198,7 @@ export async function computeUploadPlan(
   const plan = appStoreUploadPlan(buildBundleEntries(project, layoutId, specs, { platform: "apple" }), specs);
   if (plan.entries.length === 0) throw new Error("No screen in this layout has an App Store Connect screenshot set");
   validateBundleArtboards(plan.entries, specs);
+  validateBundleFragments(plan.entries);
   const view = appStorePlanView(plan);
   const versions = await appStoreVersions(identifier, plan.platforms, apple);
   return {

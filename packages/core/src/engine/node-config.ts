@@ -9,6 +9,7 @@ import {
 import { deviceFrameToNodeConfig } from "./device-frame-node.js";
 import { computeImageFit, mediaFilter } from "./node-media.js";
 import type { Box, ElementRenderContext, ImageCache, NodeConfig } from "./node-types.js";
+import { fragmentSceneFunc } from "./text-fragments.js";
 
 /**
  * The single element→Konva-props map: both the static export renderer (`renderScreen`) and the
@@ -152,6 +153,7 @@ export function elementToNodeConfig(
             shadowOpacity: element.shadow.opacity,
             shadowEnabled: true,
           } : {}),
+          ...(element.fragments ? { sceneFunc: fragmentSceneFunc(element.fragments) } : {}),
         },
       };
 

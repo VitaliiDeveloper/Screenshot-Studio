@@ -5,7 +5,8 @@ import type { Element } from "./schema-elements.js";
 import type { DesignLayout, LayoutDirection } from "./schema-layouts.js";
 
 // Cross-field project rules that a per-field Zod shape cannot express: layout-local and
-// project-global identities, variant pairing, screen-set policies, and locale directions.
+// project-global identities, variant pairing, screen-set policies, locale directions, and text
+// fragment ranges.
 
 /** The parsed project fields the cross-field rules inspect. */
 interface ProjectRuleInput {
@@ -167,6 +168,13 @@ function validateScreenSetPolicies(
   }
 }
 
+function splitsSurrogatePair(text: string, edge: number): boolean {
+  if (edge <= 0 || edge >= text.length) return false;
+  const before = text.charCodeAt(edge - 1);
+  const after = text.charCodeAt(edge);
+  return before >= 0xd800 && before <= 0xdbff && after >= 0xdc00 && after <= 0xdfff;
+}
+
 function validateElementIds(layout: DesignLayout, layoutIndex: number, ctx: z.RefinementCtx): void {
   layout.screens.forEach((screen, screenIndex) => {
     const ids = new Set<string>();
@@ -190,13 +198,35 @@ function validateElementIds(layout: DesignLayout, layoutIndex: number, ctx: z.Re
         });
       }
     };
+    const checkFragments = (element: Element, path: Array<string | number>): void => {
+      if (element.type !== "text" || !element.fragments) return;
+      const { content } = element;
+      const issue = (index: number, message: string) => ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message,
+        path: ["layouts", layoutIndex, "screens", screenIndex, ...path, "fragments", index],
+      });
+      element.fragments.forEach((fragment, index) => {
+        if (fragment.start >= fragment.end) issue(index, "fragment start must be less than end");
+        if (fragment.end > content.length) issue(index, `fragment end exceeds content length (${content.length})`);
+        const previous = element.fragments![index - 1];
+        if (previous && fragment.start < previous.end) {
+          issue(index, "fragments must be sorted by start and must not overlap");
+        }
+        if ([fragment.start, fragment.end].some((edge) => splitsSurrogatePair(content, edge))) {
+          issue(index, "fragment edge splits a surrogate pair");
+        }
+      });
+    };
     screen.elements.forEach((element, elementIndex) => {
       register(element.id, ["elements", elementIndex]);
       checkNativeInsets(element, ["elements", elementIndex]);
+      checkFragments(element, ["elements", elementIndex]);
       if (element.type === "group") {
         element.children.forEach((child, childIndex) => {
           register(child.id, ["elements", elementIndex, "children", childIndex]);
           checkNativeInsets(child, ["elements", elementIndex, "children", childIndex]);
+          checkFragments(child, ["elements", elementIndex, "children", childIndex]);
         });
       }
     });

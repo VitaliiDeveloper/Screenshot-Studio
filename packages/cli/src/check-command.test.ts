@@ -234,6 +234,27 @@ describe("screenshots check", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
     expect(parse(fixed.output)).toMatchObject({ ok: true, issues: [] });
   });
 
+  it("blocks a highlight the shared renderer cannot place, with its own message", async () => {
+    const content = "השווה את iPhone 15 Pro לדגמים";
+    const start = content.indexOf("15 Pro");
+    const project = await projectWith([screen("hero", "Hero", "he", [{
+      ...createTextElement({}),
+      id: "title",
+      content,
+      fragments: [{ start, end: start + "15 Pro".length, color: "#FFD60A" }],
+    }], { direction: "rtl" })]);
+    const result = await runCheckCommand({ project, json: "true" }, storeSpecsPath, noBrowser());
+
+    expect(result.exitCode).toBe(1);
+    expect(parse(result.output).issues).toEqual([expect.objectContaining({
+      kind: "fragment-placement",
+      level: "blocker",
+      message: "Highlight cannot be placed exactly: an edge falls inside text of the other writing direction",
+      screenId: "hero",
+      elementId: "title",
+    })]);
+  });
+
   it("reports export preflight per screen: unknown sizes, unscalable artboards, fonts", async () => {
     const project = await projectWith([
       screen("hero", "Hero", "en", [{ ...createTextElement({}), id: "title", fontFamily: "Missing Sans" }]),
@@ -249,6 +270,20 @@ describe("screenshots check", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
       ["missing-font-file", null, null],
       ["artboard-size", "odd", "6.3"],
       ["unknown-size", "ghost", "no-such-size"],
+    ]);
+  });
+
+  it("lists the built-in weights only when the unresolved font is a built-in family", async () => {
+    const project = await projectWith([screen("hero", "Hero", "en", [
+      { ...createTextElement({}), id: "title", fontFamily: "Screenshot Studio Sans", weight: 700 },
+      { ...createTextElement({}), id: "body", fontFamily: "Missing Sans", weight: 400 },
+    ])]);
+
+    const result = await runCheckCommand({ project, json: "true" }, storeSpecsPath, noBrowser());
+
+    expect(parse(result.output).issues.map((issue) => issue.message)).toEqual([
+      "Font \"Screenshot Studio Sans\" 700 is not registered; add it in the Fonts dialog or with screenshots font add. Built in without font add: \"Screenshot Studio Sans\" 400; \"Screenshot Studio Display\" 400, 600, 800",
+      "Font \"Missing Sans\" 400 is not registered; add it in the Fonts dialog or with screenshots font add",
     ]);
   });
 

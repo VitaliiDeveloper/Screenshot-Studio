@@ -332,6 +332,10 @@ size and offers **Go to** and a fix:
   size that family has; a Separate family copies only that screen. The copy keeps the source name
   and takes the target locale's text direction. A size row that exists in one locale's Sync sizes
   family but not another's is a sizes difference, not a missing screen.
+- *Highlight cannot be placed exactly* (blocker) flags a visible text layer whose colour fragment
+  has an edge the shared renderer cannot place: inside a character, inside a word whose letters join
+  (Arabic script), or inside a run of the other writing direction, such as "15 Pro" alone within
+  "iPhone 15 Pro" in Hebrew copy. Highlighting the whole run is exact. Go to is the only action.
 - *Image missing from the project folder* (blocker) is the editor's missing-asset placeholder: a
   background, or a visible screenshot, image, or device-frame layer, whose project image did not
   load. It is reported per screen and layer once the image cache has loaded, and the row names the
@@ -521,9 +525,10 @@ snapshot; **Undo run** restores it as one write and is refused once the project 
 run. Undo run covers only `app-store-screenshots.json`, and ⌘Z history starts fresh after the
 reload. A review survives an editor reload while the server still holds the snapshot.
 
-An empty chat shows **Suggestions**: **Make it sell**, **Write store copy**, and **Match a
-reference** prefill the composer with an editable request and never send it; **Critique my set**
-starts a critic run. After **Keep changes**, the chat asks once whether to get a second opinion:
+An empty chat shows **Suggestions**: **Make it sell**, **Write store copy**, **Match a reference**,
+and **Translate** prefill the composer with an editable request and never send it (Translate leaves a
+`[locale, such as de]` placeholder to replace); **Critique my set** starts a critic run. The
+`screenshots mcp` prompts send the same requests. After **Keep changes**, the chat asks once whether to get a second opinion:
 **Run critic** starts a critic run and **Not now** dismisses the offer; sending anything else, Undo
 run, or New chat drops it. A critic run uses the selected agent under read-only rules: it exports the
 set, reviews the PNGs, and reports findings in its message. Its message ends with **Apply findings**,

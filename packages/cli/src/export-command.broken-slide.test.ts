@@ -9,6 +9,7 @@ import {
   commandDependencies,
   projectFixture,
   storeSpecsPath,
+  unplaceableHighlight,
 } from "./export-command-test-support.js";
 import type { RenderOptions } from "./render-driver.js";
 
@@ -72,6 +73,11 @@ describe("runExportCommand with one broken slide", { timeout: DURABLE_SCENARIO_T
   it.each([
     ["an artboard that cannot scale", { artboard: { width: 500, height: 500 } }, /^Failed: Screen "Details" \(details\) cannot scale to target "6\.3".*\[screen=details size=6\.3 locale=en\]$/],
     ["an unknown store size", { storeTargetId: "nope" }, /^Failed: .*nope.*\[screen=details size=nope locale=en\]$/],
+    [
+      "a highlight that cannot be placed exactly",
+      { elements: [unplaceableHighlight] },
+      /^Failed: Screen "Details" \(details\) layer "headline": Highlight cannot be placed exactly: .*\[screen=details size=6\.3 locale=en\]$/,
+    ],
   ])("isolates %s found before rendering", async (_name, patch, line) => {
     const fixture = await bundleFixture(patch);
     const { done, lines, renderScreenToPng } = run(fixture, {});
@@ -94,6 +100,17 @@ describe("runExportCommand with one broken slide", { timeout: DURABLE_SCENARIO_T
     await writeFile(fixture.path, JSON.stringify(project));
     await expect(run(fixture, {}).done).rejects.toThrow("No file could be rendered");
 
+    await expect(readdir(fixture.outDir)).rejects.toMatchObject({ code: "ENOENT" });
+  });
+
+  it("refuses the bundle before rendering when a highlight cannot be placed exactly", async () => {
+    const fixture = await bundleFixture({ elements: [unplaceableHighlight] });
+    const { done, renderScreenToPng } = run(fixture, { skipFailedScreens: false });
+    await expect(done).rejects.toThrow(
+      'Screen "Details" (details) layer "headline": Highlight cannot be placed exactly: '
+        + "an edge falls inside text of the other writing direction",
+    );
+    expect(renderScreenToPng).not.toHaveBeenCalled();
     await expect(readdir(fixture.outDir)).rejects.toMatchObject({ code: "ENOENT" });
   });
 
