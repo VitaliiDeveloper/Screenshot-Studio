@@ -19,7 +19,11 @@ export interface TextHighlightRequest {
   /** The text `range` indexes. A layer whose text differs is left alone, so stale offsets never land. */
   content: string;
   range: { start: number; end: number };
-  /** The highlight colour; null, or the layer's own colour, removes highlights from the range. */
+  /**
+   * The highlight colour, and the layer's own colour clears the range. Null removes, whole and
+   * unsnapped, the highlights the range overlaps: Remove names an existing highlight, whose edges
+   * may be ones snapping would move.
+   */
   color: string | null;
   scope: ApplyScope;
 }
@@ -32,8 +36,8 @@ export interface TextHighlightWrite {
 
 /**
  * The fragments one highlight edit writes: to the layer, and under a wider Apply to scope to each
- * unlocked counterpart that holds the same text. Each layer snaps the range with its own screen's
- * direction and keeps its other highlights. Only the edited layer's limit is an error; a
+ * unlocked counterpart that holds the same text. A colour snaps the range with each screen's own
+ * direction; every layer keeps its other highlights. Only the edited layer's limit is an error; a
  * counterpart that would exceed it is left alone.
  */
 export function textHighlightWrites(
@@ -52,9 +56,13 @@ export function textHighlightWrites(
     // As with other Layer tab edits, a lock protects only the other sizes' layers.
     const lockedCounterpart = screen.id !== source.id && (target?.locked || parent?.locked);
     if (target?.type !== "text" || lockedCounterpart || target.content !== request.content) continue;
-    const range = snapFragmentRange(target.content, screen.direction, request.range);
-    const color = request.color === null || sameHexColor(request.color, target.color) ? null : request.color;
-    const next = colorFragmentRange(target.fragments, range, color);
+    const next = request.color === null
+      ? { fragments: withoutOverlapping(target.fragments, request.range) }
+      : colorFragmentRange(
+        target.fragments,
+        snapFragmentRange(target.content, screen.direction, request.range),
+        sameHexColor(request.color, target.color) ? null : request.color,
+      );
     if ("error" in next) {
       if (screen.id === source.id) return next;
       continue;
@@ -93,4 +101,9 @@ export function removeTextHighlight(request: Omit<TextHighlightRequest, "color">
     store.setTextFragments(result.writes, null);
     store.endHistoryGroup();
   });
+}
+
+function withoutOverlapping(fragments: readonly TextFragment[] | undefined, range: { start: number; end: number }) {
+  const kept = (fragments ?? []).filter((fragment) => fragment.end <= range.start || fragment.start >= range.end);
+  return kept.length > 0 ? kept : undefined;
 }

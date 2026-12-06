@@ -96,6 +96,48 @@ describe("removeTextHighlight", () => {
     expect(headline().fragments).toEqual([{ start: 0, end: 5, color: yellow }, { start: 12, end: 15, color: red }]);
   });
 
+  it("removes exactly the highlight, without snapping it into the highlight beside it", () => {
+    // An agent can write an edge the canvas cannot place exactly, here inside "é" (e and a combining accent).
+    const accented = "Cafe\u{301} open";
+    const seeded = project();
+    Object.assign(seeded.layouts[0]!.screens[0]!.elements[0]!, {
+      content: accented,
+      fragments: [{ start: 0, end: 4, color: yellow }, { start: 4, end: 10, color: red }],
+    });
+    editorStore.getState().load(seeded);
+    removeTextHighlight({ screenId: "hero", elementId: "headline", content: accented, range: { start: 0, end: 4 }, scope: "screen" });
+    expect(headline().fragments).toEqual([{ start: 4, end: 10, color: red }]);
+  });
+
+  it("removes the same highlight on a counterpart whose writing direction would snap it wider", () => {
+    colorTextRange(request({ start: 0, end: 5 }, yellow, { scope: "family" }));
+    editorStore.getState().endHistoryGroup();
+    editorStore.getState().ensureStoreTargetVariant(iphone65Target());
+    const variantIndex = editorStore.getState().project!.layouts[0]!.screens.findIndex((screen) => screen.variantOf === "hero");
+    colorTextRange(request({ start: 12, end: 15 }, red, { scope: "family" }));
+    const rtl = structuredClone(editorStore.getState().project!);
+    // In right-to-left copy the Latin words form one run, which snapping would grow "run" to.
+    rtl.layouts[0]!.screens[variantIndex]!.direction = "rtl";
+    editorStore.setState({ project: rtl });
+
+    removeTextHighlight({ screenId: "hero", elementId: "headline", content, range: { start: 12, end: 15 }, scope: "family" });
+    expect(headline().fragments).toEqual([{ start: 0, end: 5, color: yellow }]);
+    expect(headline(variantIndex).fragments).toEqual([{ start: 0, end: 5, color: yellow }]);
+  });
+
+  it("removes a highlight from a text layer inside a group", () => {
+    const seeded = project();
+    const child = { ...structuredClone(seeded.layouts[0]!.screens[0]!.elements[0]!), id: "nested", content, fragments: [{ start: 12, end: 15, color: red }] } as TextElement;
+    seeded.layouts[0]!.screens[0]!.elements.push({
+      id: "hero-group", type: "group", x: 0, y: 0, width: 580, height: 200,
+      rotation: 0, opacity: 1, locked: false, visible: true, children: [child],
+    });
+    editorStore.getState().load(seeded);
+    removeTextHighlight({ screenId: "hero", elementId: "nested", content, range: { start: 12, end: 15 }, scope: "screen" });
+    const group = editorStore.getState().project!.layouts[0]!.screens[0]!.elements.find((element) => element.id === "hero-group");
+    expect(group?.type === "group" ? group.children[0] : undefined).not.toHaveProperty("fragments");
+  });
+
   it("writes the edited layer even when it is locked, as other Layer tab edits do, and skips a locked counterpart", () => {
     const seeded = project();
     Object.assign(seeded.layouts[0]!.screens[0]!.elements[0]!, { content, locked: true, fragments: [{ start: 12, end: 15, color: red }] });
