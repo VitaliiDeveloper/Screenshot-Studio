@@ -27,19 +27,51 @@ export function fragmentPlacementReasons(
   direction: "ltr" | "rtl",
   fragments: readonly TextFragment[],
 ): FragmentPlacementReason[] {
-  const edges = [...new Set(fragments.flatMap(({ start, end }) => [start, end]))]
-    .filter((edge) => edge > 0 && edge < content.length && content[edge - 1] !== "\n" && content[edge] !== "\n");
+  const edges = [...new Set(fragments.flatMap(({ start, end }) => [start, end]))].filter((edge) => !freeEdge(content, edge));
   if (edges.length === 0) return [];
-  const found = new Set<FragmentPlacementReason>();
+  const blocked = edgeCheck(content, direction);
+  const found = new Set(edges.flatMap(blocked));
+  return REASON_ORDER.filter((reason) => found.has(reason));
+}
+
+/**
+ * `range` widened until the canvas can place both edges exactly: the start moves towards the text's
+ * start and the end towards its end, each to the nearest edge `fragmentPlacementReasons` accepts.
+ * The text's ends always qualify, so a selection inside a joined word grows to the word and one
+ * inside text of the other writing direction grows to that whole run.
+ */
+export function snapFragmentRange(
+  content: string,
+  direction: "ltr" | "rtl",
+  range: { start: number; end: number },
+): { start: number; end: number } {
+  let start = Math.max(0, Math.min(range.start, content.length));
+  let end = Math.max(start, Math.min(range.end, content.length));
+  if (freeEdge(content, start) && freeEdge(content, end)) return { start, end };
+  const blocked = edgeCheck(content, direction);
+  while (blocked(start).length > 0) start -= 1;
+  while (blocked(end).length > 0) end += 1;
+  return { start, end };
+}
+
+/** The text's ends and line breaks start a new canvas line, so an edge there is always exact. */
+function freeEdge(content: string, edge: number): boolean {
+  return edge <= 0 || edge >= content.length || content[edge - 1] === "\n" || content[edge] === "\n";
+}
+
+/** The reasons one edge cannot be placed exactly, with the text's boundaries and levels computed once. */
+function edgeCheck(content: string, direction: "ltr" | "rtl"): (edge: number) => FragmentPlacementReason[] {
   const boundaries = graphemeBoundaries(content);
   const levels = bidiLevels(content, direction);
   const base = direction === "rtl" ? 1 : 0;
-  for (const edge of edges) {
-    if (!boundaries.has(edge)) found.add("grapheme");
-    if (levels[edge - 1]! > base && levels[edge]! > base) found.add("mixed-direction");
-    if (splitsJoinedWord(content, edge)) found.add("joined-word");
-  }
-  return REASON_ORDER.filter((reason) => found.has(reason));
+  return (edge) => {
+    if (freeEdge(content, edge)) return [];
+    const reasons: FragmentPlacementReason[] = [];
+    if (!boundaries.has(edge)) reasons.push("grapheme");
+    if (levels[edge - 1]! > base && levels[edge]! > base) reasons.push("mixed-direction");
+    if (splitsJoinedWord(content, edge)) reasons.push("joined-word");
+    return reasons;
+  };
 }
 
 function graphemeBoundaries(text: string): Set<number> {

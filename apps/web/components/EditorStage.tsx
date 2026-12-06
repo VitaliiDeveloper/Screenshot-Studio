@@ -19,6 +19,7 @@ import { isSelected } from "@web/lib/editor/editor-selection";
 import { mutateAndSave, mutateAndScheduleSave } from "@web/lib/editor/mutate-and-save";
 import { applyElementPatchToScope } from "@web/lib/editor/editor-apply-to";
 import { applyTextFit } from "@web/lib/editor/editor-text-fit";
+import { colorTextRange } from "@web/lib/editor/editor-text-highlights";
 import { deriveStageModel } from "./editor-stage/stage-model";
 import { useElementTransform } from "./editor-stage/use-element-transform";
 import { elementIsPixelExact, elementKeepsAspectRatio } from "./editor-stage/element-transform-model";
@@ -30,6 +31,8 @@ import { nodeSelectionKey, useTransformerSelection } from "./editor-stage/use-tr
 import { deriveTextOverflowMarks } from "./editor-stage/text-overflow-model";
 import { deriveSelectionOverlay } from "./editor-stage/selection-overlay-model";
 import { SelectionToolbar } from "./editor-stage/SelectionToolbar";
+import { InlineTextHighlights } from "./editor-stage/InlineTextHighlights";
+import { rangeColor } from "./editor-stage/inline-text-editing-model";
 import { renderNodeConfigChild, StageNode } from "./editor-stage/stage-node";
 import { TextOverflowFitHints, TextOverflowLayer } from "./editor-stage/TextOverflowMarks";
 
@@ -37,6 +40,17 @@ const NO_ISSUES: readonly ProjectIssue[] = [];
 const TEXT_MEASURE = { contentHeight: textContentHeight, fitSize: fitTextSize };
 // Clears the Transformer's rotate anchor, which sits 16 px above the box.
 const TOOLBAR_GAP = 28;
+
+/** Words selected in the inline editor, kept after it commits so the toolbar's Color can highlight them. */
+interface TextRangeTarget {
+  /** The selection the words were kept under; any new selection, the inline editor's included, ends them. */
+  selection: readonly unknown[];
+  screenId: string;
+  elementId: string;
+  content: string;
+  start: number;
+  end: number;
+}
 
 /**
  * Interactive canvas over the same elementToNodeConfig map used by export. Isolated mode renders
@@ -72,6 +86,15 @@ export function EditorStage({
   const wrapperRef = useRef<HTMLDivElement>(null);
   // Overlays are drawn from committed geometry, so they step aside while a node is dragged or transformed.
   const [interacting, setInteracting] = useState(false);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const mirrorRef = useRef<HTMLDivElement>(null);
+  const toolbarRef = useRef<HTMLDivElement>(null);
+  const [textRange, setTextRange] = useState<TextRangeTarget | null>(null);
+  const [highlightNotice, setHighlightNotice] = useState<string | null>(null);
+  const endTextRange = () => {
+    setTextRange(null);
+    setHighlightNotice(null);
+  };
 
   const {
     requestedScreen,
@@ -154,10 +177,12 @@ export function EditorStage({
     editing,
     editingProjection,
     editingElement,
+    draftFragments,
     style: editingStyle,
     beginTextEditing,
     finishEditing,
     setValue: setEditingValue,
+    setSelection: setEditingSelection,
   } = useInlineTextEditing({
     projections,
     baseX,
@@ -200,7 +225,8 @@ export function EditorStage({
   const visibleOverflowMarks = interacting
     ? []
     : overflowMarks.filter((mark) => !(editing?.screenId === mark.screenId && editing.id === mark.element.id));
-  const selectionOverlay = canEdit && !interacting && !editingElement
+  // The inline editor's layer stays selected, so the toolbar can sit above it while words are selected.
+  const selectionOverlay = canEdit && !interacting
     ? deriveSelectionOverlay({ layout, activeScreenId, selectedItems, selectedElement })
     : null;
   const selectionCenterX = selectionOverlay
@@ -212,6 +238,37 @@ export function EditorStage({
   const toolbarMark = toolbarTarget
     ? overflowMarks.find((mark) => mark.screenId === toolbarTarget.screenId && mark.element.id === toolbarTarget.element.id)
     : undefined;
+  const editingWords = editingElement && editing?.selection && editing.selection.start < editing.selection.end
+    ? editing.selection
+    : null;
+  const keptRange = textRange && toolbarTarget
+    && textRange.selection === selectedItems
+    && textRange.screenId === toolbarTarget.screenId
+    && textRange.elementId === toolbarTarget.element.id
+    && textRange.content === toolbarTarget.element.content
+    ? textRange
+    : null;
+  const toolbarRange = editingWords && editingElement
+    ? { color: rangeColor(draftFragments, editingWords, editingElement.color) }
+    : keptRange && toolbarTarget
+      ? { color: rangeColor(toolbarTarget.element.fragments, keptRange, toolbarTarget.element.color) }
+      : undefined;
+  const showToolbar = Boolean(toolbarTarget) && (!editingElement || Boolean(editingWords));
+
+  /** Keeps the inline editor's selected words before a press in the toolbar takes focus and commits the text. */
+  const keepEditingRange = () => {
+    const textarea = textareaRef.current;
+    if (!editing || !textarea || textarea.selectionStart >= textarea.selectionEnd) return;
+    setTextRange({
+      selection: selectedItems,
+      screenId: editing.screenId,
+      elementId: editing.id,
+      content: textarea.value,
+      start: textarea.selectionStart,
+      end: textarea.selectionEnd,
+    });
+    setHighlightNotice(null);
+  };
 
   const finishElementClick = (
     event: Konva.KonvaEventObject<Event>,
@@ -244,7 +301,10 @@ export function EditorStage({
           scaleX={zoom}
           scaleY={zoom}
           style={{ pointerEvents: canEdit ? "auto" : "none" }}
-          onMouseDown={beginMarquee}
+          onMouseDown={(event) => {
+            endTextRange();
+            beginMarquee(event);
+          }}
           onMouseMove={updateMarquee}
           onMouseUp={finishMarquee}
           onDragStart={() => setInteracting(true)}
@@ -401,12 +461,24 @@ export function EditorStage({
 
         {canEdit && editing && editingElement?.type === "text" && editingProjection ? (
           <textarea
+            ref={textareaRef}
             autoFocus
             dir={editingProjection.screen.direction}
             aria-label={`Edit ${editingElement.name ?? "text"}`}
             value={editing.value}
             onChange={(event) => setEditingValue(event.target.value)}
-            onBlur={() => finishEditing(true)}
+            onSelect={(event) => setEditingSelection({
+              start: event.currentTarget.selectionStart,
+              end: event.currentTarget.selectionEnd,
+            })}
+            onScroll={(event) => {
+              if (mirrorRef.current) mirrorRef.current.scrollTop = event.currentTarget.scrollTop;
+            }}
+            onBlur={(event) => {
+              // Tab into the toolbar keeps the selected words, as a press there does.
+              if (event.relatedTarget instanceof Node && toolbarRef.current?.contains(event.relatedTarget)) keepEditingRange();
+              finishEditing(true);
+            }}
             onKeyDown={(event) => {
               if (event.key === "Escape") {
                 event.preventDefault();
@@ -418,16 +490,28 @@ export function EditorStage({
               }
             }}
             spellCheck={false}
-            style={editingStyle}
+            style={draftFragments
+              ? { ...editingStyle, color: "transparent", caretColor: editingElement.color }
+              : editingStyle}
             className="absolute z-10 resize-none overflow-hidden border border-[var(--editor-color-selection)] bg-transparent p-0 outline-none ring-2 ring-[var(--editor-color-focus-subtle)]"
+          />
+        ) : null}
+        {canEdit && editing && editingElement?.type === "text" && editingProjection && draftFragments && editingStyle ? (
+          <InlineTextHighlights
+            content={editing.value}
+            fragments={draftFragments}
+            direction={editingProjection.screen.direction}
+            style={editingStyle}
+            mirrorRef={mirrorRef}
           />
         ) : null}
 
         {canEdit ? <TextOverflowFitHints visibleOverflowMarks={visibleOverflowMarks} toolbarMark={toolbarMark} zoom={zoom} /> : null}
       </div>
 
-      {toolbarTarget && selectionOverlay ? (
+      {toolbarTarget && selectionOverlay && showToolbar ? (
         <SelectionToolbar
+          toolbarRef={toolbarRef}
           element={toolbarTarget.element}
           fonts={fonts ?? []}
           fitSize={toolbarMark?.fitSize}
@@ -444,10 +528,26 @@ export function EditorStage({
             scope: selectApplyScope(editorStore.getState()),
           }))}
           onFit={(size) => applyTextFit(toolbarTarget.screenId, toolbarTarget.element.id, size)}
+          range={toolbarRange}
+          notice={keptRange ? highlightNotice : null}
+          onColorPointerDown={keepEditingRange}
+          onLeave={endTextRange}
+          onRangeColor={(color) => {
+            const target = keptRange;
+            if (!target) return;
+            setHighlightNotice(colorTextRange({
+              screenId: target.screenId,
+              elementId: target.elementId,
+              content: target.content,
+              range: { start: target.start, end: target.end },
+              color,
+              scope: selectApplyScope(editorStore.getState()),
+            }) ?? null);
+          }}
         />
       ) : null}
 
-      {selectionOverlay ? (
+      {selectionOverlay && !editingElement ? (
         <div
           data-testid="selection-size"
           className="pointer-events-none absolute z-20 -translate-x-1/2 whitespace-nowrap rounded bg-[var(--editor-color-accent)] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[color:var(--editor-color-on-accent)]"

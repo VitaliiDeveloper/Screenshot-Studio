@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from "vitest";
-import type { TextElement } from "@screenshot-studio/core/model";
-import { deriveInlineTextStyle } from "./inline-text-editing-model.js";
+import { writeTextContent, type TextElement } from "@screenshot-studio/core/model";
+import {
+  deriveInlineTextStyle,
+  draftHighlights,
+  highlightSegments,
+  inlineTextEditing,
+  rangeColor,
+} from "./inline-text-editing-model.js";
 
 const element: TextElement = {
   id: "text", type: "text", x: 20, y: 30, width: 100, height: 40,
@@ -27,5 +33,50 @@ describe("inline text editing model", () => {
       direction: "rtl",
       textAlign: "right",
     });
+  });
+});
+
+describe("inline highlight segments", () => {
+  const red = "#FF5A5F";
+
+  it("cuts the text at fragment edges, and gives plain text one segment", () => {
+    expect(highlightSegments("Track every run", [{ start: 0, end: 5, color: red }, { start: 12, end: 15, color: red }])).toEqual([
+      { text: "Track", color: red },
+      { text: " every " },
+      { text: "run", color: red },
+    ]);
+    expect(highlightSegments("Track", undefined)).toEqual([{ text: "Track" }]);
+    expect(highlightSegments("", undefined)).toEqual([{ text: "" }]);
+  });
+
+  it("shows a highlight's colour only when it covers the whole selection", () => {
+    const fragments = [{ start: 6, end: 15, color: red }];
+    expect(rangeColor(fragments, { start: 12, end: 15 }, "#FFFFFF")).toBe(red);
+    expect(rangeColor(fragments, { start: 0, end: 15 }, "#FFFFFF")).toBe("#FFFFFF");
+    expect(rangeColor(undefined, { start: 0, end: 5 }, "#FFFFFF")).toBe("#FFFFFF");
+  });
+});
+
+describe("inlineTextEditing", () => {
+  const begin = { type: "begin", screenId: "hero", id: "headline", value: "Ship it" } as const;
+
+  it("keeps the selected words with their editing session, so a new session starts with none", () => {
+    const selected = inlineTextEditing(inlineTextEditing(null, begin), { type: "select", selection: { start: 0, end: 4 } });
+    expect(inlineTextEditing(selected, { type: "value", value: "Ship it now" })).toMatchObject({ value: "Ship it now", selection: { start: 0, end: 4 } });
+    expect(inlineTextEditing(selected, { type: "end" })).toBeNull();
+    expect(inlineTextEditing(selected, begin)).toEqual({ screenId: "hero", id: "headline", value: "Ship it" });
+    expect(inlineTextEditing(null, { type: "select", selection: { start: 0, end: 4 } })).toBeNull();
+  });
+});
+
+describe("draftHighlights", () => {
+  it("paints the highlights the commit will write for the typed text", () => {
+    const highlighted = { ...element, content: "Track every run", fragments: [{ start: 0, end: 5, color: "#FFD60A" }, { start: 12, end: 15, color: "#FF5A5F" }] };
+    for (const draft of ["Track every long run", "Now track every run", "Track run", "Track every", "Track every run"]) {
+      const committed = structuredClone(highlighted);
+      writeTextContent(committed, draft);
+      expect(draftHighlights(highlighted, draft)).toEqual(committed.fragments);
+    }
+    expect(draftHighlights(element, "Typed")).toBeUndefined();
   });
 });
