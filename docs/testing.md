@@ -77,7 +77,7 @@ the browser file only when the change reaches the render or interaction contract
 |---|---|---|
 | Device frame recipes and custom bezels | `packages/core/src/model/device-frames.test.ts`, `device-frame-realistic.test.ts`, `custom-bezel.test.ts`, `packages/core/src/engine/device-frame-node*.test.ts`, `device-frame-baseline.test.ts`, `packages/cli/src/bezel-command.test.ts` | `e2e/device-frame-parity.test.ts` (`parity:foundation`): every listed screen, including foldable, flip, island, slim tablet, and a custom bezel whose opaque ring must hide the screenshot |
 | Device frame styling | the same core frame tests | `e2e/styling-parity.test.ts` (`parity:elements`): every preset in one 9-column grid, headed against headless |
-| MCP server | `packages/cli/src/mcp-*.test.ts` (command, server, edit tools, file tools, file access, cancellation, resources) | none; the package matrix drives it from a packed install (below) |
+| MCP server | `packages/cli/src/mcp-*.test.ts` (command, server, edit tools, file tools, file access, cancellation, resources, prompts) | none; the package matrix drives it from a packed install (below) |
 | SVG asset import | `packages/cli/src/svg-rasterize.test.ts`, `asset-commands.test.ts` | none; the package matrix rasterizes through the packed sharp runtime |
 | Device capture | `packages/cli/src/capture-arguments.test.ts`, `capture-command.*.test.ts` (android, ios, devices, save-raw), `device-capture.test.ts`, `capture-import-transaction.test.ts` | `e2e/capture-import.test.ts` (`editor:workspace`) for the editor flow |
 | Translation exchange | `packages/cli/src/translate-*.test.ts` (command surface, import, fit, text measure) | none; the package matrix runs status, export, and a dry-run import from a packed install |

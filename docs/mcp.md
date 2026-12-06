@@ -269,7 +269,8 @@ missing or invalid project is returned as a resource read error with the CLI's m
 ## Prompts
 
 Starter prompts a person picks from the client's prompt menu; Claude Code lists them as
-`/mcp__screenshot-studio__<prompt>` commands. Each returns one user message: call `get_guide` for the
+`/mcp__screenshot-studio__<prompt>` commands, with arguments after the name
+(`/mcp__screenshot-studio__translate de`). Each returns one user message: call `get_guide` for the
 matching guide first, then the request the editor's Agent panel suggestion of the same name makes.
 
 | Prompt | Arguments | Guide | Request |
