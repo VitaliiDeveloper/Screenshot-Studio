@@ -12,7 +12,8 @@ Always read "Command spelling", "Source of truth and guardrails", "Check before 
 | Task | Also read |
 |---|---|
 | Copy or headlines | "Recipe: generate or refresh copy" |
-| Layout, restyle, or store marketing | "Enforced v1 shape", "Recipe: lay out slides", "Recipe: choose a style", "Recipe: apply a theme or design pack" |
+| Layout, restyle, or store marketing | "Enforced v1 shape", "Recipe: lay out slides" |
+| A ready-made look (screen packs, themes, Design packs) | "Recipe: choose a style", "Recipe: apply a theme or design pack" |
 | Translation | "Recipe: translate a locale" |
 | Captures, images, or assets | "Recipe: replace a screenshot or image", "Recipe: import PNG captures", "Recipe: process a local asset" |
 | Direct JSON edits | "Enforced v1 shape" |
@@ -386,11 +387,13 @@ of issues.
    ```
 
    The command changes only `content` and keeps ids, roles, font identities, and unrelated locales.
+   For a headline with a coloured word, pass `--markup` and brackets instead: plain text drops a
+   highlight the edit cuts through.
    Prefer `--all-sizes` so exact-size variants do not drift, and handle any reported skipped size.
    If copy no longer fits, adjust that text element's box or typography with `element set` and then
    visually inspect it; do not add an automatic runtime layout rule.
-4. Make adjacent slides visibly different in composition while keeping the deck's theme and type
-   hierarchy consistent.
+4. Keep one device treatment, scale, and margin system across the set; vary the message and the
+   region shown between adjacent slides.
 5. Validate and inspect the affected set:
 
    ```bash

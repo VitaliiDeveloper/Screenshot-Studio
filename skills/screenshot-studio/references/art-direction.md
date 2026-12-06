@@ -1,8 +1,9 @@
 # Art direction for store screenshots
 
 Use this when the user wants screenshots that sell: "make it pop", "less boring", "like top apps",
-or a restyle from a reference image. The project's `AGENTS.md` is still the contract for commands,
-schema, and ids; this guide decides *what* to build with them.
+or a restyle from a reference image. The project guide your run names (otherwise the project's
+`AGENTS.md`) is still the contract for commands, schema, and ids; this guide decides *what* to build
+with them.
 
 Build only with what the strict schema has: text (a headline word may take another colour),
 screenshots with crop, zoom, and corner radius, device frames, images, rect and ellipse shapes with a
@@ -22,8 +23,11 @@ brief in your reply, every answer drawn from them:
    them. Do at most one or two things differently from what every rival does alike (background
    colour, opening message, layout rhythm). Unseen rivals are assumptions; say so.
 3. **The app's own look:** brand hue, UI accent, light or dark surfaces, and type character, sampled
-   from the icon and captures. Background and accent come from these; use a generic blue or violet
-   gradient only when the app is that colour.
+   from the icon and captures. The background must separate from the capture at thumbnail size: a
+   dark UI on a background clearly lighter or more saturated than its surfaces, a light UI on a deep
+   one. Use the brand hue as background only when it separates; otherwise make it the accent and take
+   the background from another colour the app owns (its content, the icon's second hue). The deck
+   accent differs from the UI's own accent, so emphasis never reads as a selected state in the app.
 4. **Tone:** two or three words, each tied to a choice ("calm": muted gradient, wide margins;
    "quick": heavy type, tight crops).
 5. **Proof inventory:** for every claim, the capture and region that shows it, or "none".
@@ -33,8 +37,10 @@ brief in your reply, every answer drawn from them:
    names on the app's own coral, the real balance figure as large as the headline. "Gradient and a
    phone" is not an idea.
 8. **Fixed tokens:** frame treatment (one device or all frameless), device scale and position,
-   margins, headline size and position, accent colour, corner radius. Slides vary in message, crop,
-   and scale, never in these.
+   margins, headline size and position, accent colour, corner radius. Slides vary in message and in
+   the region of the app they show. A device frame always shows its whole capture, so a set with few
+   captures uses Frameless crop, or one callout per slide, to show different regions. Slide 1 may be
+   larger, bleed, or tilt up to about 8°; from slide 2 the tokens hold.
 
 ## Story and proof
 
@@ -47,12 +53,15 @@ brief in your reply, every answer drawn from them:
      feature"), with the strongest real UI.
    - Slides 2–3: the next two reasons to install, or problem → solution.
    - Social proof by slide 3 or 4, only with real numbers from the brief. Never invent ratings,
-     reviews, awards, or press quotes; leave a placeholder and tell the user.
-   - Then secondary features and a closing slide.
+     reviews, awards, or press quotes; without real numbers there is no proof slide, so say which
+     figure would earn one.
+   - Then secondary features. No call-to-action slide.
 
    When the brief frames the app around a pain users already know, slide 1 may name the pain, slide 2
    the change, slide 3 the proof, then the features that deliver it. Say which order you chose.
-3. Proof gate: what a headline promises must be visible in its slide's capture. When no capture
+3. Proof gate: count the claims your captures prove before planning, and plan only those slides.
+   What a headline promises must be visible in its slide's capture: the feature's own screen or its
+   result. A tab, button, icon, or label that leads to the feature does not prove it. When no capture
    proves a claim, in this order: rewrite the headline to what a capture shows; merge the claim into
    a slide whose capture shows it, cropped there; drop the slide (five to eight strong slides beat ten
    with filler); ask the user for the capture, naming screen, state, data, and framing ("package
@@ -89,17 +98,18 @@ Pick one look for the set from the brief's category, brand, and tone, and keep i
 | **Content-led** | The user's content (maps, photos, recipes) is the hero; colours sampled from it | Media, maps, photo |
 | **Illustrated** | The app's own illustrations share the frame with UI | Kids, wellness; only with the app's art, never invented characters |
 
-Tilt and bleed suit playful looks and slide 1 at most; never tilt a device to fill space.
+Let the captures decide too: a single dense list suits Frameless crop better than four identical
+phones. Never tilt a device to fill space.
 
 ## Emphasis earns its place
 
-A slide is a headline and a capture. Add one callout, ring, badge, sticker, or arrow only when it
-passes every test:
+A slide is a headline and a capture. Every other layer, including ones already in the set or from a
+pack (accent bars, badges, rings, stickers, arrows, callouts), stays only when it passes every test:
 
 - **Removal:** describe the slide with and without it; if the sentence does not change, remove it.
 - **Reference:** it points at the region the headline names, visible in the capture.
-- **Gain:** a callout enlarges that region about two times or more and makes readable at thumbnail
-  size what is not readable inside the device; a same-size copy fails.
+- **Gain:** measured on the export, text in a callout is at least twice its height inside the
+  device, and readable at thumbnail size where the device's is not; a same-size copy fails.
 - **Real:** a callout crops the same capture, never redrawn UI; a badge states a fact from the brief.
 
 At most one per slide, in the accent colour. Techniques, used only when the content asks:
@@ -136,27 +146,31 @@ At most one per slide, in the accent colour. Techniques, used only when the cont
 - Text at least 4.5:1 against what is behind it, the accent word included; on busy backgrounds use a
   `shape` panel or a text `shadow`.
 - Meaningful icons, rings, strokes, and badge glyphs at least 3:1 against every neighbouring colour.
-  Bright greens, yellows, and oranges fail with white (white on `#34C759` is 2.2:1): use a dark glyph
-  (9.5:1) or a darker fill (white on `#15803D` is 5.0:1). Thin lines fade more than their colour
-  suggests: strokes and icon lines at least about 1 % of the artboard width.
+  Bright greens, yellows, and oranges fail with white (white on `#34C759` is 2.2:1): use a black
+  glyph (9.5:1) or a darker fill (white on `#15803D` is 5.0:1). Thin lines fade more than their
+  colour suggests: set `strokeWidth` on icons and `stroke.width` on shapes to at least about 1 % of
+  the artboard width (about 13 px at 1320); the icon default of 2 px vanishes.
 - Headline weight 700–900, about 6–9 % of the artboard's short side on phones; body copy never below
   about 3 %. Built-in bold without `font add`: `Screenshot Studio Display` 800 (`Screenshot Studio
   Sans` has 400 only). Neither has CJK glyphs: add the locale's Noto Sans family at each weight with
   `font add --google "<family>" --weight <weight>`, then `font apply "<family>" --locale <locale>`.
-- Gradients are two-stop linear. Neighbouring hues read as premium; complementary hues read as loud.
+- Gradients are two-stop linear; complementary hues read as loud.
 
 ## Build it through the CLI
 
 `element get` prints fields; `element set <screen-id> <element-id> --json '{…}'` moves, resizes,
 rotates, or restyles; `element add <screen-id> --type <type> --json '{…}'` adds a leaf; `element rm`
 removes one; `screen set <screen-id> --background '{…}'` changes a background; `element text` and
-`element media` change copy and media. `element set` edits one screen, so repeat it on each exact
-size and locale. Coordinates are artboard pixels; `rotation` pivots on the top-left corner, so
-recentre with "Recipe: lay out slides" in `AGENTS.md`.
+`element media` change copy and media. `element add`, `element rm`, and `screen set` write one
+screen only: finish the primary size, then carry the layers to the other sizes as "Command map"
+describes (`screen fill-sizes`). Coordinates are artboard pixels; `rotation` pivots on the top-left
+corner, so recentre with "Recipe: lay out slides" in the project guide.
 
-Built-in screen packs (`built-in-pack` lines in `template list`) are a fast start when one fits the
-brief's look and idea: add it with `template add <pack-id> --pack`, fill copy and media, recolour it
-to the palette, and remove the screens it replaces. Never take a pack only for variety.
+Built-in screen packs (`built-in-pack` lines in `template list`) vary tilt, pairing, and text
+position from slide to slide and ship sample figures and a "Download now" slide. Use one only when it
+fits the brief's look and idea: add it with `template add <pack-id> --pack`, set its screens to the
+fixed tokens, recolour it to the palette, delete sample figures and calls to action, and remove the
+screens it replaces.
 `screen reorder` sets the story order.
 
 ## Restyle from a reference image

@@ -49,7 +49,8 @@ Check in this order; the first items cost the most installs.
    accent word marks the outcome; one on a filler word, one barely distinct from the headline colour,
    or two in one headline, is a finding. A headline without one is not.
 4. **Proof.** Every slide shows real in-app UI, and its capture visibly shows what its headline
-   promises. A headline about a feature the capture does not show is a major finding; the fix is a
+   promises: the feature's own screen or its result, not a tab, button, or icon that leads to it. A
+   headline about a feature the capture does not show is a major finding; the fix is a
    new headline, a merge, a dropped slide, or a named capture to request, never decoration. A badge,
    ring, glow, or icon standing in for an unseen feature is a major finding. Empty device frames or
    placeholder text are blockers. On the App Store, more than half of each device's slides must show
@@ -64,7 +65,8 @@ Check in this order; the first items cost the most installs.
    outcome-first. Read the headlines alone, in order, without the images: they should make one
    argument.
 7. **One system, made for this app.** Frame treatment, device scale and position, margins, type,
-   and the accent colour stay the same on every slide; adjacent slides differ in message and crop. A
+   and the accent colour stay the same on every slide (slide 1 may be larger, bleed, or tilt slightly);
+   adjacent slides differ in message and in the region shown. A
    set that switches device treatment or effects from slide to slide reads as a template: flag it.
    The palette and content come from the app (its icon, its UI, its real data); a set that would pass
    for another app's with the name covered is a finding.
