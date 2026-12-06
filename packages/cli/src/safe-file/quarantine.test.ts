@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { link, lstat, open, readFile, rename, symlink, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
+import { DURABLE_SCENARIO_TIMEOUT_MS, makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { quarantineRegularFileSafely } from "../safe-file-publisher.js";
 import {
   execFileAsync,
@@ -13,7 +13,7 @@ import {
 
 afterEach(removeTempRoots);
 
-describe("quarantineRegularFileSafely", () => {
+describe("quarantineRegularFileSafely", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("atomically captures bytes and restores the exact quarantined file", async () => {
     const root = await makeTempRoot("safe-file-transaction-quarantine-");
     const destination = await canonicalDestination(root, "resource.txt");

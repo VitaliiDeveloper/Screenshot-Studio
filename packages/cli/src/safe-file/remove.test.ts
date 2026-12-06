@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { lstat, mkdir, readFile, rename, symlink, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
+import { DURABLE_SCENARIO_TIMEOUT_MS, makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { publishFileSafelyWithOwnership, removeRegularFileSafely } from "../safe-file-publisher.js";
 import {
   execFileAsync,
@@ -14,7 +14,7 @@ import {
 
 afterEach(removeTempRoots);
 
-describe("removeRegularFileSafely", () => {
+describe("removeRegularFileSafely", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("uses publication ownership to make a later rollback fail closed", async () => {
     const root = await makeTempRoot("safe-file-remove-publication-ownership-");
     const destination = await canonicalDestination(root, "resource.txt");

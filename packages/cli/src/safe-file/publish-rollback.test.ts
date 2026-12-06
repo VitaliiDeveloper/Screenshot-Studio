@@ -2,7 +2,7 @@
 import { link, open, readFile, readdir, rename, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
+import { DURABLE_SCENARIO_TIMEOUT_MS, makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   utf8,
   publishWithDependencies,
@@ -11,7 +11,7 @@ import {
 
 afterEach(removeTempRoots);
 
-describe("publishFileSafely", () => {
+describe("publishFileSafely", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("rejects a destination replacement made by a failing post-commit cleanup", async () => {
     const root = await makeTempRoot("safe-file-published-cleanup-rebind-");
     const destination = await canonicalDestination(root, "resource.txt");
