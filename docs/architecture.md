@@ -301,8 +301,10 @@ it. A column comes from the canvas width of the line's logical prefix. That is a
 only when the edge is not inside a grapheme cluster, a word of a joining script such as Arabic, or a
 run of the other writing direction, so the core Issues engine reports a `fragment-placement` blocker
 for those edges, from a reduced Unicode bidi resolution of the paragraph, in the editor and
-`screenshots check` alike. Highlighting a whole embedded run, such as a product name in Hebrew copy,
-is exact.
+`screenshots check` alike. Export enforces the same rule without consulting Issues:
+`validateBundleFragments` refuses such a screen before rendering in CLI export, the editor export
+route, and upload, naming the screen and the layer. Highlighting a whole embedded run, such as a
+product name in Hebrew copy, is exact.
 
 A `native` screenshot is verified in the export itself, not only in tests. `renderStoreReadyPng`,
 which CLI export, the editor export route, and upload all reach through `exportBundle`, decodes the

@@ -198,6 +198,20 @@ function nativePlacementReasons(screen: Screen, checks: IssueChecks) {
   });
 }
 
+/**
+ * Visible text layers whose highlights the renderer cannot place exactly, with the reasons. Issues
+ * report them, and export refuses them (`validateBundleFragments`).
+ */
+export function screenFragmentPlacements(
+  screen: Screen,
+): Array<{ elementId: string; reasons: FragmentPlacementReason[] }> {
+  return visibleLeaves(screen).flatMap((leaf) => {
+    if (leaf.type !== "text" || !leaf.fragments) return [];
+    const reasons = fragmentPlacementReasons(leaf.content, screen.direction, leaf.fragments);
+    return reasons.length > 0 ? [{ elementId: leaf.id, reasons }] : [];
+  });
+}
+
 /** Leaves the renderer draws: a hidden group or layer hides everything under it. */
 export function visibleLeaves(screen: Screen): LeafElement[] {
   return screen.elements
@@ -324,21 +338,15 @@ export function collectLayoutIssues(
       elementId,
       reasons,
     })));
-  const fragmentIssues = layout.screens.flatMap((screen) => visibleLeaves(screen)
-    .flatMap((leaf): ProjectIssue[] => {
-      if (leaf.type !== "text" || !leaf.fragments) return [];
-      const reasons = fragmentPlacementReasons(leaf.content, screen.direction, leaf.fragments);
-      return reasons.length === 0
-        ? []
-        : [{
-          kind: "fragment-placement",
-          id: `fragment-placement:${screen.id}:${leaf.id}`,
-          level: "blocker",
-          layoutId: layout.id,
-          screenId: screen.id,
-          elementId: leaf.id,
-          reasons,
-        }];
-    }));
+  const fragmentIssues = layout.screens.flatMap((screen) => screenFragmentPlacements(screen)
+    .map(({ elementId, reasons }): ProjectIssue => ({
+      kind: "fragment-placement",
+      id: `fragment-placement:${screen.id}:${elementId}`,
+      level: "blocker",
+      layoutId: layout.id,
+      screenId: screen.id,
+      elementId,
+      reasons,
+    })));
   return [...missing, ...missingImages, ...nativeIssues, ...fragmentIssues, ...overflows, ...missingGlyphs, ...unequalArtboards, ...emptyVariants];
 }

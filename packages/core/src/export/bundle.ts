@@ -13,6 +13,7 @@ import {
   type StoreSize,
   type StoreSpecs,
 } from "./specs.js";
+import { fragmentPlacementMessage, screenFragmentPlacements } from "@screenshot-studio/core/validation";
 import { exportPixelRatio } from "./pixel-ratio.js";
 import { artboardTargetStatus } from "./artboard-status.js";
 
@@ -285,6 +286,21 @@ export function validateBundleArtboards(entries: BundleEntry[], specs?: StoreSpe
         { cause: err },
       );
     }
+  }
+}
+
+/**
+ * Fail before rendering if a selected screen holds a text highlight the renderer cannot place
+ * exactly. This is the `fragment-placement` Issues blocker, enforced at export because CLI and API
+ * export do not consult Issues.
+ */
+export function validateBundleFragments(entries: ReadonlyArray<Pick<BundleEntry, "screen">>): void {
+  for (const { screen } of entries) {
+    const [placement] = screenFragmentPlacements(screen);
+    if (!placement) continue;
+    throw new Error(
+      `Screen "${screen.name}" (${screen.id}) layer "${placement.elementId}": ${fragmentPlacementMessage(placement.reasons)}`,
+    );
   }
 }
 

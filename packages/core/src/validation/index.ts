@@ -4,6 +4,7 @@ export {
   MISSING_GLYPH_SAMPLE_SIZE,
   missingGlyphsMessage,
   nativePlacementMessage,
+  screenFragmentPlacements,
   visibleLeaves,
   type IssueChecks,
   type IssueLevel,
