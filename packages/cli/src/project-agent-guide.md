@@ -239,6 +239,7 @@ screenshots element get <screen-id> <element-id> --project ./app-store-screensho
 | New screen from a starter or project template | `template add <id> --locale <locale> [--built-in]` |
 | Blank screen | `screen add --platform <p> --device <d> --locale <locale>` |
 | Change copy on every exact size of a slot | `element text <screen-id> <element-id> --all-sizes "<copy>"` |
+| Highlight words of a text layer in their own colour | `element text <screen-id> <element-id> --markup [--color <hex>] -- "Track every [run]"` |
 | Replace a screenshot or image | `element media <screen-id> <element-id> <project-relative-path>` |
 | Use an image from outside the project | `asset import <file>`, then `element media` with the printed path |
 | Same geometry on every exact size of a slot | `element set <screen-id> <element-id> --all-sizes --json '{"x":76,"rotation":-6}'` |
@@ -299,6 +300,14 @@ artboard pixels and degrees, and a group child's `x`/`y` are relative to its gro
 `--all-sizes` it targets leaf layers, so move a group by moving each child. Copy that starts with `--` goes after a `--` terminator:
 `element text <screen-id> <element-id> -- "--flag-like copy"`.
 
+A text layer can highlight words in their own colours. Write them with bracket markup, never as raw
+`fragments` offsets: `element text <screen-id> <element-id> --markup -- "Track every [run]"`. With
+`--markup`, `\[`, `\]` and `\\` are a literal bracket and backslash. The n-th highlight takes the
+layer's n-th highlight colour and later ones its last; `--color <hex>[,<hex>...]` sets the colours
+instead, and is required when the layer has no highlights yet. Plain text with `--markup` removes the
+highlights. Without `--markup`, `element text` keeps a highlight only on text the edit leaves
+unchanged and drops one the edit cuts through.
+
 ## Check before export
 
 Inside a run the editor started, the editor renders `export` and `check --render` for you, so
@@ -332,7 +341,7 @@ text overflow. The JSON report is:
 ```
 
 `kind` is one of `missing-locale-screen`, `missing-image`, `text-overflow`,
-`unequal-connected-artboard`, `empty-variant`, `native-placement`, `fragment-placement`, `invalid-project`,
+`unequal-connected-artboard`, `empty-variant`, `missing-highlights`, `native-placement`, `fragment-placement`, `invalid-project`,
 `unresolved-font`, `missing-font-file`, `unknown-size`, `artboard-size`, `export-path`,
 `android-tablet-screen-count`, `size-set-mismatch`, or `duplicate-promotion`; fields that do not apply
 are `null`. For `missing-locale-screen`, `screenId` is the first-locale screen to copy and `locale` is
@@ -443,6 +452,12 @@ of issues.
    skipped, and an unknown row key writes nothing. Use `--layout` when the project has several
    layouts and `--json` for machine-readable counts.
 
+   A row whose base layer has highlights carries them as bracket markup in `source` and in every
+   locale cell: `Track every [run]`. Keep brackets around the translated words that carry the
+   highlight; a cell without brackets writes no highlights. In those rows only, write a literal
+   bracket as `\[` or `\]` and a backslash as `\\`. Highlights take the target layer's colours in
+   order, then the base layer's.
+
    Target cells are paired by name and position: the target size row must have as many screens as the
    base row, the paired screen must have the same name, and an exact-size variant follows its target
    root through `variantOf`. If any of that differs (reordered, renamed, added or removed screens),
@@ -466,7 +481,9 @@ of issues.
    overflows when measured by the export renderer. Without `--dry-run` the text is written anyway,
    so shorten it and import again; a `not-measured` error means `--render` could not measure after
    writing. Exit 2 means nothing was written. Without file-editing tools,
-   write each row with `screenshots element text <targetScreen> <targetElement> -- "<text>"` instead.
+   write each row with `screenshots element text <targetScreen> <targetElement> -- "<text>"` instead,
+   adding `--markup` when the row's `source` has brackets. `check` warns `missing-highlights` for a
+   layer that has no highlights while its base-locale layer has some.
 4. Replace screenshots or other media only when a locale-specific asset exists (see the media
    recipe). Shared asset paths are intentional until then.
 5. Verify that every target glyph is covered by the registered file-backed font. If a different font

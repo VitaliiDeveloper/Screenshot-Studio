@@ -102,7 +102,7 @@ quoting: fields with commas, quotes, or line breaks are quoted.
 | Column | Meaning |
 |---|---|
 | `screen`, `element` | Row key: the base-locale screen id and text layer id. Don't edit. |
-| `source` | The base text when the file was exported. Rows whose base text has changed since then are skipped on import. |
+| `source` | The base text when the file was exported, with any highlights as bracket markup (see [Highlights](#highlights)). Rows whose base text has changed since then are skipped on import. |
 | `<locale>` (for example `de`) | **The translation.** The only column you fill in. The header names the target locale. |
 | `status` | `untranslated` or `translated` (the latter only with `--all`). |
 | `target_screen`, `target_element` | The target-locale screen and layer the translation is written to. Use these ids with `screenshots element text` or `element set`. |
@@ -112,7 +112,7 @@ quoting: fields with commas, quotes, or line breaks are quoted.
 | `font_size`, `line_height` | The target layer's font size (px) and line-height multiplier. |
 | `max_lines` | How many lines the box holds: `floor(box_height / (font_size × line_height))`. The renderer drops any line beyond that. |
 | `source_lines` | Hard line breaks in the source, plus one. |
-| `source_length`, `length_hint` | Source length in user-perceived characters, and an advisory budget: `max(ceil(source × 1.3), source + 4)`. |
+| `source_length`, `length_hint` | Source length in user-perceived characters, without highlight brackets, and an advisory budget: `max(ceil(source × 1.3), source + 4)`. |
 
 Every column after the translation is context. Import ignores those values, so editing them changes
 nothing, but it rejects columns it doesn't know. A file with two locale columns belongs to
@@ -151,6 +151,44 @@ box.
 Import needs `locale` and `rows`, and each row needs the string fields `screen`, `element`, `source`,
 and `translation`. It ignores `status` and `context`. When `layout` is present it picks the layout,
 unless `--layout` overrides it. When `base` is present it must match the layout's base locale.
+
+## Highlights
+
+A text layer can draw some of its words in their own colours. Rows whose **base-locale** layer has
+highlights carry them as bracket markup in `source` and in every locale cell, in both
+`translate` and `copy` files. Every other row is plain text, as before.
+
+```text
+source: Track every [run]
+de:     Jeden [Lauf] verfolgen
+```
+
+- Put brackets around the translated words that carry the highlight, wherever they land in the
+  target language. A cell without brackets writes the text without highlights.
+- In these rows, `\[`, `\]` and `\\` stand for a literal bracket and backslash, and export escapes
+  the ones already in the text. A backslash before any other character is kept as written.
+- Brackets must pair up and cannot nest, a highlight cannot be empty, and a layer holds at most 8.
+  A cell that breaks these rules is skipped with a warning that names the character, and the rest of
+  the file is written.
+- **Colours.** Markup carries no colour. The n-th highlight in a cell takes the colour of the target
+  layer's own n-th highlight, else the base layer's n-th, and highlights past both take the last of
+  those colours. An unedited file therefore writes nothing, and when every highlight has one colour,
+  the usual case, their order does not matter. A translation that reorders differently coloured
+  highlights swaps their colours; set them again with `element text --markup --color`.
+- `source_length`, `length_hint` and the fit checks count the text without brackets.
+- Whether a row uses markup follows the base layer at import time. When the base layer has gained
+  or lost highlights since export, the row's `source` differs, so the row is skipped as stale;
+  `--force` writes it under the current rule.
+- Rows of base layers without highlights take brackets literally, so copy such as `[NEW]` and files
+  exported before highlights existed import exactly as before.
+
+`screenshots check` and the editor's Issues warn (`missing-highlights`) when a text layer has no
+highlights but its base-locale layer has some, which is what an import or edit that dropped them
+leaves. Add them back with markup:
+
+```bash
+screenshots element text <target_screen> <target_element> --markup -- "Jeden [Lauf] verfolgen"
+```
 
 ## Fit checks
 
@@ -195,7 +233,8 @@ screenshots element text <target_screen> <target_element> -- "Jeden Lauf im Blic
 
 `translate status` then shows progress, and `screenshots check --render` measures overflow for the
 whole layout. The import-time `line-limit` and `whitespace` checks don't run on this path, so keep
-to `max_lines` by hand.
+to `max_lines` by hand. When the row's `source` has brackets, add `--markup` and keep them; without
+it the layer's highlights stay only on text the edit leaves unchanged.
 
 ## Exit codes
 
@@ -216,8 +255,9 @@ to `max_lines` by hand.
   exact-size variant follows its root through `variantOf`. A layer is matched by its position among
   the layer types. Anything else is skipped as unmatched.
 - Locked layers, and layers in locked groups, are skipped.
-- Only `content` changes. Geometry, fonts, direction, and every other field stay as they are, and
-  the whole project is validated against the strict schema before the locked write.
+- Only `content` changes, and for a row with markup the layer's highlights. Geometry, fonts,
+  direction, and every other field stay as they are, and the whole project is validated against the
+  strict schema before the locked write.
 - Fonts are not changed. Check that the target locale's glyphs exist in the registered font file,
   and register another font first if they don't.
 
