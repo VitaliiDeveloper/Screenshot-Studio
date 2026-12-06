@@ -38,6 +38,10 @@ function todoProgress(input: Record<string, unknown>): AgentEvent[] {
   })));
 }
 
+function taskId(value: unknown): string | null {
+  return Number.isFinite(value) ? String(value) : text(value);
+}
+
 /**
  * The Task tools change one task per call and only the result names a new task's id, so one run's
  * list is rebuilt from each call and applied when its result confirms it.
@@ -46,34 +50,35 @@ function taskTracker() {
   const calls = new Map<string, { tool: string; input: Record<string, unknown> }>();
   const tasks = new Map<string, AgentStep>();
   return {
-    call(id: string, tool: string, input: Record<string, unknown>): void {
-      calls.set(id, { tool, input });
+    call(id: string | null, tool: string, input: Record<string, unknown>): void {
+      if (id) calls.set(id, { tool, input });
     },
     results(message: Record<string, unknown>): AgentEvent[] {
       const content = isRecord(message.message) ? message.message.content : null;
       const result = message.tool_use_result;
       if (!Array.isArray(content) || !isRecord(result)) return [];
-      return content.filter(isRecord).flatMap((block): AgentEvent[] => {
-        const call = calls.get(text(block.tool_use_id) ?? "");
-        if (!call || block.is_error === true) return [];
-        const created = call.tool === "TaskCreate" && isRecord(result.task) ? text(result.task.id) : null;
-        const id = created ?? text(call.input.taskId);
-        if (!id) return [];
-        if (created) {
-          tasks.set(id, { label: text(call.input.subject) ?? "", status: "pending" });
-        } else {
-          const task = tasks.get(id);
-          if (!task || result.success !== true) return [];
-          if (call.input.status === "deleted") tasks.delete(id);
-          else {
-            tasks.set(id, {
-              label: text(call.input.subject) ?? task.label,
-              status: call.input.status === undefined ? task.status : stepStatus(call.input.status),
-            });
-          }
+      // A line carries one `tool_use_result`, so it cannot be attributed among several results.
+      const [block, ...others] = content.filter(isRecord).filter((item) => item.type === "tool_result");
+      if (!block || others.length > 0) return [];
+      const call = calls.get(text(block.tool_use_id) ?? "");
+      if (!call || block.is_error === true) return [];
+      const created = call.tool === "TaskCreate" && isRecord(result.task) ? taskId(result.task.id) : null;
+      const id = created ?? taskId(call.input.taskId);
+      if (!id) return [];
+      if (created) {
+        tasks.set(id, { label: text(call.input.subject) ?? "", status: "pending" });
+      } else {
+        const task = tasks.get(id);
+        if (!task || result.success !== true) return [];
+        if (call.input.status === "deleted") tasks.delete(id);
+        else {
+          tasks.set(id, {
+            label: text(call.input.subject) ?? task.label,
+            status: call.input.status === undefined ? task.status : stepStatus(call.input.status),
+          });
         }
-        return progressEvent([...tasks.values()]);
-      });
+      }
+      return progressEvent([...tasks.values()]);
     },
   };
 }
@@ -87,7 +92,7 @@ function assistantEvents(message: unknown, tasks: ReturnType<typeof taskTracker>
     const tool = text(block.name) ?? "unknown";
     if (tool === "TodoWrite") return todoProgress(block.input);
     if (PLAN_TOOLS.includes(tool)) {
-      tasks.call(text(block.id) ?? "", tool, block.input);
+      tasks.call(text(block.id), tool, block.input);
       return [];
     }
     return [{
