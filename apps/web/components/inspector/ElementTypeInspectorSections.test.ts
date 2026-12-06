@@ -70,6 +70,40 @@ describe("ElementTypeInspectorSections text semantics", () => {
   });
 });
 
+describe("ElementTypeInspectorSections highlights", () => {
+  function render(element: TextElement, onRemoveHighlight?: () => void) {
+    const previousReact = Reflect.get(globalThis, "React");
+    Reflect.set(globalThis, "React", React);
+    try {
+      return renderToStaticMarkup(React.createElement(ElementTypeInspectorSections, {
+        element, fonts: [], onPatch: vi.fn(), onDuplicate: vi.fn(), onUngroup: vi.fn(), onRemoveHighlight,
+      }));
+    } finally {
+      if (previousReact === undefined) Reflect.deleteProperty(globalThis, "React");
+      else Reflect.set(globalThis, "React", previousReact);
+    }
+  }
+
+  it("lists each highlight's words and colour under Content, with a Remove button", () => {
+    const highlighted = {
+      ...text,
+      content: "Track every run",
+      fragments: [{ start: 0, end: 5, color: "#FF5A5F" }, { start: 12, end: 15, color: "#FFD60A" }],
+    };
+    const markup = render(highlighted, vi.fn());
+    expect(markup).toContain('aria-label="Highlights"');
+    expect(markup).toMatch(/background-color:#FF5A5F[^]*>Track<[^]*aria-label="Remove highlight &quot;Track&quot;"/);
+    expect(markup).toMatch(/background-color:#FFD60A[^]*>run<[^]*aria-label="Remove highlight &quot;run&quot;"/);
+    expect(markup.indexOf("Content")).toBeLessThan(markup.indexOf("Highlights"));
+    expect(markup.indexOf("Highlights")).toBeLessThan(markup.indexOf("Font"));
+  });
+
+  it("shows no list for a layer without highlights or without a way to remove them", () => {
+    expect(render(text, vi.fn())).not.toContain("Highlights");
+    expect(render({ ...text, fragments: [{ start: 0, end: 4, color: "#FF5A5F" }] })).not.toContain("Highlights");
+  });
+});
+
 const deviceFrame: DeviceFrameElement = {
   id: "mockup",
   type: "device-frame",

@@ -9,11 +9,13 @@ import {
   AlignVerticalJustifyCenter,
   AlignVerticalJustifyEnd,
   AlignVerticalJustifyStart,
+  X,
 } from "lucide-react";
 import {
   THEME_ROLES,
   type FontAsset,
   type TextElement,
+  type TextFragment,
   type ThemeRole,
 } from "@screenshot-studio/core/model";
 import type { ElementPatchFor } from "@web/lib/editor/editor-store";
@@ -69,15 +71,57 @@ const verticalAlignOptions = [
   },
 ] as const;
 
+/** The layer's highlights in text order, each with the words it colours and a Remove button. */
+export function TextHighlightList({
+  element,
+  onRemove,
+}: {
+  element: TextElement;
+  onRemove: (fragment: TextFragment) => void;
+}) {
+  if (!element.fragments) return null;
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-xs text-[color:var(--editor-color-text-secondary)]">Highlights</span>
+      <ul aria-label="Highlights" className="flex flex-col gap-1">
+        {element.fragments.map((fragment) => {
+          const words = element.content.slice(fragment.start, fragment.end);
+          return (
+            <li key={`${fragment.start}-${fragment.end}`} className="flex min-h-6 items-center gap-2 text-xs">
+              <span
+                aria-hidden="true"
+                className="size-3 shrink-0 rounded-sm border border-[var(--editor-color-border-strong)]"
+                style={{ backgroundColor: fragment.color }}
+              />
+              <span className="min-w-0 flex-1 truncate" title={words}>{words}</span>
+              <button
+                type="button"
+                aria-label={`Remove highlight "${words}"`}
+                className={editorUi.rowIconButton}
+                onClick={() => onRemove(fragment)}
+              >
+                <X size={12} aria-hidden="true" />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 export function TextInspectorFields({
   element,
   fonts,
   onChange,
+  onRemoveHighlight,
   sizeAccessory,
 }: {
   element: TextElement;
   fonts: FontAsset[];
   onChange: (change: ElementPatchFor<"text">) => void;
+  /** Removes one highlight, as its own undo step. */
+  onRemoveHighlight?: (fragment: TextFragment) => void;
   /** Rendered beside Size (the Apply to scope picker). */
   sizeAccessory?: React.ReactNode;
 }) {
@@ -89,6 +133,7 @@ export function TextInspectorFields({
         multiline
         onChange={(content) => onChange({ content })}
       />
+      {onRemoveHighlight ? <TextHighlightList element={element} onRemove={onRemoveHighlight} /> : null}
 
       <div className="flex flex-col gap-2.5 border-t border-[var(--editor-color-border)] pt-3">
         <span className={editorUi.sectionLabel}>Style</span>
