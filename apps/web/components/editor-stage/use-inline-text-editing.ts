@@ -2,7 +2,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import type { Element } from "@screenshot-studio/core/model";
+import { remapFragments, type Element } from "@screenshot-studio/core/model";
 import type { StageProjection } from "./stage-model.js";
 import { deriveInlineTextStyle } from "./inline-text-editing-model.js";
 
@@ -56,6 +56,11 @@ export function useInlineTextEditing({
     })
     : undefined;
 
+  // The highlights the commit will write, as the S2 remap carries them from the saved text to the draft.
+  const draftFragments = editing && editingElement?.fragments
+    ? remapFragments(editingElement.content, editing.value, editingElement.fragments)
+    : undefined;
+
   const finishEditing = (save: boolean) => {
     if (!editing || endingRef.current) return;
     endingRef.current = true;
@@ -85,6 +90,7 @@ export function useInlineTextEditing({
     editing,
     editingProjection,
     editingElement,
+    draftFragments,
     style,
     beginTextEditing,
     finishEditing,

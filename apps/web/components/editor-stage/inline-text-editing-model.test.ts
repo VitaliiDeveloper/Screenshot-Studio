@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from "vitest";
 import type { TextElement } from "@screenshot-studio/core/model";
-import { deriveInlineTextStyle } from "./inline-text-editing-model.js";
+import { deriveInlineTextStyle, highlightSegments, rangeColor } from "./inline-text-editing-model.js";
 
 const element: TextElement = {
   id: "text", type: "text", x: 20, y: 30, width: 100, height: 40,
@@ -27,5 +27,26 @@ describe("inline text editing model", () => {
       direction: "rtl",
       textAlign: "right",
     });
+  });
+});
+
+describe("inline highlight segments", () => {
+  const red = "#FF5A5F";
+
+  it("cuts the text at fragment edges, and gives plain text one segment", () => {
+    expect(highlightSegments("Track every run", [{ start: 0, end: 5, color: red }, { start: 12, end: 15, color: red }])).toEqual([
+      { text: "Track", color: red },
+      { text: " every " },
+      { text: "run", color: red },
+    ]);
+    expect(highlightSegments("Track", undefined)).toEqual([{ text: "Track" }]);
+    expect(highlightSegments("", undefined)).toEqual([{ text: "" }]);
+  });
+
+  it("shows a highlight's colour only when it covers the whole selection", () => {
+    const fragments = [{ start: 6, end: 15, color: red }];
+    expect(rangeColor(fragments, { start: 12, end: 15 }, "#FFFFFF")).toBe(red);
+    expect(rangeColor(fragments, { start: 0, end: 15 }, "#FFFFFF")).toBe("#FFFFFF");
+    expect(rangeColor(undefined, { start: 0, end: 5 }, "#FFFFFF")).toBe("#FFFFFF");
   });
 });
