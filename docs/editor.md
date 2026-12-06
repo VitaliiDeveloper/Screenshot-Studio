@@ -450,13 +450,17 @@ characters, to whole words of joined (Arabic-script) letters, and to the whole r
 writing direction, such as "iPhone 15 Pro" in Hebrew copy. Colouring words inside a highlight cuts
 it back, touching highlights of one colour merge, and the layer's own colour removes the highlight
 from those words. A ninth highlight is refused with a note in the toolbar. One picker session on
-the same words is one undo step. The change follows **Apply to** and skips a counterpart that is
+the same words is one undo step. A press on Color commits the typed text first, so typing and then
+highlighting makes two undo steps: the first undo removes the highlight, the next the typing. The change follows **Apply to** and skips a counterpart that is
 locked or whose text differs; each size snaps the words in its own writing direction. While a
 highlighted layer is edited inline, the editor paints the highlights over the typed text, carried
-over each edit as the commit carries them; this view is editor-only, and the canvas and export draw
-the committed highlights through the shared renderer. The Layer tab lists a text layer's
-**Highlights** under Content, each with its colour and words, and **Remove** clears one as its own
-undo step, under the same Apply to rule.
+over each edit as the commit carries them. This view is editor-only: the browser lays the text out a
+second time over the textarea, with the same box, font, spacing, direction, and wrapping. Should a
+browser ever wrap the two differently, the colours sit off the typed letters until the text is
+committed; the canvas and export draw the committed highlights through the shared renderer and are
+unaffected. The Layer tab lists a text layer's **Highlights** under Content, each with its colour
+and words. **Remove** takes that highlight out whole, without snapping, as its own undo step and
+under the same Apply to rule; focus moves to the next row, or to Content when none is left.
 
 A text layer that Issues reports as overflowing gets an amber state on every artboard that shows it:
 an amber frame on the layer box, which stays the box the layer is moved and resized by, and a dashed
