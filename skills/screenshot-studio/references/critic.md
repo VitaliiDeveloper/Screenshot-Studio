@@ -47,7 +47,9 @@ Check in this order; the first items cost the most installs.
    notes; flag it unless the audience searches for that capability by name and the subline gives the
    outcome. In the pain-first order, slide 1's headline names the pain; that is not a finding. An
    accent word marks the outcome; one on a filler word, one barely distinct from the headline colour,
-   or two in one headline, is a finding. A headline without one is not.
+   or two in one headline, is a finding; so is an accent that marks an outcome on one slide and a
+   whole line on the next. A headline without one is not. A word the capture or brief does not
+   support ("live", "exactly", "instantly") is a finding.
 4. **Proof.** Every slide shows real in-app UI, and its capture visibly shows what its headline
    promises: the feature's own screen or its result, not a tab, button, or icon that leads to it. A
    headline about a feature the capture does not show is a major finding; the fix is a
@@ -66,14 +68,18 @@ Check in this order; the first items cost the most installs.
    argument.
 7. **One system, made for this app.** Frame treatment, device scale and position, margins, type,
    and the accent colour stay the same on every slide (slide 1 may be larger, bleed, or tilt slightly);
-   adjacent slides differ in message and in the region shown. A
+   compare them with `element get`, not by eye. Adjacent slides differ in message and in the region
+   shown, and the region that proves the headline fills the slide rather than empty UI. A
    set that switches device treatment or effects from slide to slide reads as a template: flag it.
    The palette and content come from the app (its icon, its UI, its real data); a set that would pass
-   for another app's with the name covered is a finding.
+   for another app's with the name covered is a finding. So is a set with no idea you can point at on
+   each slide ("The set's idea" in `art-direction.md`); a shared palette or a recurring product alone
+   is not one.
 8. **Search text.** Captions contain the words users would search for, written naturally, and each
    locale has captions in its own language.
 9. **Craft.** Alignment and margins consistent; rotations and bleeds look intentional; no awkward
-   line breaks or orphaned words; RTL locales read right to left.
+   line breaks or orphaned words, and no layer moved to make room for copy that should be shorter; a
+   rounded panel fully inside the artboard shows its whole capture; RTL locales read right to left.
 
 ## Report format
 

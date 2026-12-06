@@ -27,20 +27,26 @@ brief in your reply, every answer drawn from them:
    dark UI on a background clearly lighter or more saturated than its surfaces, a light UI on a deep
    one. Use the brand hue as background only when it separates; otherwise make it the accent and take
    the background from another colour the app owns (its content, the icon's second hue). The deck
-   accent differs from the UI's own accent, so emphasis never reads as a selected state in the app.
+   accent also comes from a colour the app or its content owns, yet differs from the UI's own accent,
+   so emphasis never reads as a selected state in the app.
 4. **Tone:** two or three words, each tied to a choice ("calm": muted gradient, wide margins;
    "quick": heavy type, tight crops).
 5. **Proof inventory:** for every claim, the capture and region that shows it, or "none".
 6. **Look:** one from "Looks" for the whole set.
 7. **The set's idea:** one composition idea on every slide that no other app could reuse unchanged:
    the parcel's route line continuing across slides, each slide cropped to the card its headline
-   names on the app's own coral, the real balance figure as large as the headline. "Gradient and a
-   phone" is not an idea.
+   names on the app's own coral, the real balance figure as large as the headline. It is something
+   you can point at on each slide; a shared palette, a shared device, or the same product recurring
+   is not an idea on its own. Build it from the captures (their crop, scale, colours, or real data);
+   a layer added to carry it, such as a redrawn copy of the app's UI, must pass "Emphasis earns its
+   place".
 8. **Fixed tokens:** frame treatment (one device or all frameless), device scale and position,
    margins, headline size and position, accent colour, corner radius. Slides vary in message and in
    the region of the app they show. A device frame always shows its whole capture, so a set with few
    captures uses Frameless crop, or one callout per slide, to show different regions. Slide 1 may be
-   larger, bleed, or tilt up to about 8°; from slide 2 the tokens hold.
+   larger, bleed, or tilt up to about 8°; from slide 2 the tokens hold. Copy fits the tokens: when a
+   line wraps where its neighbours do not, shorten the copy rather than move layers. Compare the
+   tokens with `element get` on every slide, not by eye.
 
 ## Story and proof
 
@@ -81,6 +87,9 @@ brief in your reply, every answer drawn from them:
   after the feature; the end of that sentence is the headline. When the audience searches for a
   capability by name ("RAW editing", "2FA codes"), keep the name and put the outcome in the subline.
 - One idea per slide; a slide that needs "and" is two slides.
+- Every word is true of the capture and the brief: no "live", "exactly", "instantly", or "all" the
+  app does not show.
+- Break headline lines evenly; never leave one word alone on the last line.
 - Numbers beat adjectives when the brief supports the number. One voice across the deck.
 
 ## Looks
@@ -99,7 +108,10 @@ Pick one look for the set from the brief's category, brand, and tone, and keep i
 | **Illustrated** | The app's own illustrations share the frame with UI | Kids, wellness; only with the app's art, never invented characters |
 
 Let the captures decide too: a single dense list suits Frameless crop better than four identical
-phones. Never tilt a device to fill space.
+phones. Never tilt a device to fill space. Crop or scale so the region that proves the headline fills
+the slide and reads at thumbnail size, not empty UI around it. A rounded panel with all four corners
+inside the artboard reads as the whole screen, so it shows the whole capture; a crop runs off an
+artboard edge.
 
 ## Emphasis earns its place
 
@@ -110,7 +122,8 @@ pack (accent bars, badges, rings, stickers, arrows, callouts), stays only when i
 - **Reference:** it points at the region the headline names, visible in the capture.
 - **Gain:** measured on the export, text in a callout is at least twice its height inside the
   device, and readable at thumbnail size where the device's is not; a same-size copy fails.
-- **Real:** a callout crops the same capture, never redrawn UI; a badge states a fact from the brief.
+- **Real:** a callout crops the same capture, never redrawn UI, and covers no text or control of
+  the device except the region it magnifies; a badge states a fact from the brief.
 
 At most one per slide, in the accent colour. Techniques, used only when the content asks:
 
@@ -138,7 +151,8 @@ At most one per slide, in the accent colour. Techniques, used only when the cont
   required while neither this layer nor its paired layers (base locale, primary size) has a
   highlight; later `--markup` edits reuse it. The accent must stand apart from the headline colour
   (in the built-in `poster` and `sunrise` Design packs it does not: skip the accent word or agree
-  another accent). At most one per headline, the same colour on every slide, colour only. Write
+  another accent). At most one per headline, the same colour and the same kind of phrase (an outcome,
+  a figure) on every slide, colour only. Write
   highlights only with `--markup`, never as `fragments` through `element set`. `theme set` and Design
   packs do not recolour highlights, so set the accent word again after a restyle. Translate with the
   brackets ([`translation.md`](translation.md)); `screenshots check` warns `missing-highlights` and
@@ -187,7 +201,8 @@ Layout JSON is not evidence. After changing a slide, run `screenshots export --s
 and open the PNG it wrote at full size and as a store thumbnail (imagine it about 20 % wide). Fix and
 re-export until:
 
-- the headline reads at thumbnail size and nothing important is clipped;
+- the headline reads at thumbnail size and nothing important is clipped or covered, by the
+  artboard, the device's camera cutout, or another layer;
 - the slide's outcome is obvious in about a second and its capture visibly proves it;
 - every emphasis element passes "Emphasis earns its place", and meaningful marks survive the
   thumbnail;
