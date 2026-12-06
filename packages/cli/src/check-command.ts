@@ -175,7 +175,7 @@ function fromEngine(issue: ProjectIssue, project: Project, specs: StoreSpecs): C
           : issue.kind === "missing-glyphs"
             ? missingGlyphsCheckMessage(issue, screen.locale)
             : issue.kind === "missing-highlights"
-            ? `${missingHighlightsMessage(issue)}; set them with screenshots element text ${issue.screenId} ${issue.elementId} '<text with [highlights]>' --markup`
+            ? `${missingHighlightsMessage(issue)}; set them with screenshots element text ${issue.screenId} ${issue.elementId} --layout ${issue.layoutId} --markup -- '<text, highlighted words in brackets>'`
             : issue.kind === "empty-variant"
             ? `Screen has no visible layers, but its primary screen "${findScreen(issue.rootScreenId).name}" (${issue.rootScreenId}) does${screen.elements.length === 0 ? `; fill it with screenshots screen fill-sizes ${issue.rootScreenId}` : ""}`
             : "Text overflows its layer box",

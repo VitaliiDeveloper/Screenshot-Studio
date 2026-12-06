@@ -257,25 +257,35 @@ describe("screenshots check", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
 
   it("warns about a translation without its base layer's highlights and points at --markup", async () => {
     const highlighted = { ...createTextElement({}), id: "title", content: "Track every run", fragments: [{ start: 12, end: 15, color: "#FFD60A" }] };
-    const project = await projectWith([
+    const screens = [
       screen("hero", "Hero", "en", [highlighted]),
       screen("hero-de", "Hero", "de", [{ ...createTextElement({}), id: "de-title", content: "Jeden Lauf verfolgen" }]),
-    ]);
-    const result = await runCheckCommand({ project, json: "true" }, storeSpecsPath, noBrowser());
+    ];
+    const project = await projectWith([], {
+      layouts: [
+        { id: "default", name: "Default", mode: "isolated", screens: [screen("plain", "Plain", "en")] },
+        { id: "launch", name: "Launch", mode: "isolated", screens },
+      ],
+    });
+    const result = await runCheckCommand({ project, layout: "launch", json: "true" }, storeSpecsPath, noBrowser());
 
     expect(parse(result.output).issues).toEqual([expect.objectContaining({
       kind: "missing-highlights",
       level: "warning",
-      message: "Text has no highlights, but the en text it pairs with has 1 highlight; set them with screenshots element text hero-de de-title '<text with [highlights]>' --markup",
+      message: "Text has no highlights, but the en text it pairs with has 1 highlight; set them with screenshots element text hero-de de-title --layout launch --markup -- '<text, highlighted words in brackets>'",
+      layoutId: "launch",
       screenId: "hero-de",
       locale: "de",
       elementId: "de-title",
     })]);
 
-    await runElementCommand(project, ["text", "hero-de", "de-title", "Jeden [Lauf] verfolgen"], { markup: "true" });
+    // The hinted command, with the placeholder filled in, clears the warning in the base layer's colour.
+    await expect(runElementCommand(project, ["text", "hero-de", "de-title", "Jeden [Lauf] verfolgen"], { markup: "true" }))
+      .rejects.toThrow(/--layout/);
+    await runElementCommand(project, ["text", "hero-de", "de-title", "Jeden [Lauf] verfolgen"], { layout: "launch", markup: "true" });
     const saved = JSON.parse(await readFile(project, "utf8"));
-    expect(saved.layouts[0].screens[1].elements[0].fragments).toEqual([{ start: 6, end: 10, color: "#FFD60A" }]);
-    const after = await runCheckCommand({ project, json: "true" }, storeSpecsPath, noBrowser());
+    expect(saved.layouts[1].screens[1].elements[0].fragments).toEqual([{ start: 6, end: 10, color: "#FFD60A" }]);
+    const after = await runCheckCommand({ project, layout: "launch", json: "true" }, storeSpecsPath, noBrowser());
     expect(parse(after.output).issues).toEqual([]);
   });
 
