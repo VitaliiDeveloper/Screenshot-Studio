@@ -93,6 +93,8 @@ export function screenRowWarning(
         return onSize(issue.screenId, "no visible layers");
       case "native-placement":
         return onSize(issue.screenId, "1:1 screenshot not exact");
+      case "fragment-placement":
+        return onSize(issue.screenId, "highlight not exact");
       default:
         return assertNever(issue);
     }

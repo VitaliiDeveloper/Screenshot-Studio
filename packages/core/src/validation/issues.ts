@@ -16,6 +16,7 @@ import {
   type Screen,
   type TextElement,
 } from "@screenshot-studio/core/model";
+import { fragmentPlacementReasons, type FragmentPlacementReason } from "./fragment-placement.js";
 
 export type IssueLevel = "blocker" | "warning";
 
@@ -99,6 +100,16 @@ export type ProjectIssue =
     elementId: string;
     /** Every reason the export check would reject this 1:1 screenshot. */
     reasons: NativePlacementReason[];
+  }
+  | {
+    kind: "fragment-placement";
+    id: string;
+    level: "blocker";
+    layoutId: string;
+    screenId: string;
+    elementId: string;
+    /** Why the shared renderer cannot place this text layer's highlights exactly. */
+    reasons: FragmentPlacementReason[];
   };
 
 export type NativePlacementReason =
@@ -184,6 +195,20 @@ function nativePlacementReasons(screen: Screen, checks: IssueChecks) {
       || box.y + box.height > screen.artboard.height) reasons.push("off-artboard");
     if (placement.above.some((rect) => rectsOverlap(box, rect))) reasons.push("covered");
     return reasons.length > 0 ? [{ elementId: element.id, reasons }] : [];
+  });
+}
+
+/**
+ * Visible text layers whose highlights the renderer cannot place exactly, with the reasons. Issues
+ * report them, and export refuses them (`validateBundleFragments`).
+ */
+export function screenFragmentPlacements(
+  screen: Screen,
+): Array<{ elementId: string; reasons: FragmentPlacementReason[] }> {
+  return visibleLeaves(screen).flatMap((leaf) => {
+    if (leaf.type !== "text" || !leaf.fragments) return [];
+    const reasons = fragmentPlacementReasons(leaf.content, screen.direction, leaf.fragments);
+    return reasons.length > 0 ? [{ elementId: leaf.id, reasons }] : [];
   });
 }
 
@@ -313,5 +338,15 @@ export function collectLayoutIssues(
       elementId,
       reasons,
     })));
-  return [...missing, ...missingImages, ...nativeIssues, ...overflows, ...missingGlyphs, ...unequalArtboards, ...emptyVariants];
+  const fragmentIssues = layout.screens.flatMap((screen) => screenFragmentPlacements(screen)
+    .map(({ elementId, reasons }): ProjectIssue => ({
+      kind: "fragment-placement",
+      id: `fragment-placement:${screen.id}:${elementId}`,
+      level: "blocker",
+      layoutId: layout.id,
+      screenId: screen.id,
+      elementId,
+      reasons,
+    })));
+  return [...missing, ...missingImages, ...nativeIssues, ...fragmentIssues, ...overflows, ...missingGlyphs, ...unequalArtboards, ...emptyVariants];
 }

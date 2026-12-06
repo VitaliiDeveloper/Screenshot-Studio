@@ -7,6 +7,7 @@ import {
   bundlePreflightWarnings,
   parseStoreSpecs,
   validateBundleArtboards,
+  validateBundleFragments,
   type BundleEntry,
 } from "@screenshot-studio/core/export";
 import { resolveLayoutReference } from "@screenshot-studio/core/model";
@@ -150,6 +151,7 @@ export async function runAppStoreUploadCommand(
   const draft = appStoreUploadPlan(buildBundleEntries(project, layoutId, specs, { platform: "apple" }), specs);
   if (draft.entries.length === 0) throw new Error("No selected screen has an App Store Connect screenshot set");
   validateBundleArtboards(draft.entries, specs);
+  validateBundleFragments(draft.entries);
   const warn = dependencies.warn ?? console.error;
   for (const warning of bundlePreflightWarnings(draft.entries, specs)) warn(`Warning: ${warning.message}`);
   const json = flags.json === "true";

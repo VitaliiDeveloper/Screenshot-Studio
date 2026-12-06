@@ -68,6 +68,21 @@ const leafBase = {
   role: ThemeRole.optional(),
 };
 
+export const TEXT_FRAGMENTS_MAX = 8;
+
+/**
+ * A colour override for `content[start, end)`, in UTF-16 code units. Colour only: a different weight
+ * would change glyph advances, which stock line breaking cannot measure.
+ */
+export const TextFragment = z
+  .object({
+    start: z.number().int().min(0),
+    end: z.number().int().min(1),
+    color: HexColor,
+  })
+  .strict();
+export type TextFragment = z.infer<typeof TextFragment>;
+
 export const TextElement = z
   .object({
     type: z.literal("text"),
@@ -83,6 +98,8 @@ export const TextElement = z
     verticalAlign: TextVerticalAlign.optional(),
     color: HexColor,
     shadow: TextShadow.optional(),
+    /** Sorted, non-overlapping ranges of `content` drawn in their own colour; omitted when there are none. */
+    fragments: z.array(TextFragment).min(1).max(TEXT_FRAGMENTS_MAX).optional(),
   })
   .strict();
 export type TextElement = z.infer<typeof TextElement>;

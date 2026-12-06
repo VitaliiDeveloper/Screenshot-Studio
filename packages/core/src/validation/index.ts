@@ -4,10 +4,16 @@ export {
   MISSING_GLYPH_SAMPLE_SIZE,
   missingGlyphsMessage,
   nativePlacementMessage,
+  screenFragmentPlacements,
   visibleLeaves,
   type IssueChecks,
   type IssueLevel,
   type NativePlacementReason,
   type ProjectIssue,
 } from "./issues.js";
+export {
+  fragmentPlacementMessage,
+  fragmentPlacementReasons,
+  type FragmentPlacementReason,
+} from "./fragment-placement.js";
 export { missingImagesOnScreen, type MissingImageIssue } from "./screen-images.js";

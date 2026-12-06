@@ -9,6 +9,7 @@ import {
   parseExportProfile,
   parseStoreSpecs,
   validateBundleArtboards,
+  validateBundleFragments,
   type BundleEntry,
   type BundleFilters,
 } from "@screenshot-studio/core/export";
@@ -132,6 +133,7 @@ export async function handleExportPost(
     specs = parseStoreSpecs(JSON.parse(await readFile(resolveStoreSpecsPath(), "utf8")));
     const entries = selectedEntries(buildBundleEntries(project, layoutId, specs, filters));
     validateBundleArtboards(entries, specs);
+    validateBundleFragments(entries);
     entryCount = entries.length;
     warnings = bundlePreflightWarnings(entries, specs);
   } catch (error) {
@@ -165,6 +167,7 @@ export async function handleExportPost(
       assertProjectFontsResolved(context.project, layoutId);
       const entries = selectedEntries(buildBundleEntries(context.project, layoutId, specs, filters));
       validateBundleArtboards(entries, specs);
+      validateBundleFragments(entries);
       entryCount = entries.length;
       // Return warnings for the exact revision being rendered, not for the earlier fail-fast
       // snapshot. This also keeps un-fenced API callers consistent if the project changes between

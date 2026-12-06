@@ -10,6 +10,13 @@ import type { ExportCommandDependencies } from "./export-command.js";
 
 export const storeSpecsPath = fileURLToPath(new URL("../../../store-specs.json", import.meta.url));
 
+/** A text layer whose highlight edges fall inside a Hebrew word on an LTR screen, which export refuses. */
+export const unplaceableHighlight = {
+  id: "headline", type: "text", x: 0, y: 0, width: 600, height: 200,
+  content: "Shop שלום now", fontFamily: "Screenshot Studio Sans", weight: 400, size: 48, color: "#FFFFFF",
+  fragments: [{ start: 6, end: 8, color: "#FFD60A" }],
+};
+
 export async function projectFixture(): Promise<{ root: string; path: string; bytes: string }> {
   const root = await makeTempRoot("export-command-");
   const path = join(root, "app-store-screenshots.json");

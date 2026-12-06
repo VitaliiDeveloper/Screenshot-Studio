@@ -142,6 +142,13 @@ first store change; no flag skips the question and a partial explicit key is nev
 upload.
 Text elements persist horizontal alignment and an optional vertical alignment; the shared renderer
 treats an omitted vertical value as `top` so existing strict documents keep their pixels unchanged.
+Text elements may also persist up to eight colour `fragments`: `{ start, end, color }` ranges of
+`content` in UTF-16 code units, sorted by `start`, not overlapping, ending within the content, with
+no edge inside a surrogate pair. They carry colour only, because a different weight would change
+glyph advances that stock line breaking cannot measure. The field is optional, so a document without
+it is unchanged and no `SCHEMA_VERSION` step exists for it. Offsets are not remapped yet, so a write
+that changes a layer's content (the editor, `element text` and `element set`, copy and translate
+import) drops that layer's fragments, and one that keeps the content keeps them.
 Screenshot and decorative-image elements may persist a bounded Gaussian blur radius. Device-frame
 elements use the same field for screenshot content only, leaving the bezel sharp. The editor and
 browser export renderer apply that effect through the same cached Konva filter contract.
@@ -285,6 +292,21 @@ Validation that depends on rendered geometry, such as text overflow, measures th
 on a separate path. `screenshots check --render` reads the core Issues engine from the `/render` host
 (`window.__collectIssues`, set with the stage's fonts and images), so the CLI reports the same issues
 as the editor; without `--render` it runs the same engine in Node and skips text measurement.
+
+Colour fragments keep Konva's stock line breaking. For a text element with `fragments`, the shared
+mapping adds only a draw-only `sceneFunc` (`engine/text-fragments.ts`) to the same `Konva.Text`
+config, so wrapping, Fit text and overflow measure exactly the node they measure without fragments,
+and text without fragments maps to the config it always did. The `sceneFunc` repaints each wrapped
+line the way `Konva.Text` draws it, in clip passes: the base colour outside the fragment columns,
+each fragment colour inside its column, and any shadow once beforehand so a colour edge never cuts
+it. A column comes from the canvas width of the line's logical prefix. That is a visual position
+only when the edge is not inside a grapheme cluster, a word of a joining script such as Arabic, or a
+run of the other writing direction, so the core Issues engine reports a `fragment-placement` blocker
+for those edges, from a reduced Unicode bidi resolution of the paragraph, in the editor and
+`screenshots check` alike. Export enforces the same rule without consulting Issues:
+`validateBundleFragments` refuses such a screen before rendering in CLI export, the editor export
+route, and upload, naming the screen and the layer. Highlighting a whole embedded run, such as a
+product name in Hebrew copy, is exact.
 
 A `native` screenshot is verified in the export itself, not only in tests. `renderStoreReadyPng`,
 which CLI export, the editor export route, and upload all reach through `exportBundle`, decodes the

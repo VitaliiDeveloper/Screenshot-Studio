@@ -14,6 +14,7 @@ import {
   safeStoreSizePathToken,
   selectBundleScreens,
   validateBundleArtboards,
+  validateBundleFragments,
 } from "./bundle.js";
 
 const specs = DEFAULT_STORE_SPECS;
@@ -360,6 +361,36 @@ describe("validateBundleArtboards", () => {
         + '"screenshots screen migrate-lead --platform apple --device iphone --from 6.9".',
     );
     expect(() => validateBundleArtboards(entries)).toThrow(/export would distort\.$/);
+  });
+});
+
+describe("validateBundleFragments", () => {
+  function highlighted(start: number, end: number, visible = true) {
+    const withText = project();
+    withText.layouts[0]!.screens[0]!.elements = [{
+      id: "headline", type: "text", x: 0, y: 0, width: 600, height: 200,
+      rotation: 0, opacity: 1, locked: false, visible,
+      content: "Shop שלום now", fontFamily: "Screenshot Studio Sans", size: 48, weight: 400,
+      lineHeight: 1.2, letterSpacing: 0, align: "left", color: "#FFFFFF",
+      fragments: [{ start, end, color: "#FFD60A" }],
+    }];
+    return buildBundleEntries(withText, "default", specs, { platform: "apple", device: "iphone" });
+  }
+
+  it("passes a highlight that covers a whole run of either direction", () => {
+    expect(() => validateBundleFragments(highlighted(5, 9))).not.toThrow();
+    expect(() => validateBundleFragments(highlighted(0, 4))).not.toThrow();
+  });
+
+  it("throws naming the screen and the layer when a highlight edge cannot be placed", () => {
+    expect(() => validateBundleFragments(highlighted(6, 8))).toThrow(
+      'Screen "Hero Phone" (hero) layer "headline": Highlight cannot be placed exactly: '
+        + "an edge falls inside text of the other writing direction",
+    );
+  });
+
+  it("ignores a hidden layer, which the renderer does not draw", () => {
+    expect(() => validateBundleFragments(highlighted(6, 8, false))).not.toThrow();
   });
 });
 

@@ -332,6 +332,10 @@ size and offers **Go to** and a fix:
   size that family has; a Separate family copies only that screen. The copy keeps the source name
   and takes the target locale's text direction. A size row that exists in one locale's Sync sizes
   family but not another's is a sizes difference, not a missing screen.
+- *Highlight cannot be placed exactly* (blocker) flags a visible text layer whose colour fragment
+  has an edge the shared renderer cannot place: inside a character, inside a word whose letters join
+  (Arabic script), or inside a run of the other writing direction, such as "15 Pro" alone within
+  "iPhone 15 Pro" in Hebrew copy. Highlighting the whole run is exact. Go to is the only action.
 - *Image missing from the project folder* (blocker) is the editor's missing-asset placeholder: a
   background, or a visible screenshot, image, or device-frame layer, whose project image did not
   load. It is reported per screen and layer once the image cache has loaded, and the row names the

@@ -13,6 +13,7 @@ import {
   commandDependencies,
   projectFixture,
   storeSpecsPath,
+  unplaceableHighlight,
 } from "./export-command-test-support.js";
 import { resolveTarget } from "./export.js";
 
@@ -222,6 +223,20 @@ describe("runExportCommand single-screen failures", { timeout: DURABLE_SCENARIO_
     expect(withoutVariant).not.toContain("use --screen");
     expect(render).not.toHaveBeenCalled();
     await expect(readdir(fixture.outDir)).rejects.toMatchObject({ code: "ENOENT" });
+  });
+
+  it("refuses a highlight the renderer cannot place exactly before rendering", async () => {
+    const fixture = await projectFixture();
+    const project = JSON.parse(fixture.bytes);
+    project.layouts[0].screens[0].elements = [unplaceableHighlight];
+    await writeFile(fixture.path, JSON.stringify(project));
+    const render = vi.fn(async () => Buffer.from("rendered png"));
+    const outDir = join(fixture.root, "output");
+
+    await expect(runExportCommand({ project: fixture.path, screen: "hero", out: outDir }, storeSpecsPath, commandDependencies(render).dependencies))
+      .rejects.toThrow('Screen "Hero" (hero) layer "headline": Highlight cannot be placed exactly');
+    expect(render).not.toHaveBeenCalled();
+    await expect(readdir(outDir)).rejects.toMatchObject({ code: "ENOENT" });
   });
 
   it("writes nothing when the screen fails to render", async () => {

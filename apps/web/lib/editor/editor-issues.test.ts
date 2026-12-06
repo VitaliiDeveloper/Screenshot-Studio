@@ -121,6 +121,22 @@ describe("editor issues copy", () => {
     });
   });
 
+  it("explains a highlight the renderer cannot place and offers only Go to", () => {
+    expect(issueRowCopy(project, {
+      kind: "fragment-placement",
+      id: "fragment-placement:hero:title",
+      level: "blocker",
+      layoutId: "default",
+      screenId: "hero",
+      elementId: "title",
+      reasons: ["mixed-direction"],
+    })).toEqual({
+      title: "Highlight cannot be placed exactly: an edge falls inside text of the other writing direction",
+      detail: expect.stringMatching(/^Headline · Hero · iPhone/),
+      fixLabel: null,
+    });
+  });
+
   it("explains glyphs a built-in font lacks and offers only Go to once the text is covered", () => {
     expect(issueRowCopy(project, {
       kind: "missing-glyphs",

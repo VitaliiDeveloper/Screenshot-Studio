@@ -444,6 +444,23 @@ describe("POST /api/export", () => {
     expect((await res.json()).error).toMatch(/unresolved project fonts.*sans-serif/);
   });
 
+  it("returns 422 before rendering when a highlight cannot be placed exactly", async () => {
+    const { projectPath } = await useProject(completeProject([{
+      id: "headline", type: "text", x: 0, y: 0, width: 600, height: 200,
+      content: "Shop שלום now", fontFamily: "Screenshot Studio Sans", weight: 400, size: 48, color: "#FFFFFF",
+      fragments: [{ start: 6, end: 8, color: "#FFD60A" }],
+    }]));
+    const createRenderBrowserSession = vi.fn<NonNullable<ExportRouteDependencies["createRenderBrowserSession"]>>();
+
+    const res = await handleExportPost(projectPath, req({}), { createRenderBrowserSession });
+    expect(res.status).toBe(422);
+    expect((await res.json()).error).toBe(
+      'Screen "Hero" (hero) layer "headline": Highlight cannot be placed exactly: '
+        + "an edge falls inside text of the other writing direction",
+    );
+    expect(createRenderBrowserSession).not.toHaveBeenCalled();
+  });
+
   it("rejects stale project identity and revision before export validation", async () => {
     const { projectPath } = await useProject();
 
