@@ -35,6 +35,12 @@ describe("colorFragmentRange", () => {
     expect(colorFragmentRange(eight, { start: 20, end: 22 }, "#0A84FF")).toEqual({ error: "A text layer holds at most 8 highlights" });
     expect(colorFragmentRange(eight, { start: 0, end: 1 }, "#0A84FF")).toHaveProperty("fragments");
   });
+
+  it("refuses a range that ends before it starts, which would write overlapping highlights", () => {
+    const error = { error: "A highlight range cannot end before it starts" };
+    expect(colorFragmentRange([at(0, 15)], { start: 8, end: 3 }, red)).toEqual(error);
+    expect(colorFragmentRange([at(0, 15)], { start: 8, end: 3 }, null)).toEqual(error);
+  });
 });
 
 describe("sameHexColor", () => {

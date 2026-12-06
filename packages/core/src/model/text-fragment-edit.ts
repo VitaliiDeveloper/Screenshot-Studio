@@ -5,13 +5,15 @@ import { TEXT_FRAGMENTS_MAX, type TextFragment } from "./schema.js";
  * `fragments` with `range` drawn in `color`, or with no highlight left in `range` when `color` is
  * null. Highlights the range overlaps are cut back to its edges, and touching highlights of one
  * colour merge, so colouring the same words twice never adds a highlight. Returns undefined
- * fragments when none is left, and an error when the result would exceed `TEXT_FRAGMENTS_MAX`.
+ * fragments when none is left, and an error for a range that ends before it starts or a result
+ * that would exceed `TEXT_FRAGMENTS_MAX`.
  */
 export function colorFragmentRange(
   fragments: readonly TextFragment[] | undefined,
   range: { start: number; end: number },
   color: string | null,
 ): { fragments: TextFragment[] | undefined } | { error: string } {
+  if (range.end < range.start) return { error: "A highlight range cannot end before it starts" };
   const kept = (fragments ?? []).flatMap((fragment): TextFragment[] => {
     if (fragment.end <= range.start || fragment.start >= range.end) return [{ ...fragment }];
     return [
