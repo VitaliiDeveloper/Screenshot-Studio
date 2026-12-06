@@ -5,8 +5,9 @@ or a restyle from a reference image. The project's `AGENTS.md` is still the cont
 schema, and ids. This guide only decides *what* to build with them.
 
 Every pattern below uses fields the strict schema already has. Do not invent effects, element types,
-or fields to imitate something you saw elsewhere. If a look needs perspective, masks, radial
-gradients, or a two-colour headline, say so and offer the closest pattern here instead.
+or fields to imitate something you saw elsewhere. If a look needs perspective, masks, or radial
+gradients, say so and offer the closest pattern here instead. A headline can colour one of its words
+(the accent word, section 4), but a word cannot take another weight, size, or font.
 
 ## 1. Write the story before touching layout
 
@@ -85,9 +86,32 @@ check the export and shift `x`/`y` to recentre. Set geometry with `element set` 
 
 Colour and type:
 
-- One accent colour for emphasis (badges, stats, one shape); background and text from the theme.
-- Contrast: headline against its background at least 4.5:1. On busy backgrounds put text on a
-  `shape` panel or add a text `shadow`.
+- One accent colour for emphasis (badges, stats, one shape, one headline word); background and text
+  from the theme.
+- Accent word: colour the word or short phrase of the headline that carries the outcome, never a
+  filler or decorative word: "Fall asleep in [10 minutes]", not "[Fall] asleep in 10 minutes". Set
+  it with bracket markup, on every exact size of the slot:
+
+  ```bash
+  screenshots element text <screen-id> <element-id> --all-sizes --markup --color <accent> -- "Fall asleep in [10 minutes]"
+  ```
+
+  `<accent>` is the deck's one accent colour: the `accent` colour of the theme you applied
+  (`themes/<id>.json`), the `color` of a layer whose `role` is `accent` (`element get`), or the
+  accent the user chose. `--color` is required the first time, while neither this layer nor the
+  layers it pairs with (base locale, primary size) has a highlight; later edits with `--markup`
+  reuse the colour. The accent must stand apart from the headline colour. Where the two match or
+  nearly match, as in the built-in `poster` and `sunrise` Design packs, skip the accent word or
+  agree another accent with the user. Use at most one accent word per headline, in the same colour
+  on every slide, and none where no single word carries the outcome. It changes colour only: the
+  word keeps the headline's weight and size. Write highlights only with `--markup`, never as `fragments` through
+  `element set`. `theme set` and Design packs recolour a layer's text but not its highlights, so
+  after a restyle set the accent word again with the new accent colour. For other locales, translate
+  with the brackets ([`translation.md`](translation.md)); `screenshots check` warns
+  `missing-highlights` and blocks on `fragment-placement`.
+- Contrast: headline against its background at least 4.5:1, and the accent word as well: check the
+  accent colour against the background behind that word, not only the headline colour. On busy
+  backgrounds put text on a `shape` panel or add a text `shadow`.
 - Headline weight 700–900 and size about 6–9 % of the artboard's short side on phones; never set
   body copy below about 3 %. For built-in bold, with no `font add`, use `Screenshot Studio Display`
   800; `Screenshot Studio Sans` has 400 only. Neither has CJK glyphs: for Chinese, Japanese, or
@@ -104,8 +128,9 @@ When the user attaches a competitor or inspiration screenshot:
 1. Describe it back in one short list: layout (where text, device, decoration sit), device treatment
    (size, tilt, bleed, frameless), colour (background, accent), type (weight, case, size relative to
    width), and the pattern names from section 4 that match.
-2. Name what the schema cannot reproduce (perspective, masks, mixed-colour text, radial gradients,
-   photos the project lacks) and the substitute you will use.
+2. Name what the schema cannot reproduce (perspective, masks, radial gradients, a word in another
+   weight, size, or font, photos the project lacks) and the substitute you will use. A word in
+   another colour is an accent word (section 4).
 3. Map it onto the project: keep the user's captures, copy, and fonts; take only composition, scale,
    and colour. Never copy the reference's brand, logo, illustrations, or text.
 4. Apply to one slide, export it, review (section 6), then roll the treatment out to the rest.
@@ -126,6 +151,8 @@ store thumbnail (imagine it about 20 % wide). Fix and re-export until:
 - the headline is readable at thumbnail size and nothing important is clipped by the artboard,
   the device bezel, or another layer;
 - the outcome of the slide is obvious in about a second;
+- an accent word, where there is one, marks the outcome and stays readable against its background
+  at thumbnail size;
 - rotated or bled elements look intentional, not misplaced;
 - adjacent slides use different compositions while sharing theme and type;
 - the headlines alone, read in slide order without the images, make one argument (what changes for
