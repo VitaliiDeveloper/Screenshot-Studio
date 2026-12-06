@@ -31,6 +31,9 @@ export function deriveInlineTextStyle({
     direction: projection.direction,
     color: element.color,
     opacity: element.opacity,
+    // The stage canvas keeps default smoothing (globals.css); the draft must not change weight.
+    WebkitFontSmoothing: "auto",
+    MozOsxFontSmoothing: "auto",
   };
 }
 

@@ -3,7 +3,8 @@ name: Parity (dev)
 # Feature pull requests into dev otherwise get no browser render check before the nightly run or the
 # dev-to-main gate. This runs the foundation parity leaf group only when a change can move shared
 # render pixels: the core renderer, schema, and fonts, the CLI render host, the web render routes,
-# the parity tests and fixtures, or the dependency set that pins Playwright and Chromium.
+# the editor stylesheet that canvas text inherits, the parity tests and fixtures, or the dependency
+# set that pins Playwright and Chromium.
 on:
   pull_request:
     branches:
@@ -19,6 +20,7 @@ on:
       - "packages/cli/src/browser-setup.ts"
       - "apps/web/app/render/**"
       - "apps/web/app/render-page.js/**"
+      - "apps/web/app/globals.css"
       - "apps/web/app/fonts/**"
       - "packages/core/assets/fonts/**"
       - "e2e/parity.test.ts"
@@ -26,12 +28,14 @@ on:
       - "e2e/device-frame-parity.test.ts"
       - "e2e/rtl-parity.test.ts"
       - "e2e/connected-canvas-parity.test.ts"
+      - "e2e/text-shadow-parity.test.ts"
       - "e2e/support/**"
       - "fixtures/sample/**"
       - "fixtures/regressions/connected-canvas/**"
       - "fixtures/regressions/device-frame-parity/**"
       - "fixtures/regressions/rtl-parity/**"
       - "fixtures/regressions/screenshot-parity/**"
+      - "fixtures/regressions/text-shadow-parity/**"
       - "store-specs.json"
       - "vitest.e2e.config.ts"
       # Paths filters are per file, so any package.json change runs it, not only the parity script.

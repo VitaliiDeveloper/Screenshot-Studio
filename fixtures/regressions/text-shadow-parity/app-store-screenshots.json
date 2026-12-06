@@ -1,0 +1,63 @@
+{
+  "meta": {
+    "name": "Text shadow parity",
+    "schemaVersion": 1
+  },
+  "fonts": [],
+  "preferredExportLayoutId": "default",
+  "layouts": [
+    {
+      "id": "default",
+      "name": "Default",
+      "mode": "isolated",
+      "screens": [
+        {
+          "id": "shadow",
+          "name": "shadow",
+          "platform": "apple",
+          "device": "iphone",
+          "locale": "en",
+          "direction": "ltr",
+          "artboard": {
+            "width": 660,
+            "height": 1434
+          },
+          "background": {
+            "type": "solid",
+            "color": "#101828"
+          },
+          "elements": [
+            {
+              "type": "text",
+              "id": "shadow-text",
+              "x": 50,
+              "y": 160,
+              "width": 560,
+              "height": 600,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "content": "Track your sleep and wake up refreshed every morning",
+              "fontFamily": "Screenshot Studio Display",
+              "size": 60,
+              "weight": 800,
+              "lineHeight": 1.1,
+              "letterSpacing": 0,
+              "align": "left",
+              "verticalAlign": "top",
+              "color": "#FFFFFF",
+              "shadow": {
+                "color": "#000000",
+                "blur": 12,
+                "offsetX": 6,
+                "offsetY": 8,
+                "opacity": 0.8
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
