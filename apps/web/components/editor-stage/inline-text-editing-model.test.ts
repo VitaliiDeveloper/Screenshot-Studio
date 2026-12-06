@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from "vitest";
 import type { TextElement } from "@screenshot-studio/core/model";
-import { deriveInlineTextStyle, highlightSegments, rangeColor } from "./inline-text-editing-model.js";
+import {
+  deriveInlineTextStyle,
+  highlightSegments,
+  inlineTextEditing,
+  rangeColor,
+} from "./inline-text-editing-model.js";
 
 const element: TextElement = {
   id: "text", type: "text", x: 20, y: 30, width: 100, height: 40,
@@ -48,5 +53,17 @@ describe("inline highlight segments", () => {
     expect(rangeColor(fragments, { start: 12, end: 15 }, "#FFFFFF")).toBe(red);
     expect(rangeColor(fragments, { start: 0, end: 15 }, "#FFFFFF")).toBe("#FFFFFF");
     expect(rangeColor(undefined, { start: 0, end: 5 }, "#FFFFFF")).toBe("#FFFFFF");
+  });
+});
+
+describe("inlineTextEditing", () => {
+  const begin = { type: "begin", screenId: "hero", id: "headline", value: "Ship it" } as const;
+
+  it("keeps the selected words with their editing session, so a new session starts with none", () => {
+    const selected = inlineTextEditing(inlineTextEditing(null, begin), { type: "select", selection: { start: 0, end: 4 } });
+    expect(inlineTextEditing(selected, { type: "value", value: "Ship it now" })).toMatchObject({ value: "Ship it now", selection: { start: 0, end: 4 } });
+    expect(inlineTextEditing(selected, { type: "end" })).toBeNull();
+    expect(inlineTextEditing(selected, begin)).toEqual({ screenId: "hero", id: "headline", value: "Ship it" });
+    expect(inlineTextEditing(null, { type: "select", selection: { start: 0, end: 4 } })).toBeNull();
   });
 });

@@ -89,7 +89,6 @@ export function EditorStage({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const mirrorRef = useRef<HTMLDivElement>(null);
   const toolbarRef = useRef<HTMLDivElement>(null);
-  const [editingSelection, setEditingSelection] = useState<{ start: number; end: number } | null>(null);
   const [textRange, setTextRange] = useState<TextRangeTarget | null>(null);
   const [highlightNotice, setHighlightNotice] = useState<string | null>(null);
   const endTextRange = () => {
@@ -183,6 +182,7 @@ export function EditorStage({
     beginTextEditing,
     finishEditing,
     setValue: setEditingValue,
+    setSelection: setEditingSelection,
   } = useInlineTextEditing({
     projections,
     baseX,
@@ -238,8 +238,8 @@ export function EditorStage({
   const toolbarMark = toolbarTarget
     ? overflowMarks.find((mark) => mark.screenId === toolbarTarget.screenId && mark.element.id === toolbarTarget.element.id)
     : undefined;
-  const editingWords = editingElement && editingSelection && editingSelection.start < editingSelection.end
-    ? editingSelection
+  const editingWords = editingElement && editing?.selection && editing.selection.start < editing.selection.end
+    ? editing.selection
     : null;
   const keptRange = textRange && toolbarTarget
     && textRange.selection === selectedItems
@@ -477,7 +477,6 @@ export function EditorStage({
             onBlur={(event) => {
               // Tab into the toolbar keeps the selected words, as a press there does.
               if (event.relatedTarget instanceof Node && toolbarRef.current?.contains(event.relatedTarget)) keepEditingRange();
-              setEditingSelection(null);
               finishEditing(true);
             }}
             onKeyDown={(event) => {
