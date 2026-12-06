@@ -174,6 +174,14 @@ The `missing-highlights` Issues warning reports a text layer without fragments w
 counterpart, or else primary-size counterpart, has some. Both go through `highlightCounterparts`,
 which pairs through `localeCounterpartScreen` and `slotCounterpart` as copy import does, so the
 `--markup` fix the warning names takes the colours of the layer it reports.
+The editor sets fragments from words selected in the inline editor. `snapFragmentRange`
+(`validation/fragment-placement.ts`) first widens the selection to the nearest edges
+`fragmentPlacementReasons` accepts, in each target screen's direction, so the editor never writes
+an edge that export would refuse. `colorFragmentRange` (`model/text-fragment-edit.ts`) then cuts
+overlapped fragments back, merges touching ones of one colour, treats the layer's own colour as
+removal, and refuses a ninth. While a highlighted layer is edited inline, a DOM overlay paints the
+draft's fragments as `remapFragments` carries them, the same result the commit writes. The overlay
+is editor-only and never reaches the renderer or export.
 Screenshot and decorative-image elements may persist a bounded Gaussian blur radius. Device-frame
 elements use the same field for screenshot content only, leaving the bezel sharp. The editor and
 browser export renderer apply that effect through the same cached Konva filter contract.
