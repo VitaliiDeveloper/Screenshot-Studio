@@ -234,8 +234,8 @@ Project before an atomic write:
   JSON-quoted text, or media path. It prints nothing when no screen matches.
 - `element text <screen> <element> [--all-sizes] [--markup [--color <hex>[,<hex>...]]] [--] <content>` replaces one text leaf's content.
   With `--markup`, brackets set colour highlights (`Track every [run]`; `\[`, `\]` and `\\` are
-  literal). Colours come from the layer's highlights in order, or from `--color`, whose last colour
-  repeats. Without it, highlights stay on text the edit leaves unchanged.
+  literal). Colours come from the layer's highlights in order, then from the layers it pairs with in
+  the base locale and on the primary size; `--color` sets them instead, and its last colour repeats. Without it, highlights stay on text the edit leaves unchanged.
   `--all-sizes` also writes the matching layer on every other exact size of the slot, in one locked
   write, and reports any size it skips because the layer structure diverged or the layer or its
   group is locked. A `--` terminator makes every following argument positional, so copy can start with `--`.

@@ -303,8 +303,9 @@ artboard pixels and degrees, and a group child's `x`/`y` are relative to its gro
 A text layer can highlight words in their own colours. Write them with bracket markup, never as raw
 `fragments` offsets: `element text <screen-id> <element-id> --markup -- "Track every [run]"`. With
 `--markup`, `\[`, `\]` and `\\` are a literal bracket and backslash. The n-th highlight takes the
-layer's n-th highlight colour and later ones its last; `--color <hex>[,<hex>...]` sets the colours
-instead, and is required when the layer has no highlights yet. Plain text with `--markup` removes the
+layer's n-th highlight colour, else that of the layer it pairs with in the base locale, else on the
+primary size, and later ones the last colour; `--color <hex>[,<hex>...]` sets the colours instead,
+and is required when none of these layers has highlights. Plain text with `--markup` removes the
 highlights. Without `--markup`, `element text` keeps a highlight only on text the edit leaves
 unchanged and drops one the edit cuts through.
 

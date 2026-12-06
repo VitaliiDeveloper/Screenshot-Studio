@@ -183,8 +183,9 @@ de:     Jeden [Lauf] verfolgen
   exported before highlights existed import exactly as before.
 
 `screenshots check` and the editor's Issues warn (`missing-highlights`) when a text layer has no
-highlights but its base-locale layer has some, which is what an import or edit that dropped them
-leaves. Add them back with markup:
+highlights but the layer it pairs with in the base locale, or else the same layer on the primary
+size, has some, which is what an import or edit that dropped them leaves. Add them back with markup;
+a layer without highlights takes that layer's colours:
 
 ```bash
 screenshots element text <target_screen> <target_element> --markup -- "Jeden [Lauf] verfolgen"

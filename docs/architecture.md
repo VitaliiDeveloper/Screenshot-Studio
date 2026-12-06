@@ -168,10 +168,12 @@ compares the serialized source, fit counts the text without brackets, and import
 target's fragments with the cell's instead of remapping them. Markup carries no colour: the n-th
 highlight takes the target layer's n-th fragment colour, else the base layer's, else the last of
 those, so an unedited round trip writes nothing and reordered highlights of different colours swap
-colours. `element text --markup` reads the same markup with the layer's own colours or `--color`.
+colours. `element text --markup` reads the same markup with the layer's own colours, then the
+addressed layer's under `--all-sizes`, then those of its `highlightCounterparts`, or `--color`.
 The `missing-highlights` Issues warning reports a text layer without fragments whose base-locale
-counterpart, or else primary-size counterpart, has some; it pairs through
-`localeCounterpartScreen` and `slotCounterpart`, the same pairing copy import writes through.
+counterpart, or else primary-size counterpart, has some. Both go through `highlightCounterparts`,
+which pairs through `localeCounterpartScreen` and `slotCounterpart` as copy import does, so the
+`--markup` fix the warning names takes the colours of the layer it reports.
 Screenshot and decorative-image elements may persist a bounded Gaussian blur radius. Device-frame
 elements use the same field for screenshot content only, leaving the bezel sharp. The editor and
 browser export renderer apply that effect through the same cached Konva filter contract.

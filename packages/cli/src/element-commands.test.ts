@@ -180,13 +180,31 @@ describe("runElementCommand", () => {
       expect((await savedScreen(projectPath)).elements[0]).not.toHaveProperty("fragments");
     });
 
+    it("element text --markup gives a layer without highlights the colours of the layers it pairs with", async () => {
+      const twoColours = [{ start: 0, end: 5, color: "#FF5A5F" }, { start: 12, end: 15, color: "#0A84FF" }];
+      const { projectPath } = await fixture([{ id: "default", name: "Default", mode: "isolated", screens: [
+        { ...screen("hero", "en"), elements: screen("hero", "en").elements.map((element, index) => (index === 0 ? { ...element, fragments: twoColours } : element)) },
+        variant("hero-69", "6.9"),
+        { ...screen("hero-uk", "uk"), name: "hero" },
+      ] }]);
+
+      await runElementCommand(projectPath, ["text", "hero-uk", "title", "[Стежте] за [бігом]"], { markup: "true" });
+      expect((await savedScreen(projectPath, "hero-uk")).elements[0].fragments).toEqual([
+        { start: 0, end: 6, color: "#FF5A5F" },
+        { start: 10, end: 15, color: "#0A84FF" },
+      ]);
+
+      await runElementCommand(projectPath, ["text", "hero-69", "hero-69-title", "Track every [run]"], { markup: "true" });
+      expect((await savedScreen(projectPath, "hero-69")).elements[0].fragments).toEqual([{ start: 12, end: 15, color: "#FF5A5F" }]);
+    });
+
     it("element text --markup refuses broken markup, a missing colour, and misplaced flags before writing", async () => {
       const { projectPath } = await highlightedFixture();
       const before = await readFile(projectPath, "utf8");
       await expect(runElementCommand(projectPath, ["text", "hero", "title", "Track [every run"], { markup: "true" }))
         .rejects.toThrow('Invalid --markup text: "[" at character 7 is never closed');
       await expect(runElementCommand(projectPath, ["text", "hero", "badge-label", "[4.9] stars"], { markup: "true" }))
-        .rejects.toThrow("hero/badge-label has no highlights to take colours from; pass --color <hex>");
+        .rejects.toThrow("hero/badge-label and the layers it pairs with have no highlights to take colours from; pass --color <hex>");
       await expect(runElementCommand(projectPath, ["text", "hero", "title", "[Run]"], { markup: "true", color: "yellow" }))
         .rejects.toThrow('--color needs hex colours such as #FFD60A, separated by commas; got "yellow"');
       expect(() => resolveElementAction(["text", "hero", "title", "Run"], { color: "#FFD60A" })).toThrow("--color applies only with --markup");

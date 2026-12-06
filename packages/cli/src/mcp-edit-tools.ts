@@ -55,7 +55,7 @@ export function registerMcpEditTools(context: McpToolContext): void {
     markup: z.boolean().optional()
       .describe("Read text as bracket markup: [word] is a highlight; \\[, \\] and \\\\ are literal characters. Without markup the layer's highlights follow the edit."),
     colors: z.array(z.string()).optional()
-      .describe("Highlight colours in order, as hex such as #FFD60A; the last one repeats. Default: the layer's own highlight colours in order. Needs markup."),
+      .describe("Highlight colours in order, as hex such as #FFD60A; the last one repeats. Default: the layer's own highlight colours in order, then those of the layers it pairs with in the base locale and on the primary size. Needs markup."),
     allSizes,
     layout: layoutArg,
   }, async (args) => (

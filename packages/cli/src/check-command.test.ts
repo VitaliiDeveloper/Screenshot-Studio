@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -271,6 +271,12 @@ describe("screenshots check", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
       locale: "de",
       elementId: "de-title",
     })]);
+
+    await runElementCommand(project, ["text", "hero-de", "de-title", "Jeden [Lauf] verfolgen"], { markup: "true" });
+    const saved = JSON.parse(await readFile(project, "utf8"));
+    expect(saved.layouts[0].screens[1].elements[0].fragments).toEqual([{ start: 6, end: 10, color: "#FFD60A" }]);
+    const after = await runCheckCommand({ project, json: "true" }, storeSpecsPath, noBrowser());
+    expect(parse(after.output).issues).toEqual([]);
   });
 
   it("reports export preflight per screen: unknown sizes, unscalable artboards, fonts", async () => {

@@ -3,6 +3,7 @@ import {
   BUILT_IN_FONT_IDENTITIES,
   elementLeaves,
   getLayout,
+  highlightCounterparts,
   layoutLocales,
   localeCounterpartScreen,
   missingLocaleScreens,
@@ -12,7 +13,6 @@ import {
   rectsOverlap,
   sameScreenGroup,
   scriptLabels,
-  slotCounterpart,
   uncoveredBuiltInCharacters,
   type DesignLayout,
   type LeafElement,
@@ -241,8 +241,8 @@ export function screenFragmentPlacements(
 /**
  * Visible, non-empty text layers without highlights whose base-locale counterpart, or else whose
  * primary-size counterpart, has some: an import or edit dropped them, or they were never added
- * there. Pairing is the copy exchange's (`localeCounterpartScreen`, then `slotCounterpart`), so
- * the layer an import or `element text --markup` would write is the one reported.
+ * there. Pairing is `highlightCounterparts`, the copy exchange's, which `element text --markup`
+ * also takes colours from, so the fix the warning names works on the layer it reports.
  */
 function missingHighlights(layout: DesignLayout): Array<Omit<Extract<ProjectIssue, { kind: "missing-highlights" }>, "kind" | "id" | "level" | "layoutId">> {
   const [baseLocale, ...locales] = layoutLocales(layout);
@@ -253,29 +253,20 @@ function missingHighlights(layout: DesignLayout): Array<Omit<Extract<ProjectIssu
       if (target) baseScreenOf.set(target.id, base);
     }
   }
-  return layout.screens.flatMap((screen) => {
-    const root = screen.variantOf ? layout.screens.find((candidate) => candidate.id === screen.variantOf) : undefined;
-    const others = [["base-locale", baseScreenOf.get(screen.id)], ["primary-size", root]] as const;
-    return visibleLeaves(screen).flatMap((leaf) => {
-      if (leaf.type !== "text" || leaf.fragments || leaf.content.trim() === "") return [];
-      for (const [relation, other] of others) {
-        if (!other) continue;
-        const counterpart = slotCounterpart(screen, leaf.id, other);
-        if (counterpart?.type === "text" && counterpart.fragments) {
-          return [{
-            screenId: screen.id,
-            elementId: leaf.id,
-            relation,
-            counterpartScreenId: other.id,
-            counterpartElementId: counterpart.id,
-            counterpartLocale: other.locale,
-            counterpartHighlights: counterpart.fragments.length,
-          }];
-        }
-      }
-      return [];
-    });
-  });
+  return layout.screens.flatMap((screen) => visibleLeaves(screen).flatMap((leaf) => {
+    if (leaf.type !== "text" || leaf.fragments || leaf.content.trim() === "") return [];
+    const source = highlightCounterparts(layout, screen, leaf.id, baseScreenOf.get(screen.id))
+      .find((counterpart) => counterpart.element.fragments);
+    return source?.element.fragments ? [{
+      screenId: screen.id,
+      elementId: leaf.id,
+      relation: source.relation,
+      counterpartScreenId: source.screen.id,
+      counterpartElementId: source.element.id,
+      counterpartLocale: source.screen.locale,
+      counterpartHighlights: source.element.fragments.length,
+    }] : [];
+  }));
 }
 
 /** Leaves the renderer draws: a hidden group or layer hides everything under it. */

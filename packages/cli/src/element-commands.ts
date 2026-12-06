@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import {
   applyElementPatch,
+  baseLocaleCounterpart,
   createDeviceFrameElement,
   createIconElement,
   createImageElement,
@@ -15,6 +16,7 @@ import {
   builtInWeightsHint,
   colorMarkupRanges,
   HexColor,
+  highlightCounterparts,
   isBuiltInFontIdentity,
   markupPalette,
   mapElementLeaves,
@@ -123,6 +125,22 @@ function assertGeometryPatch(patch: Record<string, unknown>): asserts patch is G
       throw new Error(`element set --all-sizes needs "${field}" to be a finite number`);
     }
   }
+}
+
+/**
+ * Each size keeps its own colours by position, then takes the addressed layer's, then those of the
+ * layers it pairs with (`highlightCounterparts`), so a translation that lost its highlights takes
+ * its base locale's colours back.
+ */
+function markupColorSources(
+  layout: DesignLayout,
+  target: { screen: string; element: string },
+  own: readonly TextFragment[] | undefined,
+  addressed: readonly TextFragment[] | undefined,
+): string[] {
+  const screen = requireScreen(layout, target.screen);
+  const counterparts = highlightCounterparts(layout, screen, target.element, baseLocaleCounterpart(layout, screen));
+  return markupPalette(own, addressed, ...counterparts.map((counterpart) => counterpart.element.fragments));
 }
 
 function markupColors(value: string | undefined): string[] | undefined {
@@ -435,10 +453,11 @@ export async function runElementCommand(
             writeTextContent(next, action.content);
             return next;
           }
-          // Each size keeps its own colours by position, then takes the addressed layer's.
-          const palette = action.markup.colors ?? markupPalette(leaf.fragments, addressedFragments);
+          const palette = action.markup.colors ?? markupColorSources(layout, target, leaf.fragments, addressedFragments);
           if (action.markup.ranges.length > 0 && palette.length === 0) {
-            throw new Error(`${target.screen}/${target.element} has no highlights to take colours from; pass --color <hex>`);
+            throw new Error(
+              `${target.screen}/${target.element} and the layers it pairs with have no highlights to take colours from; pass --color <hex>`,
+            );
           }
           writeMarkupText(next, action.content, colorMarkupRanges(action.markup.ranges, palette));
           return next;
