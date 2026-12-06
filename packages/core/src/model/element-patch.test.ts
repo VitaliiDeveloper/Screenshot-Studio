@@ -103,6 +103,13 @@ describe("applyElementPatch — optional fields", () => {
     expect(card).not.toHaveProperty("role");
   });
 
+  it("leaves colour fragments as they are when the content changes", () => {
+    // Pins today's gap: no content writer remaps fragment offsets yet, so a patch keeps them verbatim.
+    const element = { ...text(), content: "Track your sleep", fragments: [{ start: 11, end: 16, color: "#FFD60A" }] };
+    applyElementPatch(element, { content: "Sleep better" });
+    expect(element.fragments).toEqual([{ start: 11, end: 16, color: "#FFD60A" }]);
+  });
+
   it("patches text styling and removes the shadow on null", () => {
     const element = text();
     applyElementPatch(element, {
