@@ -95,4 +95,17 @@ describe("removeTextHighlight", () => {
     editorStore.getState().undo();
     expect(headline().fragments).toEqual([{ start: 0, end: 5, color: yellow }, { start: 12, end: 15, color: red }]);
   });
+
+  it("writes the edited layer even when it is locked, as other Layer tab edits do, and skips a locked counterpart", () => {
+    const seeded = project();
+    Object.assign(seeded.layouts[0]!.screens[0]!.elements[0]!, { content, locked: true, fragments: [{ start: 12, end: 15, color: red }] });
+    editorStore.getState().load(seeded);
+    editorStore.getState().ensureStoreTargetVariant(iphone65Target());
+    const variantIndex = editorStore.getState().project!.layouts[0]!.screens.findIndex((screen) => screen.variantOf === "hero");
+    expect(headline(variantIndex)).toMatchObject({ locked: true, fragments: [{ start: 12, end: 15, color: red }] });
+
+    removeTextHighlight({ screenId: "hero", elementId: "headline", content, range: { start: 12, end: 15 }, scope: "family" });
+    expect(headline().fragments).toBeUndefined();
+    expect(headline(variantIndex).fragments).toEqual([{ start: 12, end: 15, color: red }]);
+  });
 });

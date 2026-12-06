@@ -49,7 +49,9 @@ export function textHighlightWrites(
   for (const screen of applyScopeScreens(layout, source, request.scope).screens) {
     const target = screen.id === source.id ? location.element : slotCounterpart(source, request.elementId, screen);
     const parent = target ? findElementLocation(screen, target.id)?.parent : null;
-    if (target?.type !== "text" || target.locked || parent?.locked || target.content !== request.content) continue;
+    // As with other Layer tab edits, a lock protects only the other sizes' layers.
+    const lockedCounterpart = screen.id !== source.id && (target?.locked || parent?.locked);
+    if (target?.type !== "text" || lockedCounterpart || target.content !== request.content) continue;
     const range = snapFragmentRange(target.content, screen.direction, request.range);
     const color = request.color === null || sameHexColor(request.color, target.color) ? null : request.color;
     const next = colorFragmentRange(target.fragments, range, color);
