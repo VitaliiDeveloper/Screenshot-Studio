@@ -120,6 +120,7 @@ source: it is the separately published package that carries the built web host, 
 | `storage/` | Project file read/write, mutation lock, no-follow open flags | [Locking](project-mutation-locking.md) |
 | `capture-import/` | Capture discovery, plan, fingerprint, apply | [§5](architecture.md#5-resources-and-trust-boundaries) |
 | `agent-render/` | File protocol for a sandboxed agent's render requests | [§6](architecture.md#6-interfaces-for-people-and-tools) |
+| `agent-prompts/` | Starter requests shared by the Agent panel suggestions and the `screenshots mcp` prompts | [§6](architecture.md#6-interfaces-for-people-and-tools) |
 | `test-support/` | Test-only temp-folder lifecycle (`makeTempRoot` / `removeTempRoots`), exported as `@screenshot-studio/core/test-support`; never imported by production code | [Testing](testing.md) |
 
 ### `packages/cli`

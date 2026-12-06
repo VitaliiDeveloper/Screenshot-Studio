@@ -184,6 +184,7 @@ export const CORE_AREAS = [
   ["storage", "Project file read/write, mutation lock, no-follow open flags.", "docs/project-mutation-locking.md"],
   ["capture-import", "Capture discovery, plan, fingerprint, apply.", `${DOC}#5-resources-and-trust-boundaries`],
   ["agent-render", "File protocol for a sandboxed agent's render requests.", `${DOC}#6-interfaces-for-people-and-tools`],
+  ["agent-prompts", "Starter requests shared by the Agent panel and the MCP prompts.", `${DOC}#6-interfaces-for-people-and-tools`],
 ].map(([domain, description, doc]) => ({
   id: `core-${domain}`,
   group: "core",

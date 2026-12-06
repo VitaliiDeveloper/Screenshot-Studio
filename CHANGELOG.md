@@ -10,6 +10,11 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - `screenshots mcp` has a read-only `get_guide` tool with the agent skill's art-direction, critic, and
   translation guides, and its instructions tell agents to read the matching one first.
+- `screenshots mcp` offers starter prompts in the client's prompt menu: `make_it_sell`,
+  `write_store_copy`, `translate` with a required `locale`, and a read-only `critique`, the only one a
+  `--read-only` server offers. Each tells the agent to read the matching guide first.
+- The editor's Agent panel suggests **Translate**, which prefills the composer with a translation
+  request and a locale placeholder to replace.
 - `screenshots migrate [--dry-run]` rewrites a project saved with an older schema version in the
   current one and prints each step and changed field. The editor asks before it updates such a project
   and never writes it silently, and a project from a newer version fails with advice to update the
