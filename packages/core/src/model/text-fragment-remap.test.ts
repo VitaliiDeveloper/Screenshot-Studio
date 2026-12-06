@@ -55,6 +55,14 @@ describe("remapFragments", () => {
     expect(remapped[0]).not.toBe(fragments[0]);
   });
 
+  // Intentional limit: the common prefix is matched first, so deleting either copy of repeated text
+  // keeps the first copy's fragment even when the surviving text was the second copy.
+  it("keeps the first copy's fragment when an edit removes one of two repeated runs", () => {
+    const blue = "#0A84FF";
+    expect(remapFragments("abab", "ab", [at(0, 2, red), at(2, 4, blue)])).toEqual([at(0, 2, red)]);
+    expect(remapFragments("Pro Pro", "Pro", [at(0, 3, red), at(4, 7, blue)])).toEqual([at(0, 3, red)]);
+  });
+
   it("shifts eight fragments after an edit at the start", () => {
     const before = "a b c d e f g h";
     const fragments = Array.from({ length: 8 }, (_, index) => at(index * 2, index * 2 + 1));

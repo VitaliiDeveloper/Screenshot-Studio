@@ -151,10 +151,15 @@ content goes through `writeTextContent` (`model/text-fragment-remap.ts`): `apply
 inline editing, the inspector, Apply to, copy and translate import), `element text` with or without
 `--all-sizes`, and `element set`. Its `remapFragments` takes the edit as the span between the common
 prefix and suffix of the old and new text, widened to grapheme boundaries. A fragment before the
-span keeps its offsets, one after it shifts, and one that contains it grows or shrinks with it; an
-insertion at a fragment's edge stays outside it. A fragment with an edge strictly inside the span is
-dropped, because nothing says which part of the new text it covers, so no write keeps offsets that
-index the old text. Locale clone and copy-to-locale copy each layer whole, text and fragments
+span keeps its offsets, one after it shifts, and one that contains it grows or shrinks with it. An
+insertion at a fragment's edge stays outside it, so typing right after a highlighted word does not
+extend the highlight. A fragment with an edge strictly inside the span is dropped, because nothing
+says which part of the new text it covers, so no write keeps offsets that index the old text. A full
+rewrite such as a translation therefore keeps only highlights that lie entirely inside the prefix or
+suffix it leaves unchanged. The prefix is matched first, so when the old text repeats, the edit is
+placed after the earliest match. Deleting the first "ab" of "abab" keeps the first "ab"'s highlight
+and drops the second's, although the text that remains was the second; the result is valid, only the
+colour can be the wrong one. Locale clone and copy-to-locale copy each layer whole, text and fragments
 together.
 Screenshot and decorative-image elements may persist a bounded Gaussian blur radius. Device-frame
 elements use the same field for screenshot content only, leaving the bezel sharp. The editor and
