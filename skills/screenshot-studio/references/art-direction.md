@@ -90,7 +90,10 @@ brief in your reply, every answer drawn from them:
 - Every word is true of the capture and the brief: no "live", "exactly", "instantly", or "all" the
   app does not show.
 - Break headline lines evenly; never leave one word alone on the last line.
-- Numbers beat adjectives when the brief supports the number. One voice across the deck.
+- Numbers beat adjectives when the brief supports the number. One voice and typographic quotes and
+  apostrophes (’ “ ”) across the deck.
+- Accent word: at most one per headline, on the outcome phrase or figure ("Fall asleep in
+  [10 minutes]"), never a filler word, the same kind of phrase on every slide.
 
 ## Looks
 
@@ -107,11 +110,12 @@ Pick one look for the set from the brief's category, brand, and tone, and keep i
 | **Content-led** | The user's content (maps, photos, recipes) is the hero; colours sampled from it | Media, maps, photo |
 | **Illustrated** | The app's own illustrations share the frame with UI | Kids, wellness; only with the app's art, never invented characters |
 
-Let the captures decide too: a single dense list suits Frameless crop better than four identical
-phones. Never tilt a device to fill space. Crop or scale so the region that proves the headline fills
-the slide and reads at thumbnail size, not empty UI around it. A rounded panel with all four corners
-inside the artboard reads as the whole screen, so it shows the whole capture; a crop runs off an
-artboard edge.
+Never tilt a device to fill space. Crop or scale so the region that proves the headline fills the
+slide and reads at thumbnail size, not empty UI around it; when a screen is too sparse to fill it, ask
+for a fuller capture (more rows, more alerts). A rounded panel fully inside the artboard shows the
+whole capture. A crop runs off an artboard edge; its edges inside the artboard fall in gaps between
+UI blocks, and the artboard edge may cut a repeating card or row, never a bar, a control, or a lone
+line of text.
 
 ## Emphasis earns its place
 
@@ -139,24 +143,10 @@ At most one per slide, in the accent colour. Techniques, used only when the cont
 ## Colour, type, and contrast
 
 - One accent colour for emphasis; background and text from the brief's palette or the theme.
-- Accent word: colour the word or phrase that carries the outcome, never a filler word ("Fall asleep
-  in [10 minutes]"). Set it on every exact size of the slot:
-
-  ```bash
-  screenshots element text <screen-id> <element-id> --all-sizes --markup --color <accent> -- "Fall asleep in [10 minutes]"
-  ```
-
-  `<accent>` is the deck's one accent: the applied theme's `accent` (`themes/<id>.json`), the
-  `color` of a layer whose `role` is `accent` (`element get`), or the user's choice. `--color` is
-  required while neither this layer nor its paired layers (base locale, primary size) has a
-  highlight; later `--markup` edits reuse it. The accent must stand apart from the headline colour
-  (in the built-in `poster` and `sunrise` Design packs it does not: skip the accent word or agree
-  another accent). At most one per headline, the same colour and the same kind of phrase (an outcome,
-  a figure) on every slide, colour only. Write
-  highlights only with `--markup`, never as `fragments` through `element set`. `theme set` and Design
-  packs do not recolour highlights, so set the accent word again after a restyle. Translate with the
-  brackets ([`translation.md`](translation.md)); `screenshots check` warns `missing-highlights` and
-  blocks on `fragment-placement`.
+- The accent word's colour is the applied theme's `accent`, the `color` of a layer whose `role` is
+  `accent`, or the user's choice; it must stand apart from the headline colour (in the built-in
+  `poster` and `sunrise` packs it does not). Write it with `element text --markup` as the project
+  guide describes; packs and `theme set` do not recolour it.
 - Text at least 4.5:1 against what is behind it, the accent word included; on busy backgrounds use a
   `shape` panel or a text `shadow`.
 - Meaningful icons, rings, strokes, and badge glyphs at least 3:1 against every neighbouring colour.
@@ -165,20 +155,15 @@ At most one per slide, in the accent colour. Techniques, used only when the cont
   colour suggests: set `strokeWidth` on icons and `stroke.width` on shapes to at least about 1 % of
   the artboard width (about 13 px at 1320); the icon default of 2 px vanishes.
 - Headline weight 700–900, about 6–9 % of the artboard's short side on phones; body copy never below
-  about 3 %. Built-in bold without `font add`: `Screenshot Studio Display` 800 (`Screenshot Studio
-  Sans` has 400 only). Neither has CJK glyphs: add the locale's Noto Sans family at each weight with
-  `font add --google "<family>" --weight <weight>`, then `font apply "<family>" --locale <locale>`.
-- Gradients are two-stop linear; complementary hues read as loud.
+  about 3 %; fonts and CJK glyphs as the project guide's guardrails describe.
+- Complementary gradient hues read as loud.
 
 ## Build it through the CLI
 
-`element get` prints fields; `element set <screen-id> <element-id> --json '{…}'` moves, resizes,
-rotates, or restyles; `element add <screen-id> --type <type> --json '{…}'` adds a leaf; `element rm`
-removes one; `screen set <screen-id> --background '{…}'` changes a background; `element text` and
-`element media` change copy and media. `element add`, `element rm`, and `screen set` write one
-screen only: finish the primary size, then carry the layers to the other sizes as "Command map"
-describes (`screen fill-sizes`). Coordinates are artboard pixels; `rotation` pivots on the top-left
-corner, so recentre with "Recipe: lay out slides" in the project guide.
+Build with the project guide's Command map (`element set`, `element add`, `element rm`, `screen set`,
+`element text`, `element media`). `element add`, `element rm`, and `screen set` write one screen only:
+finish the primary size, then `screen fill-sizes`. `rotation` pivots on the top-left corner, so
+recentre with "Recipe: lay out slides".
 
 Built-in screen packs (`built-in-pack` lines in `template list`) vary tilt, pairing, and text
 position from slide to slide and ship sample figures and a "Download now" slide. Use one only when it

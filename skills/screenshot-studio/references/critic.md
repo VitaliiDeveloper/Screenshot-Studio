@@ -79,7 +79,9 @@ Check in this order; the first items cost the most installs.
    locale has captions in its own language.
 9. **Craft.** Alignment and margins consistent; rotations and bleeds look intentional; no awkward
    line breaks or orphaned words, and no layer moved to make room for copy that should be shorter; a
-   rounded panel fully inside the artboard shows its whole capture; RTL locales read right to left.
+   rounded panel fully inside the artboard shows its whole capture; a crop edge inside the artboard
+   falls between UI blocks and the artboard edge cuts only a repeating card or row, never a bar, a
+   control, or a lone line; typographic quotes; RTL locales read right to left.
 
 ## Report format
 
