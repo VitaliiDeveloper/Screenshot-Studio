@@ -23,10 +23,14 @@ function startFrom(guide: GuideName, request: string): GetPromptResult {
 export function registerMcpPrompts(server: McpServer, readOnly: boolean): void {
   if (!readOnly) registerEditPrompts(server);
 
+  // A read-only server has no export_screenshots, and the guides forbid judging the look from JSON.
+  const scope = readOnly
+    ? "This server has no export tool, so you cannot look at the set: say so first, then review only what the read tools show (copy, slide order, check issues), not the look."
+    : "You may export and check the set, but call no tool that edits the project.";
   server.registerPrompt("critique", {
     title: CRITIQUE.label,
     description: "A read-only critic review of the screenshot set: findings and fixes, no edits.",
-  }, () => startFrom("critic", `${CRITIQUE.request} I asked for this review. Stay read-only: you may export and check the set, but call no tool that edits the project.`));
+  }, () => startFrom("critic", `${CRITIQUE.request} I asked for this review. Stay read-only. ${scope}`));
 }
 
 function registerEditPrompts(server: McpServer): void {

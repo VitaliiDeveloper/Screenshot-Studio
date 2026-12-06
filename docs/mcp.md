@@ -280,7 +280,9 @@ matching guide first, then the request the editor's Agent panel suggestion of th
 | `translate` | `locale`, required: one line, at most 64 characters | `translation` | Translate the set into that locale |
 | `critique` | none | `critic` | A read-only review that reports findings; also in `--read-only` |
 
-A `--read-only` server offers only `critique`. The critic's read-only rule is an instruction the
+A `--read-only` server offers only `critique`, and since it cannot export, that prompt asks the
+agent to say it could not look at the set and to review only the copy, slide order, and check
+issues. The critic's read-only rule is an instruction the
 agent follows; on a writable server nothing restores the project afterwards, unlike the editor's
 critic run. The panel's **Match a reference** has no prompt: prompt arguments are strings and no tool
 shows the model an image, so the reference would never reach it.

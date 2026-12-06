@@ -40,7 +40,15 @@ describe("prompts", () => {
     }
 
     const { messages } = await client.getPrompt({ name: "critique" });
-    expect((messages[0]!.content as TextContent).text).toMatch(/Stay read-only:.*call no tool that edits the project\.$/);
+    expect((messages[0]!.content as TextContent).text).toMatch(/Stay read-only\. You may export and check the set, but call no tool that edits the project\.$/);
+  });
+
+  it("does not offer an export the read-only server lacks", async () => {
+    const client = await connect({ readOnly: true });
+    expect((await client.listTools()).tools.map((tool) => tool.name)).not.toContain("export_screenshots");
+    const text = ((await client.getPrompt({ name: "critique" })).messages[0]!.content as TextContent).text;
+    expect(text).toContain("Stay read-only. This server has no export tool, so you cannot look at the set: say so first");
+    expect(text).not.toMatch(/may export|export_screenshots/);
   });
 
   it("refuses a translate request without one usable locale", async () => {
