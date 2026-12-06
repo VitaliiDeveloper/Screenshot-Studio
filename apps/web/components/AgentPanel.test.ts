@@ -10,7 +10,7 @@ import type { AgentEvent } from "@web/lib/agents/agent-session.server";
 import { editorStore } from "@web/lib/editor/editor-store";
 import type { EditorAgentChat } from "@web/app/editor/use-editor-agent-chat";
 import { AgentPanel, AgentRunBanner } from "./AgentPanel";
-import { applyAgentEvent, attachmentFileProblem, createAgentTurn } from "./agent-panel-model";
+import { AGENT_QUICK_ACTIONS, applyAgentEvent, attachmentFileProblem, createAgentTurn } from "./agent-panel-model";
 
 const sample = JSON.parse(readFileSync(
   new URL("../../../fixtures/sample/app-store-screenshots.json", import.meta.url),
@@ -100,8 +100,11 @@ describe("AgentPanel", () => {
 
   it("suggests starting points, offers the critic only after a kept run, and applies a critique through the composer", () => {
     const empty = render(chat());
-    expect(empty).toMatch(/role="group" aria-label="Suggestions"[^]*>Make it sell<[^]*>Write store copy<[^]*>Match a reference<[^]*>Critique my set</);
+    expect(empty).toMatch(/role="group" aria-label="Suggestions"[^]*>Make it sell<[^]*>Write store copy<[^]*>Match a reference<[^]*>Translate<[^]*>Critique my set</);
     expect(empty).not.toContain("Run critic");
+    // Quick actions only prefill the composer, so Translate can leave a placeholder for the user.
+    expect(AGENT_QUICK_ACTIONS.find((action) => action.label === "Translate")?.prompt)
+      .toMatch(/^Translate this screenshot set into \[locale, such as de\], following the translation guide/);
 
     const kept = createAgentTurn(1, "Claude Code", "Make it sell");
     expect(render(chat({ turns: [kept], criticOffered: true }))).toMatch(/aria-label="Critic review"[^]*>Run critic<[^]*>Not now</);

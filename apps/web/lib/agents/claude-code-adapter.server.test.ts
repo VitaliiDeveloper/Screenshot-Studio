@@ -13,6 +13,20 @@ async function normalize(fixture: string, exit = { code: 0, stderr: "" }): Promi
   return [...output.split("\n").flatMap((line) => normalizer.line(line)), ...normalizer.end(exit)];
 }
 
+function normalizeLines(...lines: object[]): AgentEvent[] {
+  const normalizer = claudeCodeAdapter.normalizer();
+  return lines.flatMap((line) => normalizer.line(JSON.stringify(line)));
+}
+
+function toolUse(id: string | undefined, name: string, input: object): object {
+  return { type: "assistant", message: { content: [{ type: "tool_use", id, name, input }] } };
+}
+
+function toolResults(ids: (string | undefined)[], result: object): object {
+  const content = ids.map((id) => ({ type: "tool_result", tool_use_id: id }));
+  return { type: "user", message: { content }, tool_use_result: result };
+}
+
 const REQUEST: AgentRunRequest = {
   message: "Add German",
   mode: "edit",
@@ -56,6 +70,36 @@ describe("Claude Code adapter", () => {
         { label: "Add locale German", status: "in_progress" },
       ],
     });
+  });
+
+  it("never pairs a Task call and a result that have no tool-use id", () => {
+    expect(normalizeLines(
+      toolUse(undefined, "TaskCreate", { subject: "Read project" }),
+      toolResults([undefined], { task: { id: "1" } }),
+    )).toEqual([]);
+  });
+
+  it("does not share one tool_use_result between two results on a line", () => {
+    expect(normalizeLines(
+      toolUse("c1", "TaskCreate", { subject: "Read project" }),
+      toolUse("c2", "TaskCreate", { subject: "Add locale" }),
+      toolResults(["c1", "c2"], { task: { id: "1" } }),
+    )).toEqual([]);
+  });
+
+  it("accepts numeric task ids and matches them to string ones", () => {
+    expect(normalizeLines(
+      toolUse("c1", "TaskCreate", { subject: "Read project" }),
+      toolResults(["c1"], { task: { id: 1 } }),
+      toolUse("u1", "TaskUpdate", { taskId: "1", status: "in_progress" }),
+      toolResults(["u1"], { success: true }),
+      toolUse("u2", "TaskUpdate", { taskId: 1, status: "completed" }),
+      toolResults(["u2"], { success: true }),
+    )).toMatchObject([
+      { steps: [{ label: "Read project", status: "pending" }] },
+      { steps: [{ label: "Read project", status: "in_progress" }] },
+      { steps: [{ label: "Read project", status: "completed" }] },
+    ]);
   });
 
   it("offers and pre-approves both the Task tools and the older TodoWrite", () => {

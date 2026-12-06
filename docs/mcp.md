@@ -266,6 +266,27 @@ Read-only resources a client can attach as context without a tool call, also in 
 The document resource is read on every request, so it follows edits; it cannot be written. A
 missing or invalid project is returned as a resource read error with the CLI's message.
 
+## Prompts
+
+Starter prompts a person picks from the client's prompt menu; Claude Code lists them as
+`/mcp__screenshot-studio__<prompt>` commands, with arguments after the name
+(`/mcp__screenshot-studio__translate de`). Each returns one user message: call `get_guide` for the
+matching guide first, then the request the editor's Agent panel suggestion of the same name makes.
+
+| Prompt | Arguments | Guide | Request |
+|---|---|---|---|
+| `make_it_sell` | none | `art-direction` | Redesign the set to sell: an outcome-first story, short benefit headlines, varied layouts |
+| `write_store_copy` | none | `art-direction` | Rewrite headlines and sublines as outcome-first store copy; only the text changes |
+| `translate` | `locale`, required: one line, at most 64 characters | `translation` | Translate the set into that locale |
+| `critique` | none | `critic` | A read-only review that reports findings; also in `--read-only` |
+
+A `--read-only` server offers only `critique`, and since it cannot export, that prompt asks the
+agent to say it could not look at the set and to review only the copy, slide order, and check
+issues. The critic's read-only rule is an instruction the
+agent follows; on a writable server nothing restores the project afterwards, unlike the editor's
+critic run. The panel's **Match a reference** has no prompt: prompt arguments are strings and no tool
+shows the model an image, so the reference would never reach it.
+
 ## Safety
 
 - **No upload, no store keys.** `screenshots upload` and `screenshots store-key` are human-only and

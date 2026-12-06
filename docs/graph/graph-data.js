@@ -700,6 +700,17 @@ window.ARCH_GRAPH = {
       "doc": "https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/architecture.md#6-interfaces-for-people-and-tools"
     },
     {
+      "id": "core-agent-prompts",
+      "label": "agent-prompts/",
+      "kind": "area",
+      "parent": "core",
+      "description": "Starter requests shared by the Agent panel and the MCP prompts.",
+      "paths": [
+        "packages/core/src/agent-prompts/"
+      ],
+      "doc": "https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/architecture.md#6-interfaces-for-people-and-tools"
+    },
+    {
       "id": "root-store-specs",
       "label": "store-specs.json",
       "kind": "area",
@@ -1124,6 +1135,13 @@ window.ARCH_GRAPH = {
       "target": "cli-upload",
       "kind": "import",
       "weight": 3
+    },
+    {
+      "id": "import:cli-mcp->core-agent-prompts",
+      "source": "cli-mcp",
+      "target": "core-agent-prompts",
+      "kind": "import",
+      "weight": 1
     },
     {
       "id": "import:cli-mcp->core-export",
@@ -2370,6 +2388,13 @@ window.ARCH_GRAPH = {
       "target": "web-http",
       "kind": "import",
       "weight": 1
+    },
+    {
+      "id": "import:web-ui-agent->core-agent-prompts",
+      "source": "web-ui-agent",
+      "target": "core-agent-prompts",
+      "kind": "import",
+      "weight": 2
     },
     {
       "id": "import:web-ui-agent->core-export",

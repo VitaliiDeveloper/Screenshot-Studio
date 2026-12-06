@@ -728,7 +728,10 @@ browser this layer cannot reach, so cancelling abandons that render (it publishe
 next render waits until it settles. Edits are short locked writes and are not interrupted, and a
 render routed to the editor's broker is not cancelled there; the call only stops waiting for it. It sets
 `SCREENSHOT_STUDIO_AGENT=1` unless already set and deletes the store credential variables from its own
-environment, so its render host and Chromium never inherit them.
+environment, so its render host and Chromium never inherit them. Its prompts only return text: the
+Agent panel's starter requests from `@screenshot-studio/core/agent-prompts`, each preceded by a
+`get_guide` call. A `--read-only` server offers only the critic prompt, whose read-only rule is an
+instruction to the agent; nothing restores the project after it as the editor's critic run does.
 
 `screenshots translate` is a one-locale translation job over the `copy` exchange, with no provider,
 network, or key. `export --locale <code>` lists the base-locale text layers whose counterpart still

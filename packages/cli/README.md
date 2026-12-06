@@ -393,7 +393,9 @@ CLI commands: reads (`inspect_project`, `check_project`, `list_issues`, `get_scr
 `get_element`, `list_themes`, `list_templates`, `get_project_schema`, `translation_status`,
 `get_guide` for the art-direction, critic, and translation guides), `export_screenshots` into
 `<project>/export`, and edits for elements, screens, locales, themes, templates, and publishing ids,
-each validated and written under the project lock.
+each validated and written under the project lock. Its prompts (`make_it_sell`, `write_store_copy`,
+`translate` with a `locale`, and the read-only `critique`) start the Agent panel's requests from the
+client's prompt menu.
 
 `--project` pins every tool to one project; without it each tool takes an optional `project`
 argument that resolves from the folder the client starts the server in. `--read-only` registers only

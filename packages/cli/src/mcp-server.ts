@@ -23,6 +23,7 @@ import { registerMcpEditTools } from "./mcp-edit-tools.js";
 import { clientRootPaths, type FileAccessPolicy } from "./mcp-file-access.js";
 import { registerMcpGuideTool } from "./mcp-guide.js";
 import { registerMcpFileEditTools, registerMcpFileReadTools, type McpFileToolOptions } from "./mcp-file-tools.js";
+import { registerMcpPrompts } from "./mcp-prompts.js";
 import { registerMcpResources } from "./mcp-resources.js";
 import {
   cliFlags,
@@ -357,6 +358,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
 
   registerMcpFileReadTools(context);
   registerMcpGuideTool(context);
+  registerMcpPrompts(server, options.readOnly === true);
   registerMcpResources(server, { projectPath: () => context.projectPath({}), errorMessage });
 
   if (options.readOnly) return server;
