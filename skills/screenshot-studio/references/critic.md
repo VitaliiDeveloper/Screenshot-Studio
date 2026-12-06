@@ -43,8 +43,8 @@ Check in this order; the first items cost the most installs.
    repeat it. A headline that only names a feature ("Cloud sync", "Dark mode") reads as release
    notes; flag it unless the audience searches for that capability by name and the subline gives the
    outcome. In the pain-first order, slide 1's headline names the pain; that is not a finding. An
-   accent word marks the outcome; one on a filler word, or two in one headline, is a finding. A
-   headline without one is not.
+   accent word marks the outcome; one on a filler word, one barely distinct from the headline colour,
+   or two in one headline, is a finding. A headline without one is not.
 4. **Real product.** Every slide shows real in-app UI (store requirement); decoration never hides
    the important part of a capture; empty device frames or placeholder text are blockers.
 5. **Story order.** Outcome first, then the next reasons, proof by slide 3–4 when proof exists, no

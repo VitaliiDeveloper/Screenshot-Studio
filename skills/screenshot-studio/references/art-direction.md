@@ -100,9 +100,11 @@ Colour and type:
   (`themes/<id>.json`), the `color` of a layer whose `role` is `accent` (`element get`), or the
   accent the user chose. `--color` is required the first time, while neither this layer nor the
   layers it pairs with (base locale, primary size) has a highlight; later edits with `--markup`
-  reuse the colour. Use at most one accent word per headline, in the same colour on every slide, and
-  none where no single word carries the outcome. It changes colour only: the word keeps the
-  headline's weight and size. Write highlights only with `--markup`, never as `fragments` through
+  reuse the colour. The accent must stand apart from the headline colour. Where the two match or
+  nearly match, as in the built-in `poster` and `sunrise` Design packs, skip the accent word or
+  agree another accent with the user. Use at most one accent word per headline, in the same colour
+  on every slide, and none where no single word carries the outcome. It changes colour only: the
+  word keeps the headline's weight and size. Write highlights only with `--markup`, never as `fragments` through
   `element set`. `theme set` and Design packs recolour a layer's text but not its highlights, so
   after a restyle set the accent word again with the new accent colour. For other locales, translate
   with the brackets ([`translation.md`](translation.md)); `screenshots check` warns
