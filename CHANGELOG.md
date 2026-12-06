@@ -6,6 +6,8 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-06
+
 ### Added
 
 - `screenshots mcp` has a read-only `get_guide` tool with the agent skill's art-direction, critic, and
@@ -39,6 +41,8 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - The editor's Agent panel shows Claude Code's plan steps again: current Claude Code versions plan
   with the Task tools instead of `TodoWrite`.
+- On macOS the editor canvas draws text with the same font smoothing as export, so shadowed text no
+  longer looks heavier in the editor than in the exported PNG.
 
 ## [0.2.0] - 2026-12-04
 
@@ -245,7 +249,8 @@ First public release: the Screenshot Studio editor and CLI in one npm package.
   automatic network calls are the Chromium download you approve and an optional daily update
   check that `SCREENSHOTS_NO_UPDATE_CHECK=1` turns off.
 
-[Unreleased]: https://github.com/VitaliiDeveloper/Screenshot-Studio/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/VitaliiDeveloper/Screenshot-Studio/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/VitaliiDeveloper/Screenshot-Studio/releases/tag/v0.3.0
 [0.2.0]: https://github.com/VitaliiDeveloper/Screenshot-Studio/releases/tag/v0.2.0
 [0.1.2]: https://github.com/VitaliiDeveloper/Screenshot-Studio/releases/tag/v0.1.2
 [0.1.1]: https://github.com/VitaliiDeveloper/Screenshot-Studio/releases/tag/v0.1.1
