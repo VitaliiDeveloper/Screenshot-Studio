@@ -75,8 +75,8 @@ brief in your reply, every answer drawn from them:
    data"). Never stand in for missing proof with a badge, glow, ring, or icon.
 4. Store rules: the App Store approves a set only when more than half of each device's screenshots
    show the app in use and overlays do not crowd it out. Google Play asks for real in-app UI, tagline
-   text on at most about 20 % of the image, no "#1", "best", award, price, or call-to-action claims,
-   and recommends against device imagery.
+   text on at most about 20 % of the image, no "#1", "best", "top", "new", sale, discount, award, or
+   call-to-action words, and recommends against device imagery.
 5. Captions are search text: use the words users search for, naturally, and translate per locale.
 
 ## Copy rules
@@ -104,26 +104,26 @@ Pick one look for the set from the brief's category, brand, and tone, and keep i
 | **Type-led** | Large headline on a plain ground, UI smaller or cropped below | Productivity, writing, apps with a point of view |
 | **Colour block** | One saturated palette colour per slide, heavy sans, flat UI | Consumer, education, fitness with a loud brand |
 | **Dark premium** | Near-black ground, one accent; at most a glow made of a blurred low-opacity `ellipse` | Finance, pro tools, audio |
-| **Frameless crop** | Real UI with `cornerRadius`, no device | Google Play; on the App Store, a region smaller than the screen |
-| **Framed device** | Upright device at one scale and position, caption above | Most App Store phone sets |
+| **Frameless crop** | A region of real UI with `cornerRadius`, no device | A card or block smaller than the screen, on either store |
+| **Framed device** | Upright device at one scale and position, caption above | Whole screens, on either store |
 | **Photo-led** | A project photo sets the mood, UI cards beside or on it, a gradient `shape` as text scrim | Travel, food, fitness; only with the project's photos |
 | **Content-led** | The user's content (maps, photos, recipes) is the hero; colours sampled from it | Media, maps, photo |
 | **Illustrated** | The app's own illustrations share the frame with UI | Kids, wellness; only with the app's art, never invented characters |
 
 Never tilt a device to fill space. Crop or scale so the region that proves the headline fills the
 slide and reads at thumbnail size, not empty UI around it; when a screen is too sparse to fill it, ask
-for a fuller capture (more rows, more alerts). A rounded panel fully inside the artboard shows the
-whole capture. A crop runs off one artboard edge, which may cut a repeating card or row but never a
-bar, a control, or a lone line of text. Every other panel edge falls in a gap between UI blocks.
-Measured on the export, no content sits closer to any panel edge, the top one included, than the
-app's own side margin, and none sits inside the corner's curve.
+for a fuller capture (more rows, more alerts). A frameless panel shows a region, never the whole
+screen. A crop runs off one artboard edge, which may cut a repeating card or row but never a bar, a
+control, or a lone line of text. Every other panel edge falls in a gap between UI blocks. Measured on
+the export, every edge, the top one included, keeps at least the padding the capture gives that
+region, and no content sits inside the corner's curve.
 
-On the App Store a whole capture, status bar included, goes in the iPhone frame (`phone-island-*`);
-a rounded panel with a status bar reads as a phone missing its frame. Google Play advises against
-device imagery, so there the panel stays frameless, at zoom 1 and the panel's width so the app keeps
-its own side margins. Its top edge cuts off the status bar's icons and leaves at least that side
-margin above the app's title. Each family uses its own platform's captures; story, copy, and accent
-stay the same.
+A whole capture, status bar included, goes in its platform's frame: `phone-island-*` for iPhone,
+`phone-pinhole-*` for Android. An app's margins are drawn for a screen inside a phone body, so a
+whole screen in a bare panel looks cramped at every edge, and cutting off the status bar only moves
+that to the top. On Google Play, which recommends against device imagery, show regions frameless
+rather than unframe a whole screen. Each family uses its own platform's captures; story, copy, and
+accent stay the same.
 
 ## Emphasis earns its place
 

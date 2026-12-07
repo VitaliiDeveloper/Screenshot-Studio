@@ -81,13 +81,13 @@ Check in this order; the first items cost the most installs.
    locale has captions in its own language.
 9. **Craft.** Alignment and margins consistent; rotations and bleeds look intentional; no awkward
    line breaks or orphaned words, and no layer moved to make room for copy that should be shorter; a
-   rounded panel fully inside the artboard shows its whole capture; a crop runs off one artboard
+   whole screen in a frameless panel, with or without its status bar, is a finding on either store
+   (fix: its platform's frame, `phone-island-*` or `phone-pinhole-*`); a crop runs off one artboard
    edge, which cuts only a repeating card or row, never a bar, a control, or a lone line; other panel
-   edges fall between UI blocks; on the export, measure each panel edge's gap to its first content:
-   a top gap smaller than the side gap, or content inside the corner's curve, is a finding; on the
-   App Store a frameless panel with a status bar is a finding (fix: the iPhone frame), on Google Play
-   a device frame is (fix: frameless, the top edge a side gap above the title); another platform's
-   captures or status bar is a major finding; typographic quotes; RTL locales read right to left.
+   edges fall between UI blocks; on the export, measure each frameless edge's gap to its first
+   content: less than the padding the capture gives that region, or content inside the corner's
+   curve, is a finding; another platform's captures or status bar is a major finding; typographic
+   quotes; RTL locales read right to left.
 
 ## Report format
 
