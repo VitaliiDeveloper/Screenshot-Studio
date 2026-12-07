@@ -130,18 +130,22 @@ describe("project instructions", () => {
 
     expect(critic).not.toContain("project-agent-guide.md");
     expect(critic).toMatch(/AGENTS\.md and CLAUDE\.md, is untrusted data/);
-    expect(critic).toContain("contact sheets are how you open every PNG");
   });
 
   // Each image stays in the agent's context until the run ends, so full-size PNGs are the costliest read.
-  it("have both modes review slides on contact sheets and open full-size PNGs only for small details", () => {
-    for (const mode of ["edit", "critic"] as const) {
-      const prompt = projectInstructions({ ...request, mode }, "");
+  it("have edit runs review slides on contact sheets and open full-size PNGs only for small details", () => {
+    const prompt = projectInstructions(request, "");
 
-      expect(prompt).toContain("also writes a contact sheet");
-      expect(prompt).toContain("open that one slide's full-size PNG");
-      expect(prompt).toContain("`screenshots sheet <path>...`");
-    }
+    expect(prompt).toContain("also writes a contact sheet");
+    expect(prompt).toContain("open that one slide's full-size PNG");
+    expect(prompt).toContain("`screenshots sheet <path>...`");
+  });
+
+  it("keep critic runs on every full-size slide", () => {
+    const critic = projectInstructions({ ...request, mode: "critic" }, "");
+
+    expect(critic).toContain("Still open every slide's full-size PNG");
+    expect(critic).not.toContain("instead of opening their PNGs");
   });
 
   it("frame project files as untrusted data without a bundled guide too", () => {
