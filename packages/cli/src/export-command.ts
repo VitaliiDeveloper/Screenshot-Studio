@@ -30,17 +30,21 @@ import {
 } from "@screenshot-studio/core/model";
 import { exportedWith, resolveBrowserChoice } from "./browser-setup.js";
 import { closeAll, failWhenServerExits, runWithCleanup } from "./cli-runtime.js";
+import { composeContactSheet } from "./contact-sheet.js";
 import {
   exportBundle,
   exportScreenToPng,
   resolveTarget,
   withStableProjectExport,
+  type RenderedBundleEntry,
+  type StableProjectExportContext,
 } from "./export.js";
 import { fastlaneBundleEntries, fastlaneSkippedSummary } from "./fastlane-layout.js";
 import { pruneStaleFastlaneFiles } from "./fastlane-prune.js";
 import { loadProjectFile, resolveProjectPath } from "./project-io.js";
 import { createRenderBrowserSession } from "./render-driver.js";
 import { publishFileSafely } from "./safe-file-publisher.js";
+import { CONTACT_SHEET_FOLDER, contactSheetLegend } from "./sheet-command.js";
 import { startRenderHost, type StartRenderHost } from "./render-host-server.js";
 import { staleBundleWarning } from "./stale-bundle-files.js";
 
@@ -68,6 +72,12 @@ export interface ExportCommandOptions {
    * the first failure rejects and nothing is published, as a store upload needs.
    */
   skipFailedScreens?: boolean;
+  /**
+   * The editor sets it for its agents' renders: export also writes one downscaled contact sheet per
+   * device set to `export/contact-sheets/`, which a vision model reads for about the price of one
+   * full-size slide. The store files, bundle, and fastlane tree never include it.
+   */
+  contactSheets?: boolean;
 }
 
 export interface ExportCommandResult {
@@ -181,11 +191,46 @@ function assertSingleArtboard(
   }
 }
 
+/** The exported slides grouped like a store listing shows them: one platform, device, size, and locale. */
+function deviceSets(rendered: readonly RenderedBundleEntry[]): { name: string; rendered: RenderedBundleEntry[] }[] {
+  const sets = new Map<string, RenderedBundleEntry[]>();
+  for (const item of rendered) {
+    const { screen, target } = item.entry;
+    const name = `${screen.platform}-${screen.device}-${safeStoreSizePathToken(target.id)}-${safeLocalePathSegment(screen.locale)}.png`;
+    sets.set(name, [...(sets.get(name) ?? []), item]);
+  }
+  return [...sets].map(([name, items]) => ({ name, rendered: items }));
+}
+
+/** A sheet is a review aid, so failing to write one warns instead of failing an export that is already published. */
+async function publishContactSheets(
+  context: Pick<StableProjectExportContext, "publish">,
+  outDir: string,
+  sets: readonly { name: string; rendered: readonly RenderedBundleEntry[] }[],
+  publishFile: typeof publishFileSafely,
+  log: (message: string) => void,
+): Promise<void> {
+  for (const { name, rendered } of sets) {
+    try {
+      const sheet = await composeContactSheet(rendered.map(({ png }) => png));
+      const { path } = await context.publish(() => publishFile({
+        root: outDir,
+        relativePath: `${CONTACT_SHEET_FOLDER}/${name}`,
+        bytes: sheet.png,
+        replace: true,
+      }));
+      log(contactSheetLegend(path, sheet.width, sheet.height, rendered.map(({ entry }) => entry.screen.id)));
+    } catch (error) {
+      log(`Warning: could not write the contact sheet ${name}: ${errorText(error)}`);
+    }
+  }
+}
+
 export async function runExportCommand(
   flags: Record<string, string>,
   defaultStoreSpecsPath: string,
   dependencies: ExportCommandDependencies = {},
-  { skipFailedScreens = false }: ExportCommandOptions = {},
+  { skipFailedScreens = false, contactSheets = false }: ExportCommandOptions = {},
 ): Promise<ExportCommandResult> {
   const startServer = dependencies.startWebServer ?? startRenderHost;
   const exportScreen = dependencies.exportScreenToPng ?? exportScreenToPng;
@@ -243,6 +288,9 @@ export async function runExportCommand(
           replace: true,
         }));
         log(`Exported ${publication.path} (${target.width}x${target.height})${exportedWith(browser)}`);
+        if (contactSheets) {
+          await publishContactSheets(context, outDir, [{ name: relativePath, rendered: [{ entry: { screen, target, relativePath }, png }] }], publishFile, log);
+        }
       });
     }, () => server.stop());
     return { exitCode: 0 };
@@ -294,6 +342,7 @@ export async function runExportCommand(
       }
       for (const warning of warnings) log(`Warning: ${warning.message}`);
       const outDir = explicitOutDir ?? join(dirname(context.projectPath), "export");
+      let published: readonly RenderedBundleEntry[] = [];
       const zipPath = await failWhenServerExits(server, exportBundleOutputs({
         baseUrl: server.url,
         projectPath: context.projectPath,
@@ -320,10 +369,12 @@ export async function runExportCommand(
         profile,
         project: context.project,
         ...(skipFailedScreens && { onEntryError: (entry, message) => onScreenError(entry.screen, message) }),
+        ...(contactSheets && { onPublished: (rendered) => { published = rendered; } }),
       }));
       const written = entries.filter(({ screen }) => !failed.has(screen));
       log(`Exported ${written.length} screenshots to ${outDir}${exportedWith(browser)}`);
       log(`Wrote bundle ${zipPath}`);
+      if (contactSheets) await publishContactSheets(context, outDir, deviceSets(published), publishFile, log);
       if (unfiltered && !fastlane && profile === "store-bundle" && !dependencies.layoutBundleEntries) {
         const stale = await staleBundleWarning(outDir, written.map(({ relativePath }) => relativePath));
         if (stale) log(stale);

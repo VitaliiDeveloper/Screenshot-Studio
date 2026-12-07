@@ -12,6 +12,7 @@ import {
 } from "@screenshot-studio/core/export";
 import { isProjectRelativePath, parseScreenPlacement } from "@screenshot-studio/core/model";
 import { issue, warning } from "./diagnostics.js";
+import { captureFraming } from "./framing.js";
 import { digest, jsonDigest } from "./digest.js";
 import { comparePortable, portablePathKey } from "./portable-path.js";
 import type {
@@ -206,8 +207,9 @@ export function discoverCaptureImport(input: {
       ));
       continue;
     }
-    // Imported screens are primary screens that keep the capture size as their artboard. They
-    // export at the family lead, and export refuses any aspect change.
+    // Imported screens are primary screens that keep the capture size as their artboard, unless
+    // the capture is framed on a lead-size one. They export at the family lead, and export
+    // refuses any aspect change.
     const { platform: capturePlatform, device: captureDevice } = placement;
     const lead = findStoreTarget(
       specs,
@@ -215,7 +217,8 @@ export function discoverCaptureImport(input: {
       captureDevice,
       leadStoreSizeId(specs, capturePlatform, captureDevice),
     );
-    if (artboardTargetStatus(dimensions, lead).kind === "invalid") {
+    const framed = captureFraming({ ...placement, ...dimensions }, specs) !== null;
+    if (!framed && artboardTargetStatus(dimensions, lead).kind === "invalid") {
       warnings.push(warning(
         "unexportable-capture-size",
         sourcePath,

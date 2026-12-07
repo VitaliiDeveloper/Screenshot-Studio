@@ -30,6 +30,7 @@ import { resolveProjectPath } from "./project-io.js";
 import { PUBLISHING_USAGE, runPublishingCommand } from "./publishing-commands.js";
 import { terminalSavedStoreKeys } from "./saved-store-keys.js";
 import { runSchemaCommand } from "./schema-command.js";
+import { SHEET_USAGE, runSheetCommand } from "./sheet-command.js";
 import { resolveScreenAction, runScreenCommand } from "./screen-commands.js";
 import { resolveTemplateAction, runTemplateCommand } from "./template-commands.js";
 import { resolveThemeAction, runThemeCommand } from "./theme-commands.js";
@@ -92,7 +93,7 @@ async function runEditorRender(command: EditorRenderCommand, flags: Record<strin
 
 const USAGE = [
   "Usage: screenshots [./project-folder] [--port <port>] [--no-open] [--app]",
-  "       screenshots <init|export|check|screen|dev|import|capture|font|theme|locale|asset|layout|setup|template|element|copy|translate|publishing|schema|migrate|mcp|upload|store-key> [flags]",
+  "       screenshots <init|export|check|screen|dev|import|capture|font|theme|locale|asset|layout|setup|template|element|copy|translate|publishing|schema|migrate|mcp|sheet|upload|store-key> [flags]",
   "       screenshots -h, --help | -v, --version",
   "ss-studio is another name for screenshots.",
 ].join("\n");
@@ -160,6 +161,7 @@ const COMMAND_USAGE: Partial<Record<CliCommand, () => string>> = {
   "store-key": () => STORE_KEY_USAGE,
   mcp: () => MCP_USAGE,
   migrate: () => MIGRATE_USAGE,
+  sheet: () => SHEET_USAGE,
 };
 
 /** `-h` counts only alone, because after a subcommand it can be text, such as `element text`'s content. */
@@ -264,6 +266,9 @@ async function runCommand(
       break;
     case "asset":
       console.log(await runAssetCommand(resolveProjectPath(flags), args, flags));
+      break;
+    case "sheet":
+      console.log(await runSheetCommand(resolveProjectPath(flags), args, flags));
       break;
     case "layout":
       console.log(await runLayoutCommand(resolveProjectPath(flags), args, flags));
