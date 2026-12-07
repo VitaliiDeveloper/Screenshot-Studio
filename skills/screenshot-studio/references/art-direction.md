@@ -104,8 +104,8 @@ Pick one look for the set from the brief's category, brand, and tone, and keep i
 | **Type-led** | Large headline on a plain ground, UI smaller or cropped below | Productivity, writing, apps with a point of view |
 | **Colour block** | One saturated palette colour per slide, heavy sans, flat UI | Consumer, education, fitness with a loud brand |
 | **Dark premium** | Near-black ground, one accent; at most a glow made of a blurred low-opacity `ellipse` | Finance, pro tools, audio |
-| **Frameless crop** | A region smaller than the screen (a card, a chart, a map) with `cornerRadius`, no device | Photo, social, maps; a region the whole screen would bury |
-| **Framed device** | Upright device at one scale and position, caption above | Most phone sets: utilities, finance, business, trackers |
+| **Frameless crop** | Real UI with `cornerRadius`, no device | Google Play; on the App Store, a region smaller than the screen |
+| **Framed device** | Upright device at one scale and position, caption above | Most App Store phone sets |
 | **Photo-led** | A project photo sets the mood, UI cards beside or on it, a gradient `shape` as text scrim | Travel, food, fitness; only with the project's photos |
 | **Content-led** | The user's content (maps, photos, recipes) is the hero; colours sampled from it | Media, maps, photo |
 | **Illustrated** | The app's own illustrations share the frame with UI | Kids, wellness; only with the app's art, never invented characters |
@@ -117,13 +117,12 @@ whole capture. A crop runs off one artboard edge, which may cut a repeating card
 bar, a control, or a lone line of text. Every other panel edge falls in a gap between UI blocks; the
 side edges cut no content and keep a margin of at least about 3 % of the panel width.
 
-A capture shown whole, status bar included, goes in the device frame of its platform: a rounded
-panel that keeps the status bar reads as a phone with its frame missing. Frameless crop starts below
-the status bar and keeps the app's own side margins: zoom 1 at the panel's width, cropped by height
-only. Check it on the export: the first text sits at least as far from the panel's side as it does
-in the capture. Each device family uses its own platform's captures and frame (`phone-island-*` for
-iPhone, `phone-pinhole-*` for Android), never an iPhone frame or iOS status bar on Google Play; the
-story, copy, and accent stay the same across families.
+On the App Store a whole capture, status bar included, goes in the iPhone frame (`phone-island-*`);
+a rounded panel with a status bar reads as a phone missing its frame. Google Play advises against
+device imagery, so there it stays frameless. A frameless panel keeps the app's own side margins:
+zoom 1 at the panel's width, cropped by height only; on the export, the first text sits as far from
+the panel's side as in the capture. Each family uses its own platform's captures; story, copy, and
+accent stay the same.
 
 ## Emphasis earns its place
 

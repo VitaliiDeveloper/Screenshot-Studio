@@ -84,10 +84,10 @@ Check in this order; the first items cost the most installs.
    rounded panel fully inside the artboard shows its whole capture; a crop runs off one artboard
    edge, which cuts only a repeating card or row, never a bar, a control, or a lone line; other panel
    edges fall between UI blocks and the side edges keep a margin; measured on the export, the first
-   text sits at least as far from a frameless panel's side as it does in the capture; a frameless
-   panel that keeps the status bar is a finding (fix: the platform's device frame); a device family
-   showing another platform's frame or status bar is a major finding; typographic quotes; RTL
-   locales read right to left.
+   text sits as far from a frameless panel's side as in the capture; on the App Store a frameless
+   panel with a status bar is a finding (fix: the iPhone frame), on Google Play a device frame is;
+   another platform's captures or status bar is a major finding; typographic quotes; RTL locales
+   read right to left.
 
 ## Report format
 
