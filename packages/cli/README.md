@@ -29,6 +29,7 @@ argument, is an error.
 
 ## Contents
 
+- [Common workflow](#common-workflow)
 - [Editor](#editor)
 - [Browsers and the Chromium download](#browsers-and-the-chromium-download)
 - [Check and schema](#check-and-schema)
@@ -41,6 +42,45 @@ argument, is an error.
 - Uploads: [Google Play](#upload-to-google-play), [App Store Connect](#upload-to-app-store-connect),
   [Microsoft Store](#upload-to-the-microsoft-store), and [saved store keys](#saved-store-keys)
 - [Agent skill](#agent-skill)
+
+## Common workflow
+
+A typical session, from a new project to a translated export. The sections below cover each command.
+
+```bash
+# Create a project with local agent guidance, then open it in the editor
+screenshots init --dir ./my-app-screenshots
+cd my-app-screenshots
+ss-studio .
+
+# Check for problems without exporting; exits 1 on any blocker
+screenshots check --render
+
+# Export the preferred layout
+screenshots export
+
+# Import organized PNG captures into a layout, and later swap re-captured pixels in place
+screenshots import ./screenshots --layout "Feature campaign"
+screenshots import ./screenshots --refresh --layout "Feature campaign"
+
+# Or capture straight from a booted Simulator or a connected Android device
+screenshots capture ios --locale en --name home
+
+# Add a starter screen, then change its copy, screenshot, and placement without editing JSON
+screenshots template add iphone-starter --built-in --locale en
+screenshots element list --locale en
+screenshots element text <screen-id> <element-id> "Track every run"
+screenshots element media <screen-id> <element-id> assets/captures/01.png
+screenshots element set <screen-id> <element-id> --json '{"rotation":-6,"x":76,"y":524}'
+
+# Add a German locale, hand the untranslated copy to a translator, and check that it fits
+screenshots locale add de --from en
+screenshots translate export --locale de --out translations/de.csv
+screenshots translate import translations/de.csv --render
+
+# Print the project file's JSON Schema for editors and agents (check stays authoritative)
+screenshots schema > screenshots.schema.json
+```
 
 ## Editor
 
