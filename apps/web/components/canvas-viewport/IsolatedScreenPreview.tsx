@@ -75,7 +75,10 @@ export function IsolatedScreenPreview({
           interactive={connected ? false : active}
         />
       </div>
-      <ScreenPreviewMetadata screen={screen} specs={specs} className={outgoing ? "invisible" : undefined} />
+      {/* An Overview row shares one size, named once in its header; the caption is for a lone Focus screen. */}
+      {view === "focus" ? (
+        <ScreenPreviewMetadata screen={screen} specs={specs} className={outgoing ? "invisible" : undefined} />
+      ) : null}
     </div>
   );
 }

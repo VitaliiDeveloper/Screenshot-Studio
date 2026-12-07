@@ -164,12 +164,11 @@ describe("connected workspace", () => {
     }
 
     const previewTitles = connected.getByTestId("artboard-preview-label");
-    const previewMetadata = connected.getByTestId("artboard-preview-caption");
     expect(await previewTitles.allTextContents()).toEqual(["Connected First", "Connected Second"]);
-    expect(await previewMetadata.allTextContents()).toEqual([
-      'iPhone Dynamic Island · Medium · Portrait · 1206 × 2622 · en',
-      'iPhone Dynamic Island · Medium · Portrait · 1206 × 2622 · en',
-    ]);
+    expect(await connected.getByTestId("artboard-preview-caption").count()).toBe(0);
+    const connectedRow = page.getByTestId("overview-output-row").filter({ has: connected });
+    expect(await connectedRow.getByTestId("output-identity-size").textContent()).toBe("Dynamic Island · Medium");
+    expect(await connectedRow.getByTestId("output-identity-role").textContent()).toBe("master");
     const stage = connected.getByTestId("editor-stage");
     expect(await stage.getAttribute("data-stage-screen-ids"))
       .toBe("connected-first connected-second");
