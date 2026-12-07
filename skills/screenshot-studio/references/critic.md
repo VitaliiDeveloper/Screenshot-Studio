@@ -83,11 +83,11 @@ Check in this order; the first items cost the most installs.
    line breaks or orphaned words, and no layer moved to make room for copy that should be shorter; a
    rounded panel fully inside the artboard shows its whole capture; a crop runs off one artboard
    edge, which cuts only a repeating card or row, never a bar, a control, or a lone line; other panel
-   edges fall between UI blocks and the side edges keep a margin; measured on the export, the first
-   text sits as far from a frameless panel's side as in the capture; on the App Store a frameless
-   panel with a status bar is a finding (fix: the iPhone frame), on Google Play a device frame is;
-   another platform's captures or status bar is a major finding; typographic quotes; RTL locales
-   read right to left.
+   edges fall between UI blocks; on the export, measure each panel edge's gap to its first content:
+   a top gap smaller than the side gap, or content inside the corner's curve, is a finding; on the
+   App Store a frameless panel with a status bar is a finding (fix: the iPhone frame), on Google Play
+   a device frame is (fix: frameless, the top edge a side gap above the title); another platform's
+   captures or status bar is a major finding; typographic quotes; RTL locales read right to left.
 
 ## Report format
 

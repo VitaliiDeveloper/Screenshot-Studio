@@ -114,15 +114,16 @@ Never tilt a device to fill space. Crop or scale so the region that proves the h
 slide and reads at thumbnail size, not empty UI around it; when a screen is too sparse to fill it, ask
 for a fuller capture (more rows, more alerts). A rounded panel fully inside the artboard shows the
 whole capture. A crop runs off one artboard edge, which may cut a repeating card or row but never a
-bar, a control, or a lone line of text. Every other panel edge falls in a gap between UI blocks; the
-side edges cut no content and keep a margin of at least about 3 % of the panel width.
+bar, a control, or a lone line of text. Every other panel edge falls in a gap between UI blocks.
+Measured on the export, no content sits closer to any panel edge, the top one included, than the
+app's own side margin, and none sits inside the corner's curve.
 
 On the App Store a whole capture, status bar included, goes in the iPhone frame (`phone-island-*`);
 a rounded panel with a status bar reads as a phone missing its frame. Google Play advises against
-device imagery, so there it stays frameless. A frameless panel keeps the app's own side margins:
-zoom 1 at the panel's width, cropped by height only; on the export, the first text sits as far from
-the panel's side as in the capture. Each family uses its own platform's captures; story, copy, and
-accent stay the same.
+device imagery, so there the panel stays frameless, at zoom 1 and the panel's width so the app keeps
+its own side margins. Its top edge cuts off the status bar's icons and leaves at least that side
+margin above the app's title. Each family uses its own platform's captures; story, copy, and accent
+stay the same.
 
 ## Emphasis earns its place
 
