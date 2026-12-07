@@ -36,7 +36,7 @@ Read only the smallest relevant set:
 | Project locking or concurrent writes | `docs/project-mutation-locking.md` |
 | Asset/output publication safety | `docs/safe-file-publication.md` |
 | Package or release work | `docs/releasing.md` |
-| User-facing setup or documentation | `README.md` |
+| User-facing setup or documentation | `README.md` and the guide page under `docs/` it links for that topic |
 | Generated screenshot project | that project's `AGENTS.md` |
 
 ## Context discipline
