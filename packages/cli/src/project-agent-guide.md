@@ -259,6 +259,7 @@ screenshots element get <screen-id> <element-id> --project ./app-store-screensho
 | Refresh re-captured screens | `import <dir> --refresh` |
 | Capture a booted iOS Simulator (macOS) or an adb device or emulator | `capture devices`, then `capture <ios\|android> --locale <l> --name <name>[,...] [--udid <udid>[,...]\|--serial <serial>[,...]] [--device <d>[,...]] [--delay <s>] [--save-raw <dir>] [--refresh]`; several names need `--delay` |
 | Find problems before export | `check --render [--json] [--strict]` |
+| Look at many images at once | `sheet <image>... [--name <name>]` (one downscaled image of them all in `export/contact-sheets/<name>.png`, listed tile by tile; it costs a vision model about as much as one full-size slide) |
 | JSON Schema of the project file | `schema` (no `--project`; `check` stays the authoritative validation) |
 | Export a bundle | `export [--locale <l>] [--platform <p> --device <d>]` (writes every good slide, prints a `Failed:` line for each other one, and exits 1 if any failed) |
 | Export one screen | `export --screen <id> [--size <target-id>]` (no bundle filters; writes `<platform>-<device>-<size>-locale-<locale>.<screen id>.png`; another store size is usually its own screen, so export that variant's id) |
@@ -313,6 +314,8 @@ unchanged and drops one the edit cuts through.
 
 Inside a run the editor started, the editor renders `export` and `check --render` for you, so
 `--out` and `--project` are not available on them and PNGs land in the project's `export/` folder.
+There `export` also writes a contact sheet, one downscaled image of the slides of each device set it
+rendered, to `export/contact-sheets/` and prints its path with the screen id of each tile.
 A slide whose image is missing or cannot be loaded is never written: `export` names its screen, size,
 locale, and reason, and exits 1. A default bundle also warns about generated PNGs in `export/` that it
 did not write; it deletes nothing, so do not treat those files as current.

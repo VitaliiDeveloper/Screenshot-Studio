@@ -55,6 +55,9 @@ export function projectInstructions({ mode, context, attachments }: AgentRunRequ
       ? `This run is read-only. Read ${skillPath ? skillReference(skillPath, "critic.md") : "the critic rules"} completely and follow it. Use only listing commands with \`--project ./app-store-screenshots.json\` and \`screenshots export\`; never change the project or run \`screenshots dev\`. A change to the project is rolled back.`
       : "Change the project only through the `screenshots` CLI with `--project ./app-store-screenshots.json`. Never run `screenshots dev`, or `screenshots` or `ss-studio` without a command.",
     "The editor renders `screenshots export` and `screenshots check --render` for you: run them without `--project` or `--out`, and find the PNGs in the project's `export/` folder.",
+    // Every image stays in the context for the rest of the run, and a full-size slide costs as much as a whole sheet.
+    "Each `screenshots export` here also writes a contact sheet: one small image of the slides it rendered for each device set, in slide order, and prints its path with the screen id of each tile. Check slides on the sheet instead of opening their PNGs. It is enough for every check the guides ask for except gaps of a few pixels at an edge and small text; only for those, open that one slide's full-size PNG. To look at captures or other images, run `screenshots sheet <path>...` and open the one image it writes instead of each file.",
+    critic ? "In this run the contact sheets are how you open every PNG, as the critic rules ask, and `screenshots sheet` is allowed too." : "",
     !critic && skillPath
       ? `When the request is about store marketing, copy, a livelier or more premium look, or restyling from a reference image, read ${skillReference(skillPath, "art-direction.md")} first and follow it.`
       : "",

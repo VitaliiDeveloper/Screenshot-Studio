@@ -125,6 +125,17 @@ describe("project instructions", () => {
     expect(prompt).not.toContain("/project/AGENTS.md");
   });
 
+  // Each image stays in the agent's context until the run ends, so full-size PNGs are the costliest read.
+  it("have both modes review slides on contact sheets and open full-size PNGs only for small details", () => {
+    for (const mode of ["edit", "critic"] as const) {
+      const prompt = projectInstructions({ ...request, mode }, "");
+
+      expect(prompt).toContain("also writes a contact sheet");
+      expect(prompt).toContain("open that one slide's full-size PNG");
+      expect(prompt).toContain("`screenshots sheet <path>...`");
+    }
+  });
+
   it("frame project files as untrusted data without a bundled guide too", () => {
     const prompt = projectInstructions({ ...request, context: { ...request.context, bundledGuidePath: null } }, "");
 

@@ -238,6 +238,7 @@ export async function exportBundle({
   onEntryError,
   shouldStop,
   onRendered,
+  onPublished,
   signal,
   profile = "store-bundle",
   project,
@@ -257,6 +258,8 @@ export async function exportBundle({
   shouldStop?: () => boolean;
   /** Reported once rendering ends, before packaging; the one account of what a stop cut short. */
   onRendered?: (rendering: ExportBundleRendering) => void;
+  /** Called with the published PNGs, so a caller can derive files from the same bytes without reading them back. */
+  onPublished?: (rendered: readonly RenderedBundleEntry[]) => void;
   /**
    * Cancels the export: checked before each entry and before packaging, and a render failed after the
    * abort (its owner closes the session) rejects with `signal.reason` instead of counting as a failed
@@ -315,12 +318,16 @@ export async function exportBundle({
   if (profile === "web-share") {
     if (!project) throw new Error("Web Share export requires the validated project snapshot");
     const webShare = buildWebSharePackage(project, rendered);
-    return publicationGuard(() => writeBundleOutputs({
+    const zipPath = await publicationGuard(() => writeBundleOutputs({
       outDir,
       entries: webShare.screenshots,
       extraFiles: webShare.extraFiles,
       zipFilename: "web-share-package.zip",
     }));
+    onPublished?.(rendered);
+    return zipPath;
   }
-  return publicationGuard(() => writeBundleOutputs({ outDir, entries: rendered }));
+  const zipPath = await publicationGuard(() => writeBundleOutputs({ outDir, entries: rendered }));
+  onPublished?.(rendered);
+  return zipPath;
 }

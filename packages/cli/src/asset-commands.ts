@@ -55,7 +55,7 @@ function createdMessage(result: ProcessedAsset): string {
 }
 
 /** Reads an external image without letting a device, FIFO, or oversized file reach memory. */
-async function readImportSource(file: string): Promise<Uint8Array> {
+export async function readImageSource(file: string): Promise<Uint8Array> {
   // O_NONBLOCK: opening a FIFO must not hang before fstat rejects it.
   const handle = await open(file, constants.O_RDONLY | constants.O_NONBLOCK).catch((error: NodeJS.ErrnoException) => {
     if (error.code === "ENOENT") throw new ProjectImageValidationError(`Image file not found: ${file}`);
@@ -88,7 +88,7 @@ export async function runAssetCommand(
   if (command === "import") {
     if (!source || extra.length > 0) throw new Error(IMPORT_USAGE);
     const file = resolve(source);
-    const sourceBytes = await readImportSource(file);
+    const sourceBytes = await readImageSource(file);
     const svg = looksLikeSvg(file, sourceBytes);
     if (flags.width !== undefined && !svg) throw new Error("--width applies only to SVG sources");
     const bytes = svg ? await rasterizeSvg(sourceBytes, parseWidthFlag(flags.width)) : sourceBytes;
