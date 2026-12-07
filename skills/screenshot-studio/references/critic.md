@@ -54,7 +54,7 @@ Check in this order; the first items cost the most installs.
    support ("live", "exactly", "instantly") is a finding.
 4. **Proof.** Every slide shows real in-app UI, and its capture visibly shows what its headline
    promises: the feature's own screen or its result, not a tab, button, or icon that leads to it. A
-   headline about a feature the capture does not show is a major finding; the fix is a
+   headline or subline about a feature or action the capture does not show is a major finding; the fix is a
    new headline, a merge, a dropped slide, or a named capture to request, never decoration. A badge,
    ring, glow, or icon standing in for an unseen feature is a major finding. Empty device frames or
    placeholder text are blockers. On the App Store, more than half of each device's slides must show
@@ -83,7 +83,11 @@ Check in this order; the first items cost the most installs.
    line breaks or orphaned words, and no layer moved to make room for copy that should be shorter; a
    rounded panel fully inside the artboard shows its whole capture; a crop runs off one artboard
    edge, which cuts only a repeating card or row, never a bar, a control, or a lone line; other panel
-   edges fall between UI blocks and the side edges keep a margin; typographic quotes; RTL locales read right to left.
+   edges fall between UI blocks and the side edges keep a margin; measured on the export, the first
+   text sits at least as far from a frameless panel's side as it does in the capture; a frameless
+   panel that keeps the status bar is a finding (fix: the platform's device frame); a device family
+   showing another platform's frame or status bar is a major finding; typographic quotes; RTL
+   locales read right to left.
 
 ## Report format
 
