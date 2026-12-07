@@ -91,10 +91,12 @@ export const CLI_AREAS = [
     id: "cli-export",
     group: "cli",
     label: "Export and check",
-    description: "Bundles, web-share and fastlane profiles, check --render.",
+    description: "Bundles, web-share and fastlane profiles, contact sheets, check --render.",
     paths: [
       "packages/cli/src/export-command.ts",
       "packages/cli/src/export.ts",
+      "packages/cli/src/contact-sheet.ts",
+      "packages/cli/src/sheet-command.ts",
       "packages/cli/src/check-command.ts",
       "packages/cli/src/web-share.ts",
       "packages/cli/src/fastlane-*.ts",

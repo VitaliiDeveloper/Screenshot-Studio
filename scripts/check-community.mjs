@@ -25,6 +25,12 @@ const requiredFiles = [
 
 /** Feature guides the README must link so each capability has one place that explains it. */
 const readmeFeatureGuides = [
+  "docs/install.md",
+  "docs/project-format.md",
+  "docs/packs.md",
+  "docs/agents.md",
+  "docs/upload.md",
+  "docs/ci.md",
   "docs/device-frames.md",
   "docs/capture.md",
   "docs/localization.md",
@@ -267,16 +273,12 @@ async function main() {
   }
 
   const readme = await readFile(join(repoRoot, "README.md"), "utf8");
-  assertIncludes(readme, "https://github.com/VitaliiDeveloper/Screenshot-Studio.git", "README source install");
   assertIncludes(readme, "npm install --global @screenshot-studio/cli", "README npm install");
   assertIncludes(readme, "A code-first, open-source editor", "README product positioning");
   assertIncludes(readme, "**For app developers and small teams**", "README audience line");
   assertIncludes(readme, "Microsoft Store", "README Microsoft Store support");
   assertIncludes(readme, "## Features", "README feature list");
   assertIncludes(readme, `strict schema v${currentSchemaVersion}`, "README current schema status");
-  assertIncludes(readme, "## Platform support", "README platform support");
-  assertIncludes(readme, ".\\run.ps1", "README PowerShell source scripts");
-  assertIncludes(readme, "Windows 11 24H2", "README Windows Agent panel requirement");
   assertIncludes(readme, "packages/cli/README.md", "README link to the CLI reference");
   for (const guide of readmeFeatureGuides) assertIncludes(readme, `](${guide}`, "README feature guide link");
   if (readme.indexOf("## Quick start") > readme.indexOf("## Features")) {
@@ -290,7 +292,15 @@ async function main() {
   ]) {
     if (readme.includes(legacyDoc)) throw new Error(`README still links legacy documentation: ${legacyDoc}`);
   }
-  assertIncludes(readme, candidateArchive, "README candidate artifact");
+
+  // The README stays a short overview; setup, platform, and source-build details live on the pages it links.
+  const install = await readFile(join(repoRoot, "docs/install.md"), "utf8");
+  assertIncludes(install, "## Platform support", "install guide platform support");
+  assertIncludes(install, "Windows 11 24H2", "install guide Windows Agent panel requirement");
+  const contributing = await readFile(join(repoRoot, "CONTRIBUTING.md"), "utf8");
+  assertIncludes(contributing, "https://github.com/VitaliiDeveloper/Screenshot-Studio.git", "CONTRIBUTING source install");
+  assertIncludes(contributing, ".\\run.ps1", "CONTRIBUTING PowerShell source scripts");
+  assertIncludes(contributing, candidateArchive, "CONTRIBUTING candidate artifact");
 
   const examplesReadme = await readFile(join(repoRoot, "examples/README.md"), "utf8");
   const examplesSchemaVersion = examplesReadme.match(/\bstrict v(\d+) documents\b/i);

@@ -6,9 +6,8 @@ import type { StoreSpecs } from "@screenshot-studio/core/export";
 import type { Screen } from "@screenshot-studio/core/model";
 import { OVERVIEW_GAP } from "@web/lib/editor/editor-workspace";
 import {
-  compactStoreSizeLabel,
   distinctSizeLabels,
-  screenStoreTarget,
+  overviewRowSizeLabel,
   storeOutputLabel,
 } from "@web/lib/editor/store-target-labels";
 import { type WorkspaceOutputFamily } from "@web/lib/editor/workspace-output-rows";
@@ -48,11 +47,7 @@ function groupIsolatedOverviewRows(
 
 function outputSizeLabel(row: WorkspaceOutputFamily, specs: StoreSpecs | null): string {
   const screen = row.screens[0];
-  if (!screen) return "Size";
-  const target = screenStoreTarget(screen, specs ?? undefined);
-  if (target) return compactStoreSizeLabel(target.label, screen.device);
-  // Keep the persisted id visible when store specs cannot resolve it.
-  return screen.storeTargetId ?? "Master";
+  return screen ? overviewRowSizeLabel(screen, specs ?? undefined) : "Size";
 }
 
 export function IsolatedOutputFamilies({

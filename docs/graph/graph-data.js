@@ -474,10 +474,12 @@ window.ARCH_GRAPH = {
       "label": "Export and check",
       "kind": "area",
       "parent": "cli",
-      "description": "Bundles, web-share and fastlane profiles, check --render.",
+      "description": "Bundles, web-share and fastlane profiles, contact sheets, check --render.",
       "paths": [
         "packages/cli/src/export-command.ts",
         "packages/cli/src/export.ts",
+        "packages/cli/src/contact-sheet.ts",
+        "packages/cli/src/sheet-command.ts",
         "packages/cli/src/check-command.ts",
         "packages/cli/src/web-share.ts",
         "packages/cli/src/fastlane-*.ts",
@@ -892,6 +894,13 @@ window.ARCH_GRAPH = {
       "weight": 1
     },
     {
+      "id": "import:cli-export->cli-commands",
+      "source": "cli-export",
+      "target": "cli-commands",
+      "kind": "import",
+      "weight": 1
+    },
+    {
       "id": "import:cli-export->cli-entry",
       "source": "cli-export",
       "target": "cli-entry",
@@ -910,7 +919,7 @@ window.ARCH_GRAPH = {
       "source": "cli-export",
       "target": "cli-publish",
       "kind": "import",
-      "weight": 4
+      "weight": 5
     },
     {
       "id": "import:cli-export->cli-render-page",
@@ -1365,14 +1374,14 @@ window.ARCH_GRAPH = {
       "source": "core-capture-import",
       "target": "core-export",
       "kind": "import",
-      "weight": 3
+      "weight": 4
     },
     {
       "id": "import:core-capture-import->core-model",
       "source": "core-capture-import",
       "target": "core-model",
       "kind": "import",
-      "weight": 8
+      "weight": 9
     },
     {
       "id": "import:core-engine->core-model",
@@ -2373,14 +2382,14 @@ window.ARCH_GRAPH = {
       "source": "web-state",
       "target": "core-model",
       "kind": "import",
-      "weight": 30
+      "weight": 31
     },
     {
       "id": "import:web-state->core-validation",
       "source": "web-state",
       "target": "core-validation",
       "kind": "import",
-      "weight": 1
+      "weight": 2
     },
     {
       "id": "import:web-state->web-clients",
@@ -2478,7 +2487,7 @@ window.ARCH_GRAPH = {
       "source": "web-ui-canvas",
       "target": "core-model",
       "kind": "import",
-      "weight": 21
+      "weight": 22
     },
     {
       "id": "import:web-ui-canvas->core-validation",

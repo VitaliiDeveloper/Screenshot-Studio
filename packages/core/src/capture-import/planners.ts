@@ -4,6 +4,7 @@ import { collectImageUrlReferences, replaceImageUrls } from "@screenshot-studio/
 import { outputFamilyLabel, type StoreSpecs } from "@screenshot-studio/core/export";
 import {
   addScreenToProject,
+  createDeviceFrameElement,
   createScreenshotElement,
   getLayout,
   uniqueId,
@@ -17,6 +18,7 @@ import {
   repeatedCaptureKeys,
 } from "./capture-key.js";
 import { warning } from "./diagnostics.js";
+import { captureFraming } from "./framing.js";
 import { comparePortable } from "./portable-path.js";
 import type {
   CaptureImportIssue,
@@ -59,20 +61,23 @@ export function planAddedScreens(
     // Named by capture key, not the possibly suffixed screen id, so refresh can find it.
     const resourcePath = captureResourcePath(captureKey, capture.digest);
     const name = `${outputFamilyLabel(capture.platform, capture.device, specs)} · ${capture.locale} · ${stem}`;
+    const framing = captureFraming(capture, specs);
     project = addScreenToProject(project, layoutId, {
       ...capture,
       id: screenId,
       name,
       locale: capture.locale,
-      artboard: { width: capture.width, height: capture.height },
-      elements: [createScreenshotElement({
-        id: elementId,
-        x: 0,
-        y: 0,
-        width: capture.width,
-        height: capture.height,
-        assetUrl: resourcePath,
-      })],
+      artboard: framing?.artboard ?? { width: capture.width, height: capture.height },
+      elements: [framing
+        ? createDeviceFrameElement({ id: elementId, ...framing.frame, assetUrl: resourcePath, fit: "contain" })
+        : createScreenshotElement({
+          id: elementId,
+          x: 0,
+          y: 0,
+          width: capture.width,
+          height: capture.height,
+          assetUrl: resourcePath,
+        })],
     });
     screens.push({
       sourcePath: capture.sourcePath,

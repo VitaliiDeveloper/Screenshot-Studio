@@ -23,12 +23,11 @@ describe("editor workspace", () => {
       const box = (await artboards.nth(index).boundingBox())!;
       const item = previewItems.nth(index);
       const titleBox = (await item.getByTestId("artboard-preview-label").boundingBox())!;
-      const metadataBox = (await item.getByTestId("artboard-preview-caption").boundingBox())!;
       expect(box.x).toBeGreaterThanOrEqual(viewportBox.x + 68);
       expect(box.x + box.width).toBeLessThanOrEqual(viewportBox.x + viewportBox.width - 68);
       expect(titleBox.y + titleBox.height).toBeLessThanOrEqual(box.y);
-      expect(metadataBox.y).toBeGreaterThanOrEqual(box.y + box.height);
     }
+    expect(await page.getByTestId("artboard-preview-caption").count()).toBe(0);
 
     const secondScreen = project().screens[1]!;
     const inactiveArtboard = page.getByRole("button", { name: `Edit ${secondScreen.name}`, exact: true });
@@ -43,6 +42,12 @@ describe("editor workspace", () => {
     await focus.focus();
     await page.keyboard.press("Space");
     await expect.poll(() => focus.getAttribute("aria-pressed")).toBe("true");
+    const focusItem = page.getByTestId("focus-artboard").getByTestId("artboard-preview-item")
+      .filter({ has: page.getByText(secondScreen.name, { exact: true }) });
+    const focusCaption = focusItem.getByTestId("artboard-preview-caption");
+    await expect.poll(() => focusCaption.count()).toBe(1);
+    const focusArtboard = (await focusItem.locator("[data-screen-id]").boundingBox())!;
+    expect((await focusCaption.boundingBox())!.y).toBeGreaterThanOrEqual(focusArtboard.y + focusArtboard.height);
     const overview = page.getByRole("button", { name: "Overview", exact: true });
     await overview.focus();
     await page.keyboard.press("Space");

@@ -83,6 +83,15 @@ describe("discoverCaptureImport", () => {
     expect(discovery.invalidEntries).toEqual([]);
   });
 
+  it("does not warn about an Android phone capture taller than 2:1, which import frames", () => {
+    const discovery = discoverCaptureImport({
+      files: [file("android/phone/en/01.png", PNG.sync.write(new PNG({ width: 1080, height: 2424 })))],
+    });
+
+    expect(discovery.captures).toHaveLength(1);
+    expect(discovery.warnings).toEqual([]);
+  });
+
   it("warns, without blocking apply, when a capture aspect does not match its family lead size", () => {
     const capture = (width: number, height: number) => PNG.sync.write(new PNG({ width, height }));
     const discovery = discoverCaptureImport({

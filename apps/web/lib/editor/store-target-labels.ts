@@ -76,6 +76,14 @@ export function compactStoreSizeLabel(label: string, device: string): string {
     .trim();
 }
 
+/** The size an Overview row header names for a row of screens that share one target. */
+export function overviewRowSizeLabel(screen: Screen, specs: StoreSpecs = DEFAULT_STORE_SPECS): string {
+  const target = screenStoreTarget(screen, specs);
+  if (target) return compactStoreSizeLabel(target.label, screen.device);
+  // Keep the persisted id visible when store specs cannot resolve it.
+  return screen.storeTargetId ?? "Master";
+}
+
 /** The exact store target a screen exports to: its own target, or its family's lead for a master. */
 export function screenStoreTarget(screen: Screen, specs: StoreSpecs = DEFAULT_STORE_SPECS): StoreSize | null {
   try {
