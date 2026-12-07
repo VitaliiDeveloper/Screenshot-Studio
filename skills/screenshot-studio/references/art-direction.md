@@ -143,10 +143,10 @@ At most one per slide, in the accent colour. Techniques, used only when the cont
 ## Colour, type, and contrast
 
 - One accent colour for emphasis; background and text from the brief's palette or the theme.
-- The accent word's colour is the applied theme's `accent`, the `color` of a layer whose `role` is
-  `accent`, or the user's choice; it must stand apart from the headline colour (in the built-in
-  `poster` and `sunrise` packs it does not). Write it with `element text --markup` as the project
-  guide describes; packs and `theme set` do not recolour it.
+- The accent word's colour is the one the art brief chose, kept in the applied theme's `accent` or a
+  layer whose `role` is `accent`, unless the user picks another. It must stand apart from the
+  headline colour (in the built-in `poster` and `sunrise` packs it does not). Write it with
+  `element text --markup` as the project guide describes; packs and `theme set` do not recolour it.
 - Text at least 4.5:1 against what is behind it, the accent word included; on busy backgrounds use a
   `shape` panel or a text `shadow`.
 - Meaningful icons, rings, strokes, and badge glyphs at least 3:1 against every neighbouring colour.
