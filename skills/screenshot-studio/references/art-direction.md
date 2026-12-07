@@ -87,8 +87,8 @@ brief in your reply, every answer drawn from them:
   after the feature; the end of that sentence is the headline. When the audience searches for a
   capability by name ("RAW editing", "2FA codes"), keep the name and put the outcome in the subline.
 - One idea per slide; a slide that needs "and" is two slides.
-- Every word is true of the capture and the brief: no "live", "exactly", "instantly", or "all" the
-  app does not show.
+- Every word is true of the brief, and every feature or action it names is visible in that slide's
+  capture: no "live", "exactly", "instantly", or "all" the app does not show.
 - Break headline lines evenly; never leave one word alone on the last line.
 - Numbers beat adjectives when the brief supports the number. One voice and typographic quotes and
   apostrophes (’ “ ”) across the deck.
