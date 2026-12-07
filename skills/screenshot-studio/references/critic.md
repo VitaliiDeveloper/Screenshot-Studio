@@ -85,8 +85,9 @@ Check in this order; the first items cost the most installs.
    locale has captions in its own language.
 9. **Craft.** Alignment and margins consistent; rotations and bleeds look intentional; no awkward
    line breaks or orphaned words, and no layer moved to make room for copy that should be shorter; a
-   whole screen in a frameless panel, with or without its status bar, is a finding on either store
-   (fix: its platform's frame, `phone-island-*` or `phone-pinhole-*`); a crop runs off one artboard
+   whole screen in a frameless panel is a major finding on either store, and so is any crop with the
+   app's top bar or over half the screen's height (fix: its platform's frame, `phone-island-*` or
+   `phone-pinhole-*`, scaled up to run off the bottom edge if the UI must read larger); a crop runs off one artboard
    edge, which cuts only a repeating card or row, never a bar, a control, or a lone line; other panel
    edges fall between UI blocks; on the export, measure each frameless edge's gap to its first
    content: less than the padding the capture gives that region, or content inside the corner's

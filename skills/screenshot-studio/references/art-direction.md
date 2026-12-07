@@ -112,8 +112,10 @@ Pick one look for the set from the brief's category, brand, and tone, and keep i
 
 Never tilt a device to fill space. Crop or scale so the region that proves the headline fills the
 slide and reads at thumbnail size, not empty UI around it; when a screen is too sparse to fill it, ask
-for a fuller capture (more rows, more alerts). A frameless panel shows a region, never the whole
-screen. A crop runs off one artboard edge, which may cut a repeating card or row but never a bar, a
+for a fuller capture (more rows, more alerts). To make a whole screen read larger, scale up the
+framed device, running it off the bottom edge on every slide; never drop its frame. A frameless panel
+shows one block below the app's top bar, at most half the screen's height; a crop with the top bar or
+more of the screen is a whole screen. A crop runs off one artboard edge, which may cut a repeating card or row but never a bar, a
 control, or a lone line of text. Every other panel edge falls in a gap between UI blocks. Measured on
 the export, every edge, the top one included, keeps at least the padding the capture gives that
 region, and no content sits inside the corner's curve.
