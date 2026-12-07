@@ -300,8 +300,8 @@ capture cannot, and exports and looks at every slide before it reports.
 A demo project for a fictional parcel tracker, with four iPhone captures, the same four screens
 from its Android app, and a short brief. The top row is how many apps ship their first set: the
 same framed phone on every slide, a caption that names the feature, and a stock gradient. The
-other two rows come from one **Make it sell** run with Claude Code in the editor, followed by two
-critic passes whose findings it applied and three short follow-ups (7 December 2026): the App
+other two rows come from one **Make it sell** run with Claude Code on Opus 5.5 in the editor,
+followed by two critic passes whose findings it applied and three short follow-ups (7 December 2026): the App
 Store set at iPhone 6.3", and the Google Play set built from the Android captures. It wrote
 headlines that say what changes for the user and highlighted the outcome in each one, using a mint
 taken from the app's own Delivered status. It also enlarged the arrival date that slide 2 promises.
