@@ -301,12 +301,11 @@ A demo project for a fictional parcel tracker, with four iPhone captures, the sa
 from its Android app, and a short brief. The top row is how many apps ship their first set: the
 same framed phone on every slide, a caption that names the feature, and a stock gradient. The
 other two rows come from one **Make it sell** run with Claude Code in the editor, followed by two
-critic passes whose findings it applied and two short follow-ups (7 December 2026): the App Store set
-at iPhone 6.3", and the Google Play set built from the Android captures. It wrote headlines that say
-what changes for the user and highlighted the outcome in each one, using a mint taken from the app's
-own Delivered status. It also enlarged the arrival date that slide 2 promises. The iPhone set keeps
-the device frame; the Google Play set shows the app's own screens without one, as Google Play
-recommends.
+critic passes whose findings it applied and three short follow-ups (7 December 2026): the App
+Store set at iPhone 6.3", and the Google Play set built from the Android captures. It wrote
+headlines that say what changes for the user and highlighted the outcome in each one, using a mint
+taken from the app's own Delivered status. It also enlarged the arrival date that slide 2 promises.
+Both sets show each whole screen in its own platform's phone frame.
 
 After a run, **Run critic** starts a read-only review against the
 [critic rubric](skills/screenshot-studio/references/critic.md). It flags headlines that only name a
