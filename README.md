@@ -295,13 +295,15 @@ feature. It leads with the main outcome (or with the pain the app fixes), shows 
 capture or asks you for the missing one, adds a callout or badge only when it shows something the
 capture cannot, and exports and looks at every slide before it reports.
 
-![The same four slides before and after one Make it sell run with Claude Code and with Codex](docs/images/readme/agent-make-it-sell.png)
+![A typical self-made set of four slides, and the same captures after Make it sell, a critic pass, and two follow-ups with Claude Code](docs/images/readme/agent-make-it-sell.png)
 
-The same four-slide demo project, with four captures of a fictional parcel tracker and a short
-brief, before and after a single **Make it sell** run in the editor with Claude Code and with Codex
-(6 December 2026). Both agents took the background from the parcels in the app's own photos, kept
-one layout system across the set, and changed the copy, layout, and colour while keeping the
-captures.
+A demo project with four captures of a fictional parcel tracker and a short brief. The top row is how
+many apps ship their first set: the same framed phone on every slide, a caption that names the
+feature, and a stock gradient. The bottom row is the same captures after one **Make it sell** run
+with Claude Code in the editor, one critic pass whose findings it applied, and two short follow-ups
+about crops (7 December 2026). It wrote outcome headlines that each capture proves, took the green
+accent from the app's own Delivered status, and dropped the device frame so the real UI reads larger
+at thumbnail size.
 
 After a run, **Run critic** starts a read-only review against the
 [critic rubric](skills/screenshot-studio/references/critic.md). It flags headlines that only name a
