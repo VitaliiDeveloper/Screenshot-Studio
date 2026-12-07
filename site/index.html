@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Screenshot Studio: store screenshots at exact sizes</title>
-  <meta name="description" content="Open-source editor and CLI for App Store, Google Play, and Microsoft Store screenshots. One JSON project in git, one command to export every size and language.">
+  <title>Screenshot Studio: store screenshots once, every size and language on every release</title>
+  <meta name="description" content="Open-source editor, CLI, and agent tooling for App Store, Google Play, and Microsoft Store screenshots. One JSON project in git; one command exports every size and language.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Screenshot Studio">
-  <meta property="og:description" content="Store screenshots at the exact size every store asks for. A local editor, a CLI, and one JSON file you keep in git.">
-  <meta property="og:url" content="https://vitaliideveloper.github.io/Screenshot-Studio/">
-  <meta property="og:image" content="https://vitaliideveloper.github.io/Screenshot-Studio/assets/social-preview.jpg">
+  <meta property="og:description" content="Design store screenshots once. Re-export every size and language on every release, from the editor, the CLI, or your coding agent.">
+  <meta property="og:url" content="https://screenshot-studio.pages.dev/">
+  <meta property="og:image" content="https://screenshot-studio.pages.dev/assets/social-preview.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/screenshot-studio-display-extrabold-v1.woff2" as="font" type="font/woff2" crossorigin>
@@ -22,6 +22,7 @@
       <span>Screenshot Studio</span>
     </a>
     <nav aria-label="Project links">
+      <a href="#ways">Ways to use it</a>
       <a href="https://github.com/VitaliiDeveloper/Screenshot-Studio">GitHub</a>
       <a href="https://www.npmjs.com/package/@screenshot-studio/cli">npm</a>
     </nav>
@@ -30,14 +31,13 @@
   <main>
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <h1 id="hero-title">Store screenshots at the exact size each store asks for.</h1>
-        <p class="lede">Design App Store, Google Play, and Microsoft Store screenshots in a local editor. The whole set lives in one JSON file you keep in git, and one command exports every size and language.</p>
+        <h1 id="hero-title">Design store screenshots once. Re-export every size and language on every release.</h1>
+        <p class="lede">The whole set for App Store, Google Play, and Microsoft Store lives in one JSON file in your repository. Edit it in a visual editor, from the CLI, or by asking your coding agent, and export every PNG at the exact size each store asks for with one command.</p>
         <div class="command" role="group" aria-label="Start command">
           <code id="start-command">npx -p <span class="nb">@screenshot-studio/cli</span> -p <span class="nb">@screenshot-studio/editor</span> screenshots</code>
           <button type="button" class="copy" data-copy="start-command">Copy</button>
         </div>
         <p class="fine">Opens the editor at <code>localhost:4747</code>. Needs Node.js 22.13 or later on macOS, Linux, or Windows. No account and no cloud service. Free under Apache-2.0.</p>
-        <p class="fine">CLI only, for scripts and CI: <code>npx @screenshot-studio/cli export</code></p>
       </div>
       <figure class="demo">
         <div class="artboard">
@@ -51,55 +51,179 @@
       </figure>
     </section>
 
-    <section class="gallery" aria-labelledby="gallery-title">
+    <section class="multiply" aria-labelledby="multiply-title">
       <div class="section-head">
-        <h2 id="gallery-title">Built-in design packs</h2>
-        <p>Each image is the first screen of a built-in screen pack, drawn by the renderer that writes your exports. They come from the project's golden reference set, so this page shows what the current release actually renders. The devices stay empty until you drop in your own app screenshots, and the number under each image is the pixel size it exports at.</p>
+        <h2 id="multiply-title">One project. The whole set.</h2>
+        <p>Below is one project exported with a single <code>screenshots export</code>: three connected iPhone slides in three iPhone sizes and three languages, plus a Google Play phone screen and a web screen in each language. Arabic lays itself out right to left from the same project.</p>
       </div>
-      <!-- gallery -->
+
+      <div class="set">
+        <div class="set-rows">
+          <figure class="set-row">
+            <figcaption><span class="locale">EN</span> English</figcaption>
+            <div class="strip">
+              <img src="assets/set/en-01.webp" width="400" height="870" alt="Slide 1, English: Ship it. Fast, reliable shipping.">
+              <img src="assets/set/en-02.webp" width="400" height="870" alt="Slide 2, English: Save fast. Create shipments in seconds." loading="lazy">
+              <img src="assets/set/en-03.webp" width="400" height="870" alt="Slide 3, English: Stay organized. Every delivery in one place." loading="lazy">
+            </div>
+          </figure>
+          <figure class="set-row">
+            <figcaption><span class="locale">DE</span> German</figcaption>
+            <div class="strip">
+              <img src="assets/set/de-01.webp" width="400" height="870" alt="Slide 1, German: Los geht's. Zuverlässig versenden." loading="lazy">
+              <img src="assets/set/de-02.webp" width="400" height="870" alt="Slide 2, German: Fix erledigt. Versand in Sekunden." loading="lazy">
+              <img src="assets/set/de-03.webp" width="400" height="870" alt="Slide 3, German: Alles im Blick. Jede Lieferung an einem Ort." loading="lazy">
+            </div>
+          </figure>
+          <figure class="set-row">
+            <figcaption><span class="locale">AR</span> Arabic, right to left</figcaption>
+            <div class="strip" dir="rtl">
+              <img src="assets/set/ar-01.webp" width="400" height="870" alt="Slide 1, Arabic, laid out right to left." loading="lazy">
+              <img src="assets/set/ar-02.webp" width="400" height="870" alt="Slide 2, Arabic, laid out right to left." loading="lazy">
+              <img src="assets/set/ar-03.webp" width="400" height="870" alt="Slide 3, Arabic, laid out right to left." loading="lazy">
+            </div>
+          </figure>
+        </div>
+
+        <aside class="set-sizes" aria-label="Sizes in this export">
+          <h3>Each slide, at each size</h3>
+          <ul class="sizes">
+            <li><span class="size-name">iPhone 6.9″</span> <span class="measure"><span>1320 × 2868</span></span></li>
+            <li><span class="size-name">iPhone 6.5″</span> <span class="measure"><span>1284 × 2778</span></span></li>
+            <li><span class="size-name">iPhone 6.3″</span> <span class="measure"><span>1206 × 2622</span></span></li>
+            <li><span class="size-name">Google Play phone</span> <span class="measure"><span>1080 × 1920</span></span></li>
+            <li><span class="size-name">Web desktop</span> <span class="measure"><span>1920 × 1080</span></span></li>
+          </ul>
+          <div class="extras">
+            <img src="assets/set/en-play.webp" width="400" height="711" alt="Google Play phone screen from the same project." loading="lazy">
+            <img src="assets/set/en-web.webp" width="960" height="540" alt="Web desktop screen from the same project." loading="lazy">
+          </div>
+        </aside>
+      </div>
+
+      <p class="equation" aria-label="3 languages times, 3 slides times 3 iPhone sizes plus 1 Google Play screen plus 1 web screen, equals 33 PNG files">
+        <span>3 languages</span> × (<span>3 slides</span> × <span>3 iPhone sizes</span> + <span>Google Play</span> + <span>web</span>) = <strong>33 PNGs</strong>
+      </p>
+      <p class="fine">A copy of the repository's <code>connected-launch</code> example. Two languages and two sizes were added with the CLI; the images are the exported PNGs, scaled down for this page.</p>
+
+      <div class="loop">
+        <div>
+          <h3>Next release, the same three commands</h3>
+          <p>Capture new app screens from a booted iOS Simulator or an Android device straight into the slides that use them, check, and export the whole set again. Nothing is laid out twice.</p>
+        </div>
+        <pre><code><span class="c"># swap new app pixels into the screens that already use them</span>
+screenshots capture ios --locale en --name home --refresh
+<span class="c"># list problems; exits 1 on any blocker</span>
+screenshots check --render
+<span class="c"># every size and language again</span>
+screenshots export</code></pre>
+      </div>
     </section>
 
-    <section class="ways" aria-labelledby="ways-title">
+    <section class="ways" id="ways" aria-labelledby="ways-title">
       <div class="section-head">
-        <h2 id="ways-title">Use it the way you already work</h2>
+        <h2 id="ways-title">Every way in edits the same file</h2>
+        <p>The editor, the CLI, your coding agent, an MCP client, and CI all read and write the same <code>app-store-screenshots.json</code> and draw through the same renderer, so the PNG is the same whichever you use. Start with the editor and add the rest when you need them.</p>
       </div>
-      <div class="way">
+
+      <div class="way way-main">
         <div>
-          <h3>In the editor</h3>
+          <h3>The editor</h3>
           <p>Lay out screens on a canvas, switch sizes and languages, and export a store bundle. What you see in the preview is the PNG you get.</p>
-          <a href="https://github.com/VitaliiDeveloper/Screenshot-Studio#quick-start">Quick start in the README</a>
+          <a href="https://github.com/VitaliiDeveloper/Screenshot-Studio#quick-start">Quick start</a>
         </div>
         <pre><code>npm install --global @screenshot-studio/cli @screenshot-studio/editor
 screenshots setup
 ss-studio</code></pre>
       </div>
-      <div class="way">
-        <div>
-          <h3>In CI with the GitHub Action</h3>
-          <p>A pull request fails on check blockers, with the issue list in the job log. When the check passes, the action exports the set and uploads it as an artifact.</p>
-          <a href="https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/ci.md">The action and its inputs</a>
-        </div>
-        <pre><code>- uses: VitaliiDeveloper/Screenshot-Studio@&lt;commit-sha&gt;
-  with:
-    project: screenshots/app-store-screenshots.json</code></pre>
-      </div>
-      <div class="way">
-        <div>
-          <h3>With your coding agent</h3>
-          <p>Every project carries an <code>AGENTS.md</code> that teaches your agent the CLI. Ask for changes in plain words and watch them land in the open editor. MCP clients can use <code>screenshots mcp</code>.</p>
-          <a href="https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/agents.md#work-with-your-own-agent">Work with your own agent</a>
-        </div>
-        <pre><code>screenshots init --dir ./my-app-screenshots
-cd my-app-screenshots
-claude "Change the Hero headline to 'Track every run'"</code></pre>
-      </div>
+
+      <ul class="way-grid">
+        <li>
+          <h3>Only the CLI</h3>
+          <p>For scripts and release jobs. Every command except the editor works without installing it.</p>
+          <pre><code>npx @screenshot-studio/cli export</code></pre>
+        </li>
+        <li>
+          <h3>Your own coding agent</h3>
+          <p>Claude Code, Codex, Cursor, Copilot, or any agent you already run. Each project's <code>AGENTS.md</code> teaches it the CLI, and its changes appear in the open editor within seconds.</p>
+          <pre><code>screenshots init --dir ./my-app-screenshots</code></pre>
+        </li>
+        <li>
+          <h3>An MCP client</h3>
+          <p>Claude Desktop, Cursor, VS Code, and other MCP clients get the same validated edits, checks, and exports as tools. It never uploads.</p>
+          <pre><code>screenshots mcp --project ./my-app-screenshots</code></pre>
+        </li>
+        <li>
+          <h3>The Agent panel in the editor</h3>
+          <p>Runs Claude Code or Codex with your own subscription, shows which screens a run changed, and undoes the whole run in one step. On Windows it runs Codex only.</p>
+          <a href="https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/agents.md#use-an-agent-in-the-editor">Agent panel</a>
+        </li>
+        <li>
+          <h3>CI with the GitHub Action</h3>
+          <p>A pull request fails on check blockers, with the issue list in the job log. When the check passes, the action exports the set as an artifact.</p>
+          <pre><code>uses: VitaliiDeveloper/Screenshot-Studio@&lt;sha&gt;</code></pre>
+        </li>
+        <li>
+          <h3>Store upload, when you decide</h3>
+          <p>Upload to App Store Connect, Google Play, or the Microsoft Store from your own terminal, after a dry run that shows what each slot will replace. Agents never run it.</p>
+          <pre><code>screenshots upload --store apple --dry-run</code></pre>
+        </li>
+      </ul>
+
+      <p class="install fine">Install with npm, with <code>brew install vitaliideveloper/tap/screenshot-studio</code>, or run anything through <code>npx</code>. <code>screenshots setup</code> downloads the Chromium build exports use (about 300 MB, once) so every machine draws the same pixels; to skip it, export with <code>--browser chrome</code> or <code>--browser msedge</code>.</p>
     </section>
+
+    <section class="agent" aria-labelledby="agent-title">
+      <div class="agent-copy">
+        <h2 id="agent-title">Ask an agent to make it sell</h2>
+        <p><strong>Make it sell</strong> writes an art brief from your app's icon, captures, and brief, then gives each slide one headline of 2–6 words that says what changes for the user and shows that promise in a capture, or asks you for the missing one. <strong>Run critic</strong> reviews the set, and nothing changes until you choose which findings to apply.</p>
+        <p>The agent never starts a store test. It hands you a plan for one, with your live listing as the control, and promises no lift.</p>
+        <a href="https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/agents.md#make-screenshots-that-sell">How Make it sell works</a>
+      </div>
+      <figure class="agent-figure">
+        <div class="artboard">
+          <img src="assets/agent-make-it-sell.png" width="1400" height="2216" alt="A typical self-made iPhone set, the same captures after Make it sell with Claude Code, and the Google Play set from the same run." loading="lazy">
+        </div>
+        <figcaption>Top row: a typical self-made iPhone set. Below it: one Make it sell run with Claude Code on Opus 5.5, two critic passes, and three short follow-ups, for the App Store and Google Play.</figcaption>
+      </figure>
+    </section>
+
+    <section class="check" aria-labelledby="check-title">
+      <div class="section-head">
+        <h2 id="check-title">Problems show up before the store sees them</h2>
+        <p><code>screenshots check --render</code> measures every text box with the renderer. While the set above was being built, the first German copy did not fit; the import and the check named the screen, size, and language before anything was exported. In CI the same check fails the pull request.</p>
+      </div>
+      <pre class="terminal"><code><span class="p">$</span> screenshots translate import de.json --render
+Written 23, skipped 0, unchanged 0
+<span class="warn">Fit [de]: 6 errors, 9 warnings (measured with the renderer)</span>
+
+<span class="p">$</span> screenshots check --render
+Layout default "Default"
+<span class="warn">warning  text-overflow</span>  Text overflows its layer box  [screen=a843a27e-… size=6.3 locale=de …]
+<span class="c">…</span>
+
+<span class="c"># shorter German copy, then:</span>
+<span class="p">$</span> screenshots check --render
+Layout default "Default"
+<span class="ok">No issues</span></code></pre>
+      <p class="fine">Output from building the example above, shortened where marked with …</p>
+    </section>
+
+    <section class="facts" aria-label="At a glance">
+      <ul>
+        <li><strong>No account</strong> and no cloud service</li>
+        <li><strong>Runs offline</strong> after the one-time Chromium download</li>
+        <li><strong>macOS, Linux, and Windows</strong> for the editor and the CLI</li>
+        <li><strong>Open source</strong> under Apache-2.0</li>
+      </ul>
+    </section>
+
   </main>
 
   <footer class="foot">
     <p><a href="https://github.com/VitaliiDeveloper/Screenshot-Studio/discussions">Ask a question or share an idea in Discussions</a></p>
     <p><a href="https://github.com/VitaliiDeveloper/Screenshot-Studio/issues/new/choose">Report a bug</a></p>
-    <p class="fine">Screenshot Studio is open source under Apache-2.0. Install also with <code>brew install vitaliideveloper/tap/screenshot-studio</code>.</p>
+    <p class="fine">Screenshot Studio is open source under Apache-2.0. <a href="https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/comparison.md">How it compares with other ways to make store screenshots</a>.</p>
   </footer>
   <script src="site.js" defer></script>
 </body>

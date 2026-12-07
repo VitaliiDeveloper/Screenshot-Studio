@@ -162,4 +162,4 @@ source: it is the separately published package that carries the built web host, 
 | `fixtures/`, `examples/` | Sample and regression projects, usage examples |
 | `e2e/` | Browser, parity, and packed-CLI tests ([testing.md](testing.md)) |
 | `scripts/`, `.github/workflows/` | Build, package, release audit, CI ([releasing.md](releasing.md)) |
-| `site/` | Static landing page; `pnpm site:build` adds the golden gallery ([testing.md](testing.md#ci-policy)) |
+| `site/` | Static landing page; `pnpm site:build` copies it with the display font and the README's Make it sell image into `dist/site` ([testing.md](testing.md#ci-policy)) |
