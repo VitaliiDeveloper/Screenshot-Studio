@@ -121,9 +121,9 @@ region, and no content sits inside the corner's curve.
 A whole capture, status bar included, goes in its platform's frame: `phone-island-*` for iPhone,
 `phone-pinhole-*` for Android. An app's margins are drawn for a screen inside a phone body, so a
 whole screen in a bare panel looks cramped at every edge, and cutting off the status bar only moves
-that to the top. On Google Play, which recommends against device imagery, show regions frameless
-rather than unframe a whole screen. Each family uses its own platform's captures; story, copy, and
-accent stay the same.
+that to the top. Google Play recommends against device imagery, but a whole screen still goes in the
+frame there; a slide that needs only part of the screen may show that region frameless. Each family
+uses its own platform's captures; story, copy, and accent stay the same.
 
 ## Emphasis earns its place
 
