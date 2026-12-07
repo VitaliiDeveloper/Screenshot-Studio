@@ -295,15 +295,18 @@ feature. It leads with the main outcome (or with the pain the app fixes), shows 
 capture or asks you for the missing one, adds a callout or badge only when it shows something the
 capture cannot, and exports and looks at every slide before it reports.
 
-![A typical self-made set of four slides, and the same captures after Make it sell, a critic pass, and two follow-ups with Claude Code](docs/images/readme/agent-make-it-sell.png)
+![A typical self-made iPhone set, the same captures after Make it sell with Claude Code, and the Google Play set from the same run](docs/images/readme/agent-make-it-sell.png)
 
-A demo project with four captures of a fictional parcel tracker and a short brief. The top row is how
-many apps ship their first set: the same framed phone on every slide, a caption that names the
-feature, and a stock gradient. The bottom row is the same captures after one **Make it sell** run
-with Claude Code in the editor, one critic pass whose findings it applied, and two short follow-ups
-about crops (7 December 2026). It wrote outcome headlines that each capture proves, took the green
-accent from the app's own Delivered status, and dropped the device frame so the real UI reads larger
-at thumbnail size.
+A demo project for a fictional parcel tracker, with four iPhone captures, the same four screens
+from its Android app, and a short brief. The top row is how many apps ship their first set: the
+same framed phone on every slide, a caption that names the feature, and a stock gradient. The
+other two rows come from one **Make it sell** run with Claude Code in the editor, followed by a
+critic pass whose findings it applied and two short follow-ups (7 December 2026): the App Store set
+at iPhone 6.3", and the Google Play set built from the Android captures. It wrote headlines that say
+what changes for the user and highlighted the outcome in each one, using a mint taken from the app's
+own Delivered status. It also enlarged the arrival date that slide 2 promises. The iPhone set keeps
+the device frame; the Google Play set shows the app's own screens without one, as Google Play
+recommends.
 
 After a run, **Run critic** starts a read-only review against the
 [critic rubric](skills/screenshot-studio/references/critic.md). It flags headlines that only name a
