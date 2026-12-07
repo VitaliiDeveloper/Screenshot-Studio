@@ -55,9 +55,9 @@ Homebrew, `npx`, export-only installs, and what runs on each system are in
 | **One project file** | `app-store-screenshots.json`, a strict schema v1 document, holds layouts, locales, screens, fonts, and the store sizes each screen exports to. | [Project format](docs/project-format.md) |
 | **Exact export** | Editor previews, CLI exports, and store bundles draw through one browser renderer, so each PNG matches the preview at the exact store size. | [CLI reference](packages/cli/README.md) |
 | **Device frames** | Brand-neutral phone, tablet, and browser frames, or your own bezel artwork. | [Device frames](docs/device-frames.md) |
-| **Capture** | Screenshots straight from an iOS Simulator or an Android device, re-captured in place later. | [Capture](docs/capture.md) |
+| **Capture** | Screenshots straight from an iOS Simulator (macOS) or an Android device, re-captured in place later. | [Capture](docs/capture.md) |
 | **Languages** | Per-locale screens, right-to-left layouts, and translation jobs that report text that does not fit. | [Localization](docs/localization.md) |
-| **Scripts and fonts** | Built-in fonts for Latin, Cyrillic, Greek, Arabic, and Hebrew; one registered Noto font for Chinese, Japanese, or Korean. | [Typography](docs/typography.md) |
+| **Scripts and fonts** | Built-in fonts for Latin, Cyrillic, Greek, Arabic, and Hebrew; a Chinese, Japanese, or Korean locale registers a Noto font once. | [Typography](docs/typography.md) |
 | **Packs** | Design packs that restyle screens and screen packs that add finished ones, including panoramas. | [Design packs and screen packs](docs/packs.md) |
 | **Agents** | Your own coding agent through the CLI, any MCP client, or Claude Code and Codex in the editor's Agent panel. | [Agents](docs/agents.md), [MCP server](docs/mcp.md) |
 | **Store upload** | Human-only uploads to App Store Connect, Google Play, and the Microsoft Store, or a fastlane-ready export. | [Upload to a store](docs/upload.md) |
@@ -101,7 +101,7 @@ Export the checked destinations, sizes, and locales as one store bundle, with a 
 
 Choose **Make it sell** in the editor's Agent panel, or ask your own agent. The agent writes an art
 brief from your app's icon, captures, and brief, then gives each slide one headline that says what
-changes for the user and a capture that proves it. **Run critic** reviews the set, and nothing
+changes for the user and shows that promise in a capture, or asks you for the missing one. **Run critic** reviews the set, and nothing
 changes until you choose which findings to apply.
 
 ![A typical self-made iPhone set, the same captures after Make it sell with Claude Code, and the Google Play set from the same run](docs/images/readme/agent-make-it-sell.png)

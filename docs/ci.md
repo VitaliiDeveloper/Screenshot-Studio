@@ -38,5 +38,5 @@ Playwright Chromium, installs Playwright's system packages and fonts on every ru
 from `packages.microsoft.com` aside meanwhile), sets up Node 22 for the rest of the job, and installs
 the CLI into a private temporary folder, not your project.
 
-To upload from CI, see [Upload to a store](upload.md); store keys go through environment variables,
-never flags or the project file.
+To upload from CI, pass the store key through environment variables as described in
+[Upload to a store](upload.md#from-the-cli).

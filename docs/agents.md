@@ -1,7 +1,9 @@
 # Agents
 
-Screenshot Studio works with a coding agent in three ways. Every one of them edits the project
-through the same validated, locked CLI operations, and none of them uploads to a store.
+Screenshot Studio works with a coding agent in three ways. An agent the editor starts cannot run
+`screenshots upload`, and the MCP server has no upload tool. Your own agent follows the project's
+`AGENTS.md`, which tells it to edit through the `screenshots` CLI and leave uploads to you
+([Upload to a store](upload.md)).
 
 | Way | What runs the agent | Works on |
 |---|---|---|
@@ -10,7 +12,7 @@ through the same validated, locked CLI operations, and none of them uploads to a
 | [Agent panel in the editor](#use-an-agent-in-the-editor) | The editor starts Claude Code or Codex that you installed and signed in to | macOS and Linux; Codex only on Windows ([why](agents-windows.md)) |
 
 [Make screenshots that sell](#make-screenshots-that-sell) describes the art-direction and critic
-guides that all three follow.
+guides behind the editor's **Make it sell**, which your own agent and MCP clients can use too.
 
 ## Work with your own agent
 

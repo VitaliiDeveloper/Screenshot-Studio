@@ -1,7 +1,8 @@
 # Project format
 
-A Screenshot Studio project is one folder with one JSON document. Everything else in the folder is
-input to it (captures, fonts, local packs) or output from it (exports).
+A Screenshot Studio project is a folder around one JSON document, `app-store-screenshots.json`. The
+other files are its captures and assets, local templates, themes, and packs, the generated agent
+guidance, and exports.
 
 ## The project folder
 
