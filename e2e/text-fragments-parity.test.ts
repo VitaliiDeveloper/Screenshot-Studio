@@ -21,7 +21,7 @@ import {
 /**
  * Proves colour fragments stay on the single render path:
  * 1. The editor canvas matches the CLI render as closely as the same screen without fragments does.
- *    Shadowed text already differs slightly between the two hosts, so the twin sets the budget.
+ *    The twin sets the budget, so the check measures only what fragments add.
  * 2. A fragment in the base colour paints exactly the no-fragment pixels. This guards the per-line
  *    draw that mirrors `Konva.Text._sceneFunc` against Konva drift.
  * 3. Every pixel of a highlighted screen is either the no-fragment pixel or the all-highlight pixel,

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from "vitest";
-import { DEFAULT_STORE_SPECS } from "@screenshot-studio/core/export";
-import { Project, parseProject, type Project as ProjectModel } from "@screenshot-studio/core/model";
+import { DEFAULT_STORE_SPECS, artboardTargetStatus, findStoreTarget, leadStoreSizeId } from "@screenshot-studio/core/export";
+import { Project, deviceFramePreset, parseProject, type Project as ProjectModel } from "@screenshot-studio/core/model";
 import { planAddedScreens, planRefreshedReferences } from "./planners.js";
 import type { DiscoveredCapture } from "./types.js";
 
@@ -168,6 +168,48 @@ describe("planAddedScreens", () => {
     const parts = planAddedScreens(base, "default", [], DEFAULT_STORE_SPECS);
     expect(parts.project).toBe(base);
     expect(parts.screens).toEqual([]);
+  });
+
+  // Android phones capture at 20:9, and Google Play takes at most 2:1: such a capture as the
+  // artboard fails export, so it goes whole into a phone frame on the lead-size artboard.
+  it("frames an Android capture taller than the lead size on an artboard that exports exactly", () => {
+    const tall = capture({
+      sourcePath: "screenshots/android/phone/en/01.png", platform: "android", device: "phone", width: 1080, height: 2424,
+    } as Partial<DiscoveredCapture>);
+    const lead = findStoreTarget(DEFAULT_STORE_SPECS, "android", "phone", leadStoreSizeId(DEFAULT_STORE_SPECS, "android", "phone"));
+
+    const parts = planAddedScreens(project(), "default", [tall], DEFAULT_STORE_SPECS);
+
+    const screen = parseProject(parts.project).layouts[0]!.screens[1]!;
+    expect(screen.artboard).toEqual({ width: 1080, height: 1920 });
+    expect(artboardTargetStatus(screen.artboard, lead)).toEqual({ kind: "exact", pixelRatio: 1 });
+    expect(screen.elements).toEqual([expect.objectContaining({
+      id: parts.screens[0]!.elementId,
+      type: "device-frame",
+      deviceType: "phone-pinhole-dark",
+      fit: "contain",
+      assetUrl: parts.screens[0]!.resourcePath,
+    })]);
+    const frame = screen.elements[0]!;
+    expect(frame.width / frame.height).toBeCloseTo(deviceFramePreset("phone-pinhole-dark").recipe.spec.aspectRatio, 2);
+    expect(frame.x).toBeGreaterThan(0);
+    expect(frame.y).toBeGreaterThan(0);
+    expect(frame.x + frame.width).toBeLessThan(1080);
+    expect(frame.y + frame.height).toBeLessThan(1920);
+    expect(Math.abs(frame.x * 2 + frame.width - 1080)).toBeLessThanOrEqual(1);
+  });
+
+  it("keeps the capture size as the artboard when the capture is not taller than the lead size", () => {
+    for (const [width, height] of [[1080, 1920], [2160, 3840], [1000, 1000]] as const) {
+      const parts = planAddedScreens(project(), "default", [capture({
+        sourcePath: "screenshots/android/phone/en/01.png", platform: "android", device: "phone", width, height,
+      } as Partial<DiscoveredCapture>)], DEFAULT_STORE_SPECS);
+
+      expect(parts.project.layouts[0]!.screens[1]).toMatchObject({
+        artboard: { width, height },
+        elements: [{ type: "screenshot", x: 0, y: 0, width, height }],
+      });
+    }
   });
 });
 

@@ -137,7 +137,7 @@ export async function runRenderJob(request: AgentRenderRequest, context: RenderJ
           return publishFileSafely(options);
         },
       },
-      { skipFailedScreens: true },
+      { skipFailedScreens: true, contactSheets: true },
     );
     return { ok: true, output: lines.join("\n"), exitCode };
   };

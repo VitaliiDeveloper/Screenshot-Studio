@@ -130,7 +130,9 @@ A capture of family `<platform>/<device>` with locale `<locale>` and name `<name
 as if `screenshots import` had read `<platform>/<device>/<locale>/<name>.png`:
 
 - Without `--refresh`, it adds one primary screen whose artboard is the capture size, with the PNG as
-  a screenshot element. The capture key is `<platform>-<device>-<locale>-<name>` lowercased with every
+  a screenshot element. An Android phone capture taller than the Google Play phone size (phones
+  capture at 20:9 and taller, Google Play takes at most 2:1) instead gets a screen of that size, with
+  the whole PNG in a dark pinhole phone frame, so it exports as is. The capture key is `<platform>-<device>-<locale>-<name>` lowercased with every
   run of other characters turned into `-` (so `--locale en-US --name Home` gives
   `apple-iphone-en-us-home`), and the resource is stored as `assets/imports/<key>-<digest12>.png`.
   Capturing a name whose key the layout already uses is refused with a hint to use `--refresh`;

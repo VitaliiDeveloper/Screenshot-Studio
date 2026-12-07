@@ -17,6 +17,13 @@
   background: var(--editor-color-surface-subtle);
 }
 
+/* Canvas text inherits font smoothing. The /render host has no page styles, so the editor's canvases
+   keep the default to draw text like the export (render/export parity). */
+canvas {
+  -webkit-font-smoothing: auto;
+  -moz-osx-font-smoothing: auto;
+}
+
 * {
   box-sizing: border-box;
 }

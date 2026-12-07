@@ -586,6 +586,13 @@ the content, and publishes a collision-safe file under project-local `assets/imp
 the project mutation lease. Import itself does not rewrite the Project document; the ordinary editor
 mutation assigns the resulting project-relative path to a screen element or background.
 
+Capture import adds each capture as a primary screen whose artboard is the capture size, with one
+full-bleed `screenshot` leaf. Export refuses an aspect change, so a capture taller than its family's
+lead size cannot export that way; for Android phones (20:9 captures against Google Play's 2:1 cap)
+`captureFraming` instead gives the screen the lead size from `store-specs.json` and puts the capture
+whole into a `phone-pinhole-dark` `device-frame` leaf with `fit: "contain"`, inset from every edge.
+Other families keep the capture size and the `unexportable-capture-size` warning.
+
 Capture import names every capture resource `assets/imports/<capture-key>-<digest12>.png`, where the
 capture key is `slugify(platform-device-locale-stem)` (`captureImportKey`) and the digest prefix is
 the SHA-256 of the bytes. That filename is the persisted refresh identity, so its derivation must not
@@ -1016,6 +1023,13 @@ The agent is untrusted and the broker runs with the user's rights, so:
   but the fixed messages below keep the content from it and the pinned root refuses the output. One that
   swaps `export` or an ancestor during publication can at most put a PNG or ZIP with a generated name in
   another folder.
+- An agent's export also writes a contact sheet per device set to `export/contact-sheets/`, a downscaled
+  composite of the slides it just rendered: a vision model bills an image by its pixels up to a cap, so a
+  sheet costs about one full-size slide and every image stays in the agent's context until the run ends.
+  The sheet is built from the rendered bytes in memory, never read back from `export/`, where the agent
+  could plant a link, and is published like the slides; the store files, bundle ZIP, and fastlane tree
+  never include it. `screenshots sheet` builds the same image from files the agent names, inside the
+  sandbox.
 - Only messages a command raises on purpose reach the agent. A project parse error can quote the file it
   read, which a swapped-in link could make a key, so every other error class, the render host's error
   text, and `check`'s `invalid-project` message are fixed text pointing at a plain `screenshots check`,

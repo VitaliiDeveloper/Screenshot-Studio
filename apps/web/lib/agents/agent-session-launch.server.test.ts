@@ -56,7 +56,7 @@ describe.skipIf(process.platform === "win32")("agent session launch", () => {
 
     const bundledGuide = fileURLToPath(new URL("../../../../packages/cli/src/project-agent-guide.md", import.meta.url));
     const argv = (await readFile(join(sandbox.root, "argv"), "utf8")).split("\n");
-    expect(argv.join("\n")).toContain(`read ${bundledGuide} completely`);
+    expect(argv.join("\n")).toContain(`read ${bundledGuide}: its "Read by task" section`);
     expect(argv.join("\n")).not.toContain(join(await realpath(sandbox.projectDir), "AGENTS.md"));
     expect(argv.filter((_, index) => argv[index - 1] === "--add-dir")).toContain(dirname(bundledGuide));
   });

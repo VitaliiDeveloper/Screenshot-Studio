@@ -72,19 +72,24 @@ function context(overrides: Partial<RenderJobContext> = {}): RenderJobContext {
 const failure = (message: string) => ({ ok: false, message });
 
 describe.skipIf(process.platform === "win32")("runRenderJob", () => {
-  it("exports one screen into the project's export folder", async () => {
+  // The agent reads the small sheet instead of the full-size PNG, which costs it about four times as much.
+  it("exports one screen into the project's export folder, with its contact sheet", async () => {
     const response = await runRenderJob(SINGLE, context());
+    const sheet = join(projectDir, "export", "contact-sheets", "apple-iphone-6.3-locale-en.hero.png");
     expect(response).toEqual({
       ok: true,
-      output: `Exported ${join(projectDir, "export", "apple-iphone-6.3-locale-en.hero.png")} (1206x2622)`,
+      output: `Exported ${join(projectDir, "export", "apple-iphone-6.3-locale-en.hero.png")} (1206x2622)\n`
+        + `Contact sheet ${sheet} (639x1351), left to right, top to bottom:\n  1 hero`,
       exitCode: 0,
     });
     expect((await readFile(join(projectDir, "export", "apple-iphone-6.3-locale-en.hero.png"))).equals(png)).toBe(true);
+    expect((await sharp(sheet).metadata()).width).toBe(639);
   });
 
-  it("exports a bundle into the same folder", async () => {
+  it("exports a bundle into the same folder, with a contact sheet per device set", async () => {
     const response = await runRenderJob(BUNDLE, context());
     expect(response).toMatchObject({ ok: true, exitCode: 0, output: expect.stringContaining(`to ${join(projectDir, "export")}`) });
+    expect((response as { output: string }).output).toContain(join(projectDir, "export", "contact-sheets", "apple-iphone-6.3-locale-en.png"));
     expect(await readdir(join(projectDir, "export"))).toContain("app-store-screenshots-bundle.zip");
   });
 

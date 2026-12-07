@@ -52,6 +52,7 @@ export const COMMAND_FLAG_SPECS = {
   schema: { value: [], boolean: ["help"] },
   migrate: { value: ["project"], boolean: ["dry-run"] },
   mcp: { value: ["project", "store-specs"], boolean: ["read-only"] },
+  sheet: { value: ["project", "name"], boolean: [] },
 } as const satisfies Record<string, CommandFlagSpec>;
 
 export type CliCommand = keyof typeof COMMAND_FLAG_SPECS;

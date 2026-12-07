@@ -6,6 +6,8 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-07
+
 ### Added
 
 - `screenshots mcp` has a read-only `get_guide` tool with the agent skill's art-direction, critic, and
@@ -34,11 +36,32 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   them with Remove. The agent skill's art-direction and critic guides add an accent word: one
   headline word in the deck's accent colour, checked for contrast. The field comes without a schema
   version step, so older editor and CLI versions reject a project that uses it.
+- `screenshots sheet <image>... [--name]` composes images, such as captures, into one downscaled
+  contact sheet.
+- An export the editor runs for an agent also writes one contact sheet per device set to
+  `export/contact-sheets/` and prints its path with each tile's screen id, so the agent reviews the
+  set from one image. Sheets stay out of store files, the bundle ZIP and fastlane, and an export run
+  from a terminal writes none.
+
+### Changed
+
+- Capture import puts an Android phone capture taller than Google Play's 2:1 limit on a lead-size
+  screen (1080×1920), whole and centred in a `phone-pinhole-dark` frame, so it exports without
+  rework. Other captures import as before.
+- Overview names a row's size once in the row header instead of under every screen; Focus keeps the
+  per-screen caption.
+- The agent skill's art-direction and critic guides derive the palette, accent and story from the
+  app, frame whole screens in their platform's device frame on both stores, and limit frameless
+  panels and callouts. Critic runs in the editor no longer load the full project guide.
+- The README is a short overview. Install, agents, upload, CI, packs and the project format each
+  have their own page under `docs/`, and building from source moved to `CONTRIBUTING.md`.
 
 ### Fixed
 
 - The editor's Agent panel shows Claude Code's plan steps again: current Claude Code versions plan
   with the Task tools instead of `TodoWrite`.
+- On macOS the editor canvas draws text with the same font smoothing as export, so shadowed text no
+  longer looks heavier in the editor than in the exported PNG.
 
 ## [0.2.0] - 2026-12-04
 
@@ -245,7 +268,8 @@ First public release: the Screenshot Studio editor and CLI in one npm package.
   automatic network calls are the Chromium download you approve and an optional daily update
   check that `SCREENSHOTS_NO_UPDATE_CHECK=1` turns off.
 
-[Unreleased]: https://github.com/VitaliiDeveloper/Screenshot-Studio/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/VitaliiDeveloper/Screenshot-Studio/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/VitaliiDeveloper/Screenshot-Studio/releases/tag/v0.3.0
 [0.2.0]: https://github.com/VitaliiDeveloper/Screenshot-Studio/releases/tag/v0.2.0
 [0.1.2]: https://github.com/VitaliiDeveloper/Screenshot-Studio/releases/tag/v0.1.2
 [0.1.1]: https://github.com/VitaliiDeveloper/Screenshot-Studio/releases/tag/v0.1.1

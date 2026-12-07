@@ -7,7 +7,7 @@ version of `@screenshot-studio/cli` and `@screenshot-studio/editor`, which relea
 
 | Code | Supported |
 |------|-----------|
-| Latest `0.2.x` release of `@screenshot-studio/cli` and `@screenshot-studio/editor` | Yes |
+| Latest `0.3.x` release of `@screenshot-studio/cli` and `@screenshot-studio/editor` | Yes |
 | Current `main` branch | Yes |
 | Earlier releases, commits, feature branches, and unpublished artifacts | No |
 

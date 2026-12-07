@@ -4,6 +4,24 @@ This directory is a screenshots project, not the Screenshot Studio application s
 the strict `app-store-screenshots.json` contract and the `screenshots` CLI. Keep the project usable
 without an agent: agent assistance generates ordinary copy, layout literals, and localized assets.
 
+## Read by task
+
+Always read "Command spelling", "Source of truth and guardrails", "Check before export", and
+"Completion checklist". Then read only what the task needs:
+
+| Task | Also read |
+|---|---|
+| Copy or headlines | "Recipe: generate or refresh copy" |
+| Layout, restyle, or store marketing | "Enforced v1 shape", "Recipe: lay out slides" |
+| A ready-made look (screen packs, themes, Design packs) | "Recipe: choose a style", "Recipe: apply a theme or design pack" |
+| Translation | "Recipe: translate a locale" |
+| Captures, images, or assets | "Recipe: replace a screenshot or image", "Recipe: import PNG captures", "Recipe: process a local asset" |
+| Direct JSON edits | "Enforced v1 shape" |
+| A read-only review | nothing more |
+
+Before running a command no section you read shows, read its lines in "Command map" or run
+`screenshots <command> --help`. When a task spans rows, read every row it touches.
+
 ## Command spelling
 
 The recipes use the packaged command name:
@@ -259,6 +277,7 @@ screenshots element get <screen-id> <element-id> --project ./app-store-screensho
 | Refresh re-captured screens | `import <dir> --refresh` |
 | Capture a booted iOS Simulator (macOS) or an adb device or emulator | `capture devices`, then `capture <ios\|android> --locale <l> --name <name>[,...] [--udid <udid>[,...]\|--serial <serial>[,...]] [--device <d>[,...]] [--delay <s>] [--save-raw <dir>] [--refresh]`; several names need `--delay` |
 | Find problems before export | `check --render [--json] [--strict]` |
+| Look at many images at once | `sheet <image>... [--name <name>]` (one downscaled image of them all in `export/contact-sheets/<name>.png`, listed tile by tile; it costs a vision model about as much as one full-size slide) |
 | JSON Schema of the project file | `schema` (no `--project`; `check` stays the authoritative validation) |
 | Export a bundle | `export [--locale <l>] [--platform <p> --device <d>]` (writes every good slide, prints a `Failed:` line for each other one, and exits 1 if any failed) |
 | Export one screen | `export --screen <id> [--size <target-id>]` (no bundle filters; writes `<platform>-<device>-<size>-locale-<locale>.<screen id>.png`; another store size is usually its own screen, so export that variant's id) |
@@ -313,6 +332,8 @@ unchanged and drops one the edit cuts through.
 
 Inside a run the editor started, the editor renders `export` and `check --render` for you, so
 `--out` and `--project` are not available on them and PNGs land in the project's `export/` folder.
+There `export` also writes a contact sheet, one downscaled image of the slides of each device set it
+rendered, to `export/contact-sheets/` and prints its path with the screen id of each tile.
 A slide whose image is missing or cannot be loaded is never written: `export` names its screen, size,
 locale, and reason, and exits 1. A default bundle also warns about generated PNGs in `export/` that it
 did not write; it deletes nothing, so do not treat those files as current.
@@ -369,11 +390,13 @@ of issues.
    ```
 
    The command changes only `content` and keeps ids, roles, font identities, and unrelated locales.
+   For a headline with a coloured word, pass `--markup` and brackets instead: plain text drops a
+   highlight the edit cuts through.
    Prefer `--all-sizes` so exact-size variants do not drift, and handle any reported skipped size.
    If copy no longer fits, adjust that text element's box or typography with `element set` and then
    visually inspect it; do not add an automatic runtime layout rule.
-4. Make adjacent slides visibly different in composition while keeping the deck's theme and type
-   hierarchy consistent.
+4. Keep one device treatment, scale, and margin system across the set; vary the message and the
+   region shown between adjacent slides.
 5. Validate and inspect the affected set:
 
    ```bash
@@ -416,7 +439,8 @@ of issues.
    ```bash
    screenshots element set <screen-id> <element-id> --json '{"rotation":-6,"x":76,"y":524}' --project ./app-store-screenshots.json
    ```
-4. Vary device placement and negative space across adjacent slides. In `isolated` mode, never make
+4. Keep one device treatment, scale, and margin system across the set; vary the message and the
+   crop between adjacent slides. In `isolated` mode, never make
    one slide depend on a neighbouring crop. In `connected` mode, cross-screen decoration may span an
    exact platform/device/locale strip, but required text and critical UI must remain complete in
    every exported artboard.

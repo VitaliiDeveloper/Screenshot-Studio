@@ -84,7 +84,7 @@ generated HTML that is then captured.
   person, an agency, or an agent fills in, and `translate import` reports text that does not fit its
   box ([Localization](localization.md)).
 - Screenshot Studio does not ship or require a model, provider SDK, or API key. You bring your own
-  agent ([Work with your own agent](../README.md#work-with-your-own-agent)), or run Claude Code or
+  agent ([Work with your own agent](agents.md#work-with-your-own-agent)), or run Claude Code or
   Codex from the editor's Agent panel (Codex only on Windows,
   [details](agents-windows.md)).
 
