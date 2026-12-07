@@ -64,6 +64,10 @@ Check in this order; the first items cost the most installs.
    it points at the region the headline names, and a callout magnifies a detail that is unreadable in
    the device. A same-size copy of a card, an outline or glow around nothing the headline names, or a
    decorative icon is a finding whose fix is removal. A slide with no emphasis is not a finding.
+   Callouts share stroke, radius, and accent, not size: each is sized for its own 2× gain. Never
+   ask for one callout size that drops a callout under 2×; when a wide card reaches 2× only by
+   nearly touching the artboard edges, the fix is a crop to the detail the headline names, or
+   removal.
 6. **Story order.** Outcome first, then the next reasons, proof by slide 3–4 when proof exists, no
    two slides selling the same thing. Pain → change → proof → features is a valid alternative to
    outcome-first. Read the headlines alone, in order, without the images: they should make one
