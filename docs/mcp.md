@@ -275,7 +275,7 @@ matching guide first, then the request the editor's Agent panel suggestion of th
 
 | Prompt | Arguments | Guide | Request |
 |---|---|---|---|
-| `make_it_sell` | none | `art-direction` | Redesign the set to sell: an outcome-first story, short benefit headlines, varied layouts |
+| `make_it_sell` | none | `art-direction` | Redesign the set to sell: an art direction drawn from the app, an outcome-first story where each capture proves its headline, short benefit headlines |
 | `write_store_copy` | none | `art-direction` | Rewrite headlines and sublines as outcome-first store copy; only the text changes |
 | `translate` | `locale`, required: one line, at most 64 characters | `translation` | Translate the set into that locale |
 | `critique` | none | `critic` | A read-only review that reports findings; also in `--read-only` |

@@ -11,7 +11,8 @@ Use the packaged `screenshots` CLI to create the project, then treat the generat
 ## Enter a project
 
 1. Check the target folder for `app-store-screenshots.json`.
-2. If it exists, do not initialize again. Read that folder's `AGENTS.md` completely and follow it.
+2. If it exists, do not initialize again. Read that folder's `AGENTS.md`: its "Read by task"
+   section, the sections it always requires, and those your task needs. Follow them.
 3. If it does not exist, initialize it with the installed CLI and an explicit target:
 
    ```bash
@@ -20,7 +21,7 @@ Use the packaged `screenshots` CLI to create the project, then treat the generat
 
    `init` refuses to overwrite an existing `app-store-screenshots.json`, `AGENTS.md`, or `CLAUDE.md`.
 
-4. Read the newly generated `<target-folder>/AGENTS.md` completely before editing project files or
+4. Read the newly generated `<target-folder>/AGENTS.md` the same way before editing project files or
    running another command.
 
 In Windows PowerShell, run `screenshots.cmd` instead of `screenshots`; the default execution policy
@@ -39,8 +40,8 @@ For a ready-made look, follow the generated guide's "Recipe: choose a style".
 
 When the user wants marketing-grade screenshots, a livelier look, or a restyle from a reference
 image, read [`references/art-direction.md`](references/art-direction.md) before editing. It covers
-the slide story, copy rules, a pattern catalog built only from schema fields, and the export-and-look
-loop. When the set is done, offer the read-only critic in
+an art brief drawn from the app, the slide story and its proof, copy rules, looks and emphasis built
+only from schema fields, and the export-and-look loop. When the set is done, offer the read-only critic in
 [`references/critic.md`](references/critic.md) and run it only if the user agrees.
 
 ## Translate
