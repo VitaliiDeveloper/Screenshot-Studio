@@ -375,6 +375,16 @@ describe("render tools", () => {
     expect(stdout).not.toHaveBeenCalled();
   });
 
+  it("exports with the system browser SCREENSHOTS_BROWSER names in the server's environment", async () => {
+    const { projectPath } = await projectFolder();
+    const { prepareRender: _pinned, ...dependencies } = renderDependencies().dependencies;
+    const exportScreenToPng = dependencies.export.exportScreenToPng;
+    const client = await connect({ project: projectPath, env: { SCREENSHOTS_BROWSER: "chrome" }, dependencies });
+    const result = await call(client, "export_screenshots", { screen: "hero" });
+    expect(result.isError, textOf(result)).toBeFalsy();
+    expect(exportScreenToPng.mock.calls[0]![0]).toMatchObject({ browser: "chrome" });
+  });
+
   it("reports missing browsers as a tool error without rendering", async () => {
     const { projectPath } = await projectFolder();
     const render = renderDependencies();
