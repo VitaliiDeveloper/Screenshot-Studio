@@ -129,8 +129,8 @@ to export now with that browser instead, naming it in the summary; in CI or pipe
 with the install command instead. Exporting from the editor without the download shows both
 options. On Linux, Chromium may also need Playwright's system packages.
 
-Only rendering needs the download: `export`, `check --render`, `translate import --render`, and
-export from the editor. The editor and every other command run without it. In a terminal,
+Only rendering needs the download: `export`, `check --render`, `translate import --render`,
+`upload`, and export from the editor. The editor and every other command run without it. In a terminal,
 `ss-studio` and `screenshots dev` offer the download when it is missing and start the editor whether
 or not you accept.
 

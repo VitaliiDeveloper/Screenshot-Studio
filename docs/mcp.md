@@ -34,7 +34,8 @@ screenshots mcp [--project <file-or-folder>] [--store-specs <path>] [--read-only
 `check_project`, `list_issues`, and `import_translation` with `render: true` need the pinned
 Chromium headless shell. Exports need it too, unless the server's environment sets
 `SCREENSHOTS_BROWSER` to `chrome`, `msedge`, or `auto`: then they render with an installed Chrome or
-Edge, like `screenshots export --browser`. The server never downloads Chromium (stdin carries the
+Edge, like `screenshots export --browser`. A server that an editor-started agent runs renders
+through the editor instead, which always uses the pinned build. The server never downloads Chromium (stdin carries the
 protocol, so it cannot ask); run `screenshots setup` once in a terminal, or the tool returns the
 install instructions as its error. The other tools and the resources work without it; the
 `make_it_sell` and `critique` prompts have the agent export and look at the PNGs, so they need a
