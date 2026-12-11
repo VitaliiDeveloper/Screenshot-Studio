@@ -44,6 +44,12 @@ Your unsaved edits from that moment are discarded. Projects imported in the brow
 ZIP, or JSON are managed copies. An agent in your original folder changes the original, not the
 copy the editor shows, so open the project in place as in step 2.
 
+The agent edits the project without the Chromium download, but its exports need the download or an
+installed Chrome or Edge. The art-direction and critic guides have the agent export every slide and
+look at the PNGs, so run `screenshots setup` before you ask for that work. To export with Chrome
+instead, start the agent with `SCREENSHOTS_BROWSER=chrome` (or `msedge`) in its environment;
+`check --render` still needs the download.
+
 ### Install the agent skill (optional)
 
 The project's `AGENTS.md` is enough once a project exists. The

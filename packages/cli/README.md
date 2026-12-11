@@ -4,8 +4,8 @@ Built command-line distribution for Screenshot Studio. It manages strict Apple A
 Play, Microsoft Store, and Web screenshot projects, opens the local editor, and exports exact output
 PNGs through the shared web renderer.
 
-Install it and the editor with Node.js 22.13+, download the Chromium headless shell once, and open
-the editor:
+Install it and the editor with Node.js 22.13+, download the Chromium headless shell once (only
+rendering needs it), and open the editor:
 
 ```bash
 npm install --global @screenshot-studio/cli @screenshot-studio/editor
@@ -128,6 +128,11 @@ same download on first use when run in a terminal and, when Chrome or Edge is in
 to export now with that browser instead, naming it in the summary; in CI or piped runs it exits
 with the install command instead. Exporting from the editor without the download shows both
 options. On Linux, Chromium may also need Playwright's system packages.
+
+Only rendering needs the download: `export`, `check --render`, `translate import --render`, and
+export from the editor. The editor and every other command run without it. In a terminal,
+`ss-studio` and `screenshots dev` offer the download when it is missing and start the editor whether
+or not you accept.
 
 To skip the download, pass `--browser chrome`, `--browser msedge`, or `--browser auto` (the
 downloaded Chromium if present, otherwise installed Chrome, then Edge) to `export`, or set

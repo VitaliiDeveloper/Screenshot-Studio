@@ -19,8 +19,9 @@ ss-studio
 - **No global install:** `npx -p @screenshot-studio/cli -p @screenshot-studio/editor screenshots`
   starts the editor, and any command works with `npx @screenshot-studio/cli` in place of
   `screenshots`, for example `npx @screenshot-studio/cli export --browser chrome`.
-- **Skip the 300 MB download:** `screenshots export --browser chrome` or `--browser msedge` uses a
-  browser you already have. The download stays the default because only it makes exports
+- **Skip the 300 MB download:** `screenshots export --browser chrome` or `--browser msedge` exports
+  with a browser you already have. `check --render`, `translate import --render`, and export from the
+  editor still need the download, which stays the default because only it makes exports
   reproducible ([details](../packages/cli/README.md#browsers-and-the-chromium-download)).
 
 To work on Screenshot Studio itself from a clone, see [Contributing](../CONTRIBUTING.md).

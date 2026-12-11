@@ -31,10 +31,14 @@ screenshots mcp [--project <file-or-folder>] [--store-specs <path>] [--read-only
 | `--read-only` | Registers only tools that never write: no edits, imports, or exports. The [resources](#resources) stay available. |
 | `--store-specs` | Uses another store catalog, like the CLI flag of the same name. |
 
-Exports, and `check_project`, `list_issues`, or `import_translation` with `render: true`, need the
-pinned Chromium headless shell. The server
-never downloads it (stdin carries the protocol, so it cannot ask); run `screenshots setup` once in a
-terminal, or the tool returns the install instructions as its error.
+`check_project`, `list_issues`, and `import_translation` with `render: true` need the pinned
+Chromium headless shell. Exports need it too, unless the server's environment sets
+`SCREENSHOTS_BROWSER` to `chrome`, `msedge`, or `auto`: then they render with an installed Chrome or
+Edge, like `screenshots export --browser`. The server never downloads Chromium (stdin carries the
+protocol, so it cannot ask); run `screenshots setup` once in a terminal, or the tool returns the
+install instructions as its error. The other tools and the resources work without it; the
+`make_it_sell` and `critique` prompts have the agent export and look at the PNGs, so they need a
+browser as well.
 
 ## Client configuration
 

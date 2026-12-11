@@ -28,9 +28,14 @@ screenshots setup
 ss-studio
 ```
 
-`screenshots setup` downloads the Chromium build that exports use (about 300 MB, once). `ss-studio`
-opens the project library at `http://localhost:4747`: choose **New project** and a starter, or
-**Import** an existing project. Stop the editor with Ctrl+C in its terminal.
+`screenshots setup` downloads the Chromium build that renders PNGs (about 300 MB, once). The editor,
+`check` without `--render`, and the commands that edit a project run without it. Rendering needs
+it: `check --render`, export from the editor, and `export`, which can use an installed Chrome or Edge
+instead ([Install and platforms](docs/install.md#other-ways-to-install)). If you skip it,
+`ss-studio` offers the download when it starts, and answering n opens the editor without it.
+
+`ss-studio` opens the project library at `http://localhost:4747`: choose **New project** and a
+starter, or **Import** an existing project. Stop the editor with Ctrl+C in its terminal.
 
 ![Screenshot Studio connected multi-artboard editor](docs/images/readme/editor-overview.png)
 
