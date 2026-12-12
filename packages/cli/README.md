@@ -4,14 +4,16 @@ Built command-line distribution for Screenshot Studio. It manages strict Apple A
 Play, Microsoft Store, and Web screenshot projects, opens the local editor, and exports exact output
 PNGs through the shared web renderer.
 
-Install it and the editor with Node.js 22.13+, download the Chromium headless shell once (only
-rendering needs it), and open the editor:
+Install it and the editor with Node.js 22.13+ and open the editor:
 
 ```bash
 npm install --global @screenshot-studio/cli @screenshot-studio/editor
-screenshots setup
 ss-studio
 ```
+
+Only rendering PNGs needs a browser: `export --browser chrome` or `--browser msedge` uses an
+installed one, and `screenshots setup` downloads the pinned Chromium headless shell once (about
+300 MB), which keeps exports reproducible ([details](#browsers-and-the-chromium-download)).
 
 The editor is the separate `@screenshot-studio/editor` package at the same version. Export, check,
 and the project commands work with this package alone, which suits CI and agents; without the

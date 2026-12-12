@@ -6,14 +6,13 @@ the other ways to install, what runs on each system, and how to upgrade or remov
 
 ```bash
 npm install --global @screenshot-studio/cli @screenshot-studio/editor
-screenshots setup
 ss-studio
 ```
 
 ## Other ways to install
 
-- **Export only (CI, agents):** `npm install --global @screenshot-studio/cli`. Every command except
-  the editor works without `@screenshot-studio/editor`.
+- **CLI only (terminal, CI, agents):** `npm install --global @screenshot-studio/cli`. Every command
+  except the editor works without `@screenshot-studio/editor`.
 - **Homebrew (macOS):** `brew install vitaliideveloper/tap/screenshot-studio` replaces the
   `npm install` line.
 - **No global install:** `npx -p @screenshot-studio/cli -p @screenshot-studio/editor screenshots`
