@@ -12,7 +12,7 @@ documentation for its current details.
 | How you design | Visual editor, CLI, or a coding agent | Config file around captured images | Visual design tool | Visual web app | Prompts to a model |
 | Where the project lives | One JSON file in your folder or repository | Config and images in your repository | The design tool's cloud | The vendor's account | Depends on the generator |
 | Needs an account | No | No | Yes | Usually | Usually a model provider |
-| Runs offline | Yes, after the one-time Chromium download | Yes | No | No | Depends on the generator |
+| Runs offline | Yes, after the one-time Chromium download or with an installed Chrome or Edge | Yes | No | No | Depends on the generator |
 | Open source | Yes (Apache-2.0) | Yes (MIT) | No | Usually not | Varies |
 | Screen capture | One screen at a time from a booted iOS Simulator or Android device | `snapshot` and `screengrab` run your UI tests | No | Usually not; you upload images | Depends on the generator |
 | Localized copy | Per-locale job files with fit checks, no service needed | Per-language `.strings` title files | By hand or with plugins | Varies | Depends on the model |
@@ -64,8 +64,8 @@ the browser, with no install.
 - A hosted service may offer templates, frames, or integrations that Screenshot Studio does not.
   Screenshot Studio bundles brand-neutral vector device frames, not official vendor device artwork;
   you can place a screenshot in artwork you supply yourself (`screenshots element bezel`).
-- Screenshot Studio needs Node.js and a one-time Chromium download; a hosted service needs only a
-  browser.
+- Screenshot Studio needs Node.js, and exporting needs a one-time Chromium download or an installed
+  Chrome or Edge; a hosted service needs only a browser.
 
 ## Agent and MCP-based generators
 
@@ -93,6 +93,6 @@ generated HTML that is then captured.
 - You need many screens captured automatically from UI tests: use fastlane `snapshot` or
   `screengrab`, or your platform's UI-test tooling, then import the captures.
 - Your designers already work in a design tool and need live co-editing: stay there.
-- You cannot install Node.js or download Chromium: a hosted generator avoids the install.
+- You cannot install Node.js: a hosted generator avoids the install.
 - You need official vendor device artwork bundled with the tool: Screenshot Studio does not ship it,
   so you download it yourself under its maker's terms ([Device frames](device-frames.md)).
