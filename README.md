@@ -20,7 +20,20 @@ Ask questions and share ideas in
 
 ## Quick start
 
-Requirements: Node.js 22.13+ on macOS, Linux, or Windows.
+You need Node.js 22.13 or later on macOS, Linux, or Windows. Screenshot Studio is two npm packages:
+
+- **`@screenshot-studio/cli`** gives you the `screenshots` command. It creates, checks, and exports
+  projects. `ss-studio` is the same command under a shorter name.
+- **`@screenshot-studio/editor`** is the visual editor. It runs on your computer and opens in your
+  browser. It needs the CLI.
+
+Both work on the same project folder, so start either way and switch whenever you like.
+
+| | With the editor | CLI only |
+|---|---|---|
+| Suits | designing by eye | scripts, CI, and coding agents |
+| Install | both packages | `@screenshot-studio/cli` |
+| Your PNGs | a ZIP from the editor's **Export** | the project's `export/` folder |
 
 ### With the editor
 
@@ -29,37 +42,47 @@ npm install --global @screenshot-studio/cli @screenshot-studio/editor
 ss-studio
 ```
 
-`ss-studio` opens the project library at `http://localhost:4747`: choose **New project** and a
-starter, or **Import** an existing project. Stop the editor with Ctrl+C in its terminal.
+1. `ss-studio` starts the editor at `http://localhost:4747` and opens it in your browser. Nothing is
+   uploaded anywhere.
+2. Choose **New project** and pick a starter, or **Import** a project you already have.
+3. Put your app's screenshots into the device frames and edit the text on the canvas.
+4. Choose **Export**. You get a ZIP with one PNG per screen, size, and language, at the exact store
+   size.
+
+PNGs are drawn by a pinned Chromium (about 300 MB, downloaded once), so every machine gets the same
+pixels. `ss-studio` offers the download when it is missing. You can edit without it, but you can't
+export.
+
+New projects live in the editor's library. To keep a project in your app's repository instead, run
+`ss-studio .` there: it offers to create the project in a `screenshot-studio` folder. Stop the
+editor with Ctrl+C in its terminal.
 
 ![Screenshot Studio connected multi-artboard editor](docs/images/readme/editor-overview.png)
 
-### From the terminal or a coding agent
+### CLI only
 
-The CLI alone creates, edits, checks, and exports projects, with no editor and no window, so it
-suits scripts, CI, and agents ([Agents](docs/agents.md), [MCP server](docs/mcp.md)):
+No window opens: every step is a command, so a script, CI, or a coding agent can run it.
 
 ```bash
 npm install --global @screenshot-studio/cli
-screenshots init --dir my-screenshots
+screenshots init --dir my-screenshots      # a project folder with one empty screen
 cd my-screenshots
-screenshots check                     # list problems before exporting; exits 1 on any blocker
-screenshots export --browser chrome   # exact-size PNGs for every size and locale, drawn by Chrome
+screenshots template add iphone-starter --built-in --locale en   # a screen with a headline and a phone frame
+screenshots screen rm hero                 # remove the empty screen
+screenshots check                          # list problems; exits 1 on a blocker
+screenshots export                         # PNGs go to export/
 ```
 
-Use `--browser msedge` for Edge. With the editor installed too, `ss-studio .` opens the folder's
-project in it.
-
-### Chromium is optional
-
-Editing, `check`, and every command that changes a project run without any browser download, so you
-or an agent can build a whole project without it. Only drawing PNGs needs a browser:
-
-- `screenshots export --browser chrome` or `--browser msedge` uses the browser you already have.
-- The pinned Chromium (about 300 MB, once) keeps exports identical on every machine. Export from the
-  editor, `check --render`, `translate import --render`, and `upload` always use it. In a terminal,
-  `ss-studio` and `export` without `--browser` offer the download when it is missing;
-  `screenshots setup` fetches it up front.
+- **What `init` makes:** `app-store-screenshots.json` holds the whole project as plain JSON you can
+  commit. It also writes an `AGENTS.md`, so a coding agent opened in this folder knows how to work
+  on the project ([Agents](docs/agents.md), [MCP server](docs/mcp.md)).
+- **Your own screenshots and copy:** `screenshots element list` shows the ids of the text and the
+  frame, and `element text` and `element media` change them
+  ([Common workflow](packages/cli/README.md#common-workflow)). With the editor installed,
+  `ss-studio .` opens the folder in it.
+- **The browser that draws PNGs:** in a terminal, the first `export` asks to download the pinned Chromium (about
+  300 MB, once); `screenshots setup` gets it up front. To skip the download, export with the Chrome
+  or Edge you already have: `screenshots export --browser chrome` or `--browser msedge`.
 
 Homebrew, `npx`, export-only installs, and what runs on each system are in
 [Install and platforms](docs/install.md). To work on Screenshot Studio itself, see
