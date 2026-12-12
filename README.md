@@ -22,31 +22,44 @@ Ask questions and share ideas in
 
 Requirements: Node.js 22.13+ on macOS, Linux, or Windows.
 
+### With the editor
+
 ```bash
 npm install --global @screenshot-studio/cli @screenshot-studio/editor
-screenshots setup
 ss-studio
 ```
-
-`screenshots setup` downloads the Chromium build that renders PNGs (about 300 MB, once). The editor,
-`check` without `--render`, and the commands that edit a project run without it. Rendering needs
-it: `check --render`, export from the editor, and `export`, which can use an installed Chrome or
-Edge instead ([Install and platforms](docs/install.md#other-ways-to-install)). If you skip it,
-`ss-studio` offers the download when it starts, and answering n opens the editor without it.
 
 `ss-studio` opens the project library at `http://localhost:4747`: choose **New project** and a
 starter, or **Import** an existing project. Stop the editor with Ctrl+C in its terminal.
 
 ![Screenshot Studio connected multi-artboard editor](docs/images/readme/editor-overview.png)
 
-To work from the terminal, keep the project in a folder of your own: run
-`screenshots init --dir my-screenshots` (or `ss-studio .` inside an empty folder), then from that
-folder:
+### From the terminal or a coding agent
+
+The CLI alone creates, edits, checks, and exports projects, with no editor and no window, so it
+suits scripts, CI, and agents ([Agents](docs/agents.md), [MCP server](docs/mcp.md)):
 
 ```bash
-screenshots check --render   # list problems before exporting; exits 1 on any blocker
-screenshots export           # write exact-size PNGs for every size and locale the project defines
+npm install --global @screenshot-studio/cli
+screenshots init --dir my-screenshots
+cd my-screenshots
+screenshots check                     # list problems before exporting; exits 1 on any blocker
+screenshots export --browser chrome   # exact-size PNGs for every size and locale, drawn by Chrome
 ```
+
+Use `--browser msedge` for Edge. With the editor installed too, `ss-studio .` opens the folder's
+project in it.
+
+### Chromium is optional
+
+Editing, `check`, and every command that changes a project run without any browser download, so you
+or an agent can build a whole project without it. Only drawing PNGs needs a browser:
+
+- `screenshots export --browser chrome` or `--browser msedge` uses the browser you already have.
+- The pinned Chromium (about 300 MB, once) keeps exports identical on every machine. Export from the
+  editor, `check --render`, `translate import --render`, and `upload` always use it. In a terminal,
+  `ss-studio` and `export` without `--browser` offer the download when it is missing;
+  `screenshots setup` fetches it up front.
 
 Homebrew, `npx`, export-only installs, and what runs on each system are in
 [Install and platforms](docs/install.md). To work on Screenshot Studio itself, see
