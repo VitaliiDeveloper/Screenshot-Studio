@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import type { EditorState } from "@web/lib/editor/editor-store";
 import {
   flushScheduledSave,
-  hasPendingProjectSave,
+  hasUnsavedProjectWork,
 } from "@web/lib/editor/debounced-save";
 
 export function useEditorSaveGuards(saveStatus: EditorState["saveStatus"]): void {
@@ -17,7 +17,7 @@ export function useEditorSaveGuards(saveStatus: EditorState["saveStatus"]): void
 
   useEffect(() => {
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
-      if (!hasPendingProjectSave() && saveStatus !== "saving" && saveStatus !== "error") return;
+      if (!hasUnsavedProjectWork() && saveStatus !== "saving" && saveStatus !== "error") return;
       event.preventDefault();
       event.returnValue = "";
     };

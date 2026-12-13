@@ -5,10 +5,18 @@ import {
   createProjectSaveCoordinator,
   discardActiveProjectPersistence,
   hasPendingProjectSave,
+  hasUnsavedProjectWork,
   scheduleSave,
+  withDrainedProjectSaves,
 } from "./debounced-save.js";
 import { editorStore } from "./editor-store.js";
 import type { Project } from "@screenshot-studio/core/model";
+import { saveProject } from "@web/lib/clients/save-project.js";
+
+vi.mock("@web/lib/clients/save-project.js", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@web/lib/clients/save-project.js")>(),
+  saveProject: vi.fn(),
+}));
 
 const fakeProject = { meta: { name: "X" } } as unknown as Project;
 
@@ -204,6 +212,26 @@ describe("createProjectSaveCoordinator", () => {
     expect(save.mock.calls).toEqual([[edited]]);
   });
 
+  it("counts an operation's leading save as queued only until that save settles", async () => {
+    let releaseHolder!: () => void;
+    let releaseOperation!: () => void;
+    const holderGate = new Promise<void>((resolve) => { releaseHolder = resolve; });
+    const operationGate = new Promise<void>((resolve) => { releaseOperation = resolve; });
+    const coordinator = createProjectSaveCoordinator(async () => undefined, () => fakeProject);
+    const holder = coordinator.runExclusive(() => holderGate);
+    const flushed = coordinator.runFlushed(() => operationGate);
+    expect(coordinator.hasQueuedSave()).toBe(true);
+    coordinator.markPersisted(fakeProject);
+    expect(coordinator.hasQueuedSave()).toBe(false);
+    coordinator.markPersisted(undefined);
+
+    releaseHolder();
+    await holder;
+    await vi.waitFor(() => expect(coordinator.hasQueuedSave()).toBe(false));
+    releaseOperation();
+    await flushed;
+  });
+
   it("does not activate or reset when the final drain fails", async () => {
     const current = { meta: { name: "unsaved" } } as unknown as Project;
     const coordinator = createProjectSaveCoordinator(
@@ -238,5 +266,55 @@ describe("discardActiveProjectPersistence", () => {
       saveStatus: "idle",
       saveError: null,
     });
+  });
+});
+
+describe("hasUnsavedProjectWork", () => {
+  const edited = { meta: { name: "edited" } } as unknown as Project;
+  const save = vi.mocked(saveProject);
+
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    save.mockReset();
+    discardActiveProjectPersistence();
+  });
+
+  it("reports a debounced save queued behind an exclusive operation until it is durable", async () => {
+    let releaseHolder!: () => void;
+    let releaseSave!: () => void;
+    const holderGate = new Promise<void>((resolve) => { releaseHolder = resolve; });
+    const saveGate = new Promise<void>((resolve) => { releaseSave = resolve; });
+    save.mockReturnValue(saveGate);
+    const holder = withDrainedProjectSaves(() => holderGate);
+    editorStore.setState({ project: edited, saveStatus: "saved" });
+
+    scheduleSave(edited);
+    await vi.advanceTimersByTimeAsync(300);
+    expect(hasPendingProjectSave()).toBe(false);
+    expect(editorStore.getState().saveStatus).toBe("saved");
+    expect(hasUnsavedProjectWork()).toBe(true);
+
+    releaseHolder();
+    await holder;
+    await vi.waitFor(() => expect(save).toHaveBeenCalledWith(edited));
+    expect(hasUnsavedProjectWork()).toBe(true);
+    releaseSave();
+    await withDrainedProjectSaves(async () => undefined);
+
+    expect(hasUnsavedProjectWork()).toBe(false);
+    expect(editorStore.getState().saveStatus).toBe("saved");
+  });
+
+  it("leaves a failed queued save to the error status once the queue settles", async () => {
+    save.mockRejectedValue(new Error("revision conflict"));
+    editorStore.setState({ project: edited, saveStatus: "saved" });
+
+    scheduleSave(edited);
+    await vi.advanceTimersByTimeAsync(300);
+    await withDrainedProjectSaves(async () => undefined);
+
+    expect(hasUnsavedProjectWork()).toBe(false);
+    expect(editorStore.getState()).toMatchObject({ saveStatus: "error", saveError: "revision conflict" });
   });
 });

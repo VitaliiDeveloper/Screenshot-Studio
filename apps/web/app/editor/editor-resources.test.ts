@@ -14,6 +14,8 @@ import {
   type EditorResourceSerializer,
 } from "./editor-resources";
 import { editorStore } from "@web/lib/editor/editor-store";
+import { createProjectSaveCoordinator } from "@web/lib/editor/debounced-save";
+import { shouldApplyConflictReload } from "@web/lib/editor/external-project-changes";
 import { ProjectMigrationRequired } from "@web/lib/clients/project-migration-client";
 import {
   clearProjectPersistenceIdentity,
@@ -414,6 +416,53 @@ describe("editor resources", () => {
 
     await expect(reload).resolves.toBe(false);
     expect(apply).not.toHaveBeenCalled();
+  });
+
+  it("skips a conflict reload over an edit made while it loaded and still saves that edit", async () => {
+    const previous = editorStore.getState().project;
+    const shown = structuredClone(project);
+    const edited = structuredClone(project);
+    editorStore.setState({ project: shown });
+    try {
+      const saveFn = vi.fn(async () => undefined);
+      const coordinator = createProjectSaveCoordinator(
+        saveFn,
+        () => editorStore.getState().project ?? undefined,
+      );
+      coordinator.markPersisted(shown);
+      let releaseLoad!: () => void;
+      const loadGate = new Promise<void>((resolve) => { releaseLoad = resolve; });
+      const apply = vi.fn();
+      const seen = editorStore.getState().project;
+      expect(shouldApplyConflictReload(seen)).toBe(true);
+
+      const reload = runEditorResourceReload({
+        serialize: coordinator.runExclusive,
+        load: async () => {
+          await loadGate;
+          return {
+            project,
+            projectId: "project-1",
+            revision: '"revision-2"',
+            images: new Map(),
+            specs,
+            fontWarnings: [],
+          };
+        },
+        isCurrent: () => true,
+        apply: (resources) => { if (shouldApplyConflictReload(seen)) apply(resources); },
+      });
+      editorStore.setState({ project: edited });
+      const queuedSave = coordinator.saveLatest();
+      releaseLoad();
+
+      await expect(reload).resolves.toBe(true);
+      await queuedSave;
+      expect(apply).not.toHaveBeenCalled();
+      expect(saveFn.mock.calls).toEqual([[edited]]);
+    } finally {
+      editorStore.setState({ project: previous });
+    }
   });
 
   it("serializes remount reloads whenever modular editor state already has a project", () => {

@@ -76,6 +76,7 @@ export function EditorWorkspace({ expectedProjectId }: { expectedProjectId: stri
     activeProjectId,
     reload: reloadResources,
     reloadFromDisk,
+    loadLatestOverConflict,
     reloadExternalChange,
     cacheImage,
   } = useEditorResources(expectedProjectId);
@@ -436,7 +437,7 @@ export function EditorWorkspace({ expectedProjectId }: { expectedProjectId: stri
             type="button"
             className="mt-2 rounded-lg bg-[var(--editor-color-danger)] px-3 py-1.5 text-xs font-semibold text-[color:var(--editor-color-on-accent)] hover:bg-[var(--editor-color-danger-hover)] disabled:opacity-60"
             disabled={reloading}
-            onClick={() => { void reloadFromDisk(); }}
+            onClick={() => { void loadLatestOverConflict(); }}
           >
             {reloading ? "Loading latest version…" : "Load latest version"}
           </button>
