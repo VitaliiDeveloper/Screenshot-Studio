@@ -140,16 +140,47 @@ builds are not proven reproducible: it recovers a partial release only if the ne
 equals the one already published. Otherwise the publish job fails with the mismatch, and the
 already-published version stays as it is (see the rollback rule below). A rerun that fails because the
 registry still does not list a version it accepted is retried the same way once the lag has passed.
-Staged publishing or promoting through a dist-tag could later separate "upload" from "make
-`latest`", but it would need owner-side npm settings and possibly a newer npm than the pinned 11.6.2
-(unverified); it is not implemented.
+
+`npm publish` moves `latest` as soon as a version lands, so a CLI publish that fails after the
+editor's leaves the editor on `latest` ahead of the CLI until the rerun. This is loud, not silent: the
+CLI refuses a mismatched editor and prints the install command. Separating "upload" from "make
+`latest`" was checked against npm's documentation (read 13 December 2026) and is not implemented,
+because it needs an owner-side setting:
+
+- Under trusted publishing, `npm dist-tag` needs npm 11.21.0 or later on the 11 line, or 12.2.0 or
+  later ([Trusted publishing, "Managing dist-tags"](https://docs.npmjs.com/trusted-publishers); the
+  npm CLI changelogs list "dist-tag: support OIDC authentication" under
+  [11.21.0](https://github.com/npm/cli/blob/release/v11/CHANGELOG.md) and
+  [12.2.0](https://github.com/npm/cli/blob/latest/CHANGELOG.md)). The pinned 11.6.2 is too old.
+- Each trusted publisher must opt in with **Allow npm dist-tag**, which is off by default. An
+  existing connection cannot be edited, so enabling it means deleting and recreating the connection
+  for both packages, and a new connection expires unless its first publish succeeds within two days
+  ([Trusted publishing, "Configuring" and "Managing"](https://docs.npmjs.com/trusted-publishers)).
+- Provenance is generated automatically for an OIDC publish from a public repository
+  ([same page, "Automatic provenance generation"](https://docs.npmjs.com/trusted-publishers)). The
+  documentation ties it to the publish, not to the dist-tag; nothing says `--tag` changes it, but that
+  has not been tested.
+- Staged publishing (`npm stage publish`, npm 11.15.0 or later) is always allowed for a trusted
+  publisher, but a maintainer must approve each staged version with 2FA, and `npm stage list`, `view`,
+  `approve` and `reject` cannot use OIDC ([Staged publishing](https://docs.npmjs.com/staged-publishing),
+  [`npm stage`](https://docs.npmjs.com/cli/v11/commands/npm-stage)). The workflow could not check what
+  is already staged on a rerun, so it does not fit the idempotent publish above.
+
+The design that fits is: publish both packages under a non-`latest` tag with provenance, verify both
+gated integrities, then `npm dist-tag add` both to `latest`. Every step is safe to repeat, and
+`latest` stays on the previous release until both packages are verified. It is not atomic across two
+packages: if the second promotion fails, `latest` is mismatched until the rerun. Before adopting it,
+the owner enables **Allow npm dist-tag** on both trusted publishers (best when they are created) and
+the workflow's npm pin moves to 11.21.0 or later. Promoting by hand with 2FA, after the registry-install
+smoke below, needs neither.
 
 One-time owner setup, before the first workflow release:
 
 1. On npmjs.com, for each of `@screenshot-studio/cli` and `@screenshot-studio/editor`, open
    **Settings → Trusted publishing** and add a GitHub Actions publisher with owner
    `VitaliiDeveloper`, repository `Screenshot-Studio`, workflow filename `release.yml`, and
-   environment `npm-publish`.
+   environment `npm-publish`. Under **Allowed actions**, allow `npm publish`: connections created
+   after 3 September 2026 default to staging only ([Trusted publishing, "Configuring"](https://docs.npmjs.com/trusted-publishers)).
 2. In the GitHub repository settings, create the `npm-publish` environment, add the owner (and only
    other people allowed to publish) as required reviewers, enable **Prevent self-review** if more
    than one reviewer exists, and limit deployment branches to `main`. Dispatch the workflow from
