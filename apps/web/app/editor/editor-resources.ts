@@ -27,7 +27,10 @@ import {
   withDrainedProjectSaves,
   withFlushedProject,
 } from "@web/lib/editor/debounced-save";
-import { shouldApplyExternalReload } from "@web/lib/editor/external-project-changes";
+import {
+  shouldApplyConflictReload,
+  shouldApplyExternalReload,
+} from "@web/lib/editor/external-project-changes";
 import {
   loadAllProjectImages,
   useEditorImageCache,
@@ -284,6 +287,17 @@ export function useEditorResources(expectedProjectId: string) {
     return startReload(withDrainedProjectSaves, { keepCurrent: true });
   }, [startReload]);
 
+  // An edit made while the latest version loads keeps its queued save, which If-Match rejects, so the
+  // conflict stays for the user to resolve again.
+  const loadLatestOverConflict = useCallback(() => {
+    const seen = editorStore.getState().project;
+    cancelScheduledSave();
+    return startReload(withDrainedProjectSaves, {
+      keepCurrent: true,
+      shouldApply: () => shouldApplyConflictReload(seen),
+    });
+  }, [startReload]);
+
   // A background pickup must not cancel or overwrite an edit made meanwhile: that edit saves, gets
   // rejected by If-Match, and the user resolves the conflict instead.
   const reloadExternalChange = useCallback((seen: Project | null) => startReload(withDrainedProjectSaves, {
@@ -302,6 +316,7 @@ export function useEditorResources(expectedProjectId: string) {
     retry,
     reload,
     reloadFromDisk,
+    loadLatestOverConflict,
     reloadExternalChange,
     cacheImage,
     reloading,
