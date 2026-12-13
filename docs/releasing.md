@@ -156,7 +156,7 @@ because it needs an owner-side setting:
   existing connection cannot be edited, so enabling it means deleting and recreating the connection
   for both packages, and a new connection expires unless its first publish succeeds within two days
   ([Trusted publishing, "Configuring" and "Managing"](https://docs.npmjs.com/trusted-publishers)).
-- Provenance is generated automatically for an OIDC publish from a public repository
+- Provenance is generated automatically for an OIDC publish of a public package from a public repository
   ([same page, "Automatic provenance generation"](https://docs.npmjs.com/trusted-publishers)). The
   documentation ties it to the publish, not to the dist-tag; nothing says `--tag` changes it, but that
   has not been tested.
