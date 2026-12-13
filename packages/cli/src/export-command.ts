@@ -78,7 +78,11 @@ export interface ExportCommandOptions {
    * full-size slide. The store files, bundle, and fastlane tree never include it.
    */
   contactSheets?: boolean;
+  /** Store uploads set it to the revision they planned and confirmed from; any other revision is not rendered. */
+  expectedRevision?: string;
 }
+
+export class ProjectChangedSincePlanError extends Error {}
 
 export interface ExportCommandResult {
   exitCode: 0 | 1;
@@ -230,8 +234,15 @@ export async function runExportCommand(
   flags: Record<string, string>,
   defaultStoreSpecsPath: string,
   dependencies: ExportCommandDependencies = {},
-  { skipFailedScreens = false, contactSheets = false }: ExportCommandOptions = {},
+  { skipFailedScreens = false, contactSheets = false, expectedRevision }: ExportCommandOptions = {},
 ): Promise<ExportCommandResult> {
+  const assertPlannedRevision = ({ revision }: StableProjectExportContext) => {
+    if (expectedRevision !== undefined && revision !== expectedRevision) {
+      throw new ProjectChangedSincePlanError(
+        "The project changed after the upload was planned, so nothing was rendered or changed on the store; run the upload again",
+      );
+    }
+  };
   const startServer = dependencies.startWebServer ?? startRenderHost;
   const exportScreen = dependencies.exportScreenToPng ?? exportScreenToPng;
   const exportBundleOutputs = dependencies.exportBundle ?? exportBundle;
@@ -259,6 +270,7 @@ export async function runExportCommand(
     const server = await startServer(undefined, { storeSpecsPath });
     await runWithCleanup(async () => {
       await withStableProjectExport(projectPath, async (context) => {
+        assertPlannedRevision(context);
         resolveLayoutReference(context.project, layoutId);
         assertProjectFontsResolved(context.project, layoutId);
         const screen = getScreen(context.project, layoutId, mode.screenId);
@@ -301,6 +313,7 @@ export async function runExportCommand(
   return runWithCleanup(async () => {
     session = await createRenderSession({ browser });
     return withStableProjectExport(projectPath, async (context) => {
+      assertPlannedRevision(context);
       resolveLayoutReference(context.project, layoutId);
       assertProjectFontsResolved(context.project, layoutId);
       const failed = new Set<Screen>();

@@ -24,7 +24,7 @@ import {
   type MicrosoftStoreImage,
   type MicrosoftStoreSubmission,
 } from "./microsoft-store-client.js";
-import { loadProjectFile, resolveProjectPath } from "./project-io.js";
+import { loadProjectSnapshot, resolveProjectPath } from "./project-io.js";
 import { requireConfirmation } from "./saved-store-keys.js";
 import { MICROSOFT_STORE_CREDENTIALS_ENV } from "./store-credential-env.js";
 import {
@@ -209,7 +209,7 @@ export async function runMicrosoftStoreUploadCommand(
   rejectOtherStoreFlags(flags);
   const projectPath = resolveProjectPath(flags);
   const storeSpecsPath = flags["store-specs"] ? resolve(flags["store-specs"]) : defaultStoreSpecsPath;
-  const project = await loadProjectFile(projectPath);
+  const { project, revision } = await loadProjectSnapshot(projectPath);
   const storeId = project.publishing?.microsoft?.storeId;
   if (!storeId) {
     throw new Error("This project has no Microsoft Store ID; set it with: screenshots publishing set --microsoft-store-id <id>");
@@ -279,7 +279,7 @@ export async function runMicrosoftStoreUploadCommand(
         rendered = entries;
         return microsoftStoreUploadPlan(entries, specs, { listings: listingKeys(published), images: remoteImages(published) }).entries;
       },
-    });
+    }, { expectedRevision: revision });
     const local = microsoftStoreUploadPlan(rendered, specs, { listings: listingKeys(published), images: remoteImages(published) });
     const archive = new JSZip();
     for (const locale of local.locales) {

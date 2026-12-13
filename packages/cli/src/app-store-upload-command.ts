@@ -19,7 +19,7 @@ import {
   type AppStoreVersion,
 } from "./app-store-connect-client.js";
 import { runExportCommand } from "./export-command.js";
-import { loadProjectFile, resolveProjectPath } from "./project-io.js";
+import { loadProjectSnapshot, resolveProjectPath } from "./project-io.js";
 import {
   appStoreSetKey,
   appStoreUploadPlan,
@@ -141,7 +141,7 @@ export async function runAppStoreUploadCommand(
   rejectOtherStoreFlags(flags);
   const projectPath = resolveProjectPath(flags);
   const storeSpecsPath = flags["store-specs"] ? resolve(flags["store-specs"]) : defaultStoreSpecsPath;
-  const project = await loadProjectFile(projectPath);
+  const { project, revision } = await loadProjectSnapshot(projectPath);
   const appId = project.publishing?.apple?.appId;
   if (!appId) {
     throw new Error("This project has no App Store Connect app id; set it with: screenshots publishing set --apple-app-id <id>");
@@ -226,7 +226,7 @@ export async function runAppStoreUploadCommand(
         rendered = entries;
         return appStoreUploadPlan(entries, specs).entries;
       },
-    });
+    }, { expectedRevision: revision });
     const local = appStoreUploadPlan(rendered, specs);
     const pngs = new Map<string, Buffer>();
     for (const entry of local.entries) {
