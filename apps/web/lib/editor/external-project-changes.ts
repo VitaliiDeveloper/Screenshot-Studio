@@ -49,6 +49,11 @@ export async function checkExternalProjectChange(
   return saveStatus === "error" ? "conflict" : "changed";
 }
 
+/** Apply "Load latest version" only over the copy the user chose to discard, not an edit made meanwhile. */
+export function shouldApplyConflictReload(seen: Project | null): boolean {
+  return editorStore.getState().project === seen;
+}
+
 /** Apply a reloaded disk project only over the exact, unedited editor copy that was found stale. */
 export function shouldApplyExternalReload(seen: Project | null, revision: string): boolean {
   return seen !== null

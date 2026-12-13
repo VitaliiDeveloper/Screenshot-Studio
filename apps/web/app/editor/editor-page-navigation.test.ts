@@ -38,4 +38,8 @@ describe("Workspace round-trip navigation", () => {
     expect(saveGuards).toContain("hasUnsavedProjectWork()");
     expect(saveGuards).toContain('saveStatus !== "saving" && saveStatus !== "error"');
   });
+
+  it("loads the latest version from the conflict banner without discarding edits made meanwhile", () => {
+    expect(source).toContain("onClick={() => { void loadLatestOverConflict(); }}");
+  });
 });
