@@ -91,6 +91,9 @@ describe.skipIf(process.platform === "win32")("action resolve step", () => {
     const invoke = await job();
     expect((await invoke()).status).toBe(0);
     expect((await invoke("./screenshots-export")).status).toBe(1);
+    const reversed = await job();
+    expect((await reversed("./screenshots-export")).status).toBe(0);
+    expect((await reversed()).status).toBe(1);
   });
 
   it("accepts distinct outs and gives each invocation its own check log", async () => {
