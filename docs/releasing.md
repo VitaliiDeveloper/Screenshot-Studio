@@ -125,6 +125,25 @@ The `publish` job runs in the `npm-publish` environment with only `contents: rea
 SRI, publishes the editor and then the CLI with `npm publish --provenance`, and compares the registry
 `dist.integrity` with the gated SRI. Then complete the registry-install smoke below.
 
+Each package's publish is idempotent. The job reads the full registry packument (with a cache-busting
+query, because the abbreviated `npm view` metadata lags) and skips a version whose `dist.integrity`
+already equals the gated SRI, fails on a version present with a different integrity, and otherwise
+publishes. If `npm publish` fails, it checks the packument again for five minutes and counts the
+publish as done only if the gated integrity appears. The final comparison polls for up to 15 minutes
+because the registry lagged 8 to 10 minutes for 0.2.0 and 0.3.0.
+
+If the `publish` job fails after the editor is published, **re-run the failed jobs of the same run**
+(this needs the same owner authorization and environment approval as the first run). The rerun reuses
+that run's gated tarballs and integrity outputs, which the artifact keeps for 30 days, skips what is
+already on the registry, and publishes the rest. A fresh dispatch packs and builds again, and those
+builds are not proven reproducible: it recovers a partial release only if the new tarball's integrity
+equals the one already published. Otherwise the publish job fails with the mismatch, and the
+already-published version stays as it is (see the rollback rule below). A rerun that fails because the
+registry still does not list a version it accepted is retried the same way once the lag has passed.
+Staged publishing or promoting through a dist-tag could later separate "upload" from "make
+`latest`", but it would need owner-side npm settings and possibly a newer npm than the pinned 11.6.2
+(unverified); it is not implemented.
+
 One-time owner setup, before the first workflow release:
 
 1. On npmjs.com, for each of `@screenshot-studio/cli` and `@screenshot-studio/editor`, open

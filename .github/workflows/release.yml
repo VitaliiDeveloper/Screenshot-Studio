@@ -100,7 +100,7 @@ jobs:
   publish:
     needs: gate
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     # Required reviewers on this environment are the owner's authorization step.
     environment: npm-publish
     permissions:
@@ -117,7 +117,7 @@ jobs:
           node-version: "22"
       # Trusted publishing needs npm 11.5.1 or later; Node 22 bundles npm 10.
       - run: npm install --global npm@11.6.2
-      - name: Publish the gated tarballs, editor first
+      - name: Publish the gated tarballs, editor first, and verify the registry
         env:
           VERSION: ${{ needs.gate.outputs.version }}
           CLI_INTEGRITY: ${{ needs.gate.outputs.cli-integrity }}
@@ -128,29 +128,52 @@ jobs:
             actual="sha512-$(openssl dgst -sha512 -binary "$1" | base64 -w0)"
             [ "$actual" = "$2" ] || { echo "::error::$1 differs from the gated tarball"; exit 1; }
           }
+          # Prints the integrity the full packument lists for $VERSION, nothing when the version is
+          # absent. The abbreviated `npm view` metadata lags the registry by minutes, so read the
+          # packument itself with a cache-busting query.
+          published() {
+            local body code
+            body="$(mktemp)"
+            code="$(curl -sS --max-time 60 -o "$body" -w '%{http_code}' \
+              "https://registry.npmjs.org/${1/\//%2f}?cb=$(date +%s%N)")" || return 1
+            case "$code" in
+              200) node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).versions?.[process.argv[2]]?.dist?.integrity ?? "")' "$body" "$VERSION" ;;
+              404) ;;
+              *) echo "the registry answered HTTP $code for $1" >&2; return 1 ;;
+            esac
+          }
+          # Polls until $3 (a value of SECONDS) for the gated integrity; a different one fails at once.
+          wait_for() {
+            local have
+            while :; do
+              have="$(published "$1")" || have=""
+              if [ "$have" = "$2" ]; then echo "$1@$VERSION integrity matches"; return 0; fi
+              [ -z "$have" ] || { echo "::error::$1@$VERSION registry integrity '$have' differs from the gated $2"; return 1; }
+              ((SECONDS < $3)) || { echo "::error::$1@$VERSION is not on the registry with the gated integrity"; return 1; }
+              sleep 10
+            done
+          }
+          # A rerun finds what an earlier attempt already published: same integrity skips, a different
+          # one is a real conflict. After a failed publish the registry may still lag, so look again.
+          publish_one() {
+            local have
+            have="$(published "$1")" || { echo "::error::Could not read the $1 packument"; return 1; }
+            if [ "$have" = "$3" ]; then echo "$1@$VERSION is already published with the gated integrity"; return 0; fi
+            [ -z "$have" ] || { echo "::error::$1@$VERSION is on the registry with integrity '$have', not the gated $3"; return 1; }
+            npm publish "$2" --access public --provenance || {
+              echo "::warning::npm publish failed for $1; checking whether the version reached the registry"
+              wait_for "$1" "$3" $((SECONDS + 300))
+            }
+          }
           editor="release/screenshot-studio-editor-$VERSION.tgz"
           cli="release/screenshot-studio-cli-$VERSION.tgz"
           check "$editor" "$EDITOR_INTEGRITY"
           check "$cli" "$CLI_INTEGRITY"
           # The editor goes first, so a CLI naming @screenshot-studio/editor@<version> never points
           # at a missing version.
-          npm publish "$editor" --access public --provenance
-          npm publish "$cli" --access public --provenance
-      - name: Compare registry integrity with the gated tarballs
-        env:
-          VERSION: ${{ needs.gate.outputs.version }}
-          CLI_INTEGRITY: ${{ needs.gate.outputs.cli-integrity }}
-          EDITOR_INTEGRITY: ${{ needs.gate.outputs.editor-integrity }}
-        shell: bash
-        run: |
-          verify() {
-            for attempt in 1 2 3 4 5 6; do
-              actual="$(npm view "$1@$VERSION" dist.integrity 2>/dev/null || true)"
-              [ "$actual" = "$2" ] && { echo "$1@$VERSION integrity matches"; return 0; }
-              sleep 10
-            done
-            echo "::error::$1@$VERSION registry integrity '$actual' differs from the gated $2"
-            return 1
-          }
-          verify @screenshot-studio/editor "$EDITOR_INTEGRITY"
-          verify @screenshot-studio/cli "$CLI_INTEGRITY"
+          publish_one @screenshot-studio/editor "$editor" "$EDITOR_INTEGRITY"
+          publish_one @screenshot-studio/cli "$cli" "$CLI_INTEGRITY"
+          # Registry lag was 8 to 10 minutes for 0.2.0 and 0.3.0.
+          deadline=$((SECONDS + 900))
+          wait_for @screenshot-studio/editor "$EDITOR_INTEGRITY" "$deadline"
+          wait_for @screenshot-studio/cli "$CLI_INTEGRITY" "$deadline"
