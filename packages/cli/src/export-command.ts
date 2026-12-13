@@ -41,7 +41,7 @@ import {
 } from "./export.js";
 import { fastlaneBundleEntries, fastlaneSkippedSummary } from "./fastlane-layout.js";
 import { pruneStaleFastlaneFiles } from "./fastlane-prune.js";
-import { loadProjectFile, resolveProjectPath } from "./project-io.js";
+import { loadProjectSnapshot, resolveProjectPath } from "./project-io.js";
 import { createRenderBrowserSession } from "./render-driver.js";
 import { publishFileSafely } from "./safe-file-publisher.js";
 import { CONTACT_SHEET_FOLDER, contactSheetLegend } from "./sheet-command.js";
@@ -236,7 +236,7 @@ export async function runExportCommand(
   dependencies: ExportCommandDependencies = {},
   { skipFailedScreens = false, contactSheets = false, expectedRevision }: ExportCommandOptions = {},
 ): Promise<ExportCommandResult> {
-  const assertPlannedRevision = ({ revision }: StableProjectExportContext) => {
+  const assertPlannedRevision = ({ revision }: { revision: string }) => {
     if (expectedRevision !== undefined && revision !== expectedRevision) {
       throw new ProjectChangedSincePlanError(
         "The project changed after the upload was planned, so nothing was rendered or changed on the store; run the upload again",
@@ -264,7 +264,9 @@ export async function runExportCommand(
   if ((fastlane || profile === "web-share") && mode.kind === "single") {
     throw new Error(`--profile ${flags.profile} requires a bundle export, not --screen`);
   }
-  const layoutId = resolveLayoutReference(await loadProjectFile(projectPath), flags.layout).id;
+  const snapshot = await loadProjectSnapshot(projectPath);
+  assertPlannedRevision(snapshot);
+  const layoutId = resolveLayoutReference(snapshot.project, flags.layout).id;
 
   if (mode.kind === "single") {
     const server = await startServer(undefined, { storeSpecsPath });
