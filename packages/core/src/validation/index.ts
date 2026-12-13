@@ -18,4 +18,4 @@ export {
   snapFragmentRange,
   type FragmentPlacementReason,
 } from "./fragment-placement.js";
-export { missingImagesOnScreen, type MissingImageIssue } from "./screen-images.js";
+export { missingImagesOnScreen, neighbourFragmentPlacements, type MissingImageIssue } from "./screen-images.js";

@@ -20,7 +20,7 @@ import {
   readGooglePlayServiceAccount,
   type GooglePlayEndpoints,
 } from "./google-play-client.js";
-import { loadProjectFile, resolveProjectPath } from "./project-io.js";
+import { loadProjectSnapshot, resolveProjectPath } from "./project-io.js";
 import { rejectFlagsOutsideSubcommand } from "./command-flags.js";
 import {
   googlePlaySlotKey,
@@ -175,7 +175,7 @@ export async function runUploadCommand(
   rejectOtherStoreFlags(flags);
   const projectPath = resolveProjectPath(flags);
   const storeSpecsPath = flags["store-specs"] ? resolve(flags["store-specs"]) : defaultStoreSpecsPath;
-  const project = await loadProjectFile(projectPath);
+  const { project, revision } = await loadProjectSnapshot(projectPath);
   const packageName = project.publishing?.google?.packageName;
   if (!packageName) {
     throw new Error("This project has no Google Play package name; set it with: screenshots publishing set --google-package <name>");
@@ -185,7 +185,7 @@ export async function runUploadCommand(
   const draft = googlePlayUploadPlan(buildBundleEntries(project, layoutId, specs, { platform: "android" }));
   if (draft.entries.length === 0) throw new Error("No selected screen has a Google Play screenshot slot");
   validateBundleArtboards(draft.entries, specs);
-  validateBundleFragments(draft.entries);
+  validateBundleFragments(project, layoutId, draft.entries);
   const warn = dependencies.warn ?? console.error;
   for (const warning of bundlePreflightWarnings(draft.entries, specs)) warn(`Warning: ${warning.message}`);
   const json = flags.json === "true";
@@ -222,7 +222,7 @@ export async function runUploadCommand(
         rendered = entries;
         return googlePlayUploadPlan(entries).entries;
       },
-    });
+    }, { expectedRevision: revision });
     const local = googlePlayUploadPlan(rendered);
     const pngs = new Map<string, Buffer>();
     for (const entry of local.entries) {

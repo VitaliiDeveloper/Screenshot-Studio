@@ -378,19 +378,59 @@ describe("validateBundleFragments", () => {
   }
 
   it("passes a highlight that covers a whole run of either direction", () => {
-    expect(() => validateBundleFragments(highlighted(5, 9))).not.toThrow();
-    expect(() => validateBundleFragments(highlighted(0, 4))).not.toThrow();
+    expect(() => validateBundleFragments(project(), "default", highlighted(5, 9))).not.toThrow();
+    expect(() => validateBundleFragments(project(), "default", highlighted(0, 4))).not.toThrow();
   });
 
   it("throws naming the screen and the layer when a highlight edge cannot be placed", () => {
-    expect(() => validateBundleFragments(highlighted(6, 8))).toThrow(
+    expect(() => validateBundleFragments(project(), "default", highlighted(6, 8))).toThrow(
       'Screen "Hero Phone" (hero) layer "headline": Highlight cannot be placed exactly: '
         + "an edge falls inside text of the other writing direction",
     );
   });
 
   it("ignores a hidden layer, which the renderer does not draw", () => {
-    expect(() => validateBundleFragments(highlighted(6, 8, false))).not.toThrow();
+    expect(() => validateBundleFragments(project(), "default", highlighted(6, 8, false))).not.toThrow();
+  });
+
+  /** A connected strip of two iPhone screens; the second holds an unplaceable highlight at `x`. */
+  function neighbourHighlighted(x: number, mode: "connected" | "isolated" = "connected") {
+    const strip = project();
+    const layout = strip.layouts[0]!;
+    layout.mode = mode;
+    const next = screen("next", "Next Phone", "apple", "iphone", "en", 1206, 2622);
+    next.elements = [{
+      id: "headline", type: "text", x, y: 100, width: 600, height: 200,
+      rotation: 0, opacity: 1, locked: false, visible: true,
+      content: "Shop שלום now", fontFamily: "Screenshot Studio Sans", size: 48, weight: 400,
+      lineHeight: 1.2, letterSpacing: 0, align: "left", color: "#FFFFFF",
+      fragments: [{ start: 6, end: 8, color: "#FFD60A" }],
+    }];
+    layout.screens.splice(1, 0, next);
+    const hero = buildBundleEntries(strip, "default", specs, { platform: "apple", device: "iphone" })
+      .filter((entry) => entry.screen.id === "hero");
+    return { strip, hero };
+  }
+
+  it("throws for a neighbour's layer whose highlight reaches the exported crop", () => {
+    const { strip, hero } = neighbourHighlighted(-100);
+    expect(() => validateBundleFragments(strip, "default", hero)).toThrow(
+      'Screen "Hero Phone" (hero) shows layer "headline" of its connected neighbour "Next Phone" (next): '
+        + "Highlight cannot be placed exactly: an edge falls inside text of the other writing direction",
+    );
+  });
+
+  it("passes a neighbour's layer that stays outside the exported crop, and any neighbour of an isolated layout", () => {
+    const outside = neighbourHighlighted(100);
+    expect(() => validateBundleFragments(outside.strip, "default", outside.hero)).not.toThrow();
+    const isolated = neighbourHighlighted(-100, "isolated");
+    expect(() => validateBundleFragments(isolated.strip, "default", isolated.hero)).not.toThrow();
+  });
+
+  it("names the screen's own layer before a neighbour's", () => {
+    const { strip } = neighbourHighlighted(-100);
+    const entries = buildBundleEntries(strip, "default", specs, { platform: "apple", device: "iphone" });
+    expect(() => validateBundleFragments(strip, "default", entries)).toThrow('Screen "Next Phone" (next) layer "headline"');
   });
 });
 

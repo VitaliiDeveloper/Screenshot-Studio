@@ -83,6 +83,49 @@ describe("missing locale screens", () => {
     expect(missingLocaleScreens(layoutOf(source)).map((entry) => entry.sourceScreenId)).toEqual(["a2"]);
   });
 
+  it("places a copy after the counterpart of the same occurrence of a repeated name", () => {
+    const source = project([
+      screen("u1", "Untitled", "en"),
+      screen("u2", "Untitled", "en"),
+      screen("pricing", "Pricing", "en"),
+      screen("u1-de", "Untitled", "de"),
+      screen("u2-de", "Untitled", "de"),
+    ]);
+
+    const { project: next } = copyScreenToLocale(source, "default", "pricing", "de");
+    expect(localeNames(next, "de")).toEqual(["Untitled", "Untitled", "Pricing"]);
+  });
+
+  it("matches the anchor by occurrence when a repeated name is not adjacent", () => {
+    const source = project([
+      screen("a1", "A", "en"),
+      screen("b", "B", "en"),
+      screen("a2", "A", "en"),
+      screen("a1-de", "A", "de"),
+      screen("a2-de", "A", "de"),
+    ]);
+
+    const { project: next } = copyScreenToLocale(source, "default", "b", "de");
+    expect(localeNames(next, "de")).toEqual(["A", "B", "A"]);
+  });
+
+  it("restores the base order whichever missing screen with a repeated name is copied first", () => {
+    const base = [
+      screen("u1", "Untitled", "en"),
+      screen("u2", "Untitled", "en"),
+      screen("pricing", "Pricing", "en"),
+      screen("u3", "Untitled", "en"),
+    ];
+    const de = [screen("u1-de", "Untitled", "de"), screen("u2-de", "Untitled", "de")];
+
+    for (const order of [["pricing", "u3"], ["u3", "pricing"]]) {
+      let next = project([...base, ...de]);
+      for (const id of order) next = copyScreenToLocale(next, "default", id, "de").project;
+      expect(localeNames(next, "de")).toEqual(["Untitled", "Untitled", "Pricing", "Untitled"]);
+      expect(missingLocaleScreens(layoutOf(next))).toEqual([]);
+    }
+  });
+
   it("accepts locale-specific names when each size row is complete", () => {
     const source = project([
       screen("hero", "Hero", "en"),
@@ -186,6 +229,39 @@ describe("missing locale screens", () => {
     const { project: next, createdScreenId } = copyScreenToLocale(source, "default", "hero-65", "de");
     expect(layoutOf(next).screens.find((candidate) => candidate.id === createdScreenId))
       .toMatchObject({ variantOf: "hero-de", storeTargetId: "6.5" });
+  });
+
+  it("pairs a variant of a repeated-name root with the same occurrence of the target slot", () => {
+    const source = project([
+      screen("u1", "Untitled", "en"),
+      variant("u1-65", "Untitled", "en", "u1"),
+      screen("u2", "Untitled", "en"),
+      variant("u2-65", "Untitled", "en", "u2"),
+      screen("u1-de", "Untitled", "de"),
+      screen("u2-de", "Untitled", "de"),
+    ]);
+
+    const second = copyScreenToLocale(source, "default", "u2-65", "de");
+    expect(layoutOf(second.project).screens.find((candidate) => candidate.id === second.createdScreenId))
+      .toMatchObject({ variantOf: "u2-de" });
+    const first = copyScreenToLocale(second.project, "default", "u1-65", "de");
+    expect(layoutOf(first.project).screens.find((candidate) => candidate.id === first.createdScreenId))
+      .toMatchObject({ variantOf: "u1-de" });
+  });
+
+  it("falls back to the first free same-named slot when the occurrence counterpart is taken", () => {
+    const source = project([
+      screen("u1", "Untitled", "en"),
+      screen("u2", "Untitled", "en"),
+      variant("u2-65", "Untitled", "en", "u2"),
+      screen("u1-de", "Untitled", "de"),
+      screen("u2-de", "Untitled", "de"),
+      variant("u2-de-65", "Untitled", "de", "u2-de"),
+    ]);
+    const extra = copyScreenToLocale(source, "default", "u2-65", "de");
+
+    expect(layoutOf(extra.project).screens.find((candidate) => candidate.id === extra.createdScreenId))
+      .toMatchObject({ variantOf: "u1-de" });
   });
 
   it("rejects copies into the same, an unknown, or a synchronized exact-size slot", () => {
