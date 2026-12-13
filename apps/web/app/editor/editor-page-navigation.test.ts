@@ -35,7 +35,7 @@ describe("Workspace round-trip navigation", () => {
   it("keeps a beforeunload safeguard while writes are pending or failed", () => {
     expect(source).toContain("useEditorSaveGuards(saveStatus)");
     expect(saveGuards).toContain('window.addEventListener("beforeunload"');
-    expect(saveGuards).toContain("hasPendingProjectSave()");
+    expect(saveGuards).toContain("hasUnsavedProjectWork()");
     expect(saveGuards).toContain('saveStatus !== "saving" && saveStatus !== "error"');
   });
 });
