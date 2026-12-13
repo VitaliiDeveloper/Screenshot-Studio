@@ -126,7 +126,7 @@ SRI, publishes the editor and then the CLI with `npm publish --provenance`, and 
 `dist.integrity` with the gated SRI. Then complete the registry-install smoke below.
 
 Each package's publish is idempotent. The job reads the full registry packument (with a cache-busting
-query, because the abbreviated `npm view` metadata lags) and skips a version whose `dist.integrity`
+query, because registry reads lagged by minutes after 0.2.0 and 0.3.0) and skips a version whose `dist.integrity`
 already equals the gated SRI, fails on a version present with a different integrity, and otherwise
 publishes. If `npm publish` fails, it checks the packument again for five minutes and counts the
 publish as done only if the gated integrity appears. The final comparison polls for up to 15 minutes

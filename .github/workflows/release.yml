@@ -129,8 +129,8 @@ jobs:
             [ "$actual" = "$2" ] || { echo "::error::$1 differs from the gated tarball"; exit 1; }
           }
           # Prints the integrity the full packument lists for $VERSION, nothing when the version is
-          # absent. The abbreviated `npm view` metadata lags the registry by minutes, so read the
-          # packument itself with a cache-busting query.
+          # absent. Registry reads lagged by minutes after 0.2.0 and 0.3.0, so read the packument
+          # itself with a cache-busting query.
           published() {
             local body code
             body="$(mktemp)"
