@@ -142,7 +142,7 @@ jobs:
         shell: bash
         run: |
           test "$OUTCOME" = failure || { echo "::error::Expected the action to fail, got: $OUTCOME"; exit 1; }
-          log="${CHECK_LOG:-$RUNNER_TEMP/screenshot-studio-check.log}"
+          log="${CHECK_LOG:-$(ls "$RUNNER_TEMP"/screenshot-studio-check-* | head -n 1)}"
           cat "$log"
           grep -q 'blocker  missing-image  Image missing from the project folder: assets/demo-logistics-app.png' "$log" \
             || { echo "::error::The check log does not list the missing image"; exit 1; }
