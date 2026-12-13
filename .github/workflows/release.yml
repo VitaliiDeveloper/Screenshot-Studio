@@ -165,8 +165,8 @@ jobs:
               wait_for "$1" "$3" $((SECONDS + 300))
             }
           }
-          editor="release/screenshot-studio-editor-$VERSION.tgz"
-          cli="release/screenshot-studio-cli-$VERSION.tgz"
+          editor="./release/screenshot-studio-editor-$VERSION.tgz"
+          cli="./release/screenshot-studio-cli-$VERSION.tgz"
           check "$editor" "$EDITOR_INTEGRITY"
           check "$cli" "$CLI_INTEGRITY"
           # The editor goes first, so a CLI naming @screenshot-studio/editor@<version> never points
