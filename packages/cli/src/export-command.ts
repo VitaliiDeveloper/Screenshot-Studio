@@ -281,7 +281,7 @@ export async function runExportCommand(
           singleExportTargetId(screen, mode.sizeId, specs),
         );
         assertSingleArtboard(context.project, layoutId, screen, target, specs, mode.sizeId !== undefined);
-        validateBundleFragments([{ screen }]);
+        validateBundleFragments(context.project, layoutId, [{ screen }]);
         const outDir = explicitOutDir ?? join(dirname(context.projectPath), "export");
         const relativePath = singleExportFilename(screen, target);
         const png = await failWhenServerExits(server, exportScreen({
@@ -341,7 +341,7 @@ export async function runExportCommand(
         entries = entries.filter((entry) => {
           try {
             validateBundleArtboards([entry], specs);
-            validateBundleFragments([entry]);
+            validateBundleFragments(context.project, layoutId, [entry]);
             return true;
           } catch (error) {
             onScreenError(entry.screen, errorText(error));
@@ -351,7 +351,7 @@ export async function runExportCommand(
         if (entries.length === 0) throw new Error("No file could be rendered");
       } else {
         validateBundleArtboards(entries, specs);
-        validateBundleFragments(entries);
+        validateBundleFragments(context.project, layoutId, entries);
       }
       for (const warning of warnings) log(`Warning: ${warning.message}`);
       const outDir = explicitOutDir ?? join(dirname(context.projectPath), "export");
