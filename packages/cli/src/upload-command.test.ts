@@ -213,6 +213,25 @@ describe("runUploadCommand --store google", () => {
     expect(play.calls).toEqual(["token"]);
   });
 
+  it("stops before rendering when the project changes after it was planned", async () => {
+    const { projectPath, accountPath } = await fixture();
+    const deps = dependencies();
+    const prepareRender = async () => {
+      const project = JSON.parse(await readFile(projectPath, "utf8"));
+      project.layouts[0].screens.pop();
+      await writeFile(projectPath, `${JSON.stringify(project, null, 2)}\n`);
+    };
+
+    await expect(runUploadCommand(
+      { project: projectPath, store: "google", "service-account": accountPath },
+      storeSpecsPath,
+      { ...deps, prepareRender },
+    )).rejects.toThrow("nothing was rendered or changed on the store");
+
+    expect(deps.exportBundle).not.toHaveBeenCalled();
+    expect(play.calls).toEqual(["token"]);
+  });
+
   it("abandons the edit when an upload fails mid-plan and reports that nothing changed", async () => {
     const { projectPath, accountPath } = await fixture();
     play.fail = [{ method: "POST", path: "/listings/en-US/phoneScreenshots" }];

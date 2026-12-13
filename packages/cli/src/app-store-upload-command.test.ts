@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { createHash } from "node:crypto";
+import { readFile, writeFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import { APP_ID } from "./app-store-connect-test-support.js";
 import { runAppStoreUploadCommand } from "./app-store-upload-command.js";
@@ -69,6 +70,21 @@ describe("runAppStoreUploadCommand", () => {
     )).rejects.toThrow('Failed to export screen "hero-de"');
 
     expect(rendering.exportBundle).toHaveBeenCalledOnce();
+    expect(mutations()).toEqual([]);
+  });
+
+  it("stops before rendering when the project changes after it was planned", async () => {
+    const { projectPath, keyPath } = await fixture();
+    const deps = dependencies();
+    const prepareRender = async () => writeFile(projectPath, `${await readFile(projectPath, "utf8")}\n`);
+
+    await expect(runAppStoreUploadCommand(
+      { project: projectPath, store: "apple", "key-path": keyPath },
+      storeSpecsPath,
+      { ...deps, prepareRender },
+    )).rejects.toThrow("nothing was rendered or changed on the store");
+
+    expect(deps.exportBundle).not.toHaveBeenCalled();
     expect(mutations()).toEqual([]);
   });
 
