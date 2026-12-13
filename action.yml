@@ -18,7 +18,7 @@ inputs:
     required: false
     default: "false"
   out:
-    description: Export folder, relative to the workspace. A second invocation in the same job must set a distinct one; leaving it unset there fails.
+    description: Export folder, relative to the workspace. Each invocation in a job needs its own: a second one that resolves to the same folder fails.
     required: false
     default: screenshots-export
   artifact-name:
@@ -65,13 +65,13 @@ runs:
         cli_prefix="$RUNNER_TEMP/screenshot-studio-cli"
         mkdir -p "$cli_prefix"
         out="$(realpath -m "$INPUT_OUT")"
-        # RUNNER_TEMP is per job. The default export folder is shared by every invocation that leaves
-        # `out` unset, and an export does not clear files an earlier project left in it.
+        # RUNNER_TEMP is per job. An export does not clear files an earlier project left in its
+        # folder, so two invocations must not share one.
         used="$RUNNER_TEMP/screenshot-studio-out"
         mkdir -p "$used"
-        marker="$used/${out//\//%}"
-        if [ "$out" = "$(realpath -m screenshots-export)" ] && [ -e "$marker" ]; then
-          fail "An earlier invocation of this action in the job already exports to $INPUT_OUT. Set a distinct out (and artifact-name) on each invocation."
+        marker="$used/$(printf %s "$out" | sha256sum | cut -d' ' -f1)"
+        if [ -e "$marker" ]; then
+          fail "An earlier invocation of this action in the job already exports to $out. Set a distinct out (and artifact-name) on each invocation."
         fi
         : > "$marker"
         {

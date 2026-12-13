@@ -24,7 +24,7 @@ jobs:
 | `layout` | The layout `export` ships | Which layout to check and export |
 | `profile` | `default` | `default` or `fastlane` |
 | `fail-on-warning` | `false` | `true` runs `check --strict`, so warnings fail the job too |
-| `out` | `screenshots-export` | Export folder. A second invocation in the same job whose `out` resolves to this default folder fails with an error, because an export keeps files an earlier project left in the folder and the artifacts would mix. Set a distinct `out` on each invocation |
+| `out` | `screenshots-export` | Export folder. A second invocation in the same job whose `out` resolves to the same folder (`out`, `./out`, `out/`, and the default included) fails with an error, because an export keeps files an earlier project left in the folder and the artifacts would mix. Set a distinct `out` on each invocation |
 | `artifact-name` | `screenshots-<job id>` | Artifact names must be unique in a run, so a matrix or a job that runs the action twice sets one per entry, together with a distinct `out` |
 
 Outputs: `out`, `check-log` (a file of its own for each invocation) and `cache-hit`.
