@@ -18,7 +18,7 @@ inputs:
     required: false
     default: "false"
   out:
-    description: Export folder, relative to the workspace.
+    description: Export folder, relative to the workspace. Each invocation in a job needs its own; a second one that resolves to the same folder fails.
     required: false
     default: screenshots-export
   artifact-name:
@@ -31,7 +31,7 @@ outputs:
     description: Absolute path of the export folder.
     value: ${{ steps.resolve.outputs.out }}
   check-log:
-    description: File holding the `screenshots check` output, written even when the check fails.
+    description: File holding this invocation's `screenshots check` output, written even when the check fails.
     value: ${{ steps.resolve.outputs.check-log }}
   cache-hit:
     description: "`true` when the Playwright Chromium came from the cache, `false` when it was downloaded."
@@ -64,14 +64,24 @@ runs:
         cli_version="$(node -p 'require(process.argv[1]).version' "$ACTION_PATH/packages/cli/package.json")"
         cli_prefix="$RUNNER_TEMP/screenshot-studio-cli"
         mkdir -p "$cli_prefix"
+        out="$(realpath -m "$INPUT_OUT")"
+        # RUNNER_TEMP is per job. An export does not clear files an earlier project left in its
+        # folder, so two invocations must not share one.
+        used="$RUNNER_TEMP/screenshot-studio-out"
+        mkdir -p "$used"
+        marker="$used/$(printf %s "$out" | sha256sum | cut -d' ' -f1)"
+        if [ -e "$marker" ]; then
+          fail "An earlier invocation of this action in the job already exports to $out. Set a distinct out (and artifact-name) on each invocation."
+        fi
+        : > "$marker"
         {
           echo "project=$(realpath "$project")"
-          echo "out=$(realpath -m "$INPUT_OUT")"
+          echo "out=$out"
           echo "cli-version=$cli_version"
           echo "cli-prefix=$cli_prefix"
           echo "cli=$cli_prefix/node_modules/.bin/screenshots"
           echo "browsers-path=${PLAYWRIGHT_BROWSERS_PATH:-$HOME/.cache/ms-playwright}"
-          echo "check-log=$RUNNER_TEMP/screenshot-studio-check.log"
+          echo "check-log=$(mktemp "$RUNNER_TEMP/screenshot-studio-check-XXXXXX")"
         } >> "$GITHUB_OUTPUT"
 
     # The private prefix keeps the CLI out of the consumer's project and away from its .npmrc.
