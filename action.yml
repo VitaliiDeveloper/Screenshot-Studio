@@ -18,7 +18,7 @@ inputs:
     required: false
     default: "false"
   out:
-    description: Export folder, relative to the workspace. Each invocation in a job needs its own: a second one that resolves to the same folder fails.
+    description: Export folder, relative to the workspace. Each invocation in a job needs its own; a second one that resolves to the same folder fails.
     required: false
     default: screenshots-export
   artifact-name:
