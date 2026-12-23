@@ -15,7 +15,7 @@ import {
 } from "@web/lib/managed-projects/managed-project-mutation-guard.server.js";
 import { withActiveProjectSession } from "@web/lib/session/project-session.server.js";
 import { jsonError } from "@web/lib/api-error-response.server.js";
-import { projectWriteErrorResponse, quotedRevision, revisionConflictResponse } from "./project-write-response.js";
+import { projectWriteErrorResponse, quotedRevision } from "./project-write-response.js";
 
 /**
  * The editor's only persistence channel: the browser reads/writes the same on-disk
@@ -85,12 +85,9 @@ export async function PUT(req: Request): Promise<Response> {
       try {
         return await withManagedProjectMutationGuard(session, () => withProjectMutation(projectPath, async () => {
           await reconcileCaptureImport(projectPath);
-          const current = await readIdentifiedProjectSnapshot(projectPath);
-          const actualRevision = quotedRevision(current.revision);
-          if (expectedRevision !== actualRevision) {
-            return revisionConflictResponse(expectedRevision, actualRevision);
-          }
-
+          const current = await readIdentifiedProjectSnapshot(projectPath, {
+            expectedRevision: expectedRevision.slice(1, -1),
+          });
           const persisted = await writeProjectConditionalAtomic(projectPath, project, current);
           return Response.json(persisted.project, {
             headers: { etag: quotedRevision(persisted.revision) },

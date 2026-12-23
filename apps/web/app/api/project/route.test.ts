@@ -273,7 +273,7 @@ describe("PUT /api/project", () => {
     expect(readFileSync(file)).toEqual(before);
   });
 
-  it("keeps an invalid selected-session write from changing the configured project", async () => {
+  it("fences a truncated selected file before parsing and never writes to the configured project", async () => {
     const secondDir = await makeTempRoot("proj-second-");
     const secondFile = join(secondDir, "app-store-screenshots.json");
     const secondProject = structuredClone(validProject);
@@ -281,23 +281,23 @@ describe("PUT /api/project", () => {
     writeFileSync(secondFile, JSON.stringify(secondProject));
     const second = await projectSessionRegistry.openLocal(secondFile);
     const firstBefore = readFileSync(file);
-    const secondBefore = readFileSync(secondFile);
-    writeFileSync(secondFile, "not JSON");
+    const cookie = cookieFor(second.descriptor.sessionId);
+    const editorRevision = (await GET(getRequest(cookie))).headers.get("etag")!;
+    const truncated = "{";
+    writeFileSync(secondFile, truncated);
+    const save = (revision: string) => {
+      const request = putRequest(secondProject, revision, second.projectId);
+      request.headers.set("cookie", cookie);
+      return PUT(request);
+    };
 
-    const response = await PUT(new Request("http://x/api/project", {
-      method: "PUT",
-      headers: {
-        "content-type": "application/json",
-        "if-match": quotedRevision(secondBefore),
-        "x-project-id": second.projectId,
-        cookie: cookieFor(second.descriptor.sessionId),
-      },
-      body: JSON.stringify(secondProject),
-    }));
+    const stale = await save(editorRevision);
 
-    expect(response.status).toBe(500);
+    expect(stale.status).toBe(412);
+    expect(stale.headers.get("etag")).toBe(quotedRevision(truncated));
+    expect((await save(quotedRevision(truncated))).status).toBe(422);
     expect(readFileSync(file)).toEqual(firstBefore);
-    expect(readFileSync(secondFile, "utf8")).toBe("not JSON");
+    expect(readFileSync(secondFile, "utf8")).toBe(truncated);
   });
 
   it("returns 428 without changing bytes when If-Match is missing", async () => {

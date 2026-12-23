@@ -4,6 +4,7 @@ import {
   MANAGED_PROJECT_RECOVERY_COOKIE,
   PROJECT_SESSION_COOKIE,
   hasManagedProjectRecoveryCookie,
+  managedProjectIdFromRequest,
   projectSessionRegistry,
   projectSessionErrorResponse,
   resolveActiveProjectSession,
@@ -89,6 +90,9 @@ export async function handleProjectSessionGet(
     if (session !== existingSession) {
       await (dependencies.recentProjects ?? recentProjectsStore).record(session).catch(() => undefined);
     }
+    if (registry.peek(session.descriptor.sessionId) !== session) {
+      return jsonError(409, "Active project changed; reload it before continuing");
+    }
     return descriptorResponse(session, request);
   } catch (error) {
     if (error instanceof NoActiveProjectError) {
@@ -116,8 +120,9 @@ export async function handleProjectSessionDelete(
 
   const registry = dependencies.registry ?? projectSessionRegistry;
   const sessionId = sessionIdFromRequest(request);
-  const session = sessionId ? registry.get(sessionId) : undefined;
-  if (session && session.projectId !== expectedProjectId) {
+  const session = sessionId ? registry.peek(sessionId) : undefined;
+  const activeProjectId = session?.projectId ?? managedProjectIdFromRequest(request);
+  if (activeProjectId && activeProjectId !== expectedProjectId) {
     return jsonError(409, "Active project changed; reload it before continuing");
   }
   if (sessionId && session) registry.close(sessionId, expectedProjectId);

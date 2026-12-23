@@ -177,6 +177,22 @@ describe("ProjectSessionRegistry managed recovery", () => {
       expect(registry.peek("managed-session")).toBeDefined();
     });
 
+    it("does not invalidate a replacement session when the old read fails", async () => {
+      const { registry, managedSource } = await openedRegistry();
+      managedSource.open.mockImplementationOnce(async () => {
+        registry.close("managed-session", projectId);
+        await registry.openManaged(projectId);
+        throw new Error("Old read failed");
+      });
+      const operation = vi.fn(async () => new Response("reached"));
+
+      const response = await withExistingProjectSessionReadOnly(request, operation, { registry });
+
+      expect(response.status).toBe(409);
+      expect(registry.peek("managed-session")).toBeDefined();
+      expect(operation).not.toHaveBeenCalled();
+    });
+
     it("still invalidates the session after any other open failure", async () => {
       const { registry, managedSource } = await openedRegistry();
       managedSource.open.mockRejectedValueOnce(new Error("Managed catalog is unreadable"));

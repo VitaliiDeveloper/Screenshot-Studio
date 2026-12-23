@@ -181,9 +181,12 @@ async function readIdentifiedProjectBytes(
 
 export async function readIdentifiedProjectSnapshot(
   projectPath: string,
-  dependencies: ProjectFileDependencies = {},
+  dependencies: ProjectFileDependencies & { expectedRevision?: string } = {},
 ): Promise<IdentifiedProjectSnapshot> {
   const snapshot = await readIdentifiedProjectBytes(projectPath, dependencies);
+  if (dependencies.expectedRevision !== undefined && dependencies.expectedRevision !== snapshot.revision) {
+    throw new ProjectRevisionConflictError(dependencies.expectedRevision, snapshot.revision);
+  }
   return {
     project: parseProjectJson(snapshot.bytes.toString("utf8")),
     revision: snapshot.revision,

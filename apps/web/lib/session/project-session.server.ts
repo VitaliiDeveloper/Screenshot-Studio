@@ -11,6 +11,7 @@ import {
   ManagedProjectRepository,
   type ManagedProjectRecord,
 } from "@web/lib/managed-projects/managed-project-repository.server.js";
+import { ManagedProjectLifecycleChangedError } from "@web/lib/managed-projects/managed-project-mutation-guard.server.js";
 import { resolveManagedProjectStorageConfig } from "@web/lib/managed-projects/managed-project-config.server.js";
 import { jsonError } from "@web/lib/api-error-response.server.js";
 import { resolveConfiguredProjectPath } from "./project-path.js";
@@ -206,19 +207,25 @@ export class ProjectSessionRegistry {
 
   async revalidateManagedSession(session: ProjectSession, touch = true): Promise<ProjectSession> {
     if (session.descriptor.sourceKind !== "managed-project") return session;
+    const assertCurrent = () => {
+      if (this.peek(session.descriptor.sessionId) !== session) throw new ManagedProjectLifecycleChangedError();
+    };
+    let opened: OpenedProjectSource;
     try {
-      const opened = await this.#managedSource.open(session.projectId);
+      opened = await this.#managedSource.open(session.projectId);
       if (opened.projectId !== session.projectId) throw new Error("Managed project identity changed");
-      session.projectPath = opened.projectPath;
-      session.descriptor.name = opened.name;
-      session.descriptor.lifecycleRevision = opened.lifecycleRevision;
-      session.descriptor.capabilities = opened.capabilities;
-      if (touch) this.#touch(session);
-      return session;
     } catch (error) {
+      assertCurrent();
       if (!isStorageLockTimeout(error)) this.invalidateManagedProject(session.projectId);
       throw error;
     }
+    assertCurrent();
+    session.projectPath = opened.projectPath;
+    session.descriptor.name = opened.name;
+    session.descriptor.lifecycleRevision = opened.lifecycleRevision;
+    session.descriptor.capabilities = opened.capabilities;
+    if (touch) this.#touch(session);
+    return session;
   }
 
   close(sessionId: string, projectId: string): boolean {

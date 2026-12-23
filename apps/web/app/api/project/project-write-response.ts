@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import { ProjectValidationError } from "@screenshot-studio/core/model";
 import { ProjectPathError, ProjectRevisionConflictError } from "@screenshot-studio/core/storage";
 import { jsonError } from "@web/lib/api-error-response.server.js";
 import { projectLockErrorResponse } from "@web/lib/session/project-session.server.js";
@@ -9,7 +10,7 @@ export function quotedRevision(revision: string): string {
   return `"${revision}"`;
 }
 
-export function revisionConflictResponse(expectedRevision: string, actualRevision: string): Response {
+function revisionConflictResponse(expectedRevision: string, actualRevision: string): Response {
   return Response.json({
     error: "Project changed on disk; reload it before saving again",
     expectedRevision,
@@ -27,6 +28,7 @@ export function projectWriteErrorResponse(error: unknown): Response {
       quotedRevision(error.actual),
     );
   }
+  if (error instanceof ProjectValidationError) return jsonError(422, error.message);
   const status = error instanceof ProjectPathError ? 400 : 500;
   const message = error instanceof Error ? error.message : String(error);
   return projectLockErrorResponse(error) ?? jsonError(status, message);
