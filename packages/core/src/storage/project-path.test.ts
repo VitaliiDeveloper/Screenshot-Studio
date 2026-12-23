@@ -56,6 +56,30 @@ describe("existing project path identity", () => {
     await expect(resolveExistingProjectPath(aliasPath)).resolves.toBe(await realpath(projectPath));
   });
 
+  it("resolves the lock identity while a writer atomically replaces an ordinary project", async () => {
+    const directory = await temporaryDirectory();
+    const projectPath = join(directory, "app-store-screenshots.json");
+    const aliasPath = join(directory, "project-alias.json");
+    const stagePath = join(directory, ".writer.tmp");
+    await writeFile(projectPath, "{}\n");
+    await symlink(projectPath, aliasPath);
+    const canonicalPath = await realpath(projectPath);
+
+    await Promise.all([
+      (async () => {
+        for (let revision = 0; revision < 40; revision += 1) {
+          await writeFile(stagePath, JSON.stringify({ revision }));
+          await rename(stagePath, projectPath);
+        }
+      })(),
+      (async () => {
+        for (let read = 0; read < 80; read += 1) {
+          await expect(resolveExistingProjectPath(aliasPath)).resolves.toBe(canonicalPath);
+        }
+      })(),
+    ]);
+  });
+
   it("rejects a directory target with an actionable project-path error", async () => {
     const directory = await temporaryDirectory();
 

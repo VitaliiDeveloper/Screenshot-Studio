@@ -116,6 +116,8 @@ function sameFileIdentity(left: BigIntStats, right: BigIntStats): boolean {
   return left.dev === right.dev && left.ino === right.ino;
 }
 
+class ProjectSnapshotReplacedError extends ProjectPathError {}
+
 async function assertNamedProjectBinding(projectPath: string, opened: BigIntStats): Promise<void> {
   let named: BigIntStats;
   try {
@@ -133,7 +135,7 @@ async function assertNamedProjectBinding(projectPath: string, opened: BigIntStat
   }
 }
 
-async function readIdentifiedProjectBytes(
+async function readIdentifiedProjectBytesOnce(
   projectPath: string,
   dependencies: ProjectFileDependencies,
 ): Promise<{ bytes: Buffer; revision: string; identity: ProjectFileIdentity }> {
@@ -173,6 +175,14 @@ async function readIdentifiedProjectBytes(
   } catch (error) {
     primaryError = error;
     hasPrimaryError = true;
+    if (error instanceof ProjectPathError) {
+      const opened = await handle.stat({ bigint: true }).catch(() => undefined);
+      const named = await lstat(projectPath, { bigint: true }).catch(() => undefined);
+      if (opened?.nlink === 0n && named?.isFile() && named.nlink === 1n) {
+        // A cooperating atomic writer unlinked the old inode while we were opening it.
+        primaryError = new ProjectSnapshotReplacedError(error.message, { cause: error });
+      }
+    }
   }
 
   try {
@@ -186,6 +196,19 @@ async function readIdentifiedProjectBytes(
 
   if (hasPrimaryError) throw primaryError;
   return result!;
+}
+
+async function readIdentifiedProjectBytes(
+  projectPath: string,
+  dependencies: ProjectFileDependencies,
+): Promise<{ bytes: Buffer; revision: string; identity: ProjectFileIdentity }> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await readIdentifiedProjectBytesOnce(projectPath, dependencies);
+    } catch (error) {
+      if (!(error instanceof ProjectSnapshotReplacedError) || attempt >= 3) throw error;
+    }
+  }
 }
 
 export async function readIdentifiedProjectSnapshot(

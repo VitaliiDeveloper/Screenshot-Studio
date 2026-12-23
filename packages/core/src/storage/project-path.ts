@@ -323,14 +323,26 @@ export async function recoverOwnedProjectStages(
   projectPath: string,
   expectedIdentity?: ProjectPathIdentity,
 ): Promise<BigIntStats> {
+  const directory = dirname(projectPath);
+  const pattern = intentEntryPattern(projectPath);
+  const entries = (await readdir(directory)).filter((entry) => pattern.test(entry));
+  if (entries.length === 0) {
+    const stats = await lstatIfExists(projectPath);
+    if (!stats?.isFile()) {
+      throw new ProjectPathError(`Project path must remain a no-follow regular file: ${projectPath}`);
+    }
+    if (expectedIdentity && !identitiesMatch(identityOf(stats), expectedIdentity)) {
+      throw new ProjectPathError(`Project path identity changed during creation recovery: ${projectPath}`);
+    }
+    return stats;
+  }
+
   let project = await readFileEvidence(projectPath);
   assertProjectEvidence(projectPath, project, expectedIdentity);
   const originalIdentity = project.identity;
-  const directory = dirname(projectPath);
-  const pattern = intentEntryPattern(projectPath);
   let removed = false;
 
-  for (const entry of await readdir(directory)) {
+  for (const entry of entries) {
     const match = pattern.exec(entry);
     if (!match) continue;
     const candidate = await readCreationIntentCandidate(projectPath, entry, match[1]!);
