@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 "use client";
 
-import type { MediaAssetTarget, ResourceDialog } from "@web/lib/editor/editor-workspace";
+import type { ResourceDialogState } from "@web/lib/editor/editor-workspace";
 import type { StoreSpecs } from "@screenshot-studio/core/export";
 import type { ProjectIssue } from "@screenshot-studio/core/validation";
 import { AssetPickerDialog } from "@web/components/AssetPickerDialog";
@@ -14,17 +14,13 @@ import { ThemeManagerDialog } from "@web/components/ThemeManagerDialog";
 import type { CachedAssetDimensions } from "@web/components/asset-picker-model";
 
 interface EditorResourceDialogsProps {
-  dialog: ResourceDialog | null;
+  dialog: ResourceDialogState | null;
   localeDialogOpen: boolean;
   specs: StoreSpecs;
   issues: readonly ProjectIssue[];
-  deviceFrameAssetTarget: { elementId: string; screenId: string } | null;
-  mediaAssetTarget: MediaAssetTarget | null;
   cacheImage(assetUrl: string): Promise<CachedAssetDimensions | null>;
   closeDialog(): void;
   closeLocaleDialog(): void;
-  clearDeviceFrameAssetTarget(): void;
-  clearMediaAssetTarget(): void;
 }
 
 export function EditorResourceDialogs({
@@ -32,55 +28,45 @@ export function EditorResourceDialogs({
   localeDialogOpen,
   specs,
   issues,
-  deviceFrameAssetTarget,
-  mediaAssetTarget,
   cacheImage,
   closeDialog,
   closeLocaleDialog,
-  clearDeviceFrameAssetTarget,
-  clearMediaAssetTarget,
 }: EditorResourceDialogsProps) {
   return (
     <>
-      <FontManagerDialog open={dialog === "fonts"} onClose={closeDialog} />
-      {dialog === "themes" ? <ThemeManagerDialog onClose={closeDialog} /> : null}
-      {dialog === "templates" ? <TemplateLibraryDialog specs={specs} onClose={closeDialog} /> : null}
-      {dialog === "screenshot-assets" ? (
+      <FontManagerDialog open={dialog?.kind === "fonts"} onClose={closeDialog} />
+      {dialog?.kind === "themes" ? <ThemeManagerDialog onClose={closeDialog} /> : null}
+      {dialog?.kind === "templates" ? <TemplateLibraryDialog specs={specs} onClose={closeDialog} /> : null}
+      {dialog?.kind === "screenshot-assets" ? (
         <AssetPickerDialog elementType="screenshot" cacheAsset={cacheImage} onClose={closeDialog} />
       ) : null}
-      {dialog === "image-assets" ? (
+      {dialog?.kind === "image-assets" ? (
         <AssetPickerDialog elementType="image" cacheAsset={cacheImage} onClose={closeDialog} />
       ) : null}
-      {dialog === "background-assets" ? (
+      {dialog?.kind === "background-assets" ? (
         <AssetPickerDialog elementType="background" cacheAsset={cacheImage} onClose={closeDialog} />
       ) : null}
-      {dialog === "store-badge-assets" ? (
+      {dialog?.kind === "store-badge-assets" ? (
         <AssetPickerDialog elementType="store-badge" cacheAsset={cacheImage} onClose={closeDialog} />
       ) : null}
-      {dialog === "mockup-screenshot-assets" ? (
+      {dialog?.kind === "mockup-screenshot-assets" || dialog?.kind === "replace-device-frame-asset" ? (
         <AssetPickerDialog
           elementType="device-frame"
-          targetDeviceFrame={deviceFrameAssetTarget ?? undefined}
+          targetDeviceFrame={dialog.kind === "replace-device-frame-asset" ? dialog.target : undefined}
           cacheAsset={cacheImage}
-          onClose={() => {
-            closeDialog();
-            clearDeviceFrameAssetTarget();
-          }}
+          onClose={closeDialog}
         />
       ) : null}
-      {dialog === "replace-media-asset" && mediaAssetTarget ? (
+      {dialog?.kind === "replace-media-asset" ? (
         <AssetPickerDialog
-          elementType={mediaAssetTarget.elementType}
-          targetMedia={mediaAssetTarget}
+          elementType={dialog.target.elementType}
+          targetMedia={dialog.target}
           cacheAsset={cacheImage}
-          onClose={() => {
-            closeDialog();
-            clearMediaAssetTarget();
-          }}
+          onClose={closeDialog}
         />
       ) : null}
-      {dialog === "project-images" ? <ProjectImagesDialog cacheAsset={cacheImage} onClose={closeDialog} /> : null}
-      {dialog === "stores" ? <StoresDialog onClose={closeDialog} /> : null}
+      {dialog?.kind === "project-images" ? <ProjectImagesDialog cacheAsset={cacheImage} onClose={closeDialog} /> : null}
+      {dialog?.kind === "stores" ? <StoresDialog onClose={closeDialog} /> : null}
       {localeDialogOpen ? <LocaleManagerDialog issues={issues} specs={specs} onClose={closeLocaleDialog} /> : null}
     </>
   );

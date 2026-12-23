@@ -21,7 +21,6 @@ export type ResourceDialog =
   | "background-assets"
   | "store-badge-assets"
   | "mockup-screenshot-assets"
-  | "replace-media-asset"
   | "project-images"
   | "stores";
 
@@ -30,6 +29,11 @@ export type MediaAssetTarget = {
   screenId: string;
   elementType: "screenshot" | "image";
 };
+
+export type ResourceDialogState =
+  | { kind: ResourceDialog }
+  | { kind: "replace-device-frame-asset"; target: { elementId: string; screenId: string } }
+  | { kind: "replace-media-asset"; target: MediaAssetTarget };
 
 export function clampZoom(value: number): number {
   return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Number(value.toFixed(3))));
