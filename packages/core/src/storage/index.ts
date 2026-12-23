@@ -8,6 +8,7 @@ import { writeProjectAtomic } from "./project-file.js";
 export {
   createProjectAtomic,
   ProjectRevisionConflictError,
+  ProjectSnapshotValidationError,
   projectRevision,
   readIdentifiedProjectSnapshot,
   readMigratableProjectSnapshot,

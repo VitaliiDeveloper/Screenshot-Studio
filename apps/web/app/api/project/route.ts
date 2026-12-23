@@ -15,7 +15,7 @@ import {
 } from "@web/lib/managed-projects/managed-project-mutation-guard.server.js";
 import { withActiveProjectSession } from "@web/lib/session/project-session.server.js";
 import { jsonError } from "@web/lib/api-error-response.server.js";
-import { projectWriteErrorResponse, quotedRevision } from "./project-write-response.js";
+import { projectWriteErrorResponse, quotedRevision, revisionConflictResponse } from "./project-write-response.js";
 
 /**
  * The editor's only persistence channel: the browser reads/writes the same on-disk
@@ -65,15 +65,16 @@ export async function PUT(req: Request): Promise<Response> {
     return jsonError(400, "If-Match must be one strong quoted ETag");
   }
 
+  function identityError(projectId: string): Response | undefined {
+    const expectedProjectId = req.headers.get("x-project-id")?.trim();
+    if (!expectedProjectId) return jsonError(428, "X-Project-Id is required to save the project");
+    if (expectedProjectId !== projectId) return jsonError(409, "Active project changed; reload it before saving again");
+  }
+
   return withActiveProjectSession(req, async (session) => {
     const { projectId, projectPath } = session;
-    const expectedProjectId = req.headers.get("x-project-id")?.trim();
-    if (!expectedProjectId) {
-      return jsonError(428, "X-Project-Id is required to save the project");
-    }
-    if (expectedProjectId !== projectId) {
-      return jsonError(409, "Active project changed; reload it before saving again");
-    }
+    const mismatch = identityError(projectId);
+    if (mismatch) return mismatch;
     return withAgentRunFence(projectPath, async () => {
       let project;
       try {
@@ -97,5 +98,12 @@ export async function PUT(req: Request): Promise<Response> {
         return projectWriteErrorResponse(error);
       }
     });
+  }, {
+    onInvalidSnapshot(projectId, revision) {
+      const mismatch = identityError(projectId);
+      if (mismatch) return mismatch;
+      const actualRevision = quotedRevision(revision);
+      if (expectedRevision !== actualRevision) return revisionConflictResponse(expectedRevision, actualRevision);
+    },
   });
 }

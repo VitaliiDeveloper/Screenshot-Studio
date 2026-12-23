@@ -17,6 +17,8 @@ import {
   PROJECT_SESSION_COOKIE,
   projectSessionRegistry,
 } from "@web/lib/session/project-session.server.js";
+import { fixture as managedProjectFixture } from "@web/lib/managed-projects/managed-project-lifecycle-test-fixtures.js";
+import { ManagedProjectRepository } from "@web/lib/managed-projects/managed-project-repository.server.js";
 import { GET, PUT } from "./route.js";
 
 const storageHooks = vi.hoisted(() => ({
@@ -106,6 +108,8 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
   storageHooks.beforeDestinationRevalidation = undefined;
   delete process.env.PROJECT_PATH;
   await removeTempRoots();
@@ -299,6 +303,52 @@ describe("PUT /api/project", () => {
     expect(readFileSync(file)).toEqual(firstBefore);
     expect(readFileSync(secondFile, "utf8")).toBe(truncated);
   });
+
+  it.each(["managed session", "managed recovery", "configured local"])(
+    "preserves revision and identity checks for a truncated %s document",
+    async (source) => {
+      let projectPath = file;
+      let cookie: string | undefined;
+      let sessionId: string | undefined;
+      if (source !== "configured local") {
+        const { project, repository, config } = await managedProjectFixture();
+        vi.stubEnv("SCREENSHOT_STUDIO_DATA_ROOT", config.root);
+        const open = repository.open.bind(repository);
+        vi.spyOn(ManagedProjectRepository.prototype, "open").mockImplementation(open);
+        projectPath = project.projectPath;
+        if (source === "managed session") {
+          sessionId = (await projectSessionRegistry.openManaged(project.id)).descriptor.sessionId;
+          cookie = cookieFor(sessionId);
+        } else {
+          cookie = `screenshot_studio_managed_project=${project.id}`;
+        }
+      }
+      const initial = await GET(getRequest(cookie));
+      expect(initial.status).toBe(200);
+      const projectId = initial.headers.get("x-project-id")!;
+      const editorRevision = initial.headers.get("etag")!;
+      const original = readFileSync(projectPath);
+      writeFileSync(projectPath, "{");
+      const save = (revision: string, expectedId = projectId) => {
+        const request = putRequest(validProject, revision, expectedId);
+        if (cookie) request.headers.set("cookie", cookie);
+        return PUT(request);
+      };
+
+      expect((await GET(getRequest(cookie))).status).toBe(422);
+      const wrongProject = await save(editorRevision, "other-project");
+      expect(wrongProject.status).toBe(409);
+      expect(wrongProject.headers.has("etag")).toBe(false);
+      const stale = await save(editorRevision);
+      expect(stale.status).toBe(412);
+      expect(stale.headers.get("etag")).toBe(quotedRevision("{"));
+      expect((await save(quotedRevision("{"))).status).toBe(422);
+      expect(readFileSync(projectPath, "utf8")).toBe("{");
+      if (sessionId) expect(projectSessionRegistry.peek(sessionId)?.projectId).toBe(projectId);
+      writeFileSync(projectPath, original);
+      expect((await GET(getRequest(cookie))).status).toBe(200);
+    },
+  );
 
   it("returns 428 without changing bytes when If-Match is missing", async () => {
     const before = readFileSync(file);

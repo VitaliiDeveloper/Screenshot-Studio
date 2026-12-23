@@ -10,7 +10,7 @@ export function quotedRevision(revision: string): string {
   return `"${revision}"`;
 }
 
-function revisionConflictResponse(expectedRevision: string, actualRevision: string): Response {
+export function revisionConflictResponse(expectedRevision: string, actualRevision: string): Response {
   return Response.json({
     error: "Project changed on disk; reload it before saving again",
     expectedRevision,

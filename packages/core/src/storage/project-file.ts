@@ -8,6 +8,7 @@ import {
   parseProjectJson,
   parseProjectJsonValue,
   Project,
+  ProjectValidationError,
   PROJECT_MIGRATIONS,
   type Project as ProjectModel,
   type ProjectMigration,
@@ -41,6 +42,14 @@ export interface ProjectFileIdentity {
 
 export interface IdentifiedProjectSnapshot extends ProjectSnapshot {
   identity: ProjectFileIdentity;
+}
+
+export class ProjectSnapshotValidationError extends ProjectValidationError {
+  override name = "ProjectSnapshotValidationError";
+
+  constructor(error: ProjectValidationError, readonly projectPath: string, readonly revision: string) {
+    super(error.message, error.issues);
+  }
 }
 
 export class ProjectRevisionConflictError extends Error {
@@ -219,15 +228,22 @@ export async function readMigratableProjectSnapshot(
   options: ProjectFileDependencies & { migrations?: readonly ProjectMigration[] } = {},
 ): Promise<MigratableProjectSnapshot> {
   const snapshot = await readIdentifiedProjectBytes(projectPath, options);
-  const source = parseProjectJsonValue(snapshot.bytes.toString("utf8"));
-  const { project, plan } = migrateProject(source, options.migrations ?? PROJECT_MIGRATIONS);
-  return {
-    project,
-    revision: snapshot.revision,
-    identity: snapshot.identity,
-    source,
-    migration: plan,
-  };
+  try {
+    const source = parseProjectJsonValue(snapshot.bytes.toString("utf8"));
+    const { project, plan } = migrateProject(source, options.migrations ?? PROJECT_MIGRATIONS);
+    return {
+      project,
+      revision: snapshot.revision,
+      identity: snapshot.identity,
+      source,
+      migration: plan,
+    };
+  } catch (error) {
+    if (error instanceof ProjectValidationError) {
+      throw new ProjectSnapshotValidationError(error, projectPath, snapshot.revision);
+    }
+    throw error;
+  }
 }
 
 async function createOwnedStage(
