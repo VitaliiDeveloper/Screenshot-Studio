@@ -7,6 +7,7 @@ import {
   mapElementLeaves,
   mirrorElement,
   mirrorGradientAngle,
+  removeElementsById,
 } from "./element-tree.js";
 
 type Box = Pick<Element, "x" | "y" | "width" | "height" | "rotation">;
@@ -51,6 +52,25 @@ const group: GroupElement = {
 };
 
 describe("element tree helpers", () => {
+  it("removes selected leaves and groups, preserving surviving layer order and geometry", () => {
+    const remaining = { ...shape, id: "remaining" };
+    const removed = { ...shape, id: "removed" };
+    const elements: Element[] = [removed, structuredClone(group), remaining];
+
+    removeElementsById(elements, new Set(["removed", "text"]));
+    expect(elements).toEqual([{ ...group, children: [shape] }, remaining]);
+    const survivingGroup = elements[0];
+    removeElementsById(elements, new Set(["unknown"]));
+    expect(elements[0]).toBe(survivingGroup);
+
+    removeElementsById(elements, new Set(["shape"]));
+    expect(elements).toEqual([remaining]);
+
+    elements.push(structuredClone(group));
+    removeElementsById(elements, new Set(["group", "text"]));
+    expect(elements).toEqual([remaining]);
+  });
+
   it("visits and maps every leaf while preserving the group transform", () => {
     expect(elementLeaves(group).map((leaf) => leaf.id)).toEqual(["text", "shape"]);
     const mapped = mapElementLeaves(group, (leaf) => ({ ...leaf, opacity: 0.5 }));

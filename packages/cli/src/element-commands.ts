@@ -23,6 +23,7 @@ import {
   parseFragmentMarkup,
   parseProject,
   preferredAuthoringFont,
+  removeElementsById,
   replaceLayout,
   slotCounterpart,
   slotScreens,
@@ -255,17 +256,6 @@ function createElement(type: AddableElementType, props: Record<string, unknown>,
   }
 }
 
-function removeElement(elements: Element[], elementId: string): Element[] {
-  // Matches the editor: removing a group's last child removes the group too.
-  return elements.flatMap((element): Element[] => {
-    if (element.id === elementId) return [];
-    if (element.type !== "group") return [element];
-    const children = element.children.filter((child) => child.id !== elementId);
-    if (children.length === element.children.length) return [element];
-    return children.length === 0 ? [] : [{ ...element, children }];
-  });
-}
-
 /** Mutates a structured clone so applyElementPatch can edit nested group children in place. */
 function editElementTree(
   project: Project,
@@ -277,7 +267,7 @@ function editElementTree(
   let message: string;
   if (action.kind === "rm") {
     requireElement(screen, action.element);
-    screen.elements = removeElement(screen.elements, action.element);
+    removeElementsById(screen.elements, new Set([action.element]));
     message = `Removed ${action.screen}/${action.element}`;
   } else {
     const element = action.kind === "set"

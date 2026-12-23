@@ -15,6 +15,21 @@ export function mapElementLeaves(
     : transform(element);
 }
 
+export function removeElementsById(elements: Element[], ids: ReadonlySet<string>): void {
+  for (let elementIndex = elements.length - 1; elementIndex >= 0; elementIndex -= 1) {
+    const element = elements[elementIndex]!;
+    if (ids.has(element.id)) {
+      elements.splice(elementIndex, 1);
+      continue;
+    }
+    if (element.type !== "group") continue;
+    const children = element.children.filter((child) => !ids.has(child.id));
+    if (children.length === element.children.length) continue;
+    if (children.length === 0) elements.splice(elementIndex, 1);
+    else element.children = children;
+  }
+}
+
 export function cloneElementWithFreshIds(
   element: Element,
   createId: () => string = () => crypto.randomUUID(),

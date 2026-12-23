@@ -3,6 +3,7 @@ import { produce } from "immer";
 import {
   copyScreenInProject,
   getLayout,
+  removeElementsById,
   removeScreenFromProject,
   replaceLayout,
   resizeStoreOutputArtboards,
@@ -187,24 +188,12 @@ export function removeScreenElement(
   const nextProject = produce(project, (draft) => {
     const screen = draft.layouts.find((layout) => layout.id === layoutId)?.screens
       .find((candidate) => candidate.id === ownerScreenId);
-    if (!screen) return;
-    for (let elementIndex = screen.elements.length - 1; elementIndex >= 0; elementIndex -= 1) {
-      const element = screen.elements[elementIndex]!;
-      if (element.id === id) {
-        screen.elements.splice(elementIndex, 1);
-        continue;
-      }
-      if (element.type !== "group") continue;
-      const childIndex = element.children.findIndex((child) => child.id === id);
-      if (childIndex >= 0) element.children.splice(childIndex, 1);
-      if (element.children.length === 0) screen.elements.splice(elementIndex, 1);
-    }
+    if (screen) removeElementsById(screen.elements, new Set([id]));
   });
+  if (nextProject === project) return { project, selectedItems };
   return {
     project: nextProject,
-    selectedItems: selectedItems.filter(
-      (item) => item.screenId !== ownerScreenId || item.elementId !== id,
-    ),
+    selectedItems: reconcileSelection(getLayout(nextProject, layoutId), activeScreenId, selectedItems),
   };
 }
 
