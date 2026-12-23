@@ -5,8 +5,11 @@ import { afterEach, describe, expect, it } from "vitest";
 import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   ProjectPathError,
+  createProjectCreationIntent,
   inspectProjectPublicationFile,
+  projectCreationIntentPath,
   resolveExistingProjectPath,
+  serializeProjectCreationIntent,
 } from "./project-path.js";
 
 afterEach(removeTempRoots);
@@ -56,7 +59,7 @@ describe("existing project path identity", () => {
     await expect(resolveExistingProjectPath(aliasPath)).resolves.toBe(await realpath(projectPath));
   });
 
-  it("resolves the lock identity while a writer atomically replaces an ordinary project", async () => {
+  it.each(["none", "malformed", "stale"])("resolves the lock identity during atomic replacement with %s recovery intent", async (intentKind) => {
     const directory = await temporaryDirectory();
     const projectPath = join(directory, "app-store-screenshots.json");
     const aliasPath = join(directory, "project-alias.json");
@@ -64,6 +67,17 @@ describe("existing project path identity", () => {
     await writeFile(projectPath, "{}\n");
     await symlink(projectPath, aliasPath);
     const canonicalPath = await realpath(projectPath);
+    const token = "00000000-0000-4000-8000-000000000001";
+    const intentPath = projectCreationIntentPath(projectPath, token);
+    let intentBytes: string | undefined;
+    if (intentKind === "malformed") intentBytes = "{}\n";
+    if (intentKind === "stale") {
+      const evidence = await inspectProjectPublicationFile(projectPath);
+      intentBytes = serializeProjectCreationIntent(createProjectCreationIntent(projectPath, token, evidence.revision, evidence.identity));
+      await writeFile(stagePath, "{}\n");
+      await rename(stagePath, projectPath);
+    }
+    if (intentBytes !== undefined) await writeFile(intentPath, intentBytes);
 
     await Promise.all([
       (async () => {
@@ -78,6 +92,7 @@ describe("existing project path identity", () => {
         }
       })(),
     ]);
+    if (intentBytes !== undefined) expect(await readFile(intentPath, "utf8")).toBe(intentBytes);
   });
 
   it("rejects a directory target with an actionable project-path error", async () => {

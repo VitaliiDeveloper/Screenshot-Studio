@@ -16,6 +16,12 @@ export interface ProjectPathIdentity {
   inode: bigint;
 }
 
+class ProjectRecoveryBindingError extends ProjectPathError {
+  constructor(message: string, readonly identity: ProjectPathIdentity) {
+    super(message);
+  }
+}
+
 export interface ProjectPublicationEvidence {
   identity: ProjectPathIdentity;
   revision: string;
@@ -290,13 +296,13 @@ async function removeTrackedPublicationFile(
 function assertProjectEvidence(
   projectPath: string,
   evidence: ProjectFileEvidence | null,
-  expectedIdentity?: ProjectPathIdentity,
+  expectedIdentity: ProjectPathIdentity,
 ): asserts evidence is ProjectFileEvidence {
   if (!evidence) {
-    throw new ProjectPathError(`Project path must remain a no-follow regular file: ${projectPath}`);
+    throw new ProjectRecoveryBindingError(`Project path must remain a no-follow regular file: ${projectPath}`, expectedIdentity);
   }
-  if (expectedIdentity && !identitiesMatch(evidence.identity, expectedIdentity)) {
-    throw new ProjectPathError(`Project path identity changed during creation recovery: ${projectPath}`);
+  if (!identitiesMatch(evidence.identity, expectedIdentity)) {
+    throw new ProjectRecoveryBindingError(`Project path identity changed during creation recovery: ${projectPath}`, expectedIdentity);
   }
 }
 
@@ -325,30 +331,29 @@ export async function recoverOwnedProjectStages(
 ): Promise<BigIntStats> {
   const directory = dirname(projectPath);
   const pattern = intentEntryPattern(projectPath);
-  const entries = (await readdir(directory)).filter((entry) => pattern.test(entry));
-  if (entries.length === 0) {
-    const stats = await lstatIfExists(projectPath);
-    if (!stats?.isFile()) {
-      throw new ProjectPathError(`Project path must remain a no-follow regular file: ${projectPath}`);
-    }
-    if (expectedIdentity && !identitiesMatch(identityOf(stats), expectedIdentity)) {
-      throw new ProjectPathError(`Project path identity changed during creation recovery: ${projectPath}`);
-    }
-    return stats;
-  }
-
-  let project = await readFileEvidence(projectPath);
-  assertProjectEvidence(projectPath, project, expectedIdentity);
-  const originalIdentity = project.identity;
-  let removed = false;
-
-  for (const entry of entries) {
+  const candidates: CreationIntentCandidate[] = [];
+  for (const entry of await readdir(directory)) {
     const match = pattern.exec(entry);
     if (!match) continue;
     const candidate = await readCreationIntentCandidate(projectPath, entry, match[1]!);
-    if (!candidate) continue;
+    if (candidate) candidates.push(candidate);
+  }
 
-    project = await readFileEvidence(projectPath);
+  const stats = await lstatIfExists(projectPath);
+  if (!stats?.isFile()) {
+    throw new ProjectPathError(`Project path must remain a no-follow regular file: ${projectPath}`);
+  }
+  const originalIdentity = identityOf(stats);
+  if (expectedIdentity && !identitiesMatch(originalIdentity, expectedIdentity)) {
+    throw new ProjectPathError(`Project path identity changed during creation recovery: ${projectPath}`);
+  }
+
+  const ownedCandidates = candidates.filter((candidate) => identitiesMatch(candidate.identity, originalIdentity));
+  if (ownedCandidates.length === 0) return stats;
+  let removed = false;
+
+  for (const candidate of ownedCandidates) {
+    let project = await readFileEvidence(projectPath);
     assertProjectEvidence(projectPath, project, originalIdentity);
     if (!intentMatchesProject(candidate, project)) continue;
     const stagePath = join(directory, candidate.intent.stageFile);
@@ -378,7 +383,7 @@ export async function recoverOwnedProjectStages(
   }
 
   if (removed) await syncDirectoryBestEffort(directory);
-  project = await readFileEvidence(projectPath);
+  const project = await readFileEvidence(projectPath);
   assertProjectEvidence(projectPath, project, originalIdentity);
   return project.stats;
 }
@@ -396,14 +401,21 @@ export async function resolveExistingProjectPath(projectPath: string): Promise<s
   }
 
   let entry: BigIntStats;
-  try {
-    entry = await recoverOwnedProjectStages(canonicalPath);
-  } catch (error) {
-    if (error instanceof ProjectPathError) throw error;
-    throw new ProjectPathError(
-      `Unable to inspect existing project path ${canonicalPath}: ${errorText(error)}`,
-      { cause: error },
-    );
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      entry = await recoverOwnedProjectStages(canonicalPath);
+      break;
+    } catch (error) {
+      if (error instanceof ProjectRecoveryBindingError && attempt < 3) {
+        const named = await lstatIfExists(canonicalPath).catch(() => null);
+        if (named?.isFile() && named.nlink === 1n && !identitiesMatch(identityOf(named), error.identity)) continue;
+      }
+      if (error instanceof ProjectPathError) throw error;
+      throw new ProjectPathError(
+        `Unable to inspect existing project path ${canonicalPath}: ${errorText(error)}`,
+        { cause: error },
+      );
+    }
   }
 
   if (entry.nlink > 1n) {
