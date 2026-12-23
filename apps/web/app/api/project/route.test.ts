@@ -12,7 +12,7 @@ import {
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { captureImportIntentPath } from "@screenshot-studio/cli/capture-import-recovery";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
+import { DURABLE_SCENARIO_TIMEOUT_MS, makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   PROJECT_SESSION_COOKIE,
   projectSessionRegistry,
@@ -382,6 +382,34 @@ describe("PUT /api/project", () => {
       meta: { name: "Renamed", schemaVersion: 1 },
     });
   });
+
+  it("accepts one writer per revision across repeated bursts and allows a stale client to recover", async () => {
+    const staleRevision = await currentRevision();
+    let revision = staleRevision;
+    for (let round = 0; round < 3; round += 1) {
+      const candidates = Array.from({ length: 12 }, (_, index) => ({
+        ...validProject,
+        meta: { ...validProject.meta, name: `Round ${round} writer ${index}` },
+      }));
+      const results = await Promise.all(candidates.map((candidate) => PUT(putRequest(candidate, revision))));
+      expect(results.map((result) => result.status).sort()).toEqual([200, ...Array(11).fill(412)]);
+      const winnerIndex = results.findIndex((result) => result.status === 200);
+      const bytes = readFileSync(file);
+      revision = quotedRevision(bytes);
+      expect(JSON.parse(bytes.toString())).toMatchObject(candidates[winnerIndex]!);
+      for (const result of results) {
+        expect(result.headers.get("etag")).toBe(revision);
+      }
+      expect(await currentRevision()).toBe(revision);
+    }
+
+    const recovered = { ...validProject, meta: { ...validProject.meta, name: "Recovered client" } };
+    const before = readFileSync(file);
+    expect((await PUT(putRequest(recovered, staleRevision))).status).toBe(412);
+    expect(readFileSync(file)).toEqual(before);
+    expect((await PUT(putRequest(recovered, await currentRevision()))).status).toBe(200);
+    expect(JSON.parse(readFileSync(file, "utf8"))).toMatchObject(recovered);
+  }, DURABLE_SCENARIO_TIMEOUT_MS);
 
   it("writes through a symlink project path without replacing the symlink", async () => {
     const alias = join(dir, "project-alias.json");

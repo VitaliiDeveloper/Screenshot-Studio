@@ -32,7 +32,7 @@
     "lint:fix": "eslint . --fix",
     "screenshots": "node packages/cli/bin/screenshots.mjs",
     "site:build": "tsx scripts/build-site.ts",
-    "soak:export": "pnpm build:cli-package && node scripts/export-soak.mjs",
+    "soak:export": "pnpm build:cli-package && node --import tsx scripts/export-soak.mjs",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:core": "vitest run packages/core/src",

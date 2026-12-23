@@ -297,13 +297,13 @@ describe("project session route handlers", () => {
     expect((await registry.openManaged(projectId)).projectId).toBe(projectId);
   });
 
-  it("cancels a parallel recovery from the old cookie when the recovered session closes", async () => {
+  it("cancels a burst of stale recoveries without interrupting an unrelated managed project", async () => {
     const projectId = "project_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
     const managedSource = createStubManagedSource();
     const registry = new ProjectSessionRegistry({ managedSource });
     const url = "http://localhost/api/project-session";
     const cookie = `screenshot_studio_project_session=expired; screenshot_studio_managed_project=${projectId}`;
-    const recover = () => handleProjectSessionGet(new Request(url, { headers: { cookie } }), {
+    const recover = (recoveryCookie = cookie) => handleProjectSessionGet(new Request(url, { headers: { cookie: recoveryCookie } }), {
       registry, recentProjects: { record: async () => undefined },
     });
     const opened = await managedSource.open(projectId);
@@ -311,20 +311,33 @@ describe("project session route handlers", () => {
     const delayed = new Promise<void>((resolve) => { resume = resolve; });
 
     const first = recover();
-    managedSource.open.mockReturnValueOnce(delayed.then(() => opened));
-    const second = recover();
+    const pending = Array.from({ length: 24 }, () => {
+      managedSource.open.mockReturnValueOnce(delayed.then(() => opened));
+      return recover();
+    });
+    const otherProjectId = "project_cccccccccccccccccccccccccccccccc";
+    const otherCookie = `screenshot_studio_project_session=other-expired; screenshot_studio_managed_project=${otherProjectId}`;
+    const other = await recover(otherCookie);
+    expect(other.status).toBe(200);
+    const otherSessionId = (await other.json()).sessionId;
     const { sessionId } = await (await first).json();
     const closed = await handleProjectSessionDelete(new Request(url, {
       method: "DELETE",
       headers: { cookie: `screenshot_studio_project_session=${sessionId}`, "x-project-id": projectId },
     }), { registry });
     resume();
-    const response = await second;
+    const responses = await Promise.all(pending);
 
     expect(closed.status).toBe(204);
-    expect(response.status).toBe(409);
-    expect(response.headers.has("set-cookie")).toBe(false);
+    for (const response of responses) {
+      expect(response.status).toBe(409);
+      expect(response.headers.has("set-cookie")).toBe(false);
+    }
     expect(registry.invalidateManagedProject(projectId)).toBe(0);
+    expect(registry.peek(otherSessionId)?.projectId).toBe(otherProjectId);
+    const reopened = await registry.openManaged(projectId);
+    expect(reopened.descriptor.sessionId).not.toBe(sessionId);
+    expect(registry.peek(otherSessionId)?.projectId).toBe(otherProjectId);
   });
 
   it("does not restore a managed session closed while GET revalidates it", async () => {
