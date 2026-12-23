@@ -332,6 +332,38 @@ describe("edit tools", () => {
       .toEqual(["Track every run", "Hot"]);
   });
 
+  it("serves consistent read-only snapshots while independent MCP clients repeatedly edit", async () => {
+    const { projectPath } = await projectFolder();
+    const reader = await connect({ project: projectPath, readOnly: true });
+    const writers = await Promise.all([connect({ project: projectPath }), connect({ project: projectPath })]);
+    const elements = ["title", "subtitle"];
+    await Promise.all([
+      ...writers.map(async (writer, index) => {
+        for (let revision = 0; revision < 16; revision += 1) {
+          const result = await call(writer, "set_element_text", {
+            screen: "hero", element: elements[index], text: `Writer ${index} revision ${revision}`,
+          });
+          expect(result.isError, textOf(result)).toBeFalsy();
+        }
+      }),
+      (async () => {
+        for (let index = 0; index < 64; index += 1) {
+          const result = await call(reader, "inspect_project", { includeDocument: true });
+          expect(result.isError, textOf(result)).toBeFalsy();
+          expect(result.structuredContent).toMatchObject({
+            revision: expect.stringMatching(/^[a-f0-9]{64}$/),
+            document: { layouts: [{ screens: [{ id: "hero", elements: [
+              expect.objectContaining({ id: "title", content: expect.any(String) }),
+              expect.objectContaining({ id: "subtitle", content: expect.any(String) }),
+            ] }] }] },
+          });
+        }
+      })(),
+    ]);
+    expect((await saved(projectPath)).layouts[0].screens[0].elements.map(({ content }: { content: string }) => content))
+      .toEqual(["Writer 0 revision 15", "Writer 1 revision 15"]);
+  }, DURABLE_SCENARIO_TIMEOUT_MS);
+
   it("serializes parallel edits through the project lock without losing any", async () => {
     const { projectPath } = await projectFolder();
     const client = await connect({ project: projectPath });
