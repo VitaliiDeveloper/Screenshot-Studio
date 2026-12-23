@@ -145,9 +145,9 @@ export class ProjectSessionRegistry {
     };
   }
 
-  cancelRecovery(projectId: string, sessionId: string | null): void {
+  cancelRecovery(projectId: string, sessionId?: string | null): void {
     for (const recovery of this.#pendingRecoveries) {
-      if (recovery.projectId === projectId && recovery.sessionId === sessionId) {
+      if (recovery.projectId === projectId && (sessionId === undefined || recovery.sessionId === sessionId)) {
         recovery.controller.abort(new ManagedProjectLifecycleChangedError());
       }
     }
@@ -258,12 +258,14 @@ export class ProjectSessionRegistry {
   close(sessionId: string, projectId: string): boolean {
     const session = this.#byId.get(sessionId);
     if (!session || session.projectId !== projectId) return false;
+    if (session.descriptor.sourceKind === "managed-project") this.cancelRecovery(projectId);
     this.#byId.delete(sessionId);
     this.#bySourceKey.delete(`${session.descriptor.sourceKind}:${session.projectId}`);
     return true;
   }
 
   invalidateManagedProject(projectId: string): number {
+    this.cancelRecovery(projectId);
     let removed = 0;
     for (const [sessionId, session] of this.#byId) {
       if (session.descriptor.sourceKind !== "managed-project" || session.projectId !== projectId) continue;

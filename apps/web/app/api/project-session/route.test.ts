@@ -297,6 +297,36 @@ describe("project session route handlers", () => {
     expect((await registry.openManaged(projectId)).projectId).toBe(projectId);
   });
 
+  it("cancels a parallel recovery from the old cookie when the recovered session closes", async () => {
+    const projectId = "project_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    const managedSource = createStubManagedSource();
+    const registry = new ProjectSessionRegistry({ managedSource });
+    const url = "http://localhost/api/project-session";
+    const cookie = `screenshot_studio_project_session=expired; screenshot_studio_managed_project=${projectId}`;
+    const recover = () => handleProjectSessionGet(new Request(url, { headers: { cookie } }), {
+      registry, recentProjects: { record: async () => undefined },
+    });
+    const opened = await managedSource.open(projectId);
+    let resume!: () => void;
+    const delayed = new Promise<void>((resolve) => { resume = resolve; });
+
+    const first = recover();
+    managedSource.open.mockReturnValueOnce(delayed.then(() => opened));
+    const second = recover();
+    const { sessionId } = await (await first).json();
+    const closed = await handleProjectSessionDelete(new Request(url, {
+      method: "DELETE",
+      headers: { cookie: `screenshot_studio_project_session=${sessionId}`, "x-project-id": projectId },
+    }), { registry });
+    resume();
+    const response = await second;
+
+    expect(closed.status).toBe(204);
+    expect(response.status).toBe(409);
+    expect(response.headers.has("set-cookie")).toBe(false);
+    expect(registry.invalidateManagedProject(projectId)).toBe(0);
+  });
+
   it("does not restore a managed session closed while GET revalidates it", async () => {
     const registry = new ProjectSessionRegistry({ managedSource: createStubManagedSource() });
     const session = await registry.openManaged("project_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");

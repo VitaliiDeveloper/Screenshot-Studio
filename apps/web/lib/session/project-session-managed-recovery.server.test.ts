@@ -11,6 +11,22 @@ import {
 import { createStubLocalSource, createStubManagedSource } from "./project-session-test-fixtures.js";
 
 describe("ProjectSessionRegistry managed recovery", () => {
+  it("scopes cookie-only cancellation to the original session and invalidation to the project", () => {
+    const registry = new ProjectSessionRegistry();
+    const projectId = "project_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    const anonymous = registry.beginRecovery(projectId, null);
+    const expired = registry.beginRecovery(projectId, "expired");
+    const other = registry.beginRecovery("project_cccccccccccccccccccccccccccccccc", null);
+
+    registry.cancelRecovery(projectId, null);
+    expect(anonymous.signal.aborted).toBe(true);
+    expect(expired.signal.aborted).toBe(false);
+
+    registry.invalidateManagedProject(projectId);
+    expect(expired.signal.aborted).toBe(true);
+    expect(other.signal.aborted).toBe(false);
+  });
+
   it("rehydrates a managed session from its recovery hint after registry loss", async () => {
     const projectId = "project_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
     const managedSource = createStubManagedSource();
