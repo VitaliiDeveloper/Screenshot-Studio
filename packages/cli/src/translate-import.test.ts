@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { removeTempRoots } from "@screenshot-studio/core/test-support";
 import type { CheckReport } from "./check-command.js";
 import { formatCsv, parseCsv } from "./csv.js";
+import { runCopyCommand } from "./copy-commands.js";
+import { runLocaleCommand } from "./locale-commands.js";
 import { runTranslateCommand } from "./translate-commands.js";
 import type { TranslationFile } from "./translate-file.js";
 import { checkReport, exportFile, fillCsv, fixture, importFile, read, textOf } from "./translate-test-support.js";
@@ -24,6 +26,36 @@ describe("translate import", () => {
     // Re-importing the same file is a no-op that still reports fit.
     const again = await importFile(projectPath, file("de.csv"));
     expect(again.report).toMatchObject({ written: 0, unchanged: 2, ok: true });
+  });
+
+  it("exports and imports text from a cloned standalone exact-size screen", async () => {
+    const { projectPath, file } = await fixture();
+    const raw = JSON.parse(await read(projectPath));
+    const [hero] = raw.layouts[0].screens;
+    Object.assign(hero, { platform: "android", device: "phone", storeTargetId: "play-feature-graphic", artboard: { width: 1024, height: 500 } });
+    raw.layouts[0].screens = [hero];
+    await writeFile(projectPath, JSON.stringify(raw));
+    await runLocaleCommand(projectPath, ["add", "de"], { from: "en" });
+    await runCopyCommand(projectPath, ["export"], { out: file("copy.csv") });
+    expect(parseCsv(await read(file("copy.csv")))[1]).toEqual(["hero", "title", "Track every run", "Track every run", "false"]);
+    await exportFile(projectPath, file("de.csv"), { all: "true" });
+    expect(parseCsv(await read(file("de.csv"))).slice(1).map((row) => row.slice(0, 3))).toEqual([
+      ["hero", "title", "Track every run"], ["hero", "badge-label", "4.9 stars"],
+    ]);
+    await fillCsv(file("de.csv"), { "hero/title": "Jeden Lauf" });
+    expect((await importFile(projectPath, file("de.csv"))).report).toMatchObject({ written: 1, skipped: 0 });
+    expect(JSON.parse(await read(projectPath)).layouts[0].screens[1].elements[0].content).toBe("Jeden Lauf");
+  });
+
+  it.each(["status", "markup", "screen", "element", "source", "target_screen", "length_hint"])("round-trips CSV for locale %s even when the code is also a column name", async (locale) => {
+    const { projectPath, file } = await fixture();
+    await runLocaleCommand(projectPath, ["add", locale], { from: "en" });
+    await exportFile(projectPath, file("locale.csv"), { locale });
+    expect(parseCsv(await read(file("locale.csv")))[0]![3]).toBe(locale);
+    await fillCsv(file("locale.csv"), { "hero/title": "New title" });
+    expect((await importFile(projectPath, file("locale.csv"))).report).toMatchObject({ locale, written: 1, skipped: 0 });
+    const target = JSON.parse(await read(projectPath)).layouts[0].screens.find((screen: { locale: string }) => screen.locale === locale);
+    expect(target.elements[0].content).toBe("New title");
   });
 
   it("carries highlights over each imported edit and drops the ones a rewrite cuts through", async () => {
@@ -166,7 +198,7 @@ describe("translate import", () => {
     const write = async (name: string, body: string) => { await writeFile(file(name), body); return file(name); };
     await expect(importFile(projectPath, await write("multi.csv", "screen,element,source,de,ar\r\n")))
       .rejects.toThrow(/unknown columns: ar.*copy import/);
-    await expect(importFile(projectPath, await write("ctx.csv", "screen,element,source,status\r\n")))
+    await expect(importFile(projectPath, await write("empty-locale.csv", "screen,element,source,\r\n")))
       .rejects.toThrow(/column 4 must be the target locale/);
     await expect(importFile(projectPath, await write("short.csv", "screen,element,source\r\n")))
       .rejects.toThrow(/header must start with screen,element,source,<locale>/);
@@ -184,6 +216,29 @@ describe("translate import", () => {
       .rejects.toThrow(/row 1 needs string/);
     await expect(importFile(projectPath, await write("broken.json", "{"))).rejects.toThrow(/not valid JSON/);
     await expect(importFile(projectPath, await write("x.txt", ""))).rejects.toThrow(/\.csv or \.json/);
+  });
+
+  it("matches measured fit issues to exact screen and layer IDs containing slashes", async () => {
+    const { projectPath, file } = await fixture();
+    const raw = JSON.parse(await read(projectPath));
+    const screens = raw.layouts[0].screens;
+    screens[2].id = "a/b";
+    screens[2].elements[0].id = "c";
+    screens[3].id = "a";
+    screens[3].elements[1].children[0].id = "b/c";
+    await writeFile(projectPath, JSON.stringify(raw));
+    await exportFile(projectPath, file("de.csv"));
+    await fillCsv(file("de.csv"), { "hero/title": "Jeden Lauf", "more/badge-label": "Top bewertet" });
+    const measure = async () => checkReport([
+      { screenId: "a/b", elementId: "c", locale: "de" },
+      { screenId: "a", elementId: "b/c", locale: "de" },
+    ]);
+    const { report } = await importFile(projectPath, file("de.csv"), { render: "true" }, measure);
+    expect(report.fit).toEqual([
+      expect.objectContaining({ screen: "hero", element: "title", targetScreen: "a/b", targetElement: "c" }),
+      expect.objectContaining({ screen: "more", element: "badge-label", targetScreen: "a", targetElement: "b/c" }),
+    ]);
+    expect(report.otherOverflows).toBe(0);
   });
 
   it("--render reports measured overflow of imported layers and counts other overflows", async () => {

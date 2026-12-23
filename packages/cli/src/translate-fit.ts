@@ -132,12 +132,12 @@ export function staticFitIssues(targets: FitTarget[]): FitIssue[] {
 
 /** The measured overflows of `targets` in `locale`, and how many other layers there also overflow. */
 export function measuredFitIssues(report: CheckReport, targets: FitTarget[], locale: string): { issues: FitIssue[]; others: number } {
-  const byLayer = new Map(targets.map((target) => [`${target.screen.id}/${target.element.id}`, target]));
+  const byLayer = new Map(targets.map((target) => [JSON.stringify([target.screen.id, target.element.id]), target]));
   const overflows = report.issues.filter((issue) => issue.kind === "text-overflow" && issue.locale === locale);
   const issues: FitIssue[] = [];
   let others = 0;
   for (const overflow of overflows) {
-    const target = byLayer.get(`${overflow.screenId}/${overflow.elementId}`);
+    const target = byLayer.get(JSON.stringify([overflow.screenId, overflow.elementId]));
     if (!target) {
       others += 1;
       continue;

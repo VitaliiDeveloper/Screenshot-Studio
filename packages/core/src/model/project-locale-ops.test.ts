@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { Project as ProjectSchema, type Project, type Screen, type ScreenSetPolicy } from "./schema.js";
 import { createTextElement } from "./factories.js";
-import { cloneLocaleSet, copyScreenToLocale, missingLocaleScreens } from "./project-locale-ops.js";
+import { cloneLocaleSet, copyScreenToLocale, localeCounterpartScreen, missingLocaleScreens } from "./project-locale-ops.js";
 
 const IPHONE = { width: 1320, height: 2868 };
 const IPHONE_65 = { width: 1284, height: 2778 };
@@ -49,6 +49,43 @@ const layoutOf = (value: Project) => value.layouts[0]!;
 const localeNames = (value: Project, locale: string) => layoutOf(value).screens
   .filter((candidate) => candidate.locale === locale)
   .map((candidate) => `${candidate.name}${candidate.storeTargetId ? `@${candidate.storeTargetId}` : ""}`);
+
+describe("locale counterparts", () => {
+  it("pairs standalone slots by their order among unpaired screens and variants by their roots", () => {
+    const standalone = (id: string, locale: string) => screen(id, "Untitled", locale, { storeTargetId: "6.5", artboard: IPHONE_65 });
+    const source = project([
+      screen("hero", "Untitled", "en"),
+      standalone("first", "en"),
+      variant("hero-65", "Untitled", "en", "hero"),
+      standalone("second", "en"),
+      screen("hero-de", "Untitled", "de"),
+      variant("hero-de-65", "Untitled", "de", "hero-de"),
+      standalone("first-de", "de"),
+      standalone("second-de", "de"),
+    ]);
+    const layout = layoutOf(source);
+    const counterpart = (id: string) => localeCounterpartScreen(layout, layout.screens.find((candidate) => candidate.id === id)!, "de")?.id;
+    expect(counterpart("first")).toBe("first-de");
+    expect(counterpart("second")).toBe("second-de");
+    expect(counterpart("hero-65")).toBe("hero-de-65");
+  });
+
+  it("does not pair a standalone slot with a variant or guess when standalone counts differ", () => {
+    const source = project([
+      screen("hero", "Untitled", "en"),
+      screen("more", "Untitled", "en"),
+      screen("first", "Untitled", "en", { storeTargetId: "6.5", artboard: IPHONE_65 }),
+      variant("hero-65", "Untitled", "en", "hero"),
+      screen("hero-de", "Untitled", "de"),
+      screen("more-de", "Untitled", "de"),
+      variant("hero-de-65", "Untitled", "de", "hero-de"),
+      variant("more-de-65", "Untitled", "de", "more-de"),
+    ]);
+    const layout = layoutOf(source);
+    expect(localeCounterpartScreen(layout, layout.screens[2]!, "de")).toBeUndefined();
+    expect(localeCounterpartScreen(layout, layout.screens[3]!, "de")?.id).toBe("hero-de-65");
+  });
+});
 
 describe("missing locale screens", () => {
   it("reports source screens another locale lacks and copies one back into place", () => {
