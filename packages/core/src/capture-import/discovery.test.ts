@@ -48,6 +48,57 @@ describe("discoverCaptureImport", () => {
     expect(discovery.fingerprint).toMatch(/^[0-9a-f]{64}$/);
   });
 
+  it.each([
+    ["..", "unsafe-path"],
+    [".", "unsafe-path"],
+    ["C:", "unsafe-path"],
+    ["con", "unsafe-path"],
+    [".hidden", "hidden-path"],
+    ["ü".repeat(60), "path-too-long"],
+  ])("rejects original input paths under the invalid wrapper %s", (wrapper, code) => {
+    const capturePath = `${wrapper}/screenshots/apple/iphone/en/01.png`;
+    const assetPath = `${wrapper}/assets/icon.png`;
+    const discovery = discoverCaptureImport({
+      files: [file(capturePath), file(assetPath)],
+      limits: { maxPathBytes: 128 },
+    });
+
+    expect(discovery.captures).toEqual([]);
+    expect(discovery.assets).toEqual([]);
+    expect(discovery.invalidEntries).toMatchObject([
+      { code, path: assetPath },
+      { code, path: capturePath },
+    ]);
+  });
+
+  it("retains valid wrapped inputs alongside invalid original paths but blocks the plan", () => {
+    const hiddenPath = "Selected/assets/.private.png";
+    const unsafePath = "../screenshots/apple/iphone/en/02.png";
+    const discovery = discoverCaptureImport({
+      files: [
+        file("Selected/screenshots/apple/iphone/en/01.png"),
+        file("Selected/assets/icon.png"),
+        file(hiddenPath),
+        file(unsafePath),
+      ],
+    });
+
+    expect(discovery.captures.map(({ sourcePath }) => sourcePath)).toEqual([
+      "screenshots/apple/iphone/en/01.png",
+    ]);
+    expect(discovery.assets.map(({ sourcePath }) => sourcePath)).toEqual(["assets/icon.png"]);
+    expect(discovery.invalidEntries).toMatchObject([
+      { code: "unsafe-path", path: unsafePath },
+      { code: "hidden-path", path: hiddenPath },
+    ]);
+    expect(planCaptureImport({
+      project: sampleProject(),
+      layoutId: "default",
+      destinationKind: "current-project",
+      discovery,
+    }).canApply).toBe(false);
+  });
+
   it("keeps the existing CLI capture-root shape and explains unsupported entries", () => {
     const discovery = discoverCaptureImport({
       files: [
