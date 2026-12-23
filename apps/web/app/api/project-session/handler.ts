@@ -82,15 +82,17 @@ export async function handleProjectSessionGet(
   request: Request,
   dependencies: ProjectSessionHandlerDependencies = {},
 ): Promise<Response> {
+  const registry = dependencies.registry ?? projectSessionRegistry;
+  const requestedSessionId = sessionIdFromRequest(request);
+  const existingSession = requestedSessionId ? registry.peek(requestedSessionId) : undefined;
+  const recoveryId = existingSession ? null : managedProjectIdFromRequest(request);
+  const recovery = recoveryId ? registry.beginRecovery(recoveryId, requestedSessionId) : undefined;
   try {
-    const registry = dependencies.registry ?? projectSessionRegistry;
-    const requestedSessionId = sessionIdFromRequest(request);
-    const existingSession = requestedSessionId ? registry.peek(requestedSessionId) : undefined;
-    const session = await resolveActiveProjectSession(request, dependencies);
+    const session = await resolveActiveProjectSession(request, dependencies, recovery?.signal);
     if (session !== existingSession) {
       await (dependencies.recentProjects ?? recentProjectsStore).record(session).catch(() => undefined);
     }
-    if (registry.peek(session.descriptor.sessionId) !== session) {
+    if (recovery?.signal.aborted || registry.peek(session.descriptor.sessionId) !== session) {
       return jsonError(409, "Active project changed; reload it before continuing");
     }
     return descriptorResponse(session, request);
@@ -106,6 +108,8 @@ export async function handleProjectSessionGet(
       });
     }
     return projectSessionErrorResponse(error);
+  } finally {
+    recovery?.finish();
   }
 }
 
@@ -126,6 +130,7 @@ export async function handleProjectSessionDelete(
     return jsonError(409, "Active project changed; reload it before continuing");
   }
   if (sessionId && session) registry.close(sessionId, expectedProjectId);
+  else if (activeProjectId) registry.cancelRecovery(activeProjectId, sessionId);
   const headers = expiredProjectSessionResponseHeaders(request);
   return new Response(null, {
     status: 204,

@@ -113,6 +113,11 @@ export class ProjectSessionRegistry {
   readonly #byId = new Map<string, ProjectSession>();
   readonly #bySourceKey = new Map<string, ProjectSession>();
   readonly #reservedSessionIds = new Set<string>();
+  readonly #pendingRecoveries = new Set<{
+    projectId: string;
+    sessionId: string | null;
+    controller: AbortController;
+  }>();
   readonly #createSessionId: () => string;
   readonly #localSource: ProjectSourceAdapter<string, OpenedProjectSource>;
   readonly #managedSource: ProjectSourceAdapter<string, OpenedProjectSource>;
@@ -127,8 +132,25 @@ export class ProjectSessionRegistry {
     return this.#open(this.#localSource, requestedPath);
   }
 
-  async openManaged(projectId: string): Promise<ProjectSession> {
-    return this.#open(this.#managedSource, projectId);
+  async openManaged(projectId: string, signal?: AbortSignal): Promise<ProjectSession> {
+    return this.#open(this.#managedSource, projectId, signal);
+  }
+
+  beginRecovery(projectId: string, sessionId: string | null) {
+    const recovery = { projectId, sessionId, controller: new AbortController() };
+    this.#pendingRecoveries.add(recovery);
+    return {
+      signal: recovery.controller.signal,
+      finish: () => this.#pendingRecoveries.delete(recovery),
+    };
+  }
+
+  cancelRecovery(projectId: string, sessionId: string | null): void {
+    for (const recovery of this.#pendingRecoveries) {
+      if (recovery.projectId === projectId && recovery.sessionId === sessionId) {
+        recovery.controller.abort(new ManagedProjectLifecycleChangedError());
+      }
+    }
   }
 
   reserveSessionId(): string {
@@ -155,8 +177,13 @@ export class ProjectSessionRegistry {
     }, reservedSessionId);
   }
 
-  async #open(source: ProjectSourceAdapter<string, OpenedProjectSource>, request: string): Promise<ProjectSession> {
+  async #open(
+    source: ProjectSourceAdapter<string, OpenedProjectSource>,
+    request: string,
+    signal?: AbortSignal,
+  ): Promise<ProjectSession> {
     const opened = await source.open(request);
+    signal?.throwIfAborted();
     return this.#register(source.kind, opened);
   }
 
@@ -351,6 +378,7 @@ export interface ActiveProjectResolverDependencies {
 export async function resolveActiveProjectSession(
   request?: Pick<Request, "headers">,
   dependencies: ActiveProjectResolverDependencies = {},
+  recoverySignal?: AbortSignal,
 ): Promise<LocalProjectSession> {
   const registry = dependencies.registry ?? projectSessionRegistry;
   const sessionId = sessionIdFromRequest(request);
@@ -367,8 +395,9 @@ export async function resolveActiveProjectSession(
   const managedProjectId = managedProjectIdFromRequest(request);
   if (managedProjectId) {
     try {
-      return await registry.openManaged(managedProjectId);
+      return await registry.openManaged(managedProjectId, recoverySignal);
     } catch (error) {
+      recoverySignal?.throwIfAborted();
       if (!isManagedProjectNotFoundError(error)) {
         throw new ManagedProjectRecoveryError(error);
       }
