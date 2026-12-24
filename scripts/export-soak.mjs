@@ -13,13 +13,13 @@ import JSZip from "jszip";
 import { PNG } from "pngjs";
 import { workspaceSharpRuntimePackages } from "./packed-sharp-runtime.mjs";
 import { pnpmCommand } from "./pnpm-command.mjs";
+import { buildBundleEntries, DEFAULT_STORE_SPECS } from "../packages/core/src/export/index.ts";
 
 const execFile = promisify(execFileCallback);
 const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const stagedPackage = join(repoRoot, "packages", "cli", "package");
 const livingProject = join(repoRoot, "examples", "connected-launch");
 const hostPrefix = "screenshot-studio-web-";
-const expectedSize = { width: 1206, height: 2622 };
 const defaultSamples = 5;
 
 export const budgets = {
@@ -129,7 +129,13 @@ async function createProject(destination, locales) {
   await cp(join(livingProject, "assets"), join(destination, "assets"), { recursive: true });
   const projectPath = join(destination, "app-store-screenshots.json");
   await writeFile(projectPath, `${JSON.stringify(project, null, 2)}\n`);
-  return { projectPath, screenCount: layout.screens.length };
+  const sizes = new Map(buildBundleEntries(project, layout.id, DEFAULT_STORE_SPECS).map(({ relativePath, target }) => [
+    relativePath, `${target.width}x${target.height}`,
+  ]));
+  if (sizes.size !== layout.screens.length) {
+    throw new Error(`Expected ${layout.screens.length} planned PNGs, found ${sizes.size}`);
+  }
+  return { projectPath, sizes };
 }
 
 async function processTreeRssKiB(rootPid) {
@@ -214,24 +220,30 @@ async function listFiles(root, directory = root) {
   return files;
 }
 
-function assertOpaqueExactPng(bytes, relativePath) {
+function opaquePngSize(bytes, relativePath) {
   const png = PNG.sync.read(bytes);
-  if (png.width !== expectedSize.width || png.height !== expectedSize.height) {
-    throw new Error(`${relativePath} has ${png.width}x${png.height}, expected ${expectedSize.width}x${expectedSize.height}`);
-  }
   for (let index = 3; index < png.data.length; index += 4) {
     if (png.data[index] !== 255) throw new Error(`${relativePath} contains alpha`);
   }
+  return `${png.width}x${png.height}`;
 }
 
-async function validateOutputs(outDir, expectedPngCount) {
+export async function validateOutputs(outDir, sizes) {
+  const expectedPngCount = sizes.size;
   const files = await listFiles(outDir);
   const pngFiles = files.filter((file) => file.relativePath.endsWith(".png"));
   const zipFile = files.find((file) => file.relativePath === "app-store-screenshots-bundle.zip");
   if (pngFiles.length !== expectedPngCount || !zipFile || files.length !== expectedPngCount + 1) {
     throw new Error(`Expected ${expectedPngCount} PNGs plus one ZIP, found ${files.length} files`);
   }
-  for (const file of pngFiles) assertOpaqueExactPng(await readFile(file.path), file.relativePath);
+  for (const file of pngFiles) {
+    const expectedSize = sizes.get(file.relativePath);
+    if (!expectedSize) throw new Error(`Unexpected exported PNG: ${file.relativePath}`);
+    const actualSize = opaquePngSize(await readFile(file.path), file.relativePath);
+    if (actualSize !== expectedSize) {
+      throw new Error(`${file.relativePath} has ${actualSize}, expected ${expectedSize}`);
+    }
+  }
 
   const zip = await JSZip.loadAsync(await readFile(zipFile.path));
   const zipEntries = Object.values(zip.files)
@@ -295,14 +307,14 @@ async function runHarness({ name, project, samples, bin, consumer, outputRoot })
       outDir,
     ], consumer);
     await assertHostCleanup(hostsBefore);
-    const manifest = await validateOutputs(outDir, project.screenCount);
+    const manifest = await validateOutputs(outDir, project.sizes);
     referenceManifest ??= manifest;
     if (JSON.stringify(manifest) !== JSON.stringify(referenceManifest)) {
       throw new Error(`${name} output hashes changed at sample ${index + 1}`);
     }
     results.push(result);
   }
-  return summarizeSamples(results, project.screenCount, referenceManifest);
+  return summarizeSamples(results, project.sizes.size, referenceManifest);
 }
 
 function assertBudgets(report) {

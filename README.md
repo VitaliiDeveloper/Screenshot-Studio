@@ -102,7 +102,7 @@ Homebrew, `npx`, export-only installs, and what runs on each system are in
 | **Packs** | Design packs that restyle screens and screen packs that add finished ones, including panoramas. | [Design packs and screen packs](docs/packs.md) |
 | **Agents** | Your own coding agent through the CLI, any MCP client, or Claude Code and Codex in the editor's Agent panel. | [Agents](docs/agents.md), [MCP server](docs/mcp.md) |
 | **Store upload** | Human-only uploads to App Store Connect, Google Play, and the Microsoft Store, or a fastlane-ready export. | [Upload to a store](docs/upload.md) |
-| **CI** | A GitHub Action fails a pull request on check blockers and exports the set as an artifact. | [In CI](docs/ci.md) |
+| **CI** | A GitHub Action fails a pull request on check blockers and exports the set, and can show changed screens side by side in a review artifact. | [In CI](docs/ci.md) |
 
 How it compares with fastlane frameit, Figma templates, hosted generators, and agent-based
 generators: [Comparison](docs/comparison.md).
@@ -178,6 +178,7 @@ sizes, and frames are separate concepts: [Project format](docs/project-format.md
 | Capture from a Simulator or an Android device | [Capture](docs/capture.md) |
 | Translate and check that text fits | [Localization](docs/localization.md), [Typography](docs/typography.md) |
 | Restyle screens or add finished ones | [Design packs and screen packs](docs/packs.md) |
+| Evaluate an agent on 30 tasks | [Agent evaluations](evals/README.md) |
 | Work with a coding agent | [Agents](docs/agents.md), [MCP server](docs/mcp.md), [Agent panel on Windows](docs/agents-windows.md) |
 | Publish to a store | [Upload to a store](docs/upload.md), [Microsoft Store upload](docs/microsoft-store-upload.md) |
 | Check and export in CI | [In CI](docs/ci.md) |

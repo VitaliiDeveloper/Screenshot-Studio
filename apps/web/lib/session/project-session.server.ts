@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 import { createHash, randomUUID } from "node:crypto";
+import { basename, dirname } from "node:path";
 import { ProjectValidationError } from "@screenshot-studio/core/model";
 import {
   ProjectPathError,
+  ProjectSnapshotValidationError,
   readMigratableProjectSnapshot,
   resolveExistingProjectPath,
 } from "@screenshot-studio/core/storage";
@@ -11,6 +13,7 @@ import {
   ManagedProjectRepository,
   type ManagedProjectRecord,
 } from "@web/lib/managed-projects/managed-project-repository.server.js";
+import { ManagedProjectLifecycleChangedError } from "@web/lib/managed-projects/managed-project-mutation-guard.server.js";
 import { resolveManagedProjectStorageConfig } from "@web/lib/managed-projects/managed-project-config.server.js";
 import { jsonError } from "@web/lib/api-error-response.server.js";
 import { resolveConfiguredProjectPath } from "./project-path.js";
@@ -55,6 +58,10 @@ export interface ProjectSourceAdapter<TRequest, TOpenedSource> {
   open(request: TRequest): Promise<TOpenedSource>;
 }
 
+function localProjectId(projectPath: string): string {
+  return createHash("sha256").update(projectPath).digest("hex");
+}
+
 export class LocalFileProjectSourceAdapter implements ProjectSourceAdapter<
   string,
   OpenedProjectSource
@@ -67,7 +74,7 @@ export class LocalFileProjectSourceAdapter implements ProjectSourceAdapter<
     const snapshot = await readMigratableProjectSnapshot(projectPath);
     return {
       name: snapshot.project.meta.name,
-      projectId: createHash("sha256").update(projectPath).digest("hex"),
+      projectId: localProjectId(projectPath),
       projectPath,
       displayLocation: projectPath,
       capabilities: LOCAL_CAPABILITIES,
@@ -112,6 +119,11 @@ export class ProjectSessionRegistry {
   readonly #byId = new Map<string, ProjectSession>();
   readonly #bySourceKey = new Map<string, ProjectSession>();
   readonly #reservedSessionIds = new Set<string>();
+  readonly #pendingRecoveries = new Set<{
+    projectId: string;
+    sessionId: string | null;
+    controller: AbortController;
+  }>();
   readonly #createSessionId: () => string;
   readonly #localSource: ProjectSourceAdapter<string, OpenedProjectSource>;
   readonly #managedSource: ProjectSourceAdapter<string, OpenedProjectSource>;
@@ -126,8 +138,25 @@ export class ProjectSessionRegistry {
     return this.#open(this.#localSource, requestedPath);
   }
 
-  async openManaged(projectId: string): Promise<ProjectSession> {
-    return this.#open(this.#managedSource, projectId);
+  async openManaged(projectId: string, signal?: AbortSignal): Promise<ProjectSession> {
+    return this.#open(this.#managedSource, projectId, signal);
+  }
+
+  beginRecovery(projectId: string, sessionId: string | null) {
+    const recovery = { projectId, sessionId, controller: new AbortController() };
+    this.#pendingRecoveries.add(recovery);
+    return {
+      signal: recovery.controller.signal,
+      finish: () => this.#pendingRecoveries.delete(recovery),
+    };
+  }
+
+  cancelRecovery(projectId: string, sessionId?: string | null): void {
+    for (const recovery of this.#pendingRecoveries) {
+      if (recovery.projectId === projectId && (sessionId === undefined || recovery.sessionId === sessionId)) {
+        recovery.controller.abort(new ManagedProjectLifecycleChangedError());
+      }
+    }
   }
 
   reserveSessionId(): string {
@@ -154,8 +183,13 @@ export class ProjectSessionRegistry {
     }, reservedSessionId);
   }
 
-  async #open(source: ProjectSourceAdapter<string, OpenedProjectSource>, request: string): Promise<ProjectSession> {
+  async #open(
+    source: ProjectSourceAdapter<string, OpenedProjectSource>,
+    request: string,
+    signal?: AbortSignal,
+  ): Promise<ProjectSession> {
     const opened = await source.open(request);
+    signal?.throwIfAborted();
     return this.#register(source.kind, opened);
   }
 
@@ -206,30 +240,38 @@ export class ProjectSessionRegistry {
 
   async revalidateManagedSession(session: ProjectSession, touch = true): Promise<ProjectSession> {
     if (session.descriptor.sourceKind !== "managed-project") return session;
+    const assertCurrent = () => {
+      if (this.peek(session.descriptor.sessionId) !== session) throw new ManagedProjectLifecycleChangedError();
+    };
+    let opened: OpenedProjectSource;
     try {
-      const opened = await this.#managedSource.open(session.projectId);
+      opened = await this.#managedSource.open(session.projectId);
       if (opened.projectId !== session.projectId) throw new Error("Managed project identity changed");
-      session.projectPath = opened.projectPath;
-      session.descriptor.name = opened.name;
-      session.descriptor.lifecycleRevision = opened.lifecycleRevision;
-      session.descriptor.capabilities = opened.capabilities;
-      if (touch) this.#touch(session);
-      return session;
     } catch (error) {
-      if (!isStorageLockTimeout(error)) this.invalidateManagedProject(session.projectId);
+      assertCurrent();
+      if (!isStorageLockTimeout(error) && !isInvalidSnapshot(error)) this.invalidateManagedProject(session.projectId);
       throw error;
     }
+    assertCurrent();
+    session.projectPath = opened.projectPath;
+    session.descriptor.name = opened.name;
+    session.descriptor.lifecycleRevision = opened.lifecycleRevision;
+    session.descriptor.capabilities = opened.capabilities;
+    if (touch) this.#touch(session);
+    return session;
   }
 
   close(sessionId: string, projectId: string): boolean {
     const session = this.#byId.get(sessionId);
     if (!session || session.projectId !== projectId) return false;
+    if (session.descriptor.sourceKind === "managed-project") this.cancelRecovery(projectId);
     this.#byId.delete(sessionId);
     this.#bySourceKey.delete(`${session.descriptor.sourceKind}:${session.projectId}`);
     return true;
   }
 
   invalidateManagedProject(projectId: string): number {
+    this.cancelRecovery(projectId);
     let removed = 0;
     for (const [sessionId, session] of this.#byId) {
       if (session.descriptor.sourceKind !== "managed-project" || session.projectId !== projectId) continue;
@@ -268,8 +310,13 @@ function isManagedProjectNotFoundError(error: unknown): boolean {
     || (error instanceof Error && error.name === "ManagedProjectNotFoundError");
 }
 
+function isInvalidSnapshot(error: unknown): error is ProjectSnapshotValidationError {
+  return error instanceof ProjectSnapshotValidationError
+    || (error instanceof Error && error.name === "ProjectSnapshotValidationError");
+}
+
 class ManagedProjectRecoveryError extends Error {
-  constructor(cause: unknown) {
+  constructor(cause: unknown, readonly projectId: string) {
     super("Unable to reopen the managed project", { cause });
     this.name = "ManagedProjectRecoveryError";
   }
@@ -344,6 +391,7 @@ export interface ActiveProjectResolverDependencies {
 export async function resolveActiveProjectSession(
   request?: Pick<Request, "headers">,
   dependencies: ActiveProjectResolverDependencies = {},
+  recoverySignal?: AbortSignal,
 ): Promise<LocalProjectSession> {
   const registry = dependencies.registry ?? projectSessionRegistry;
   const sessionId = sessionIdFromRequest(request);
@@ -354,16 +402,17 @@ export async function resolveActiveProjectSession(
       return await registry.revalidateManagedSession(selected);
     } catch (error) {
       if (isManagedProjectNotFoundError(error)) throw new NoActiveProjectError();
-      throw new ManagedProjectRecoveryError(error);
+      throw new ManagedProjectRecoveryError(error, selected.projectId);
     }
   }
   const managedProjectId = managedProjectIdFromRequest(request);
   if (managedProjectId) {
     try {
-      return await registry.openManaged(managedProjectId);
+      return await registry.openManaged(managedProjectId, recoverySignal);
     } catch (error) {
+      recoverySignal?.throwIfAborted();
       if (!isManagedProjectNotFoundError(error)) {
-        throw new ManagedProjectRecoveryError(error);
+        throw new ManagedProjectRecoveryError(error, managedProjectId);
       }
       // A missing project makes the recovery hint stale; configured local startup may proceed.
     }
@@ -402,11 +451,22 @@ async function answeringLockErrors(operation: () => Promise<Response>): Promise<
   }
 }
 
+function invalidProjectSnapshot(error: unknown) {
+  const snapshot = error instanceof ManagedProjectRecoveryError ? error.cause : error;
+  if (!isInvalidSnapshot(snapshot)) return;
+  if (error instanceof ManagedProjectRecoveryError) {
+    // Repository startup can also validate a different project's outstanding publication.
+    if (basename(dirname(snapshot.projectPath)) !== error.projectId) return;
+    return { projectId: error.projectId, revision: snapshot.revision };
+  }
+  return { projectId: localProjectId(snapshot.projectPath), revision: snapshot.revision };
+}
+
 export function projectSessionErrorResponse(error: unknown): Response {
   const lockError = projectLockErrorResponse(error instanceof ManagedProjectRecoveryError ? error.cause : error);
   if (lockError) return lockError;
   const status = error instanceof NoActiveProjectError ? 409
-    : error instanceof ProjectValidationError ? 422
+    : error instanceof ProjectValidationError || invalidProjectSnapshot(error) ? 422
       : error instanceof ProjectPathError ? 400
         : 500;
   return Response.json(
@@ -418,13 +478,17 @@ export function projectSessionErrorResponse(error: unknown): Response {
 export async function withActiveProjectSession(
   request: Pick<Request, "headers"> | undefined,
   operation: (session: ProjectSession) => Promise<Response>,
-  dependencies: ActiveProjectResolverDependencies = {},
+  dependencies: ActiveProjectResolverDependencies & {
+    onInvalidSnapshot?: (projectId: string, revision: string) => Response | undefined;
+  } = {},
 ): Promise<Response> {
   let session: ProjectSession;
   try {
     session = await resolveActiveProjectSession(request, dependencies);
   } catch (error) {
-    return projectSessionErrorResponse(error);
+    const invalid = invalidProjectSnapshot(error);
+    const response = invalid && dependencies.onInvalidSnapshot?.(invalid.projectId, invalid.revision);
+    return response ?? projectSessionErrorResponse(error);
   }
   return answeringLockErrors(() => operation(session));
 }
@@ -444,7 +508,7 @@ export async function withExistingProjectSessionReadOnly(
     return answeringLockErrors(() => operation(revalidated));
   } catch (error) {
     return projectSessionErrorResponse(
-      isManagedProjectNotFoundError(error) ? new NoActiveProjectError() : new ManagedProjectRecoveryError(error),
+      isManagedProjectNotFoundError(error) ? new NoActiveProjectError() : new ManagedProjectRecoveryError(error, session.projectId),
     );
   }
 }

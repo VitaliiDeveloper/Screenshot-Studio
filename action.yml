@@ -2,6 +2,10 @@ name: Screenshot Studio
 description: Check a Screenshot Studio project, export its store screenshots, and upload them as a workflow artifact.
 
 inputs:
+  baseline-project:
+    description: Optional second checkout's project to render for a before/after review. Requires a fresh out folder.
+    required: false
+    default: ""
   project:
     description: Path to app-store-screenshots.json or the folder that contains it, relative to the workspace.
     required: true
@@ -18,7 +22,7 @@ inputs:
     required: false
     default: "false"
   out:
-    description: Export folder, relative to the workspace.
+    description: Export folder, relative to the workspace. Each invocation in a job needs its own; a second one that resolves to the same folder fails.
     required: false
     default: screenshots-export
   artifact-name:
@@ -27,11 +31,14 @@ inputs:
     default: screenshots-${{ github.job }}
 
 outputs:
+  review-path:
+    description: Local visual review directory when baseline-project is set.
+    value: ${{ steps.review.outputs.path }}
   out:
     description: Absolute path of the export folder.
     value: ${{ steps.resolve.outputs.out }}
   check-log:
-    description: File holding the `screenshots check` output, written even when the check fails.
+    description: File holding this invocation's `screenshots check` output, written even when the check fails.
     value: ${{ steps.resolve.outputs.check-log }}
   cache-hit:
     description: "`true` when the Playwright Chromium came from the cache, `false` when it was downloaded."
@@ -49,6 +56,7 @@ runs:
       shell: bash
       env:
         INPUT_PROJECT: ${{ inputs.project }}
+        BASELINE: ${{ inputs.baseline-project }}
         INPUT_PROFILE: ${{ inputs.profile }}
         INPUT_FAIL_ON_WARNING: ${{ inputs.fail-on-warning }}
         INPUT_OUT: ${{ inputs.out }}
@@ -64,14 +72,30 @@ runs:
         cli_version="$(node -p 'require(process.argv[1]).version' "$ACTION_PATH/packages/cli/package.json")"
         cli_prefix="$RUNNER_TEMP/screenshot-studio-cli"
         mkdir -p "$cli_prefix"
+        out="$(realpath -m "$INPUT_OUT")"
+        if [ -n "$BASELINE" ]; then
+          if [ -d "$BASELINE" ]; then BASELINE="$BASELINE/app-store-screenshots.json"; fi
+          [ -f "$BASELINE" ] || fail "Baseline project not found: $BASELINE"
+          [ ! -e "$out" ] || fail "Visual review requires a new output directory: $out"
+          echo "baseline=$(realpath "$BASELINE")" >> "$GITHUB_OUTPUT"
+        fi
+        # RUNNER_TEMP is per job. An export does not clear files an earlier project left in its
+        # folder, so two invocations must not share one.
+        used="$RUNNER_TEMP/screenshot-studio-out"
+        mkdir -p "$used"
+        marker="$used/$(printf %s "$out" | sha256sum | cut -d' ' -f1)"
+        if [ -e "$marker" ]; then
+          fail "An earlier invocation of this action in the job already exports to $out. Set a distinct out (and artifact-name) on each invocation."
+        fi
+        : > "$marker"
         {
           echo "project=$(realpath "$project")"
-          echo "out=$(realpath -m "$INPUT_OUT")"
+          echo "out=$out"
           echo "cli-version=$cli_version"
           echo "cli-prefix=$cli_prefix"
           echo "cli=$cli_prefix/node_modules/.bin/screenshots"
           echo "browsers-path=${PLAYWRIGHT_BROWSERS_PATH:-$HOME/.cache/ms-playwright}"
-          echo "check-log=$RUNNER_TEMP/screenshot-studio-check.log"
+          echo "check-log=$(mktemp "$RUNNER_TEMP/screenshot-studio-check-XXXXXX")"
         } >> "$GITHUB_OUTPUT"
 
     # The private prefix keeps the CLI out of the consumer's project and away from its .npmrc.
@@ -157,6 +181,41 @@ runs:
         if [ -n "$LAYOUT" ]; then args+=(--layout "$LAYOUT"); fi
         if [ "$PROFILE" = fastlane ]; then args+=(--profile fastlane); fi
         "$CLI" "${args[@]}"
+
+    - id: review
+      if: steps.resolve.outputs.baseline != ''
+      shell: bash
+      env:
+        CLI: ${{ steps.resolve.outputs.cli }}
+        BASELINE: ${{ steps.resolve.outputs.baseline }}
+        CLI_PREFIX: ${{ steps.resolve.outputs.cli-prefix }}
+        LAYOUT: ${{ inputs.layout }}
+        PROFILE: ${{ inputs.profile }}
+        OUT: ${{ steps.resolve.outputs.out }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        scratch="$(mktemp -d "$RUNNER_TEMP/visual-review-XXXXXX")"
+        args=(export --project "$BASELINE" --out "$scratch/base")
+        if [ -n "$LAYOUT" ]; then args+=(--layout "$LAYOUT"); fi
+        if [ "$PROFILE" = fastlane ]; then args+=(--profile fastlane); fi
+        "$CLI" "${args[@]}"
+        node "$ACTION_PATH/scripts/visual-review.mjs" "$scratch/base" "$OUT" "$scratch/report"
+        echo "path=$scratch/report" >> "$GITHUB_OUTPUT"
+
+    - id: upload-review
+      if: steps.review.outputs.path != ''
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: ${{ inputs.artifact-name }}-review
+        path: ${{ steps.review.outputs.path }}
+        if-no-files-found: error
+
+    - if: steps.upload-review.outputs.artifact-url != ''
+      shell: bash
+      env:
+        REVIEW_URL: ${{ steps.upload-review.outputs.artifact-url }}
+      run: |
+        echo "[Download screenshot review]($REVIEW_URL) — extract the archive and open index.html." >> "$GITHUB_STEP_SUMMARY"
 
     - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:

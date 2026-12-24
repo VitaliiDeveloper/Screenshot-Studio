@@ -65,33 +65,46 @@ export function createProjectSaveCoordinator(
     persisted = project;
   };
 
+  // Counted from enqueue until the head save settles: the debounce buffer is already empty and the
+  // status is not "saving" while a save waits behind another queue holder.
+  let queuedSaves = 0;
+  const runAfterLatestSave = <T>(operation: (project: Project | undefined) => Promise<T>): Promise<T> => {
+    queuedSaves++;
+    return runExclusive(async () => {
+      const project = getLatestProject();
+      try {
+        if (project) await saveIfChanged(project);
+      } finally {
+        queuedSaves--;
+      }
+      return operation(project);
+    });
+  };
+
   return {
     /** Enqueue a save that reads the latest store state only when it reaches the front. */
     saveLatest(): Promise<void> {
-      return runExclusive(async () => {
-        const project = getLatestProject();
-        if (project) await saveIfChanged(project);
-      });
+      return runAfterLatestSave(async () => undefined);
     },
     runExclusive,
     /** Save the latest project, then keep later saves queued behind the operation. */
     runFlushed<T>(operation: () => Promise<T>): Promise<T> {
-      return runExclusive(async () => {
-        const project = getLatestProject();
+      return runAfterLatestSave(async (project) => {
         if (!project) throw new Error("No project loaded");
-        await saveIfChanged(project);
         return operation();
       });
     },
     /** Drain the latest project, activate the replacement, then clear state before queued saves run. */
     switchProject<T>(activate: () => Promise<T>, reset: () => void): Promise<T> {
-      return runExclusive(async () => {
-        const project = getLatestProject();
-        if (project) await saveIfChanged(project);
+      return runAfterLatestSave(async () => {
         const result = await activate();
         reset();
         return result;
       });
+    },
+    /** True while a queued save, or an operation's leading save, still has an edit to persist. */
+    hasQueuedSave(): boolean {
+      return queuedSaves > 0 && getLatestProject() !== persisted;
     },
     /** Record the project the server holds after a load or reload. */
     markPersisted(project: Project | undefined): void {
@@ -148,6 +161,11 @@ export function saveProjectNow(): Promise<void> {
 
 export function hasPendingProjectSave(): boolean {
   return scheduleSave.hasPending();
+}
+
+/** True while an edit is buffered or a save is queued or running: closing the tab would lose it. */
+export function hasUnsavedProjectWork(): boolean {
+  return hasPendingProjectSave() || projectSaves.hasQueuedSave();
 }
 
 /** Cancel a queued stale snapshot before an operation performs its own awaited flush. */

@@ -96,7 +96,8 @@ export function sameSizeRow(left: Screen, right: Screen): boolean {
  * The screen in `locale` paired with `base`. Locales keep no persisted link between their screens
  * (clones get fresh ids and keep names), so a counterpart is accepted only when it is unambiguous:
  * the two size rows have the same length, the paired screen has the same name, and a variant
- * follows its target root through `variantOf` instead of its row position.
+ * follows its target root through `variantOf` instead of its row position. Unpaired screens match
+ * by position among the unpaired screens in each size row.
  */
 export function localeCounterpartScreen(layout: DesignLayout, base: Screen, locale: string): Screen | undefined {
   const row = (rowLocale: string) => layout.screens.filter((screen) => screen.locale === rowLocale && sameSizeRow(screen, base));
@@ -104,8 +105,11 @@ export function localeCounterpartScreen(layout: DesignLayout, base: Screen, loca
   const targetRow = row(locale);
   if (baseRow.length !== targetRow.length) return undefined;
   let target: Screen | undefined;
-  if (base.storeTargetId === undefined) {
-    target = targetRow[baseRow.indexOf(base)];
+  if (base.variantOf === undefined) {
+    const baseUnpaired = baseRow.filter((screen) => screen.variantOf === undefined);
+    const targetUnpaired = targetRow.filter((screen) => screen.variantOf === undefined);
+    if (baseUnpaired.length !== targetUnpaired.length) return undefined;
+    target = targetUnpaired[baseUnpaired.indexOf(base)];
   } else {
     const root = layout.screens.find((screen) => screen.id === base.variantOf);
     const targetRoot = root && localeCounterpartScreen(layout, root, locale);
@@ -214,7 +218,8 @@ export function missingLocaleScreens(layout: DesignLayout): MissingLocaleScreen[
 
 /**
  * Where a copy of `source` lands among `screens`: after the target-locale screen matching the
- * nearest earlier source screen of the same size row by name, else at the source's position in
+ * nearest earlier source screen of the same size row by name and occurrence among same-named
+ * screens, else at the source's position in
  * that row, else after the locale's family, else after the locale's last screen.
  */
 function localeInsertIndex(screens: readonly Screen[], source: Screen, targetLocale: string): number {
@@ -222,7 +227,9 @@ function localeInsertIndex(screens: readonly Screen[], source: Screen, targetLoc
   const targetRow = screens.filter((screen) => screen.locale === targetLocale && sameSizeRow(screen, source));
   const sourceIndex = sourceRow.indexOf(source);
   for (let index = sourceIndex - 1; index >= 0; index -= 1) {
-    const anchor = targetRow.find((screen) => screen.name === sourceRow[index]!.name);
+    const name = sourceRow[index]!.name;
+    const occurrence = sourceRow.slice(0, index).filter((screen) => screen.name === name).length;
+    const anchor = targetRow.filter((screen) => screen.name === name)[occurrence];
     if (anchor) return screens.indexOf(anchor) + 1;
   }
   if (targetRow.length > 0) {
@@ -253,6 +260,27 @@ function localizedCopy(
 export interface CopyScreenToLocaleResult {
   project: ProjectModel;
   createdScreenId: string;
+}
+
+/**
+ * The target-family root a variant copy attaches to: the same-named primary root of the same
+ * occurrence as `sourceRoot` among the source family's same-named roots when it has no variant for
+ * the size yet, else the first such free root.
+ */
+function pairedTargetRoot(
+  layoutScreens: readonly Screen[],
+  familyScreens: readonly Screen[],
+  source: Screen,
+  sourceRoot: Screen,
+): Screen | undefined {
+  const named = (candidates: readonly Screen[]) =>
+    candidates.filter((screen) => isPrimaryScreen(screen) && screen.name === sourceRoot.name);
+  const roots = named(familyScreens);
+  const free = roots.filter((root) =>
+    !familyScreens.some((other) => other.variantOf === root.id && other.storeTargetId === source.storeTargetId)
+  );
+  const counterpart = roots[named(layoutScreens.filter((screen) => sameOutputFamily(screen, source))).indexOf(sourceRoot)];
+  return counterpart && free.includes(counterpart) ? counterpart : free[0];
 }
 
 /**
@@ -324,15 +352,7 @@ export function copyScreenToLocale(
   const sourceRoot = source.variantOf
     ? layout.screens.find((screen) => screen.id === source.variantOf)
     : undefined;
-  const pairedRoot = sourceRoot
-    ? familyScreens.find((screen) =>
-      isPrimaryScreen(screen)
-      && screen.name === sourceRoot.name
-      && !familyScreens.some((other) =>
-        other.variantOf === screen.id && other.storeTargetId === source.storeTargetId
-      )
-    )
-    : undefined;
+  const pairedRoot = sourceRoot && pairedTargetRoot(layout.screens, familyScreens, source, sourceRoot);
   const copy = localizedCopy(source, targetLocale, direction, pairedRoot?.id);
   screens.splice(localeInsertIndex(screens, source, targetLocale), 0, copy);
   return {

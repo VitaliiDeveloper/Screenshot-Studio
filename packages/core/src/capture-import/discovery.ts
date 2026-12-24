@@ -109,30 +109,32 @@ export function discoverCaptureImport(input: {
     }
   }
 
-  const files = normalizedFiles(input.files);
   const invalidEntries: CaptureImportIssue[] = [];
   const warnings: CaptureImportWarning[] = [];
-  const invalidPaths = new Set<string>();
-  const foldedGroups = new Map<string, CaptureImportInputFile[]>();
+  const validFiles: CaptureImportInputFile[] = [];
 
-  for (const file of files) {
+  for (const file of input.files) {
     const path = file.relativePath;
     if (!isProjectRelativePath(path)) {
       invalidEntries.push(issue("unsafe-path", path, `Input path is not portable or contained: ${path}`));
-      invalidPaths.add(path);
       continue;
     }
     if (new TextEncoder().encode(path).byteLength > limits.maxPathBytes) {
       invalidEntries.push(issue("path-too-long", path, `Input path exceeds the configured limit: ${path}`));
-      invalidPaths.add(path);
       continue;
     }
     if (hasHiddenSegment(path)) {
       invalidEntries.push(issue("hidden-path", path, `Hidden input paths are not supported: ${path}`));
-      invalidPaths.add(path);
       continue;
     }
-    const folded = portablePathKey(path);
+    validFiles.push(file);
+  }
+
+  const files = normalizedFiles(validFiles);
+  const invalidPaths = new Set<string>();
+  const foldedGroups = new Map<string, CaptureImportInputFile[]>();
+  for (const file of files) {
+    const folded = portablePathKey(file.relativePath);
     const group = foldedGroups.get(folded) ?? [];
     group.push(file);
     foldedGroups.set(folded, group);

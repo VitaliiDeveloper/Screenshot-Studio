@@ -136,6 +136,18 @@ describe("runMicrosoftStoreUploadCommand", () => {
     expect(deps.exportBundle).not.toHaveBeenCalled();
   });
 
+  it("stops before rendering when the project changes after it was planned", async () => {
+    const { projectPath, credentialsPath } = await fixture();
+    const deps = dependencies();
+    const prepareRender = async () => writeFile(projectPath, `${await readFile(projectPath, "utf8")}\n`);
+
+    await expect(run({ project: projectPath, credentials: credentialsPath }, { ...deps, prepareRender }))
+      .rejects.toThrow("nothing was rendered or changed on the store");
+
+    expect(deps.exportBundle).not.toHaveBeenCalled();
+    expect(store.calls).toEqual(["token", "GET /", "GET /submissions/pub-1"]);
+  });
+
   it("reads the saved key but changes the store only after a confirmation", async () => {
     const { projectPath, credentialsPath, root } = await fixture();
     const keys = createStoreCredentialStore(root);

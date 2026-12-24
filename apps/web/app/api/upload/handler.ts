@@ -11,6 +11,7 @@ import {
   runAppStoreUploadCommand,
 } from "@screenshot-studio/cli/app-store-upload";
 import { exportBundle, type ExportBundleProgress } from "@screenshot-studio/cli/export";
+import { ProjectChangedSincePlanError } from "@screenshot-studio/cli/export-command";
 import { runMicrosoftStoreUploadCommand } from "@screenshot-studio/cli/microsoft-store-upload";
 import { createRenderBrowserSession } from "@screenshot-studio/cli/render-driver";
 import { runUploadCommand } from "@screenshot-studio/cli/upload";
@@ -213,7 +214,7 @@ export async function handleUploadPost(
     startWebServer: async () => ({ url: origin, exited: new Promise<Error>(() => undefined), stop: async () => undefined }),
     exportBundle: async (options: Parameters<typeof exportBundle>[0]) => {
       if (options.projectRevision !== current.revision) {
-        throw new StalePlanError("The project changed after the plan was reviewed; review it again");
+        throw new StalePlanError();
       }
       const zipPath = await exportBundleOutputs({
         ...options,
@@ -241,7 +242,9 @@ export async function handleUploadPost(
     return Response.json({ report: JSON.parse(output), warnings }, { status: 201, headers: { "cache-control": "no-store" } });
   } catch (error) {
     if (operationId) progressRegistry.finish(operationId, "failed");
-    if (error instanceof StalePlanError) return jsonError(409, error.message, "plan-stale");
+    if (error instanceof StalePlanError || error instanceof ProjectChangedSincePlanError) {
+      return jsonError(409, "The project changed after the plan was reviewed; review it again", "plan-stale");
+    }
     return projectRevisionConflictResponse(error) ?? jsonError(502, errorText(error));
   }
 }

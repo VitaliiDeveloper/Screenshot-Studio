@@ -199,6 +199,7 @@ function parseJsonTable(text: string): CopyTable {
   const { layout, base, locales, rows } = (parsed ?? {}) as Record<string, unknown>;
   const isStrings = (value: unknown): value is string[] => Array.isArray(value) && value.every((item) => typeof item === "string");
   if (!isStrings(locales) || !Array.isArray(rows)) throw new Error('Copy JSON needs "locales" (strings) and "rows" (array)');
+  if (new Set(locales).size !== locales.length) throw new Error("Copy JSON repeats a locale");
   for (const [index, row] of rows.entries()) {
     const { screen, element, source, text: cells } = (row ?? {}) as Record<string, unknown>;
     const valid = typeof screen === "string" && typeof element === "string" && typeof source === "string"
@@ -264,13 +265,14 @@ export function applyCopyTable(
   const unknown: string[] = [];
   const seen = new Set<string>();
   const resolved = table.rows.map((row) => {
-    const key = `${row.screen}/${row.element}`;
+    const key = JSON.stringify([row.screen, row.element]);
+    const label = `${row.screen}/${row.element}`;
     const layer = baseTextLayer(layout, base, row.screen, row.element);
     if (!layer) {
-      unknown.push(key);
+      unknown.push(label);
       return undefined;
     }
-    if (seen.has(key)) throw new Error(`Copy file repeats row ${key}`);
+    if (seen.has(key)) throw new Error(`Copy file repeats row ${label}`);
     seen.add(key);
     return { row, ...layer };
   });

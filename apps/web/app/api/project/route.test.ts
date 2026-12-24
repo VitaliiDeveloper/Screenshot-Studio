@@ -12,11 +12,13 @@ import {
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { captureImportIntentPath } from "@screenshot-studio/cli/capture-import-recovery";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
+import { DURABLE_SCENARIO_TIMEOUT_MS, makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
   PROJECT_SESSION_COOKIE,
   projectSessionRegistry,
 } from "@web/lib/session/project-session.server.js";
+import { fixture as managedProjectFixture } from "@web/lib/managed-projects/managed-project-lifecycle-test-fixtures.js";
+import { ManagedProjectRepository } from "@web/lib/managed-projects/managed-project-repository.server.js";
 import { GET, PUT } from "./route.js";
 
 const storageHooks = vi.hoisted(() => ({
@@ -106,6 +108,8 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
   storageHooks.beforeDestinationRevalidation = undefined;
   delete process.env.PROJECT_PATH;
   await removeTempRoots();
@@ -273,7 +277,7 @@ describe("PUT /api/project", () => {
     expect(readFileSync(file)).toEqual(before);
   });
 
-  it("keeps an invalid selected-session write from changing the configured project", async () => {
+  it("fences a truncated selected file before parsing and never writes to the configured project", async () => {
     const secondDir = await makeTempRoot("proj-second-");
     const secondFile = join(secondDir, "app-store-screenshots.json");
     const secondProject = structuredClone(validProject);
@@ -281,24 +285,70 @@ describe("PUT /api/project", () => {
     writeFileSync(secondFile, JSON.stringify(secondProject));
     const second = await projectSessionRegistry.openLocal(secondFile);
     const firstBefore = readFileSync(file);
-    const secondBefore = readFileSync(secondFile);
-    writeFileSync(secondFile, "not JSON");
+    const cookie = cookieFor(second.descriptor.sessionId);
+    const editorRevision = (await GET(getRequest(cookie))).headers.get("etag")!;
+    const truncated = "{";
+    writeFileSync(secondFile, truncated);
+    const save = (revision: string) => {
+      const request = putRequest(secondProject, revision, second.projectId);
+      request.headers.set("cookie", cookie);
+      return PUT(request);
+    };
 
-    const response = await PUT(new Request("http://x/api/project", {
-      method: "PUT",
-      headers: {
-        "content-type": "application/json",
-        "if-match": quotedRevision(secondBefore),
-        "x-project-id": second.projectId,
-        cookie: cookieFor(second.descriptor.sessionId),
-      },
-      body: JSON.stringify(secondProject),
-    }));
+    const stale = await save(editorRevision);
 
-    expect(response.status).toBe(500);
+    expect(stale.status).toBe(412);
+    expect(stale.headers.get("etag")).toBe(quotedRevision(truncated));
+    expect((await save(quotedRevision(truncated))).status).toBe(422);
     expect(readFileSync(file)).toEqual(firstBefore);
-    expect(readFileSync(secondFile, "utf8")).toBe("not JSON");
+    expect(readFileSync(secondFile, "utf8")).toBe(truncated);
   });
+
+  it.each(["managed session", "managed recovery", "configured local"])(
+    "preserves revision and identity checks for a truncated %s document",
+    async (source) => {
+      let projectPath = file;
+      let cookie: string | undefined;
+      let sessionId: string | undefined;
+      if (source !== "configured local") {
+        const { project, repository, config } = await managedProjectFixture();
+        vi.stubEnv("SCREENSHOT_STUDIO_DATA_ROOT", config.root);
+        const open = repository.open.bind(repository);
+        vi.spyOn(ManagedProjectRepository.prototype, "open").mockImplementation(open);
+        projectPath = project.projectPath;
+        if (source === "managed session") {
+          sessionId = (await projectSessionRegistry.openManaged(project.id)).descriptor.sessionId;
+          cookie = cookieFor(sessionId);
+        } else {
+          cookie = `screenshot_studio_managed_project=${project.id}`;
+        }
+      }
+      const initial = await GET(getRequest(cookie));
+      expect(initial.status).toBe(200);
+      const projectId = initial.headers.get("x-project-id")!;
+      const editorRevision = initial.headers.get("etag")!;
+      const original = readFileSync(projectPath);
+      writeFileSync(projectPath, "{");
+      const save = (revision: string, expectedId = projectId) => {
+        const request = putRequest(validProject, revision, expectedId);
+        if (cookie) request.headers.set("cookie", cookie);
+        return PUT(request);
+      };
+
+      expect((await GET(getRequest(cookie))).status).toBe(422);
+      const wrongProject = await save(editorRevision, "other-project");
+      expect(wrongProject.status).toBe(409);
+      expect(wrongProject.headers.has("etag")).toBe(false);
+      const stale = await save(editorRevision);
+      expect(stale.status).toBe(412);
+      expect(stale.headers.get("etag")).toBe(quotedRevision("{"));
+      expect((await save(quotedRevision("{"))).status).toBe(422);
+      expect(readFileSync(projectPath, "utf8")).toBe("{");
+      if (sessionId) expect(projectSessionRegistry.peek(sessionId)?.projectId).toBe(projectId);
+      writeFileSync(projectPath, original);
+      expect((await GET(getRequest(cookie))).status).toBe(200);
+    },
+  );
 
   it("returns 428 without changing bytes when If-Match is missing", async () => {
     const before = readFileSync(file);
@@ -332,6 +382,34 @@ describe("PUT /api/project", () => {
       meta: { name: "Renamed", schemaVersion: 1 },
     });
   });
+
+  it("accepts one writer per revision across repeated bursts and allows a stale client to recover", async () => {
+    const staleRevision = await currentRevision();
+    let revision = staleRevision;
+    for (let round = 0; round < 3; round += 1) {
+      const candidates = Array.from({ length: 12 }, (_, index) => ({
+        ...validProject,
+        meta: { ...validProject.meta, name: `Round ${round} writer ${index}` },
+      }));
+      const results = await Promise.all(candidates.map((candidate) => PUT(putRequest(candidate, revision))));
+      expect(results.map((result) => result.status).sort()).toEqual([200, ...Array(11).fill(412)]);
+      const winnerIndex = results.findIndex((result) => result.status === 200);
+      const bytes = readFileSync(file);
+      revision = quotedRevision(bytes);
+      expect(JSON.parse(bytes.toString())).toMatchObject(candidates[winnerIndex]!);
+      for (const result of results) {
+        expect(result.headers.get("etag")).toBe(revision);
+      }
+      expect(await currentRevision()).toBe(revision);
+    }
+
+    const recovered = { ...validProject, meta: { ...validProject.meta, name: "Recovered client" } };
+    const before = readFileSync(file);
+    expect((await PUT(putRequest(recovered, staleRevision))).status).toBe(412);
+    expect(readFileSync(file)).toEqual(before);
+    expect((await PUT(putRequest(recovered, await currentRevision()))).status).toBe(200);
+    expect(JSON.parse(readFileSync(file, "utf8"))).toMatchObject(recovered);
+  }, DURABLE_SCENARIO_TIMEOUT_MS);
 
   it("writes through a symlink project path without replacing the symlink", async () => {
     const alias = join(dir, "project-alias.json");

@@ -8,7 +8,7 @@ import {
   type ProjectFileDependencies,
 } from "@screenshot-studio/core/storage";
 import type { Project } from "@screenshot-studio/core/model";
-import { removeTempRoots } from "@screenshot-studio/core/test-support";
+import { DURABLE_SCENARIO_TIMEOUT_MS, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { loadProjectFile, updateProjectFile, writeProjectFile } from "./project-io.js";
 import { sampleProject, temporaryDirectory } from "./project-io-test-support.js";
 
@@ -138,6 +138,39 @@ describe("project IO", () => {
     expect(final.meta.name).toBe("First mutation");
     expect(final.layouts[0]!.screens[0]!.background).toEqual({ type: "solid", color: "#000000" });
   });
+
+  it("preserves every successful queued edit and rolls back failed edits during contention", async () => {
+    const dir = await temporaryDirectory();
+    const projectPath = join(dir, "app-store-screenshots.json");
+    await writeProjectFile(projectPath, sampleProject());
+    const initialName = (await loadProjectFile(projectPath)).meta.name;
+    const rolledBack: number[] = [];
+    const committed: number[] = [];
+    const edits = Array.from({ length: 16 }, (_, index) => index);
+    const failures = edits.filter((index) => index % 4 === 0);
+    const successes = edits.filter((index) => index % 4 !== 0);
+    const results = await Promise.allSettled(edits.map((index) => updateProjectFile(
+      projectPath,
+      (project, transaction) => {
+        transaction.onRollback(() => { rolledBack.push(index); });
+        transaction.onCommit(() => { committed.push(index); });
+        if (failures.includes(index)) throw new Error(`Failed edit ${index}`);
+        return {
+          project: { ...project, meta: { ...project.meta, name: `${project.meta.name}|${index}` } },
+          value: index,
+        };
+      },
+      { timeoutMs: 15_000 },
+    )));
+
+    expect(results).toEqual(edits.map((index) => failures.includes(index)
+      ? { status: "rejected", reason: new Error(`Failed edit ${index}`) }
+      : { status: "fulfilled", value: expect.objectContaining({ value: index }) }));
+    expect(rolledBack.sort((first, second) => first - second)).toEqual(failures);
+    expect([...committed].sort((first, second) => first - second)).toEqual(successes);
+    expect((await loadProjectFile(projectPath)).meta.name).toBe([initialName, ...committed].join("|"));
+    await expect(access(projectMutationLockPath(projectPath))).rejects.toMatchObject({ code: "ENOENT" });
+  }, DURABLE_SCENARIO_TIMEOUT_MS);
 
   it("does not erase an atomic writer that lands after updateProjectFile reads", async () => {
     const dir = await temporaryDirectory();

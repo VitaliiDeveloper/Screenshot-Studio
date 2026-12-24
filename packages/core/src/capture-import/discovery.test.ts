@@ -48,6 +48,57 @@ describe("discoverCaptureImport", () => {
     expect(discovery.fingerprint).toMatch(/^[0-9a-f]{64}$/);
   });
 
+  it.each([
+    ["..", "unsafe-path"],
+    [".", "unsafe-path"],
+    ["C:", "unsafe-path"],
+    ["con", "unsafe-path"],
+    [".hidden", "hidden-path"],
+    ["ü".repeat(60), "path-too-long"],
+  ])("rejects original input paths under the invalid wrapper %s", (wrapper, code) => {
+    const capturePath = `${wrapper}/screenshots/apple/iphone/en/01.png`;
+    const assetPath = `${wrapper}/assets/icon.png`;
+    const discovery = discoverCaptureImport({
+      files: [file(capturePath), file(assetPath)],
+      limits: { maxPathBytes: 128 },
+    });
+
+    expect(discovery.captures).toEqual([]);
+    expect(discovery.assets).toEqual([]);
+    expect(discovery.invalidEntries).toMatchObject([
+      { code, path: assetPath },
+      { code, path: capturePath },
+    ]);
+  });
+
+  it("retains valid wrapped inputs alongside invalid original paths but blocks the plan", () => {
+    const hiddenPath = "Selected/assets/.private.png";
+    const unsafePath = "../screenshots/apple/iphone/en/02.png";
+    const discovery = discoverCaptureImport({
+      files: [
+        file("Selected/screenshots/apple/iphone/en/01.png"),
+        file("Selected/assets/icon.png"),
+        file(hiddenPath),
+        file(unsafePath),
+      ],
+    });
+
+    expect(discovery.captures.map(({ sourcePath }) => sourcePath)).toEqual([
+      "screenshots/apple/iphone/en/01.png",
+    ]);
+    expect(discovery.assets.map(({ sourcePath }) => sourcePath)).toEqual(["assets/icon.png"]);
+    expect(discovery.invalidEntries).toMatchObject([
+      { code: "unsafe-path", path: unsafePath },
+      { code: "hidden-path", path: hiddenPath },
+    ]);
+    expect(planCaptureImport({
+      project: sampleProject(),
+      layoutId: "default",
+      destinationKind: "current-project",
+      discovery,
+    }).canApply).toBe(false);
+  });
+
   it("keeps the existing CLI capture-root shape and explains unsupported entries", () => {
     const discovery = discoverCaptureImport({
       files: [
@@ -252,6 +303,43 @@ describe("discoverCaptureImport", () => {
     expect(discovery.invalidEntries.map(({ code }) => code)).toEqual(["invalid-png"]);
     expect(decode).not.toHaveBeenCalled();
     decode.mockRestore();
+  });
+
+  it("keeps large mixed imports deterministic at their exact limits and blocks unsafe batches", () => {
+    const captures = ["en", "ar", "ja", "uk"].flatMap((locale) =>
+      Array.from({ length: 10 }, (_, index) => file(`Selected/screenshots/apple/iphone/${locale}/${index + 1}.png`)));
+    const assets = Array.from({ length: 200 }, (_, index) =>
+      file(`Selected/assets/icon-${index}.png`, new Uint8Array([index])));
+    const files = [...captures, ...assets];
+    const limits = {
+      maxFiles: files.length,
+      maxBytes: files.reduce((total, entry) => total + entry.bytes.byteLength, 0),
+    };
+    const discovery = discoverCaptureImport({ files, limits });
+    const reversed = discoverCaptureImport({ files: [...files].reverse(), limits });
+    expect(discovery.summary).toMatchObject({ screenCount: 40, assetCount: 200 });
+    expect(discovery.invalidEntries).toEqual([]);
+    expect(reversed.fingerprint).toBe(discovery.fingerprint);
+    expect(reversed.summary).toEqual(discovery.summary);
+    expect(() => discoverCaptureImport({ files, limits: { ...limits, maxFiles: files.length - 1 } }))
+      .toThrow(/file limit/i);
+    expect(() => discoverCaptureImport({ files, limits: { ...limits, maxBytes: limits.maxBytes - 1 } }))
+      .toThrow(/byte limit/i);
+
+    const unsafe = discoverCaptureImport({ files: [
+      ...files,
+      file("Selected/assets/ICON-0.PNG"),
+      file("../screenshots/apple/iphone/en/99.png"),
+      file("Selected/assets/.private.png"),
+    ] });
+    expect(unsafe.captures).toHaveLength(40);
+    expect(unsafe.assets).toHaveLength(199);
+    expect(unsafe.invalidEntries.map(({ code }) => code).sort()).toEqual([
+      "duplicate-path", "duplicate-path", "hidden-path", "unsafe-path",
+    ]);
+    expect(planCaptureImport({
+      project: sampleProject(), layoutId: "default", destinationKind: "current-project", discovery: unsafe,
+    }).canApply).toBe(false);
   });
 
   it("rejects the whole input when configured file or byte limits are exceeded", () => {

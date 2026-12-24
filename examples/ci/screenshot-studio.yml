@@ -18,10 +18,17 @@ jobs:
         # The action runs `npm install`, so dependency code must not find the job's git token.
         with:
           persist-credentials: false
+      - if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: screenshot-baseline
+          persist-credentials: false
       # Pin a full commit SHA; the CLI version in that commit is the one the action installs from npm.
       - uses: VitaliiDeveloper/Screenshot-Studio@<commit-sha>
         with:
           project: screenshots/app-store-screenshots.json
+          baseline-project: ${{ github.event_name == 'pull_request' && 'screenshot-baseline/screenshots/app-store-screenshots.json' || '' }}
           # layout: default
           # profile: fastlane
           # fail-on-warning: true

@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import type { exportBundle as exportBundleType } from "@screenshot-studio/cli/export";
+import { ProjectChangedSincePlanError } from "@screenshot-studio/cli/export-command";
 import { runUploadCommand } from "@screenshot-studio/cli/upload";
 import { readProjectSnapshot } from "@screenshot-studio/core/storage";
 import { holdAgentRun } from "@web/lib/agents/agent-run-test-support.js";
@@ -164,6 +165,16 @@ describe("upload", () => {
     expect(await response.json()).toMatchObject({ code: "plan-stale" });
     expect(exportBundle).not.toHaveBeenCalled();
     expect(context.progressRegistry.get(operationId)?.phase).toBe("failed");
+  });
+
+  it("reports a project changed between the command's plan and its render as a stale plan", async () => {
+    const runUpload = fakeUpload(async () => {
+      throw new ProjectChangedSincePlanError("changed");
+    });
+    const { planHash, revision } = await reviewPlan();
+    const response = await upload({ store: "google", planHash, operationId }, revision, { runUploadCommand: runUpload });
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ code: "plan-stale" });
   });
 
   it("refuses without a configured key and reports CLI failures", async () => {

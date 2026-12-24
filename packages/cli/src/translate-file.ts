@@ -96,8 +96,9 @@ function parseCsvTranslation(text: string): TranslationFile {
   if (!header || EXCHANGE_FIXED_COLUMNS.some((column, index) => header[index] !== column) || header.length < 4) {
     throw new Error(`Translation CSV header must start with ${EXCHANGE_FIXED_COLUMNS.join(",")},<locale>`);
   }
+  // The column position distinguishes locale codes that also name context columns.
   const locale = header[3]!;
-  if (locale === "" || (CONTEXT_COLUMNS as readonly string[]).includes(locale) || (EXCHANGE_FIXED_COLUMNS as readonly string[]).includes(locale)) {
+  if (locale === "") {
     throw new Error(`Translation CSV column 4 must be the target locale code, not "${locale}"`);
   }
   const extra = header.slice(4);

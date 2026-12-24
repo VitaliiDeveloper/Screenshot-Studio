@@ -65,15 +65,16 @@ export async function PUT(req: Request): Promise<Response> {
     return jsonError(400, "If-Match must be one strong quoted ETag");
   }
 
+  function identityError(projectId: string): Response | undefined {
+    const expectedProjectId = req.headers.get("x-project-id")?.trim();
+    if (!expectedProjectId) return jsonError(428, "X-Project-Id is required to save the project");
+    if (expectedProjectId !== projectId) return jsonError(409, "Active project changed; reload it before saving again");
+  }
+
   return withActiveProjectSession(req, async (session) => {
     const { projectId, projectPath } = session;
-    const expectedProjectId = req.headers.get("x-project-id")?.trim();
-    if (!expectedProjectId) {
-      return jsonError(428, "X-Project-Id is required to save the project");
-    }
-    if (expectedProjectId !== projectId) {
-      return jsonError(409, "Active project changed; reload it before saving again");
-    }
+    const mismatch = identityError(projectId);
+    if (mismatch) return mismatch;
     return withAgentRunFence(projectPath, async () => {
       let project;
       try {
@@ -85,12 +86,9 @@ export async function PUT(req: Request): Promise<Response> {
       try {
         return await withManagedProjectMutationGuard(session, () => withProjectMutation(projectPath, async () => {
           await reconcileCaptureImport(projectPath);
-          const current = await readIdentifiedProjectSnapshot(projectPath);
-          const actualRevision = quotedRevision(current.revision);
-          if (expectedRevision !== actualRevision) {
-            return revisionConflictResponse(expectedRevision, actualRevision);
-          }
-
+          const current = await readIdentifiedProjectSnapshot(projectPath, {
+            expectedRevision: expectedRevision.slice(1, -1),
+          });
           const persisted = await writeProjectConditionalAtomic(projectPath, project, current);
           return Response.json(persisted.project, {
             headers: { etag: quotedRevision(persisted.revision) },
@@ -100,5 +98,12 @@ export async function PUT(req: Request): Promise<Response> {
         return projectWriteErrorResponse(error);
       }
     });
+  }, {
+    onInvalidSnapshot(projectId, revision) {
+      const mismatch = identityError(projectId);
+      if (mismatch) return mismatch;
+      const actualRevision = quotedRevision(revision);
+      if (expectedRevision !== actualRevision) return revisionConflictResponse(expectedRevision, actualRevision);
+    },
   });
 }

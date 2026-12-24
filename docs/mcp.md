@@ -180,8 +180,9 @@ those files.
 Output always goes to `<project>/export`; there is no output-folder argument, because the default
 folder is a no-follow publication root and an arbitrary path is not. Renders run one at a time. A
 bundle whose screens partly fail publishes the rest and returns `isError: true` with each failure,
-as the CLI exits 1. When the client sends a progress token, each exported file is reported as a
-progress notification, which keeps the client's request timeout alive during a long bundle.
+as the CLI exits 1. With a progress token, a direct MCP bundle export sends notifications when
+rendering starts, after each screen attempt, and when packaging starts. The count includes failed
+attempts. The final result reports how many screenshots were published and where.
 
 ### Edit
 
