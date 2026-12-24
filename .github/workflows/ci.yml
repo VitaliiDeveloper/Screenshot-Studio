@@ -85,6 +85,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test
+      - run: node --test evals/run.test.mjs
 
   # The CLI and editor support Windows, where paths, file modes, and directory fsync differ.
   test-windows:

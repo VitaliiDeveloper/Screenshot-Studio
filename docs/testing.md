@@ -350,7 +350,7 @@ before publication and the registry install itself is not covered: one job expor
 `examples/connected-launch` and checks every PNG size with `scripts/check-export-sizes.mjs`, and one
 job removes an asset and expects `screenshots check` to fail with no export. It runs on dispatch, on
 every pull request from `dev` into `main`, and on pull requests into `dev` that change `action.yml`,
-the workflow, or that script.
+the workflow, or either the size check or visual review script. The export job also renders a changed baseline and verifies the before/after artifact.
 
 The landing page is hosted on Cloudflare Pages, whose Git integration runs `pnpm site:build` on every
 push to `main` and publishes `dist/site`. The build copies `site/`, the display font, and the README's

@@ -36,10 +36,9 @@ The export trial needs a locally installed browser for the agent to render its P
 Exit 0 means success, 1 means a failed trial and 2 means invalid arguments.
 
 - `outcome` requires a strict current project with every requested field equal to its target.
-  Export recovery checks the exact single-screen filename, a decodable opaque 1920×1080 PNG and at
-  least 256 colors to reject blank exports. It cannot certify pixel parity or prove a retry occurred.
-- `collateral` reports unrelated JSON edits (including reordering arrays) or added, removed or
-  modified files. `changedFiles` lists those file paths. JSON whitespace and object key order are
+  Export recovery compares the single-screen PNG with a fresh CLI render of the trusted example
+  on the same runner. Dimensions and decoded pixels must match. This checks the result, not the retry history.
+- `collateral` reports unrelated JSON edits (including reordering arrays) or changes to files and directories. `changedFiles` lists those file paths. JSON whitespace and object key order are
   ignored. Invalid projects fail with unknown collateral (`null`).
 - `success` requires the outcome and zero collateral. Count timeouts and abandoned attempts as
   failures. Report successes out of 30, trials with collateral and unknown collateral separately,

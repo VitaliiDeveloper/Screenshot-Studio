@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -20,7 +20,9 @@ for (const task of tasks) {
     context.after(() => rmSync(root, { recursive: true, force: true }));
     const directory = join(root, "project");
     setup(task, directory);
-    assert.equal(check(task, directory).outcome, false);
+    const reference = PNG.sync.write(new PNG({ width: 2, height: 2, fill: true }));
+    const score = () => check(task, directory, () => reference);
+    assert.equal(score().outcome, false);
     const project = baseline(task);
     const save = () => writeFileSync(join(directory, "app-store-screenshots.json"), JSON.stringify(project));
     for (const [name, value] of Object.entries(task.changes)) {
@@ -31,20 +33,22 @@ for (const task of tasks) {
     if (task.id === "resume-export") {
       const path = join(directory, exportName);
       writeFileSync(path, "truncated");
-      assert.equal(check(task, directory).success, false);
-      const image = new PNG({ width: 1920, height: 1080 });
+      assert.equal(score().success, false);
+      const image = new PNG({ width: 2, height: 2 });
       image.data.fill(255);
       writeFileSync(path, PNG.sync.write(image, { colorType: 2 }));
-      assert.equal(check(task, directory).success, false);
-      for (let shade = 0; shade < 256; shade++) image.data[shade * 4] = shade;
-      writeFileSync(path, PNG.sync.write(image, { colorType: 2 }));
+      assert.equal(score().success, false);
+      writeFileSync(path, reference);
     }
     save();
-    assert.equal(check(task, directory).success, true);
+    assert.equal(score().success, true);
+    mkdirSync(join(directory, "extra"));
+    assert.deepEqual(score().changedFiles, ["extra/"]);
+    rmSync(join(directory, "extra"), { recursive: true });
     project.meta.name += " extra";
     save();
-    assert.equal(check(task, directory).success, false);
+    assert.equal(score().success, false);
     writeFileSync(join(directory, "unrelated.txt"), "extra");
-    assert.deepEqual(check(task, directory).changedFiles, ["unrelated.txt"]);
+    assert.deepEqual(score().changedFiles, ["unrelated.txt"]);
   });
 }

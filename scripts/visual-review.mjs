@@ -1,8 +1,22 @@
 // SPDX-License-Identifier: Apache-2.0
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 import { join } from "node:path";
+import { URL } from "node:url";
 import process from "node:process";
 import { pngSize } from "./check-export-sizes.mjs";
+
+const sharp = createRequire(process.env.CLI_PREFIX
+  ? join(process.env.CLI_PREFIX, "package.json")
+  : new URL("../packages/cli/package.json", import.meta.url))("sharp");
+
+async function samePixels(before, after) {
+  if (before.equals(after)) return true;
+  if (pngSize(before) !== pngSize(after)) return false;
+  const beforePixels = await sharp(before).ensureAlpha().raw().toBuffer();
+  const afterPixels = await sharp(after).ensureAlpha().raw().toBuffer();
+  return beforePixels.equals(afterPixels);
+}
 
 const [baseDir, headDir, reportDir] = process.argv.slice(2);
 if (!reportDir || process.argv.length !== 5) {
@@ -43,7 +57,7 @@ const sections = [];
 for (const key of [...new Set([...base.keys(), ...head.keys()])].sort()) {
   const before = base.has(key) ? await readFile(base.get(key)) : null;
   const after = head.has(key) ? await readFile(head.get(key)) : null;
-  if (before && after && before.equals(after)) continue;
+  if (before && after && await samePixels(before, after)) continue;
   const status = !before ? "Added" : !after ? "Removed" : "Changed";
   counts[status]++;
   sections.push(`<section><h2>${status} · ${escapeText(key)}</h2><div>

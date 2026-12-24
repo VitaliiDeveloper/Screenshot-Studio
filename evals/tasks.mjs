@@ -9,7 +9,7 @@ function task(id, prompt, changes, example = launch, prepare) {
 
 function addGerman(project) {
   const { screens } = project.layouts[0];
-  const german = structuredClone(screens.slice(0, 3));
+  const german = globalThis.structuredClone(screens.slice(0, 3));
   for (const screen of german) {
     screen.id += "-de";
     screen.locale = "de";

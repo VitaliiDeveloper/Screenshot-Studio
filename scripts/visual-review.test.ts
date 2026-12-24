@@ -35,8 +35,10 @@ it("pairs relative paths and packages only changed, added and removed PNGs", asy
   await writeFile(join(base, "removed.png"), small);
   await writeFile(join(head, "<img>&.png"), large);
   await writeFile(join(head, "other.txt"), "ignored");
-  await symlink(join(base, "removed.png"), join(head, "linked.png"));
-  await symlink(base, join(head, "linked-folder"));
+  if (process.platform !== "win32") {
+    await symlink(join(base, "removed.png"), join(head, "linked.png"));
+    await symlink(base, join(head, "linked-folder"));
+  }
   const html = await run();
   expect(html).toContain("Changed 1 · Added 1 · Removed 1");
   expect(html).toContain("Changed · en-US/phone/hero.png");
@@ -68,6 +70,8 @@ it("distinguishes empty exports from identical exports", async () => {
   const identical = await fixture();
   await mkdir(identical.base);
   await writeFile(join(identical.base, "hero.png"), small);
-  await writeFile(join(identical.head, "hero.png"), small);
+  const repacked = PNG.sync.write(PNG.sync.read(small), { deflateLevel: 0 });
+  expect(repacked.equals(small)).toBe(false);
+  await writeFile(join(identical.head, "hero.png"), repacked);
   expect(await identical.run()).toContain("No PNG changes");
 });

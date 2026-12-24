@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
+import { execFileSync } from "node:child_process";
+import { tmpdir } from "node:os";
 import { register } from "tsx/esm/api";
 import { createHash } from "node:crypto";
-import { cpSync, lstatSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { cpSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { basename, join, resolve } from "node:path";
+import console from "node:console";
+import process from "node:process";
+import { fileURLToPath, URL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { PNG } from "pngjs";
 register();
@@ -40,25 +44,36 @@ function files(directory, prefix = "", result = {}) {
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
     const path = prefix + entry.name;
     if (path === documentName) continue;
-    if (entry.isDirectory()) files(join(directory, entry.name), path + "/", result);
+    if (entry.isDirectory()) {
+      result[path + "/"] = "directory";
+      files(join(directory, entry.name), path + "/", result);
+    }
     else result[path] = entry.isFile() ? createHash("sha256").update(readFileSync(join(directory, entry.name))).digest("hex") : null;
   }
   return result;
 }
 
-function exportReady(directory) {
+function renderReference(task) {
+  const output = mkdtempSync(join(tmpdir(), "eval-reference-"));
   try {
-    const { width, height, data } = PNG.sync.read(readFileSync(join(directory, exportName)));
-    if (width !== 1920 || height !== 1080) return false;
-    const colors = new Set();
-    for (let offset = 0; offset < data.length; offset += 4) {
-      if (data[offset + 3] !== 255) return false;
-      if (colors.size < 256) colors.add(data.readUInt32BE(offset));
-    }
-    return colors.size === 256;
+    const cli = fileURLToPath(new URL("../packages/cli/bin/screenshots.mjs", import.meta.url));
+    execFileSync(process.execPath, [cli, "export", "--project", source(task),
+      "--screen", "frame-gallery-web", "--size", "desktop-1920", "--out", output]);
+    return readFileSync(join(output, basename(exportName)));
+  } finally {
+    rmSync(output, { recursive: true, force: true });
+  }
+}
+
+function exportReady(task, directory, reference) {
+  let actual;
+  try {
+    actual = PNG.sync.read(readFileSync(join(directory, exportName)));
   } catch {
     return false;
   }
+  const expected = PNG.sync.read(reference(task));
+  return actual.width === expected.width && actual.height === expected.height && actual.data.equals(expected.data);
 }
 
 export function field(project, path) {
@@ -72,15 +87,16 @@ export function field(project, path) {
   return { owner, key };
 }
 
-export function check(task, directory) {
+export function check(task, directory, reference = renderReference) {
   const original = baseline(task);
-  const expectedFiles = files(join(source(task), "assets"), "assets/");
+  const expectedFiles = files(join(source(task), "assets"), "assets/", { "assets/": "directory" });
   if (!lstatSync(directory, { throwIfNoEntry: false })?.isDirectory()) throw new Error("Expected a project directory");
   const actualFiles = files(directory);
   let outcome = true;
   if (task.id === "resume-export") {
+    expectedFiles["export/"] = "directory";
     expectedFiles["export/review.txt"] = createHash("sha256").update(notes).digest("hex");
-    outcome = !!actualFiles[exportName] && exportReady(directory);
+    outcome = !!actualFiles[exportName] && exportReady(task, directory, reference);
     delete actualFiles[exportName];
   }
   const changedFiles = [...new Set([...Object.keys(expectedFiles), ...Object.keys(actualFiles)])]
