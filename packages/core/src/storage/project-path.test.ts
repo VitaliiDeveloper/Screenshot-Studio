@@ -74,6 +74,7 @@ describe("existing project path identity", () => {
     if (intentKind === "stale") {
       const evidence = await inspectProjectPublicationFile(projectPath);
       intentBytes = serializeProjectCreationIntent(createProjectCreationIntent(projectPath, token, evidence.revision, evidence.identity));
+      await rename(projectPath, join(directory, "displaced-project.json"));
       await writeFile(stagePath, "{}\n");
       await rename(stagePath, projectPath);
     }

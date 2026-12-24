@@ -16,11 +16,7 @@ export interface ProjectPathIdentity {
   inode: bigint;
 }
 
-class ProjectRecoveryBindingError extends ProjectPathError {
-  constructor(message: string, readonly identity: ProjectPathIdentity) {
-    super(message);
-  }
-}
+class ProjectRecoveryBindingError extends ProjectPathError {}
 
 export interface ProjectPublicationEvidence {
   identity: ProjectPathIdentity;
@@ -299,10 +295,10 @@ function assertProjectEvidence(
   expectedIdentity: ProjectPathIdentity,
 ): asserts evidence is ProjectFileEvidence {
   if (!evidence) {
-    throw new ProjectRecoveryBindingError(`Project path must remain a no-follow regular file: ${projectPath}`, expectedIdentity);
+    throw new ProjectRecoveryBindingError(`Project path must remain a no-follow regular file: ${projectPath}`);
   }
   if (!identitiesMatch(evidence.identity, expectedIdentity)) {
-    throw new ProjectRecoveryBindingError(`Project path identity changed during creation recovery: ${projectPath}`, expectedIdentity);
+    throw new ProjectRecoveryBindingError(`Project path identity changed during creation recovery: ${projectPath}`);
   }
 }
 
@@ -408,7 +404,7 @@ export async function resolveExistingProjectPath(projectPath: string): Promise<s
     } catch (error) {
       if (error instanceof ProjectRecoveryBindingError && attempt < 3) {
         const named = await lstatIfExists(canonicalPath).catch(() => null);
-        if (named?.isFile() && named.nlink === 1n && !identitiesMatch(identityOf(named), error.identity)) continue;
+        if (named?.isFile() && named.nlink === 1n) continue;
       }
       if (error instanceof ProjectPathError) throw error;
       throw new ProjectPathError(
