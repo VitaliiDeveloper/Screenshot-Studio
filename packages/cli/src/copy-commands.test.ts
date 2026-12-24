@@ -200,6 +200,43 @@ describe("copy import", () => {
     expect(await read(projectPath)).toBe(before);
   });
 
+  it("rejects duplicate locale columns in JSON and CSV without writing", async () => {
+    const { projectPath, copyPath } = await fixture();
+    const before = await read(projectPath);
+    await writeFile(copyPath("repeat.json"), JSON.stringify({
+      locales: ["de", "de"],
+      rows: [{ screen: "hero", element: "title", source: "Track every run", text: { de: "Neu" } }],
+    }));
+    await expect(runCopyCommand(projectPath, ["import", copyPath("repeat.json")], {})).rejects.toThrow(/repeats a locale/);
+    await writeFile(copyPath("repeat.csv"), "screen,element,source,de,de\r\nhero,title,Track every run,Neu,Neu\r\n");
+    await expect(runCopyCommand(projectPath, ["import", copyPath("repeat.csv")], {})).rejects.toThrow(/repeats a column/);
+    expect(await read(projectPath)).toBe(before);
+  });
+
+  it("distinguishes screen and element IDs containing slashes while rejecting repeated rows", async () => {
+    const { projectPath, copyPath } = await fixture();
+    await editProject(projectPath, (project) => {
+      const screens = project.layouts[0].screens;
+      screens[0].id = "a/b";
+      screens[0].elements[0].id = "c";
+      screens[1].id = "a";
+      screens[1].elements[0].id = "b/c";
+    });
+    const records = await exportCsv(projectPath, copyPath("copy.csv"), { locale: "de" });
+    records[1]![3] = "Neu 1";
+    records[3]![3] = "Neu 2";
+    await writeFile(copyPath("copy.csv"), formatCsv(records));
+    await expect(runCopyCommand(projectPath, ["import", copyPath("copy.csv")], {}))
+      .resolves.toBe("Written 2, skipped 0, unchanged 2");
+    const screens = JSON.parse(await read(projectPath)).layouts[0].screens;
+    expect(screens[2].elements[0].content).toBe("Neu 1");
+    expect(screens[3].elements[0].content).toBe("Neu 2");
+    await writeFile(copyPath("copy.csv"), formatCsv([...records, records[1]!]));
+    const before = await read(projectPath);
+    await expect(runCopyCommand(projectPath, ["import", copyPath("copy.csv")], {})).rejects.toThrow(/repeats row a\/b\/c/);
+    expect(await read(projectPath)).toBe(before);
+  });
+
   it("rejects unknown or base locale columns and malformed rows", async () => {
     const { projectPath, copyPath } = await fixture();
     const run = async (content: string, name = "bad.csv") => {

@@ -58,6 +58,38 @@ describe("project-file", () => {
     expect(typeof snapshot.identity.inode).toBe("bigint");
   });
 
+  // Windows can deny the rename while this test deliberately holds the old file open.
+  it.skipIf(process.platform === "win32").each([1, 2])("retries a snapshot replaced by an atomic writer after stat %i", async (replaceAfterStat) => {
+    const { directory, projectPath } = await workspace("project-snapshot-atomic-replacement-");
+    const stagePath = join(directory, ".writer.tmp");
+    const newerBytes = serializeProject(project("Newer"));
+    await writeFile(projectPath, serializeProject(project("Older")));
+    await writeFile(stagePath, newerBytes);
+    let statCalls = 0;
+
+    const snapshot = await readIdentifiedProjectSnapshot(projectPath, {
+      openSnapshot: async (path, flags) => {
+        const handle = await open(path, flags);
+        return {
+          stat: async (options) => {
+            const stats = await handle.stat(options);
+            statCalls += 1;
+            if (statCalls === replaceAfterStat) await rename(stagePath, projectPath);
+            return stats;
+          },
+          readFile: handle.readFile.bind(handle),
+          close: handle.close.bind(handle),
+        };
+      },
+    });
+    const current = await stat(projectPath, { bigint: true });
+    expect(snapshot).toEqual({
+      project: project("Newer"),
+      revision: projectRevision(newerBytes),
+      identity: { device: current.dev, inode: current.ino },
+    });
+  });
+
   it("preserves an undefined rejection from the opened snapshot handle", async () => {
     const { projectPath } = await workspace("project-snapshot-undefined-error-");
     await writeFile(projectPath, serializeProject(project("Observed")));

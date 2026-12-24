@@ -2,11 +2,16 @@
 import { link, lstat, open, readFile, realpath, rename, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
+import { DURABLE_SCENARIO_TIMEOUT_MS, makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
+import { readIdentifiedProjectSnapshot, serializeProject, writeProjectConditionalAtomic } from "./project-file.js";
+import { project } from "./project-file-test-fixtures.js";
 import {
   ProjectPathError,
+  createProjectCreationIntent,
   inspectProjectPublicationFile,
+  projectCreationIntentPath,
   resolveExistingProjectPath,
+  serializeProjectCreationIntent,
 } from "./project-path.js";
 
 afterEach(removeTempRoots);
@@ -55,6 +60,45 @@ describe("existing project path identity", () => {
 
     await expect(resolveExistingProjectPath(aliasPath)).resolves.toBe(await realpath(projectPath));
   });
+
+  it.each(["none", "malformed", "stale"])("resolves the lock identity during atomic replacement with %s recovery intent", async (intentKind) => {
+    const directory = await temporaryDirectory();
+    const projectPath = join(directory, "app-store-screenshots.json");
+    const aliasPath = join(directory, "project-alias.json");
+    const stagePath = join(directory, ".writer.tmp");
+    const initialBytes = serializeProject(project("Initial"));
+    await writeFile(projectPath, initialBytes);
+    await symlink(projectPath, aliasPath);
+    const canonicalPath = await realpath(projectPath);
+    const token = "00000000-0000-4000-8000-000000000001";
+    const intentPath = projectCreationIntentPath(projectPath, token);
+    let intentBytes: string | undefined;
+    if (intentKind === "malformed") intentBytes = "{}\n";
+    if (intentKind === "stale") {
+      const evidence = await inspectProjectPublicationFile(projectPath);
+      intentBytes = serializeProjectCreationIntent(createProjectCreationIntent(projectPath, token, evidence.revision, evidence.identity));
+      await rename(projectPath, join(directory, "displaced-project.json"));
+      await writeFile(stagePath, initialBytes);
+      await rename(stagePath, projectPath);
+    }
+    if (intentBytes !== undefined) await writeFile(intentPath, intentBytes);
+
+    await Promise.all([
+      (async () => {
+        for (let revision = 0; revision < 40; revision += 1) {
+          const observed = await readIdentifiedProjectSnapshot(projectPath);
+          await writeProjectConditionalAtomic(projectPath, project(`Revision ${revision}`), observed);
+        }
+      })(),
+      (async () => {
+        for (let read = 0; read < 80; read += 1) {
+          await expect(resolveExistingProjectPath(aliasPath)).resolves.toBe(canonicalPath);
+        }
+      })(),
+    ]);
+    if (intentBytes !== undefined) expect(await readFile(intentPath, "utf8")).toBe(intentBytes);
+    expect((await readIdentifiedProjectSnapshot(projectPath)).project.meta.name).toBe("Revision 39");
+  }, DURABLE_SCENARIO_TIMEOUT_MS);
 
   it("rejects a directory target with an actionable project-path error", async () => {
     const directory = await temporaryDirectory();

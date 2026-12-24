@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: Apache-2.0
-import { ProjectValidationError } from "@screenshot-studio/core/model";
 import { migrateProjectFile } from "@screenshot-studio/cli/project-migration-service";
 import { withAgentRunFence } from "@web/lib/agents/agent-run-guard.server.js";
 import { isStrongQuotedETag } from "@web/lib/http-etag.js";
@@ -44,7 +43,6 @@ export async function POST(req: Request): Promise<Response> {
           toVersion: result.plan?.toVersion ?? null,
         }, { headers: { etag: quotedRevision(result.revision) } });
       } catch (error) {
-        if (error instanceof ProjectValidationError) return jsonError(422, error.message);
         return projectWriteErrorResponse(error);
       }
     });

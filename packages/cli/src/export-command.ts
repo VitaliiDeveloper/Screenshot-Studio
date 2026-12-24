@@ -36,6 +36,7 @@ import {
   exportScreenToPng,
   resolveTarget,
   withStableProjectExport,
+  type ExportBundleProgress,
   type RenderedBundleEntry,
   type StableProjectExportContext,
 } from "./export.js";
@@ -57,6 +58,7 @@ export interface ExportCommandDependencies {
   startWebServer?: StartRenderHost;
   exportScreenToPng?: typeof exportScreenToPng;
   exportBundle?: typeof exportBundle;
+  onProgress?: (progress: ExportBundleProgress) => void;
   createRenderBrowserSession?: typeof createRenderBrowserSession;
   publishFileSafely?: typeof publishFileSafely;
   log?: (message: string) => void;
@@ -366,6 +368,7 @@ export async function runExportCommand(
         outDir,
         entries,
         renderSession: session!,
+        onProgress: dependencies.onProgress,
         publicationGuard: async (publish) => {
           // deliver and supply upload whatever the tree holds, so a partial one could reach a store.
           if (fastlane && failed.size > 0) {

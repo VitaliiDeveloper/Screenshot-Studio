@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { Project as ProjectSchema, type Project, type Screen, type ScreenSetPolicy } from "./schema.js";
 import { createTextElement } from "./factories.js";
-import { cloneLocaleSet, copyScreenToLocale, missingLocaleScreens } from "./project-locale-ops.js";
+import { cloneLocaleSet, copyScreenToLocale, localeCounterpartScreen, missingLocaleScreens, removeLocaleSet } from "./project-locale-ops.js";
 
 const IPHONE = { width: 1320, height: 2868 };
 const IPHONE_65 = { width: 1284, height: 2778 };
@@ -49,6 +49,43 @@ const layoutOf = (value: Project) => value.layouts[0]!;
 const localeNames = (value: Project, locale: string) => layoutOf(value).screens
   .filter((candidate) => candidate.locale === locale)
   .map((candidate) => `${candidate.name}${candidate.storeTargetId ? `@${candidate.storeTargetId}` : ""}`);
+
+describe("locale counterparts", () => {
+  it("pairs standalone slots by their order among unpaired screens and variants by their roots", () => {
+    const standalone = (id: string, locale: string) => screen(id, "Untitled", locale, { storeTargetId: "6.5", artboard: IPHONE_65 });
+    const source = project([
+      screen("hero", "Untitled", "en"),
+      standalone("first", "en"),
+      variant("hero-65", "Untitled", "en", "hero"),
+      standalone("second", "en"),
+      screen("hero-de", "Untitled", "de"),
+      variant("hero-de-65", "Untitled", "de", "hero-de"),
+      standalone("first-de", "de"),
+      standalone("second-de", "de"),
+    ]);
+    const layout = layoutOf(source);
+    const counterpart = (id: string) => localeCounterpartScreen(layout, layout.screens.find((candidate) => candidate.id === id)!, "de")?.id;
+    expect(counterpart("first")).toBe("first-de");
+    expect(counterpart("second")).toBe("second-de");
+    expect(counterpart("hero-65")).toBe("hero-de-65");
+  });
+
+  it("does not pair a standalone slot with a variant or guess when standalone counts differ", () => {
+    const source = project([
+      screen("hero", "Untitled", "en"),
+      screen("more", "Untitled", "en"),
+      screen("first", "Untitled", "en", { storeTargetId: "6.5", artboard: IPHONE_65 }),
+      variant("hero-65", "Untitled", "en", "hero"),
+      screen("hero-de", "Untitled", "de"),
+      screen("more-de", "Untitled", "de"),
+      variant("hero-de-65", "Untitled", "de", "hero-de"),
+      variant("more-de-65", "Untitled", "de", "more-de"),
+    ]);
+    const layout = layoutOf(source);
+    expect(localeCounterpartScreen(layout, layout.screens[2]!, "de")).toBeUndefined();
+    expect(localeCounterpartScreen(layout, layout.screens[3]!, "de")?.id).toBe("hero-de-65");
+  });
+});
 
 describe("missing locale screens", () => {
   it("reports source screens another locale lacks and copies one back into place", () => {
@@ -275,6 +312,51 @@ describe("missing locale screens", () => {
     expect(() => copyScreenToLocale(source, "default", "hero", "en")).toThrow(/already in locale/);
     expect(() => copyScreenToLocale(source, "default", "hero", "fr")).toThrow(/Unknown locale/);
     expect(() => copyScreenToLocale(source, "default", "hero-65", "de")).toThrow(/primary screen/);
+  });
+});
+
+describe("large localized screen sets", () => {
+  it("preserves variant links, standalone sizes, and fresh IDs across clone and removal cycles", () => {
+    const sourceScreens = Array.from({ length: 10 }, (_, index) => {
+      const root = `hero-${index}`;
+      return [
+        screen(root, `Hero ${index}`, "en", { elements: [{ ...createTextElement({}), id: `title-${index}` }] }),
+        variant(`${root}-65`, `Hero ${index}`, "en", root),
+        screen(`standalone-${index}`, `Standalone ${index}`, "en", { storeTargetId: "6.5", artboard: IPHONE_65 }),
+      ];
+    }).flat();
+    const source = project(sourceScreens);
+    const originalScreens = structuredClone(layoutOf(source).screens);
+    let next = source;
+    for (const locale of ["ar", "ja", "uk", "fr"]) {
+      next = cloneLocaleSet(next, "default", "en", locale, locale === "ar" ? "rtl" : "ltr");
+      const localized = layoutOf(next).screens.filter((candidate) => candidate.locale === locale);
+      expect(localized).toHaveLength(sourceScreens.length);
+      expect(localized.map(({ name }) => name)).toEqual(sourceScreens.map(({ name }) => name));
+      for (const candidate of localized) {
+        expect(candidate.direction).toBe(locale === "ar" ? "rtl" : "ltr");
+        if (candidate.variantOf) {
+          expect(localized.find(({ id }) => id === candidate.variantOf)).toMatchObject({
+            name: candidate.name, locale, artboard: IPHONE,
+          });
+        }
+      }
+      expect(localized.filter((candidate) => candidate.variantOf)).toHaveLength(10);
+      expect(localized.filter((candidate) => candidate.storeTargetId && !candidate.variantOf)).toHaveLength(10);
+      expect(localized.flatMap(({ elements }) => elements)).toHaveLength(10);
+      expect(() => ProjectSchema.parse(next)).not.toThrow();
+    }
+    const allScreens = layoutOf(next).screens;
+    expect(new Set(allScreens.map(({ id }) => id)).size).toBe(150);
+    const elementIds = allScreens.flatMap(({ elements }) => elements.map(({ id }) => id));
+    expect(elementIds).toHaveLength(50);
+    expect(new Set(elementIds).size).toBe(50);
+    expect(layoutOf(source).screens).toEqual(originalScreens);
+    for (const locale of ["ja", "ar", "fr", "uk"]) {
+      next = ProjectSchema.parse(JSON.parse(JSON.stringify(removeLocaleSet(next, "default", locale))));
+      expect(layoutOf(next).screens.some((candidate) => candidate.locale === locale)).toBe(false);
+    }
+    expect(layoutOf(next).screens).toEqual(originalScreens);
   });
 });
 

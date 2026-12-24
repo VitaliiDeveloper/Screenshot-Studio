@@ -96,7 +96,8 @@ export function sameSizeRow(left: Screen, right: Screen): boolean {
  * The screen in `locale` paired with `base`. Locales keep no persisted link between their screens
  * (clones get fresh ids and keep names), so a counterpart is accepted only when it is unambiguous:
  * the two size rows have the same length, the paired screen has the same name, and a variant
- * follows its target root through `variantOf` instead of its row position.
+ * follows its target root through `variantOf` instead of its row position. Unpaired screens match
+ * by position among the unpaired screens in each size row.
  */
 export function localeCounterpartScreen(layout: DesignLayout, base: Screen, locale: string): Screen | undefined {
   const row = (rowLocale: string) => layout.screens.filter((screen) => screen.locale === rowLocale && sameSizeRow(screen, base));
@@ -104,8 +105,11 @@ export function localeCounterpartScreen(layout: DesignLayout, base: Screen, loca
   const targetRow = row(locale);
   if (baseRow.length !== targetRow.length) return undefined;
   let target: Screen | undefined;
-  if (base.storeTargetId === undefined) {
-    target = targetRow[baseRow.indexOf(base)];
+  if (base.variantOf === undefined) {
+    const baseUnpaired = baseRow.filter((screen) => screen.variantOf === undefined);
+    const targetUnpaired = targetRow.filter((screen) => screen.variantOf === undefined);
+    if (baseUnpaired.length !== targetUnpaired.length) return undefined;
+    target = targetUnpaired[baseUnpaired.indexOf(base)];
   } else {
     const root = layout.screens.find((screen) => screen.id === base.variantOf);
     const targetRoot = root && localeCounterpartScreen(layout, root, locale);
