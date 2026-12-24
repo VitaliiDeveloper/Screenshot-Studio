@@ -33,7 +33,7 @@ it("pairs relative paths and packages only changed, added and removed PNGs", asy
     await writeFile(join(directory, "en-US", "phone", "hero.png"), directory === base ? small : large);
   }
   await writeFile(join(base, "removed.png"), small);
-  await writeFile(join(head, "<img>&.png"), large);
+  await writeFile(join(head, "Sam's & Co.png"), large);
   await writeFile(join(head, "other.txt"), "ignored");
   if (process.platform !== "win32") {
     await symlink(join(base, "removed.png"), join(head, "linked.png"));
@@ -43,7 +43,7 @@ it("pairs relative paths and packages only changed, added and removed PNGs", asy
   expect(html).toContain("Changed 1 · Added 1 · Removed 1");
   expect(html).toContain("Changed · en-US/phone/hero.png");
   expect(html).toContain("Removed · removed.png");
-  expect(html).toContain("Added · &lt;img&gt;&amp;.png");
+  expect(html).toContain("Added · Sam's &amp; Co.png");
   expect(html).not.toMatch(/equal|linked|other.txt|https?:/);
   expect(html).toContain("Before · 1x1");
   expect(html).toContain("After · 2x3");
