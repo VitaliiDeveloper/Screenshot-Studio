@@ -2,7 +2,9 @@
 import { link, lstat, open, readFile, realpath, rename, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
+import { DURABLE_SCENARIO_TIMEOUT_MS, makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
+import { readIdentifiedProjectSnapshot, serializeProject, writeProjectConditionalAtomic } from "./project-file.js";
+import { project } from "./project-file-test-fixtures.js";
 import {
   ProjectPathError,
   createProjectCreationIntent,
@@ -64,7 +66,8 @@ describe("existing project path identity", () => {
     const projectPath = join(directory, "app-store-screenshots.json");
     const aliasPath = join(directory, "project-alias.json");
     const stagePath = join(directory, ".writer.tmp");
-    await writeFile(projectPath, "{}\n");
+    const initialBytes = serializeProject(project("Initial"));
+    await writeFile(projectPath, initialBytes);
     await symlink(projectPath, aliasPath);
     const canonicalPath = await realpath(projectPath);
     const token = "00000000-0000-4000-8000-000000000001";
@@ -75,7 +78,7 @@ describe("existing project path identity", () => {
       const evidence = await inspectProjectPublicationFile(projectPath);
       intentBytes = serializeProjectCreationIntent(createProjectCreationIntent(projectPath, token, evidence.revision, evidence.identity));
       await rename(projectPath, join(directory, "displaced-project.json"));
-      await writeFile(stagePath, "{}\n");
+      await writeFile(stagePath, initialBytes);
       await rename(stagePath, projectPath);
     }
     if (intentBytes !== undefined) await writeFile(intentPath, intentBytes);
@@ -83,8 +86,8 @@ describe("existing project path identity", () => {
     await Promise.all([
       (async () => {
         for (let revision = 0; revision < 40; revision += 1) {
-          await writeFile(stagePath, JSON.stringify({ revision }));
-          await rename(stagePath, projectPath);
+          const observed = await readIdentifiedProjectSnapshot(projectPath);
+          await writeProjectConditionalAtomic(projectPath, project(`Revision ${revision}`), observed);
         }
       })(),
       (async () => {
@@ -94,7 +97,8 @@ describe("existing project path identity", () => {
       })(),
     ]);
     if (intentBytes !== undefined) expect(await readFile(intentPath, "utf8")).toBe(intentBytes);
-  });
+    expect((await readIdentifiedProjectSnapshot(projectPath)).project.meta.name).toBe("Revision 39");
+  }, DURABLE_SCENARIO_TIMEOUT_MS);
 
   it("rejects a directory target with an actionable project-path error", async () => {
     const directory = await temporaryDirectory();

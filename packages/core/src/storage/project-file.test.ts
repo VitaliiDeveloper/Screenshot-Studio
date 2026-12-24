@@ -58,7 +58,8 @@ describe("project-file", () => {
     expect(typeof snapshot.identity.inode).toBe("bigint");
   });
 
-  it.each([1, 2])("retries a snapshot replaced by an atomic writer after stat %i", async (replaceAfterStat) => {
+  // Windows can deny the rename while this test deliberately holds the old file open.
+  it.skipIf(process.platform === "win32").each([1, 2])("retries a snapshot replaced by an atomic writer after stat %i", async (replaceAfterStat) => {
     const { directory, projectPath } = await workspace("project-snapshot-atomic-replacement-");
     const stagePath = join(directory, ".writer.tmp");
     const newerBytes = serializeProject(project("Newer"));

@@ -3,6 +3,7 @@ import { constants, type BigIntStats } from "node:fs";
 import { createHash, randomUUID } from "node:crypto";
 import { link, lstat, mkdir, open, rename, rm, type FileHandle } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import {
   migrateProject,
   parseProjectJson,
@@ -71,6 +72,7 @@ interface ReadableSnapshotHandle {
 }
 
 export interface ProjectFileDependencies {
+  platform?: NodeJS.Platform;
   randomId?: () => string;
   openFile?: (path: string, flags: number, mode: number) => Promise<WritableStageHandle>;
   openSnapshot?: (path: string, flags: number) => Promise<ReadableSnapshotHandle>;
@@ -419,19 +421,31 @@ export async function writeProjectConditionalAtomic(
   await createOwnedStage(stagePath, bytes, resolved.openFile, resolved.remove);
   try {
     await dependencies.beforeDestinationRevalidation?.(projectPath);
-    const current = await readIdentifiedProjectBytes(projectPath, {
-      openSnapshot: dependencies.openSnapshot,
-    });
-    if (
-      current.revision !== expected.revision
-      || !projectIdentitiesMatch(current.identity, expected.identity)
-    ) {
-      throw new ProjectRevisionConflictError(expected.revision, current.revision);
-    }
+    for (let attempt = 0; ; attempt += 1) {
+      const current = await readIdentifiedProjectBytes(projectPath, {
+        openSnapshot: dependencies.openSnapshot,
+      });
+      if (
+        current.revision !== expected.revision
+        || !projectIdentitiesMatch(current.identity, expected.identity)
+      ) {
+        throw new ProjectRevisionConflictError(expected.revision, current.revision);
+      }
 
-    // Node has no directory-handle renameat/compare-exchange. This immediate revalidation narrows,
-    // but cannot eliminate, the final local-filesystem window before the owned rename.
-    await resolved.move(stagePath, projectPath);
+      // Node has no directory-handle renameat/compare-exchange. Revalidate immediately before
+      // each rename, including a retry after a transient Windows sharing violation.
+      try {
+        await resolved.move(stagePath, projectPath);
+        break;
+      } catch (error) {
+        if (
+          (dependencies.platform ?? process.platform) !== "win32"
+          || !["EPERM", "EACCES", "EBUSY"].includes(errorCode(error) ?? "")
+          || attempt >= 6
+        ) throw error;
+        await delay(10 * 2 ** attempt);
+      }
+    }
   } catch (error) {
     return removeFailedStage(stagePath, resolved.remove, error);
   }

@@ -34,6 +34,78 @@ function conditionalProjectWriter(): ConditionalProjectWriter {
 }
 
 describe("project-file", () => {
+  it("retries Windows sharing violations and publishes the original stage atomically", async () => {
+    const { directory, projectPath } = await workspace("project-conditional-sharing-retry-");
+    await writeFile(projectPath, serializeProject(project("Observed")));
+    const observed = await readIdentifiedProjectSnapshot(projectPath);
+    const sharingErrors = ["EPERM", "EACCES", "EBUSY"];
+    let moves = 0;
+
+    const saved = await conditionalProjectWriter()(projectPath, project("Later"), observed, {
+      platform: "win32",
+      move: async (source, destination) => {
+        const code = sharingErrors[moves];
+        moves += 1;
+        if (code) throw Object.assign(new Error("Sharing violation"), { code });
+        await rename(source, destination);
+      },
+    });
+
+    expect(moves).toBe(4);
+    expect(saved.project).toEqual(project("Later"));
+    expect(await readFile(projectPath, "utf8")).toBe(serializeProject(saved.project));
+    expect(await readdir(directory)).toEqual(["app-store-screenshots.json"]);
+  });
+
+  it.each(["revision", "identity"])("revalidates the destination %s before retrying a Windows sharing violation", async (changed) => {
+    const { directory, projectPath } = await workspace("project-conditional-sharing-conflict-");
+    const beforeBytes = serializeProject(project("Observed"));
+    const competitorBytes = changed === "revision" ? serializeProject(project("Competitor")) : beforeBytes;
+    await writeFile(projectPath, beforeBytes);
+    const observed = await readIdentifiedProjectSnapshot(projectPath);
+    let moves = 0;
+
+    await expect(conditionalProjectWriter()(projectPath, project("Later"), observed, {
+      platform: "win32",
+      move: async () => {
+        moves += 1;
+        if (changed === "revision") await writeFile(projectPath, competitorBytes);
+        else {
+          const replacement = join(directory, ".competitor.tmp");
+          await writeFile(replacement, competitorBytes);
+          await rename(replacement, projectPath);
+        }
+        throw Object.assign(new Error("Sharing violation"), { code: "EPERM" });
+      },
+    })).rejects.toBeInstanceOf(ProjectRevisionConflictError);
+
+    expect(moves).toBe(1);
+    expect(await readFile(projectPath, "utf8")).toBe(competitorBytes);
+    expect(await readdir(directory)).toEqual(["app-store-screenshots.json"]);
+  });
+
+  it.each([
+    { platform: "win32" as const, code: "EPERM", attempts: 7 },
+    { platform: "win32" as const, code: "EIO", attempts: 1 },
+    { platform: "linux" as const, code: "EPERM", attempts: 1 },
+  ])("fails closed after $attempts rename attempt(s) for $platform $code", async ({ platform, code, attempts }) => {
+    const { directory, projectPath } = await workspace("project-conditional-sharing-failure-");
+    const beforeBytes = serializeProject(project("Observed"));
+    await writeFile(projectPath, beforeBytes);
+    const observed = await readIdentifiedProjectSnapshot(projectPath);
+    const failure = Object.assign(new Error("Rename failed"), { code });
+    let moves = 0;
+
+    await expect(conditionalProjectWriter()(projectPath, project("Later"), observed, {
+      platform,
+      move: async () => { moves += 1; throw failure; },
+    })).rejects.toBe(failure);
+
+    expect(moves).toBe(attempts);
+    expect(await readFile(projectPath, "utf8")).toBe(beforeBytes);
+    expect(await readdir(directory)).toEqual(["app-store-screenshots.json"]);
+  });
+
   it("rejects an atomic replacement after the observed snapshot and preserves the newer bytes", async () => {
     const { directory, projectPath } = await workspace("project-conditional-atomic-swap-");
     const competitorStage = join(directory, ".competitor.tmp");
