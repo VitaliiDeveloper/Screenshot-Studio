@@ -5,7 +5,7 @@ import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DURABLE_SCENARIO_TIMEOUT_MS, makeTempRoot } from "@screenshot-studio/core/test-support";
 import type { ExportCommandDependencies } from "./export-command.js";
-import { call, cleanupMcpTests, connect, projectFolder, saved, screen, SHOT, storeSpecsPath, text, textOf } from "./mcp-test-support.js";
+import { call, cleanupMcpTests, connect, pngBytes, projectFolder, saved, screen, SHOT, storeSpecsPath, text, textOf } from "./mcp-test-support.js";
 
 afterEach(async () => {
   vi.restoreAllMocks();
@@ -405,6 +405,38 @@ describe("render tools", () => {
     expect(render.server.stop).toHaveBeenCalledOnce();
     expect(await readdir(join(dir, "export"))).toHaveLength(1);
     expect(stdout).not.toHaveBeenCalled();
+  });
+
+  it("reports bundle attempts while rendering without adding progress to the tool result", async () => {
+    const screens = [screen("hero", "en"), screen("details", "en")];
+    const { projectPath } = await projectFolder([{ id: "default", name: "Default", mode: "isolated", screens }]);
+    const { dependencies } = renderDependencies();
+    const events: string[] = [];
+    const createRenderBrowserSession: ExportCommandDependencies["createRenderBrowserSession"] = async () => ({
+      renderScreenToPng: async ({ screenId }) => {
+        const { width, height } = screens[0]!.artboard;
+        const png = await pngBytes(width, height);
+        events.push(`Rendered ${screenId}`);
+        return png;
+      },
+      close: async () => undefined,
+    });
+    const client = await connect({
+      project: projectPath,
+      dependencies: { ...dependencies, export: { ...dependencies.export, createRenderBrowserSession } },
+    });
+    const result = await client.callTool({ name: "export_screenshots", arguments: {} }, undefined, {
+      onprogress: (notification) => { events.push(notification.message ?? ""); },
+    }) as CallToolResult;
+
+    expect(result.isError, textOf(result)).toBeFalsy();
+    expect(textOf(result)).toMatch(/^Exported 2 screenshots to .+\nWrote bundle .+$/);
+    expect(events).toEqual([
+      "Rendering screenshots (0 of 2 attempted)", "Rendered hero",
+      "Rendering screenshots (1 of 2 attempted)", "Rendered details",
+      "Rendering screenshots (2 of 2 attempted)", "Packaging screenshots",
+      ...textOf(result).split("\n"),
+    ]);
   });
 
   it("exports with the system browser SCREENSHOTS_BROWSER names in the server's environment", async () => {

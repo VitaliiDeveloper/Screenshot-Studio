@@ -395,7 +395,13 @@ export function createMcpServer(options: McpServerOptions): McpServer {
         const flags = { ...filters, project: context.projectPath(args), browser };
         const pending = new Set<Promise<void>>();
         try {
-          const exportDependencies = { ...abortableExport(deps.export, extra.signal, pending), log };
+          const exportDependencies: ExportCommandDependencies = {
+            ...abortableExport(deps.export, extra.signal, pending),
+            log,
+            onProgress: ({ phase, completed, total }) => report(phase === "rendering"
+              ? `Rendering screenshots (${completed} of ${total} attempted)`
+              : "Packaging screenshots"),
+          };
           const result = await runExportCommand(flags, options.storeSpecsPath, exportDependencies, { skipFailedScreens: true });
           return { output: lines.join("\n"), exitCode: result.exitCode };
         } finally {
