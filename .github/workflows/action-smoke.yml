@@ -43,7 +43,7 @@ jobs:
           elif [ "$BASE" = dev ]; then
             # The pull_request checkout is the merge commit; its first parent is the base branch tip.
             changed="$(git diff --name-only HEAD^1 HEAD)"
-            if grep -qxE 'action\.yml|\.github/workflows/action-smoke\.yml|scripts/check-export-sizes\.mjs' <<< "$changed"; then
+            if grep -qxE 'action\.yml|\.github/workflows/action-smoke\.yml|scripts/(check-export-sizes|visual-review)\.mjs' <<< "$changed"; then
               run=true
             fi
           fi
@@ -91,17 +91,27 @@ jobs:
           name: action-smoke-cli
           path: ${{ runner.temp }}/cli-tarball
       - run: echo "SCREENSHOT_STUDIO_CLI_SPEC=$(echo "$RUNNER_TEMP"/cli-tarball/*.tgz)" >> "$GITHUB_ENV"
-      - run: cp -R studio/examples/connected-launch app
+      - run: |
+          cp -R studio/examples/connected-launch app
+          cp -R app baseline
+          sed -i 's/Ship it/Before/' baseline/app-store-screenshots.json
       - id: action
         uses: ./studio
         with:
           project: app
+          baseline-project: baseline
           artifact-name: action-smoke-export-${{ github.run_attempt }}
       - name: Report browser cache
         env:
           CACHE_HIT: ${{ steps.action.outputs.cache-hit }}
         run: |
           echo "Playwright Chromium cache hit: $CACHE_HIT" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Verify the review contains both versions of a changed screen
+        env:
+          REPORT: ${{ steps.action.outputs.review-path }}
+        run: |
+          grep -q 'Changed ·' "$REPORT/index.html"
+          test "$(find "$REPORT" -name '*.png' | wc -l)" -ge 2
       - name: Assert PNG sizes match the project
         env:
           OUT: ${{ steps.action.outputs.out }}

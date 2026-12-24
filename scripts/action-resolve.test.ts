@@ -37,7 +37,7 @@ async function job() {
   await writeFile(join(workspace, "proj", "app-store-screenshots.json"), "{}");
   await mkdir(join(dir, "temp"));
   const path = await toolPath();
-  return async function invoke(out?: string) {
+  return async function invoke(out?: string, baseline = "") {
     const githubOutput = join(dir, `output-${Math.random().toString(36).slice(2)}`);
     await writeFile(githubOutput, "");
     const result = spawnSync("bash", ["-eo", "pipefail", "-c", script], {
@@ -51,6 +51,7 @@ async function job() {
         GITHUB_OUTPUT: githubOutput,
         ACTION_PATH: repoRoot,
         INPUT_PROJECT: "proj",
+        BASELINE: baseline,
         INPUT_PROFILE: "default",
         INPUT_FAIL_ON_WARNING: "false",
         INPUT_OUT: out ?? "screenshots-export",
@@ -67,6 +68,16 @@ async function job() {
 }
 
 describe.skipIf(process.platform === "win32")("action resolve step", () => {
+  it("resolves the baseline and refuses missing projects or stale output for review", async () => {
+    const invoke = await job();
+    expect((await invoke("out", "missing")).status).toBe(1);
+    expect((await invoke("proj", "proj")).status).toBe(1);
+    const review = await invoke("out", "proj");
+    expect(review.status).toBe(0);
+    expect(review.outputs.baseline).toBe(review.outputs.project);
+    expect((await invoke("another")).outputs.baseline).toBeUndefined();
+  });
+
   it("rejects a second invocation that leaves out at the default", async () => {
     const invoke = await job();
     expect((await invoke()).status).toBe(0);
