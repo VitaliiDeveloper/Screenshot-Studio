@@ -30,9 +30,9 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [0.3.0] - 2026-12-07
 
-The [CLI](https://www.npmjs.com/package/@screenshot-studio/cli/v/0.3.0) and
-[editor](https://www.npmjs.com/package/@screenshot-studio/editor/v/0.3.0) were published without a
-GitHub release tag. The version link points to the last merge on `main` before publication.
+The `v0.3.0` tag was restored after the [CLI](https://www.npmjs.com/package/@screenshot-studio/cli/v/0.3.0)
+and [editor](https://www.npmjs.com/package/@screenshot-studio/editor/v/0.3.0) were published.
+It marks the last merge on `main` before publication.
 
 ### Added
 
@@ -295,8 +295,8 @@ First public release: the Screenshot Studio editor and CLI in one npm package.
   check that `SCREENSHOTS_NO_UPDATE_CHECK=1` turns off.
 
 [Unreleased]: https://github.com/VitaliiDeveloper/Screenshot-Studio/compare/v0.3.1...HEAD
-[0.3.1]: https://github.com/VitaliiDeveloper/Screenshot-Studio/compare/615813ad499919f5af59ac6ac12908c5fa8284a7...v0.3.1
-[0.3.0]: https://github.com/VitaliiDeveloper/Screenshot-Studio/tree/615813ad499919f5af59ac6ac12908c5fa8284a7
+[0.3.1]: https://github.com/VitaliiDeveloper/Screenshot-Studio/compare/v0.3.0...v0.3.1
+[0.3.0]: https://github.com/VitaliiDeveloper/Screenshot-Studio/tree/v0.3.0
 [0.2.0]: https://github.com/VitaliiDeveloper/Screenshot-Studio/releases/tag/v0.2.0
 [0.1.2]: https://github.com/VitaliiDeveloper/Screenshot-Studio/releases/tag/v0.1.2
 [0.1.1]: https://github.com/VitaliiDeveloper/Screenshot-Studio/releases/tag/v0.1.1
