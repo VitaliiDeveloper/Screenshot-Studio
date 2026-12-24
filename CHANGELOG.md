@@ -6,7 +6,33 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-24
+
+### Added
+
+- The GitHub Action accepts an optional `baseline-project` and publishes an offline
+  [before/after report](docs/ci.md) for changed, added and removed screenshots.
+- Contributors can [evaluate agents on 30 tasks](evals/README.md) using sample projects and
+  check for unrelated edits, including changes to assets.
+
+### Fixed
+
+- The editor keeps edits made while a newer project loads, warns about queued saves on close
+  and cancels pending recovery when the session ends.
+- Concurrent readers and writers handle project replacement more reliably, including temporary
+  sharing violations on Windows. Capture imports validate paths before normalization.
+- Locale copies match repeated screen names by occurrence. Translation checks distinguish
+  screen and element IDs containing slashes.
+- Export stops when a connected crop includes a highlight that cannot be placed exactly.
+  Store uploads check that the project still matches the revision used to plan the upload.
+- MCP bundle exports report progress during rendering and before packaging.
+- Multiple Action invocations in one job keep separate check logs and reject reused output folders.
+
 ## [0.3.0] - 2026-12-07
+
+The [CLI](https://www.npmjs.com/package/@screenshot-studio/cli/v/0.3.0) and
+[editor](https://www.npmjs.com/package/@screenshot-studio/editor/v/0.3.0) were published without a
+GitHub release tag. The version link points to the last merge on `main` before publication.
 
 ### Added
 
@@ -268,8 +294,9 @@ First public release: the Screenshot Studio editor and CLI in one npm package.
   automatic network calls are the Chromium download you approve and an optional daily update
   check that `SCREENSHOTS_NO_UPDATE_CHECK=1` turns off.
 
-[Unreleased]: https://github.com/VitaliiDeveloper/Screenshot-Studio/compare/v0.3.0...HEAD
-[0.3.0]: https://github.com/VitaliiDeveloper/Screenshot-Studio/releases/tag/v0.3.0
+[Unreleased]: https://github.com/VitaliiDeveloper/Screenshot-Studio/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/VitaliiDeveloper/Screenshot-Studio/compare/615813ad499919f5af59ac6ac12908c5fa8284a7...v0.3.1
+[0.3.0]: https://github.com/VitaliiDeveloper/Screenshot-Studio/tree/615813ad499919f5af59ac6ac12908c5fa8284a7
 [0.2.0]: https://github.com/VitaliiDeveloper/Screenshot-Studio/releases/tag/v0.2.0
 [0.1.2]: https://github.com/VitaliiDeveloper/Screenshot-Studio/releases/tag/v0.1.2
 [0.1.1]: https://github.com/VitaliiDeveloper/Screenshot-Studio/releases/tag/v0.1.1
