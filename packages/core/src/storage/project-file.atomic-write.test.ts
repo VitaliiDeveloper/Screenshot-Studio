@@ -26,8 +26,12 @@ describe("project-file", () => {
       openFile: async (path, flags, mode) => {
         const handle = await open(path, flags, mode);
         return {
-          writeFile: async () => { throw new Error("stage write failed"); },
+          writeFile: async () => {
+            await handle.writeFile("partial");
+            throw new Error("stage write failed");
+          },
           sync: () => handle.sync(),
+          stat: handle.stat.bind(handle),
           close: () => handle.close(),
         };
       },
@@ -51,6 +55,7 @@ describe("project-file", () => {
         return {
           writeFile: () => Promise.reject(),
           sync: () => handle.sync(),
+          stat: handle.stat.bind(handle),
           close: () => handle.close(),
         };
       },
@@ -74,6 +79,7 @@ describe("project-file", () => {
         return {
           writeFile: (data) => handle.writeFile(data),
           sync: async () => { throw new Error("stage sync failed"); },
+          stat: handle.stat.bind(handle),
           close: () => handle.close(),
         };
       },
@@ -88,6 +94,29 @@ describe("project-file", () => {
     expect(remove).toHaveBeenCalledTimes(1);
     expect(remove).toHaveBeenCalledWith(stage);
     expect(await readdir(directory)).toEqual(["app-store-screenshots.json"]);
+  });
+
+  it("retains a failed stage when its opened handle identity cannot be verified", async () => {
+    const { directory, projectPath } = await workspace("project-snapshot-stage-stat-failure-");
+    const stage = join(directory, ".app-store-screenshots.json.stat-failure.tmp");
+    const before = serializeProject(project("Before"));
+    await writeFile(projectPath, before);
+
+    await expect(writeProjectAtomic(projectPath, project("After"), {
+      randomId: () => "stat-failure",
+      openFile: async (path, flags, mode) => {
+        const handle = await open(path, flags, mode);
+        return {
+          writeFile: handle.writeFile.bind(handle),
+          sync: handle.sync.bind(handle),
+          stat: async () => { throw new Error("stage stat failed"); },
+          close: handle.close.bind(handle),
+        };
+      },
+    })).rejects.toThrow(stage);
+
+    expect(await readFile(stage, "utf8")).toBe("");
+    expect(await readFile(projectPath, "utf8")).toBe(before);
   });
 
   it("preserves the old project and removes its stage after rename fails", async () => {

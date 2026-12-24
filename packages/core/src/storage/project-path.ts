@@ -197,11 +197,22 @@ export async function inspectProjectPublicationFile(
 export async function projectPublicationFileMatches(
   path: string,
   expected: ProjectPublicationEvidence,
+  requiredLinks?: bigint,
 ): Promise<boolean> {
   const evidence = await readFileEvidence(path);
-  if (!evidence || !evidenceMatches(evidence, expected)) return false;
+  if (!evidence || !evidenceMatches(evidence, expected)
+    || (requiredLinks !== undefined && evidence.links !== requiredLinks)) return false;
+  return projectPublicationBindingMatches(path, expected.identity, requiredLinks);
+}
+
+export async function projectPublicationBindingMatches(
+  path: string,
+  expectedIdentity: ProjectPathIdentity,
+  requiredLinks?: bigint,
+): Promise<boolean> {
   const named = await lstatIfExists(path);
-  return named?.isFile() === true && identitiesMatch(identityOf(named), expected.identity);
+  return named?.isFile() === true && identitiesMatch(identityOf(named), expectedIdentity)
+    && (requiredLinks === undefined || named.nlink === requiredLinks);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

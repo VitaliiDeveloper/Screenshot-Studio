@@ -25,6 +25,7 @@ import {
   isProjectCreationToken,
   projectCreationIntentPath,
   projectCreationStagePath,
+  projectPublicationBindingMatches,
   projectPublicationFileMatches,
   recoverOwnedProjectStages,
   serializeProjectCreationIntent,
@@ -64,7 +65,7 @@ export class ProjectRevisionConflictError extends Error {
   }
 }
 
-type WritableStageHandle = Pick<FileHandle, "writeFile" | "sync" | "close">;
+type WritableStageHandle = Pick<FileHandle, "writeFile" | "sync" | "stat" | "close">;
 interface ReadableSnapshotHandle {
   stat(options: { bigint: true }): Promise<BigIntStats>;
   readFile(): Promise<Buffer>;
@@ -276,15 +277,19 @@ async function createOwnedStage(
   bytes: string,
   openFile: NonNullable<ProjectFileDependencies["openFile"]>,
   remove: NonNullable<ProjectFileDependencies["remove"]>,
-): Promise<void> {
+): Promise<ProjectFileIdentity> {
   let handle: WritableStageHandle | undefined;
-  let owned = false;
+  let identity: ProjectFileIdentity | undefined;
   let primaryError: unknown;
   let hasPrimaryError = false;
   try {
     const flags = noFollowFlags(constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL);
     handle = await openFile(stagePath, flags, 0o666);
-    owned = true;
+    const stats = await handle.stat({ bigint: true });
+    if (!stats.isFile() || stats.nlink !== 1n) {
+      throw new ProjectPathError(`New project stage must be a single-link regular file: ${stagePath}`);
+    }
+    identity = { device: stats.dev, inode: stats.ino };
     await handle.writeFile(bytes, "utf8");
     await handle.sync();
   } catch (error) {
@@ -304,15 +309,26 @@ async function createOwnedStage(
   }
 
   if (hasPrimaryError) {
-    if (owned) {
+    if (handle) {
       try {
-        await remove(stagePath);
+        const named = await lstat(stagePath, { bigint: true }).catch((error: unknown) => {
+          if (errorCode(error) === "ENOENT") return undefined;
+          throw error;
+        });
+        if (named) {
+          if (!identity || !named.isFile() || named.nlink !== 1n
+            || !projectIdentitiesMatch(identity, { device: named.dev, inode: named.ino })) {
+            throw new ProjectPathError(`Unable to prove ownership of failed project stage: ${stagePath}`);
+          }
+          await remove(stagePath);
+        }
       } catch (cleanupError) {
         throw withCleanupError(primaryError, cleanupError, "stage cleanup failed");
       }
     }
     throw primaryError;
   }
+  return identity!;
 }
 
 function projectIdentitiesMatch(left: ProjectFileIdentity, right: ProjectFileIdentity): boolean {
@@ -345,9 +361,14 @@ async function removeFailedStage(
   stagePath: string,
   remove: NonNullable<ProjectFileDependencies["remove"]>,
   primaryError: unknown,
+  evidence?: ProjectPublicationEvidence,
 ): Promise<never> {
   try {
-    await remove(stagePath);
+    if (evidence) {
+      if (!(await removeTrackedPublicationFile(stagePath, evidence, remove, 1n))) {
+        throw new ProjectPathError(`Failed project stage changed or remained visible: ${stagePath}`);
+      }
+    } else await remove(stagePath);
   } catch (cleanupError) {
     throw withCleanupError(primaryError, cleanupError, "stage cleanup failed");
   }
@@ -367,8 +388,9 @@ async function removeTrackedPublicationFile(
   path: string,
   evidence: ProjectPublicationEvidence,
   remove: NonNullable<ProjectFileDependencies["remove"]>,
+  requiredLinks?: bigint,
 ): Promise<boolean> {
-  if (!(await projectPublicationFileMatches(path, evidence))) return false;
+  if (!(await projectPublicationFileMatches(path, evidence, requiredLinks))) return false;
   // Node has no portable unlinkat-by-handle; keep this revalidation immediately adjacent to the
   // pathname removal and retain the final namespace window in the local-filesystem contract.
   await remove(path);
@@ -418,10 +440,17 @@ export async function writeProjectConditionalAtomic(
   const resolved = projectWriteDependencies(dependencies);
   const stagePath = projectStagePath(projectPath, resolved.randomId);
 
-  await createOwnedStage(stagePath, bytes, resolved.openFile, resolved.remove);
+  const stageEvidence: ProjectPublicationEvidence = {
+    identity: await createOwnedStage(stagePath, bytes, resolved.openFile, resolved.remove),
+    revision: projectRevision(bytes),
+    links: 1n,
+  };
   try {
     await dependencies.beforeDestinationRevalidation?.(projectPath);
     for (let attempt = 0; ; attempt += 1) {
+      if (!(await projectPublicationFileMatches(stagePath, stageEvidence, 1n))) {
+        throw new ProjectPathError(`Owned project stage changed before publication: ${stagePath}`);
+      }
       const current = await readIdentifiedProjectBytes(projectPath, {
         openSnapshot: dependencies.openSnapshot,
       });
@@ -430,6 +459,9 @@ export async function writeProjectConditionalAtomic(
         || !projectIdentitiesMatch(current.identity, expected.identity)
       ) {
         throw new ProjectRevisionConflictError(expected.revision, current.revision);
+      }
+      if (!(await projectPublicationBindingMatches(stagePath, stageEvidence.identity, 1n))) {
+        throw new ProjectPathError(`Owned project stage changed before publication: ${stagePath}`);
       }
 
       // Node has no directory-handle renameat/compare-exchange. Revalidate immediately before
@@ -447,11 +479,11 @@ export async function writeProjectConditionalAtomic(
       }
     }
   } catch (error) {
-    return removeFailedStage(stagePath, resolved.remove, error);
+    return removeFailedStage(stagePath, resolved.remove, error, stageEvidence);
   }
 
   await syncDirectoryBestEffort(directory, resolved.openDirectory);
-  return { project: validated, revision: projectRevision(bytes) };
+  return { project: validated, revision: stageEvidence.revision };
 }
 
 export async function createProjectAtomic(
