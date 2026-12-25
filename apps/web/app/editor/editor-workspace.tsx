@@ -7,8 +7,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { useStore } from "zustand";
 import {
   type CanvasPattern,
-  type MediaAssetTarget,
   type ResourceDialog,
+  type ResourceDialogState,
   type WorkspacePanel,
   type WorkspaceTool,
   type WorkspaceView,
@@ -87,12 +87,7 @@ export function EditorWorkspace({ expectedProjectId }: { expectedProjectId: stri
   const [panel, setPanelState] = useState<WorkspacePanel | null>("structure");
   const [lastPanel, setLastPanel] = useState<WorkspacePanel>("structure");
   const [inspectorOpen, setInspectorOpen] = useState(true);
-  const [dialog, setDialog] = useState<ResourceDialog | null>(null);
-  const [deviceFrameAssetTarget, setDeviceFrameAssetTarget] = useState<{
-    elementId: string;
-    screenId: string;
-  } | null>(null);
-  const [mediaAssetTarget, setMediaAssetTarget] = useState<MediaAssetTarget | null>(null);
+  const [dialog, setDialog] = useState<ResourceDialogState | null>(null);
   const [localeDialogOpen, setLocaleDialogOpen] = useState(false);
   const [layout, setLayout] = useState({ overlay: false, compact: false, phone: false });
   const [workspaceRestoredFor, setWorkspaceRestoredFor] = useState<string | null>(null);
@@ -156,13 +151,14 @@ export function EditorWorkspace({ expectedProjectId }: { expectedProjectId: stri
     goToIssue(issue);
     if (element === undefined) return;
     if (element === null) {
-      setDialog("background-assets");
+      setDialog({ kind: "background-assets" });
     } else if (element.type === "device-frame") {
-      setDeviceFrameAssetTarget({ elementId: element.id, screenId: issue.screenId });
-      setDialog("mockup-screenshot-assets");
+      setDialog({ kind: "replace-device-frame-asset", target: { elementId: element.id, screenId: issue.screenId } });
     } else {
-      setMediaAssetTarget({ elementId: element.id, screenId: issue.screenId, elementType: element.type });
-      setDialog("replace-media-asset");
+      setDialog({
+        kind: "replace-media-asset",
+        target: { elementId: element.id, screenId: issue.screenId, elementType: element.type },
+      });
     }
   }, [goToIssue]);
 
@@ -237,7 +233,7 @@ export function EditorWorkspace({ expectedProjectId }: { expectedProjectId: stri
     return () => cancelAnimationFrame(frame);
   }, [activeProjectId, pathname, queueAgentStart, router, setPanel, workspaceRestoredFor]);
 
-  const openDialog = useCallback((next: ResourceDialog) => setDialog(next), []);
+  const openDialog = useCallback((next: ResourceDialog) => setDialog({ kind: next }), []);
   const closeInspector = useCallback(() => setInspectorOpen(false), []);
   const keyboardHandlers = useMemo<EditorKeyboardHandlers>(() => {
     // The loading, error, and update screens have no panels or toolbar for a key to act on.
@@ -345,7 +341,7 @@ export function EditorWorkspace({ expectedProjectId }: { expectedProjectId: stri
             if (opening && layout.compact) setInspectorOpen(false);
             setPanel(opening ? next : null);
           }}
-          onOpenDialog={setDialog}
+          onOpenDialog={openDialog}
           onOpenLocales={() => setLocaleDialogOpen(true)}
           onOpenPlay={() => setPlayOpen(true)}
           playDisabled={!canPlay}
@@ -372,7 +368,7 @@ export function EditorWorkspace({ expectedProjectId }: { expectedProjectId: stri
                 issues={issues}
                 onClose={() => setPanel(panel === "add" ? "structure" : null)}
                 onOpenAdd={() => setPanel("add")}
-                onOpenDialog={setDialog}
+                onOpenDialog={openDialog}
                 onImportCaptures={captureImport.open}
                 searchOpen={searchOpen}
                 onSearchOpenChange={setSearchOpen}
@@ -410,15 +406,9 @@ export function EditorWorkspace({ expectedProjectId }: { expectedProjectId: stri
               specs={specs}
               issues={issues}
               textMeasured={textMeasured}
-              onOpenBackgroundAsset={() => setDialog("background-assets")}
-              onOpenDeviceFrameAsset={(target) => {
-                setDeviceFrameAssetTarget(target);
-                setDialog("mockup-screenshot-assets");
-              }}
-              onOpenMediaAsset={(target) => {
-                setMediaAssetTarget(target);
-                setDialog("replace-media-asset");
-              }}
+              onOpenBackgroundAsset={() => openDialog("background-assets")}
+              onOpenDeviceFrameAsset={(target) => setDialog({ kind: "replace-device-frame-asset", target })}
+              onOpenMediaAsset={(target) => setDialog({ kind: "replace-media-asset", target })}
               onClose={() => setInspectorOpen(false)}
               className="!w-full"
             />
@@ -478,13 +468,9 @@ export function EditorWorkspace({ expectedProjectId }: { expectedProjectId: stri
         specs={specs}
         issues={issues}
         localeDialogOpen={localeDialogOpen}
-        deviceFrameAssetTarget={deviceFrameAssetTarget}
-        mediaAssetTarget={mediaAssetTarget}
         cacheImage={cacheImage}
         closeDialog={() => setDialog(null)}
         closeLocaleDialog={() => setLocaleDialogOpen(false)}
-        clearDeviceFrameAssetTarget={() => setDeviceFrameAssetTarget(null)}
-        clearMediaAssetTarget={() => setMediaAssetTarget(null)}
       />
       {captureImport.state.status === "closed" ? null : (
         <CaptureImportDialog

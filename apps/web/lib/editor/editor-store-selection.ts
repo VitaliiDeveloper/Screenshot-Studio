@@ -9,6 +9,7 @@ import {
   type TextFragment,
   getLayout,
   groupElements as groupElementsCore,
+  removeElementsById,
   replaceLayout,
   ungroupElement as ungroupElementCore,
 } from "@screenshot-studio/core/model";
@@ -22,7 +23,7 @@ import {
   type SelectionRef,
 } from "./editor-selection.js";
 import { resolveApplyScope, scopedElementPatches, type ApplyScope } from "./editor-apply-scope.js";
-import { forEachSelectedElement } from "./editor-selection-mutations.js";
+import { createSelectedElementIndex, forEachSelectedElement } from "./editor-selection-mutations.js";
 import { recordProjectChange } from "./editor-history.js";
 import {
   composeOfficialBezel,
@@ -151,21 +152,13 @@ export function createEditorSelectionActions(set: EditorSet): EditorSelectionAct
     removeSelected: () =>
       set((state) => {
         if (!state.project || !state.activeLayoutId || state.selectedItems.length === 0) return state;
+        const selectedByScreen = createSelectedElementIndex(state.selectedItems);
         const project = produce(state.project, (draft) => {
           const layout = draft.layouts.find((candidate) => candidate.id === state.activeLayoutId)!;
-          forEachSelectedElement(layout, state.selectedItems, ({
-            screen,
-            parent,
-            elementIndex,
-            childIndex,
-          }) => {
-            if (!parent) {
-              screen.elements.splice(elementIndex, 1);
-              return;
-            }
-            parent.children.splice(childIndex!, 1);
-            if (parent.children.length === 0) screen.elements.splice(elementIndex, 1);
-          });
+          for (const screen of layout.screens) {
+            const ids = selectedByScreen.get(screen.id);
+            if (ids) removeElementsById(screen.elements, ids);
+          }
         });
         return recordProjectChange(state, project, null, { selectedItems: [] });
       }),

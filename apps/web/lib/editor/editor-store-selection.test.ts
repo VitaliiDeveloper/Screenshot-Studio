@@ -400,8 +400,34 @@ describe("editorStore group authoring (phase 7 slice 3)", () => {
     expect(group.type === "group" && group.children[1]).toMatchObject({ fill: "#FF0000", x: 25 });
 
     editorStore.getState().removeElement("headline", "hero");
+    expect(editorStore.getState().selectedItems).toEqual([{ screenId: "hero", elementId: group.id }]);
     editorStore.getState().removeElement("card", "hero");
     expect(editorStore.getState().project!.layouts[0]!.screens[0]!.elements).toEqual([]);
+    expect(editorStore.getState().selectedItems).toEqual([]);
+
+    editorStore.getState().undo();
+    expect(editorStore.getState().project!.layouts[0]!.screens[0]!.elements[0])
+      .toMatchObject({ id: group.id, children: [{ id: "card" }] });
+    expect(editorStore.getState().selectedItems).toEqual([]);
+  });
+
+  it("removes all selected group children in one undo step", () => {
+    const children = [
+      { screenId: "hero", elementId: "headline" },
+      { screenId: "hero", elementId: "card" },
+    ];
+    editorStore.getState().setSelection(children);
+    editorStore.getState().groupSelected();
+    const grouped = editorStore.getState().project!;
+
+    editorStore.getState().setSelection(children);
+    editorStore.getState().removeSelected();
+    expect(editorStore.getState().project!.layouts[0]!.screens[0]!.elements).toEqual([]);
+    expect(editorStore.getState().selectedItems).toEqual([]);
+    expect(editorStore.getState().historyPast).toHaveLength(2);
+
+    editorStore.getState().undo();
+    expect(editorStore.getState().project).toEqual(grouped);
   });
 
   it("resizes uniformly and scales child geometry", () => {

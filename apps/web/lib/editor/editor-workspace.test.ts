@@ -14,6 +14,7 @@ import {
   fitArtboardRowsZoom,
   fitArtboardsZoom,
   OVERVIEW_GAP,
+  type ResourceDialogState,
 } from "./editor-workspace";
 import {
   adjacentSizeScreenId,
@@ -31,6 +32,12 @@ import {
 } from "./store-target-labels";
 import { defaultDeviceFrameInputForScreen, deviceFrameContextForScreen } from "./device-frame-context";
 import { filterAddCatalog } from "./add-catalog";
+
+// @ts-expect-error a device frame replacement requires a target
+const missingFrameTarget: ResourceDialogState = { kind: "replace-device-frame-asset" };
+// @ts-expect-error a media replacement requires a target
+const missingMediaTarget: ResourceDialogState = { kind: "replace-media-asset" };
+void [missingFrameTarget, missingMediaTarget];
 
 function scopeProject(mode: CanvasMode): DesignLayout {
   const screen = (
