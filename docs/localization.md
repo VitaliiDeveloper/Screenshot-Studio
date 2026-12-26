@@ -43,6 +43,11 @@ screenshots export --locale de
 Add `--project <file-or-folder>` when you are not in the project folder, and `--layout <id>` when the
 project has more than one layout.
 
+To correct the direction of an existing locale whose artwork is already positioned, run
+`screenshots locale direction ar --to rtl --preserve-geometry`. This switches left and right
+text alignment, including text in groups. Centered text stays centered. Omit
+`--preserve-geometry` to mirror the artwork as well. Repeating the same direction has no effect.
+
 ## Commands
 
 ### `translate status [--locale <code>[,<code>...]] [--json]`

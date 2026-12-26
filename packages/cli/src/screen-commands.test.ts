@@ -73,6 +73,7 @@ describe("screen commands", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
   it("rejects a flag the subcommand would ignore", () => {
     expect(() => resolveScreenAction(["list"], { json: "true" })).toThrow("--json applies only to screen show");
     expect(() => resolveScreenAction(["rm", "hero"], { to: "2" })).toThrow("--to applies only to screen reorder");
+    expect(() => resolveScreenAction(["set", "hero"], { name: "Cover" })).toThrow("screen rename <id>");
     expect(resolveScreenAction(["show", "hero"], { json: "true" })).toEqual({ kind: "show", id: "hero" });
   });
 

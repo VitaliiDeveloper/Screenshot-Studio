@@ -15,6 +15,7 @@ export const LAUNCH_FLAG_SPEC: CommandFlagSpec = { value: ["port"], boolean: ["n
 
 export const COMMAND_FLAG_SPECS = {
   init: { value: ["dir", "name"], boolean: [] },
+  project: { value: ["project"], boolean: [] },
   export: {
     value: ["project", "store-specs", "out", "screen", "size", "platform", "device", "locale", "layout", "profile", "browser"],
     boolean: [],
@@ -32,7 +33,7 @@ export const COMMAND_FLAG_SPECS = {
   },
   font: { value: ["project", "weight", "google", "family", "locale"], boolean: [] },
   theme: { value: ["project", "layout"], boolean: ["built-in", "pack"] },
-  locale: { value: ["project", "from", "direction", "to", "layout"], boolean: [] },
+  locale: { value: ["project", "from", "direction", "to", "layout"], boolean: ["preserve-geometry"] },
   asset: { value: ["project", "threshold", "background", "tolerance", "width"], boolean: [] },
   layout: { value: ["project", "name", "mode"], boolean: [] },
   setup: { value: [], boolean: [] },
@@ -74,9 +75,9 @@ const MAX_POSITIONALS: Partial<Record<CliCommand, number>> = {
   screen: 2,
 };
 
-/** Subcommands that take fewer positionals than their command's cap. */
+/** Subcommands with a different positional limit from their command. */
 const SUBCOMMAND_POSITIONALS: Partial<Record<CliCommand, Record<string, number>>> = {
-  screen: { list: 1, add: 1, "migrate-lead": 1 },
+  screen: { list: 1, add: 1, "migrate-lead": 1, rename: 3 },
 };
 
 export function rejectUnexpectedPositionals(command: CliCommand, args: readonly string[]): void {

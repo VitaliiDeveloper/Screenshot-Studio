@@ -277,10 +277,12 @@ attempts. The final result reports how many screenshots were published and where
 | Tool | CLI equivalent | Notes |
 |---|---|---|
 | `set_element_text` | `element text [--all-sizes]` | |
-| `update_element` | `element set --json [--all-sizes]` | |
+| `update_element` | `element set --json [--all-sizes]` | With `allSizes`, only `x`, `y`, `width`, `height`, `rotation` and `opacity` are allowed. |
 | `add_element` | `element add --type [--json]` | Media paths must be project images |
 | `remove_element` | `element rm` | Destructive |
 | `add_bezel` | `element bezel --screenshot [--screen-area --screen-radius --x --y --width]` | `bezel` and `screenshot` are project-relative images; `screenArea` is `{x, y, width, height}` in bezel pixels |
+| `rename_project` | `project rename <name>` | Updates the display name in the project document. |
+| `rename_screen` | `screen rename <id> <name>` | Updates one screen name and preserves its id. |
 | `add_screen` | `screen add` | |
 | `remove_screen` | `screen rm [--cascade]` | Destructive |
 | `reorder_screen` | `screen reorder --to` | |
@@ -297,7 +299,7 @@ attempts. The final result reports how many screenshots were published and where
 | `prefer_layout` | `layout prefer` | |
 | `remove_layout` | `layout rm` | Destructive; the last layout stays |
 | `add_locale` | `locale add --from [--direction]` | |
-| `set_locale_direction` | `locale direction --to` | |
+| `set_locale_direction` | `locale direction --to [--preserve-geometry]` | Switching direction swaps left/right text alignment. Set `preserveGeometry: true` to keep placement, gradients and shadows. By default the design mirrors. |
 | `remove_locale` | `locale rm` | Destructive |
 | `apply_theme` | `theme set [--built-in\|--pack]` | |
 | `add_template` | `template add --locale [--built-in\|--pack]` | |

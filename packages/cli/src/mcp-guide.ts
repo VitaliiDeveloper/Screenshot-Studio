@@ -23,6 +23,8 @@ Read linked guides with get_guide. If you cannot open the exported PNGs, say so 
 const PREAMBLE = `This guide is written for the \`screenshots\` CLI. Over MCP, prefer these tools to shell commands.
 - export: export_screenshots. check (--render): check_project (render: true), list_issues.
 - screen list, layout list, locale list, font list, publishing show: inspect_project. screen show: get_screen.
+- project rename, layout rename, screen rename: rename_project, rename_layout, rename_screen.
+- locale direction: set_locale_direction. Use preserveGeometry to switch direction without moving layers.
 - screen add / rm / reorder: add_screen, remove_screen, reorder_screen. screen set --background: set_screen_background.
 - element list / get: list_elements, get_element. element add / rm: add_element, remove_element.
 - element text (--markup, --color): set_element_text (markup, colors). element set, element media: update_element.

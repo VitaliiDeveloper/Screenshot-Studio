@@ -2,10 +2,11 @@
 import type { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { SCREEN_DEVICES_BY_PLATFORM } from "@screenshot-studio/core/model";
-import { runElementCommand } from "./element-commands.js";
+import { GEOMETRY_FIELDS, runElementCommand } from "./element-commands.js";
 import { runLayoutCommand } from "./layout-commands.js";
 import { runLocaleCommand } from "./locale-commands.js";
 import { cliFlags, elementArg, layoutArg, screenArg, type McpToolContext } from "./mcp-tool-support.js";
+import { runProjectCommand } from "./project-commands.js";
 import { runPublishingCommand } from "./publishing-commands.js";
 import { runScreenCommand } from "./screen-commands.js";
 import { runTemplateCommand } from "./template-commands.js";
@@ -44,6 +45,14 @@ export function registerMcpEditTools(context: McpToolContext): void {
   const { register, storeSpecsPath } = context;
   const projectPath = (args: { project?: string }) => context.projectPath(args);
 
+  register("rename_project", {
+    title: "Rename project",
+    description: "Change the project display name. The folder and file names stay the same.",
+    annotations: IDEMPOTENT_EDIT,
+  }, { name: z.string().trim().min(1) }, async (args) => (
+    runProjectCommand(projectPath(args), ["rename", args.name])
+  ));
+
   register("set_element_text", {
     title: "Set element text",
     description: "Replace the content of a text element, like `element text`. With markup, brackets set the colour highlights: \"Track your [sleep]\" highlights \"sleep\". Prefer this to writing fragment offsets with update_element.",
@@ -66,7 +75,7 @@ export function registerMcpEditTools(context: McpToolContext): void {
 
   register("update_element", {
     title: "Update element",
-    description: "Merge a patch into one element, like `element set --json`. Only the fields its type allows are accepted (get_element shows them); null removes an optional field. With allSizes, only x, y, width, and height.",
+    description: `Merge a patch into one element. Use get_element to inspect it. Set an optional field to null to remove it. With allSizes, only ${GEOMETRY_FIELDS.join(", ")} are allowed.`,
     annotations: IDEMPOTENT_EDIT,
   }, {
     screen: screenArg,
@@ -147,6 +156,14 @@ export function registerMcpEditTools(context: McpToolContext): void {
     runScreenCommand(projectPath(args), storeSpecsPath, ["reorder", args.screen], cliFlags({ to: args.position, layout: args.layout }))
   ));
 
+  register("rename_screen", {
+    title: "Rename screen",
+    description: "Change one screen's display name by id. Its id and references stay the same.",
+    annotations: IDEMPOTENT_EDIT,
+  }, { screen: screenArg, name: z.string().trim().min(1), layout: layoutArg }, async (args) => (
+    runScreenCommand(projectPath(args), storeSpecsPath, ["rename", args.screen, args.name], cliFlags({ layout: args.layout }))
+  ));
+
   register("set_screen_background", {
     title: "Set screen background",
     description: "Replace a screen's background, like `screen set --background`; it must match the schema's background (get_screen shows the current one).",
@@ -184,10 +201,15 @@ export function registerMcpEditTools(context: McpToolContext): void {
 
   register("set_locale_direction", {
     title: "Set locale direction",
-    description: "Set a locale's text direction, like `locale direction --to`.",
+    description: "Change all screens in a locale. Switching direction swaps left/right text alignment and mirrors the design by default. Use preserveGeometry to correct direction in place.",
     annotations: IDEMPOTENT_EDIT,
-  }, { locale: z.string().min(1), direction, layout: layoutArg }, async (args) => (
-    runLocaleCommand(projectPath(args), ["direction", args.locale], cliFlags({ to: args.direction, layout: args.layout }))
+  }, {
+    locale: z.string().min(1), direction, layout: layoutArg,
+    preserveGeometry: z.boolean().optional().describe("Keep positions, rotations, gradients and shadows when changing text direction."),
+  }, async (args) => (
+    runLocaleCommand(projectPath(args), ["direction", args.locale], cliFlags({
+      to: args.direction, layout: args.layout, "preserve-geometry": args.preserveGeometry,
+    }))
   ));
 
   register("remove_locale", {
