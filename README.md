@@ -7,11 +7,11 @@ in Git, and export every size and language in your project with one command.
 
 <picture>
   <source media="(max-width: 640px)" srcset="docs/images/readme/parcel-before-after.webp">
-  <img src="docs/images/readme/parcel-showcase.webp" alt="The same lock screen before and after editing. “Real-time notifications” becomes “Your parcel is 3 stops away” with the alert enlarged.">
+  <img src="docs/images/readme/parcel-showcase.webp" alt="The same three iPhone screens before and after editing. The new slides highlight three stops remaining, a 4:00–4:30 PM delivery window, and shipping rates of $6.40 and $12.80.">
 </picture>
 
-Both lock screens use the same capture. Enlarge the alert to make “3 stops away” readable at
-thumbnail size. The crop, phone frame, and headline stay editable.
+**Same three captures.** On the map slide, “Package tracking” becomes “Know when to be home.”
+The enlarged delivery window, alert, and prices are editable crops of the screens inside the phones.
 
 <details>
 <summary><strong>Watch the edit and export in 14 seconds</strong></summary>
