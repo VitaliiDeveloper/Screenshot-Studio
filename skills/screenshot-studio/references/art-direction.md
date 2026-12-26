@@ -14,6 +14,7 @@ so and offer the closest build.
 ## Creative directions
 
 When exploring concepts, stop before editing. Look at the actual captures and supplied artwork.
+Use "Choose a visual direction" below to explore different interpretations of the same category.
 Offer two or three buildable directions. For each, tell the shopper's story in one sentence, name
 what they will see first at thumbnail size, and give the opening headline with its visible proof.
 Explain the feeling through a specific composition and colour choice. Keep each pitch under
@@ -34,6 +35,32 @@ response format.
   critique and revision. If a necessary asset is missing or a requirement conflicts with proof,
   explain the constraint and ask for the asset or permission to change direction.
 
+## Choose a visual direction
+
+Start with the shopper's decision. Infer the category from the main content and controls.
+For a hybrid app, follow the benefit the brief leads with. A running coach and a race results
+app may share a category while selling energy and precision respectively. If the category is
+unclear, follow the strongest visible evidence. User direction and established brand art win.
+
+Consider two treatments before settling on one. Use the examples as starting points and let
+the app's own cues change the choice. On a direct edit, choose without asking the user.
+
+| What the shopper wants | Evidence in the app | A direction to explore |
+|---|---|---|
+| Imagine the experience in food, travel or culture | Rich photography, place names, detailed stories | An editorial spread with expressive serif titles, generous image crops and tactile print illustrations in the margins |
+| Make a confident decision in finance, analytics or planning | Amounts, comparisons, dates, progress | A precise report with strong light–dark contrast, aligned figures, restrained sans type and crisp geometric spot art framing the data |
+| Feel momentum in sport, music or live events | Splits, beats, schedules, live activity | A poster with condensed display type, tight crops, directional shapes and a vivid accent |
+| Find calm in wellness or sleep | Guided sessions, soundscapes, quiet routines | An airy landscape with soft tonal depth, open space, gentle lettering and a low horizon |
+| Learn through play in education or creative tools | Challenges, creations, milestones | A cut-paper story with bold silhouettes, rounded titles and a recurring guide reacting to progress |
+| Get a task done in work or utility apps | Documents, tools, before and after states | A clean product demonstration with a neutral field, sharp type and close-ups of the result |
+
+Use the chosen direction to set the type character, background contrast, composition and art
+medium together. Check available fonts before committing. An illustrated set can use any of
+these directions. A small decorative icon inside the UI can suggest a motif without dictating the
+whole campaign. With generation approved, carry the medium, lighting, texture and role of the
+art into every image prompt. Keep all data, controls and lettering in the real capture or editable
+layers. Without new artwork, express the same direction through crop, type and colour.
+
 ## Art brief for this app
 
 A set looks templated when its choices could belong to any app. Before any layout, read the brief,
@@ -41,10 +68,8 @@ every capture in `assets/`, the app icon if any, and the target locale's screens
 brief in your reply, every answer drawn from them:
 
 1. **Who and when:** who opens the app, in what moment or with what problem.
-2. **Category cues:** the two or three cues that tell a shopper what kind of app this is (a status
-   timeline and a lock-screen alert for a parcel tracker, a balance and a card for a bank). Keep
-   them. Do at most one or two things differently from what every rival does alike (background
-   colour, opening message, layout rhythm). Unseen rivals are assumptions; say so.
+2. **Category and direction.** Name two cues from the captures and the visual choices they
+   justify. Explain what should stand out first and why it matters to this shopper.
 3. **The app's own look:** brand hue, UI accent, light or dark surfaces, and type character, sampled
    from the icon and captures. The background must separate from the capture at thumbnail size: a
    dark UI can use a light field, light UI can use rich colour or a contrasting frame on a tint.
@@ -56,7 +81,7 @@ brief in your reply, every answer drawn from them:
 4. **Tone:** two or three words, each tied to a choice ("calm": muted gradient, wide margins;
    "quick": heavy type, tight crops).
 5. **Proof inventory:** for every claim, the capture and region that shows it, or "none".
-6. **Look:** one from "Looks" for the whole set.
+6. **Look.** Choose how to present the evidence using "Looks" below.
 7. **The set's idea.** Name a visual link specific to this app, such as a parcel route that
    crosses the set or an illustrated guide reacting to each result. A repeated phone, character
    or palette alone tells little. Give the subject a new job on each slide.
@@ -133,7 +158,7 @@ Keep matched geometry for direct comparisons or when the user requests it.
 
 ## Looks
 
-Pick one look for the set from the brief's category, brand, and tone, and keep it on every slide.
+Pick a consistent way to present the product within the chosen visual direction.
 
 | Look | Defined by | Suits |
 |---|---|---|
@@ -254,8 +279,9 @@ re-export until:
   blocks, change the hierarchy on the slide whose evidence would benefit most. Moving everything
   a few pixels or swapping the background colour adds no useful variation. Use `element get` to
   check intended alignments, margins and frame styles;
-- the set's idea and the app's colours show; with the app name covered, the set would not pass for
-  another app's;
+- mentally hide the phone and swap the pictured objects. If the same campaign could sell an
+  unrelated category, revisit the typography, contrast or composition before adding decoration.
+  Restore the complete view and check that the app's own details still lead;
 - the headlines alone, in order, make one argument (what changes for me, why believe it, how it
   works), not a list of release notes.
 
