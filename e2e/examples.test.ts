@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, assert, beforeAll, describe, expect, it } from "vitest";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -8,7 +8,7 @@ import { inspectPng } from "@screenshot-studio/core/export";
 import { readProjectSnapshot } from "@screenshot-studio/core/storage";
 import { exportScreenToPng, resolveTarget } from "@screenshot-studio/cli/export";
 import { startWebServer, type RunningServer } from "@screenshot-studio/cli/server";
-import type { Element } from "@screenshot-studio/core/model";
+import type { Element, Screen } from "@screenshot-studio/core/model";
 
 const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const storeSpecsPath = resolve(repoRoot, "store-specs.json");
@@ -19,6 +19,13 @@ const examples = [
     screenId: "frame-gallery-web",
     targetId: "desktop-1920",
     elementTypes: ["group", "icon", "image"],
+  },
+  {
+    name: "parcel tracker",
+    projectPath: resolve(repoRoot, "examples/parcel-tracker/app-store-screenshots.json"),
+    screenId: "hero",
+    targetId: "6.3",
+    elementTypes: ["text", "device-frame", "screenshot", "image"],
   },
   {
     name: "RTL delivery",
@@ -56,17 +63,47 @@ describe("living examples", () => {
       const source = await readFile(example.projectPath, "utf8");
       expect(JSON.parse(source).meta.schemaVersion).toBe(SCHEMA_VERSION);
       const project = parseProjectJson(source);
-      const elementTypes = collectElementTypes(project.layouts[0].screens.flatMap(({ elements }) => elements));
+      const [layout, original] = project.layouts;
+      assert.isDefined(layout);
+      const elements = layout.screens.flatMap((screen) => screen.elements);
+      const elementTypes = collectElementTypes(elements);
       expect([...example.elementTypes].every((type) => elementTypes.has(type))).toBe(true);
-      const leaves = project.layouts[0].screens.flatMap(({ elements }) => elements.flatMap(elementLeaves));
-      expect(project.layouts[0].screens.some(({ background }) => background.type === "linear-gradient")).toBe(true);
-      expect(leaves.some((leaf) => leaf.type === "text" && leaf.shadow)).toBe(true);
-      expect(leaves.some((leaf) => leaf.type === "shape" && leaf.kind === "ellipse" && leaf.gradient)).toBe(true);
+      const leaves = elements.flatMap(elementLeaves);
+      expect(layout.screens.some(({ background }) => background.type === "linear-gradient")).toBe(true);
+      if (example.name === "parcel tracker") {
+        assert.isDefined(original);
+        expect([layout.name, original.name]).toEqual(["Campaign", "Original"]);
+        expect(layout.id).toBe(project.preferredExportLayoutId);
+        expect(layout.mode).toBe("connected");
+        const iphone = layout.screens.filter((screen) => screen.platform === "apple");
+        const android = layout.screens.filter((screen) => screen.platform === "android");
+        const capture = (screen: Screen) => screen.elements.find((element) => element.type === "device-frame")?.assetUrl;
+        expect(iphone).toHaveLength(3);
+        expect(android).toHaveLength(3);
+        for (const screens of [iphone, android]) {
+          const first = screens[0]!;
+          expect(first.elements.find((element) => element.id === "route")).toMatchObject({
+            type: "image",
+            locked: true,
+            width: first.artboard.width * screens.length,
+          });
+        }
+        expect(original.screens.map(capture)).toEqual(iphone.map(capture));
+        for (const screen of layout.screens) {
+          const detail = screen.elements.find((element) => element.type === "screenshot");
+          expect(capture(screen)).toBeTruthy();
+          expect(detail?.assetUrl).toBe(capture(screen));
+          expect(detail?.crop?.zoom).toBeGreaterThan(1);
+        }
+      } else {
+        expect(leaves.some((leaf) => leaf.type === "text" && leaf.shadow)).toBe(true);
+        expect(leaves.some((leaf) => leaf.type === "shape" && leaf.kind === "ellipse" && leaf.gradient)).toBe(true);
+      }
       if (example.name === "connected launch") {
-        expect(new Set(project.layouts[0].screens.map(({ platform }) => platform))).toEqual(
+        expect(new Set(layout.screens.map(({ platform }) => platform))).toEqual(
           new Set(["apple", "android", "web"]),
         );
-        expect(project.layouts[0].screens.some(({ background }) => background.type === "image")).toBe(true);
+        expect(layout.screens.some(({ background }) => background.type === "image")).toBe(true);
         expect(leaves.some((leaf) => (leaf.type === "image" || leaf.type === "screenshot") && leaf.crop)).toBe(true);
         const framePresetIds = new Set(leaves
           .filter((leaf) => leaf.type === "device-frame")
@@ -82,11 +119,11 @@ describe("living examples", () => {
         expect(requiredFramePresetIds.every((presetId) => framePresetIds.has(presetId))).toBe(true);
       }
       if (example.name === "RTL delivery") {
-        expect(project.layouts[0]!.mode).toBe("connected");
-        expect(project.layouts[0].screens.filter(({ locale }) => locale === "en")).toHaveLength(2);
-        expect(project.layouts[0].screens.filter(({ locale }) => locale === "ar")).toHaveLength(2);
+        expect(layout.mode).toBe("connected");
+        expect(layout.screens.filter(({ locale }) => locale === "en")).toHaveLength(2);
+        expect(layout.screens.filter(({ locale }) => locale === "ar")).toHaveLength(2);
       }
-      const screen = project.layouts[0].screens.find(({ id }) => id === example.screenId)!;
+      const screen = layout.screens.find(({ id }) => id === example.screenId)!;
       const target = await resolveTarget(
         storeSpecsPath,
         screen.platform,
@@ -97,7 +134,7 @@ describe("living examples", () => {
         baseUrl: server.url,
         projectPath: example.projectPath,
         projectRevision: (await readProjectSnapshot(example.projectPath)).revision,
-        layoutId: project.layouts[0]!.id,
+        layoutId: layout.id,
         screenId: example.screenId,
         target,
       });

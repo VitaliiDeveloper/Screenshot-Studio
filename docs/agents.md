@@ -154,6 +154,14 @@ feature. It leads with the main outcome (or with the pain the app fixes), shows 
 capture or asks you for the missing one, adds a callout or badge only when it shows something the
 capture cannot, and exports and looks at every slide before it reports.
 
+To try this on an editable project, import a copy of the
+[parcel tracker](../examples/README.md#parcel-tracker) and select **Original**. Ask the agent
+to make the delivery time readable at thumbnail size. Compare its export with **Campaign**.
+
+### A recorded Make it sell run
+
+The following example comes from a separate four-screen project.
+
 ![A typical self-made iPhone set, the same captures after Make it sell with Claude Code, and the Google Play set from the same run](images/readme/agent-make-it-sell.png)
 
 A demo project for a fictional parcel tracker, with four iPhone captures, the same four screens

@@ -1,6 +1,69 @@
 # Example projects
 
-These projects are small, editable strict v1 documents and living authoring/export fixtures:
+These editable projects are strict v1 documents with local assets. They ship in this repository.
+After [installing Screenshot Studio](../docs/install.md), use GitHub's **Download ZIP** or clone
+the repository. Run the examples from its root.
+
+```bash
+git clone --depth 1 https://github.com/VitaliiDeveloper/Screenshot-Studio.git
+cd Screenshot-Studio
+```
+
+## Parcel tracker
+
+Open the [project from the README](parcel-tracker/) to compare two layouts of a fictional
+parcel tracker. **Original** has three iPhone slides. **Campaign** uses those same captures and
+adds three Google Play slides with Android versions of the screens.
+
+```bash
+ss-studio ./examples/parcel-tracker
+```
+
+In the layout menu, switch between **Original** and **Campaign**. In **Overview**, select the
+enlarged alert in **Campaign** and use **Cover crop** in the inspector to adjust its zoom and
+position. The phone and the close-up both point to the same image. The
+headline is a separate text layer. In **Panorama** mode, one route runs across all three slides
+for each store. To move it, unlock **Delivery route** on that store's first slide.
+
+<details>
+<summary>Original · three iPhone slides</summary>
+
+![Real-time notifications, package tracking, and shipping rates on three framed iPhone screens](../docs/images/readme/parcel-original.webp)
+
+</details>
+
+### App Store
+
+![The app's notification shows three stops left, the map gives a 4:00–4:30 PM delivery window, and the rate comparison shows prices and dates](../docs/images/readme/parcel-ios.webp)
+
+### Google Play
+
+![The same three headlines with Android captures, a different phone frame, and crops fitted to the Android interface](../docs/images/readme/parcel-android.webp)
+
+The demo uses original mock app screens and fictional shipment data. The lock-screen wallpaper
+was generated for this example. The layouts were built with the CLI, then checked in the editor.
+The [14-second walkthrough](../docs/images/readme/parcel-tracker.mp4) shows a headline edit,
+word highlighting, and export.
+
+### Try a release update
+
+These commands edit the example in place. To try them on a copy, duplicate the project folder
+first. Change “parcel” to “package” on both platforms and keep the accent on “3 stops away”
+with `--markup`. The brackets mark the words that get the accent color.
+
+```bash
+cd examples/parcel-tracker
+screenshots element text hero headline --layout Campaign --markup "Your package is [3 stops away]"
+screenshots element text android-alert headline --layout Campaign --markup "Your package is [3 stops away]"
+screenshots check --layout Campaign --render
+screenshots export
+```
+
+The default export writes **Campaign** to `export/` with three PNGs per store. To compare it
+with the first version, run `screenshots export --layout Original --out export/original`.
+When replacing a capture, update both the `phone` and `detail` layers and check the crop.
+
+## Other examples
 
 - `connected-launch` — an English launch deck in connected mode: three App Store iPhone screens plus
   Google Play phone and Web desktop frame-style screens. Its shapes and decorative image
@@ -9,10 +72,7 @@ These projects are small, editable strict v1 documents and living authoring/expo
 - `rtl-delivery` — two-screen English and Arabic connected locale groups using an embedded Noto
   Sans Arabic font, explicit LTR/RTL text direction, and group/icon overflow across exact crops.
 
-The examples live in this repository, not in the npm packages. Get them with
-`git clone https://github.com/VitaliiDeveloper/Screenshot-Studio.git` or GitHub's **Download ZIP**,
-then open or export either project with the [installed CLI](../README.md#quick-start) from the
-repository root:
+From the repository root, open or export either project.
 
 ```bash
 ss-studio ./examples/connected-launch
@@ -22,14 +82,9 @@ ss-studio ./examples/rtl-delivery
 screenshots export --project examples/rtl-delivery
 ```
 
-`ss-studio <folder>` opens the example in place, so editor saves change it; copy the folder first to
-keep the original. In a source checkout, `pnpm screenshots dev --project <folder>` and
-`pnpm screenshots export --project <folder>` do the same without an installed CLI.
+`ss-studio <folder>` opens a project in place. To work on a managed copy, choose **Import** in
+the project library and select the example folder. From a source checkout, use
+`pnpm screenshots dev --project <folder>` or `pnpm screenshots export --project <folder>`.
 
-The assets are local to each example so the documents render without network access. Font license
-texts travel beside the font files. `pnpm test:e2e:examples` validates both documents and exports one
-exact alpha-free store PNG from each.
-
-`connected-launch` remains the editable living Panorama/screenshot reference, and `rtl-delivery` the
-RTL and multi-locale one. To start from a managed copy instead, use **Import** on the project library
-and choose the example folder. Each example has an `AGENTS.md` with its contract for agents.
+Each example has an `AGENTS.md` with its editing rules. Font licenses travel with their files.
+`pnpm test:e2e:examples` validates the projects and exports an exact-size, opaque PNG from each.

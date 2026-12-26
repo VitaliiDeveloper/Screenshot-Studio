@@ -1,0 +1,865 @@
+{
+  "meta": {
+    "name": "Parcel Tracker",
+    "schemaVersion": 1
+  },
+  "fonts": [],
+  "preferredExportLayoutId": "default",
+  "layouts": [
+    {
+      "id": "default",
+      "name": "Campaign",
+      "mode": "connected",
+      "screenSetPolicies": [
+        {
+          "platform": "apple",
+          "device": "iphone",
+          "locale": "en",
+          "mode": "synchronized"
+        }
+      ],
+      "screens": [
+        {
+          "platform": "apple",
+          "device": "iphone",
+          "id": "hero",
+          "name": "Hero",
+          "locale": "en",
+          "direction": "ltr",
+          "artboard": {
+            "width": 1206,
+            "height": 2622
+          },
+          "background": {
+            "type": "linear-gradient",
+            "from": "#251277",
+            "to": "#6244F8",
+            "angle": 68
+          },
+          "elements": [
+            {
+              "type": "image",
+              "id": "route",
+              "x": 0,
+              "y": 0,
+              "width": 3618,
+              "height": 2622,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": true,
+              "visible": true,
+              "name": "Delivery route",
+              "assetUrl": "assets/route.webp",
+              "fit": "cover",
+              "cornerRadius": 0
+            },
+            {
+              "type": "text",
+              "id": "headline",
+              "x": 40,
+              "y": 92,
+              "width": 1126,
+              "height": 370,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Headline",
+              "role": "heading",
+              "content": "Your parcel is\n3 stops away",
+              "fontFamily": "Screenshot Studio Display",
+              "size": 151,
+              "weight": 800,
+              "lineHeight": 0.99,
+              "letterSpacing": -3.5,
+              "align": "center",
+              "verticalAlign": "middle",
+              "color": "#FFFFFF",
+              "fragments": [
+                {
+                  "start": 15,
+                  "end": 27,
+                  "color": "#D6FF63"
+                }
+              ]
+            },
+            {
+              "type": "device-frame",
+              "id": "phone",
+              "x": 156,
+              "y": 596,
+              "width": 894,
+              "height": 1847,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Delivery alert",
+              "deviceType": "phone-island-silver",
+              "assetUrl": "assets/ios/alert.webp",
+              "fit": "cover"
+            },
+            {
+              "type": "shape",
+              "id": "detail-border",
+              "x": 45,
+              "y": 1760,
+              "width": 1116,
+              "height": 346,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Detail border",
+              "role": "accent",
+              "kind": "rect",
+              "fill": "#D6FF63",
+              "radius": 89
+            },
+            {
+              "type": "screenshot",
+              "id": "detail",
+              "x": 56,
+              "y": 1771,
+              "width": 1094,
+              "height": 324,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Enlarged delivery alert",
+              "assetUrl": "assets/ios/alert.webp",
+              "fit": "cover",
+              "cornerRadius": 78,
+              "crop": {
+                "x": 0.35074626865671643,
+                "y": 0.7311212814645309,
+                "zoom": 1.608
+              }
+            }
+          ]
+        },
+        {
+          "platform": "android",
+          "device": "phone",
+          "id": "android-alert",
+          "name": "Delivery alert",
+          "locale": "en",
+          "direction": "ltr",
+          "artboard": {
+            "width": 1080,
+            "height": 1920
+          },
+          "background": {
+            "type": "linear-gradient",
+            "from": "#251277",
+            "to": "#6244F8",
+            "angle": 68
+          },
+          "elements": [
+            {
+              "type": "image",
+              "id": "route",
+              "x": 0,
+              "y": 0,
+              "width": 3240,
+              "height": 1920,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": true,
+              "visible": true,
+              "name": "Delivery route",
+              "assetUrl": "assets/route.webp",
+              "fit": "cover",
+              "cornerRadius": 0
+            },
+            {
+              "type": "text",
+              "id": "headline",
+              "x": 40,
+              "y": 44,
+              "width": 1000,
+              "height": 300,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Headline",
+              "role": "heading",
+              "content": "Your parcel is\n3 stops away",
+              "fontFamily": "Screenshot Studio Display",
+              "size": 130,
+              "weight": 800,
+              "lineHeight": 0.99,
+              "letterSpacing": -3.5,
+              "align": "center",
+              "verticalAlign": "middle",
+              "color": "#FFFFFF",
+              "fragments": [
+                {
+                  "start": 15,
+                  "end": 27,
+                  "color": "#D6FF63"
+                }
+              ]
+            },
+            {
+              "type": "device-frame",
+              "id": "phone",
+              "x": 203,
+              "y": 388,
+              "width": 674,
+              "height": 1421,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Delivery alert",
+              "deviceType": "phone-pinhole-silver",
+              "assetUrl": "assets/android/alert.webp",
+              "fit": "cover"
+            },
+            {
+              "type": "shape",
+              "id": "detail-border",
+              "x": 72,
+              "y": 1172,
+              "width": 936,
+              "height": 411,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Detail border",
+              "role": "accent",
+              "kind": "rect",
+              "fill": "#D6FF63",
+              "radius": 70
+            },
+            {
+              "type": "screenshot",
+              "id": "detail",
+              "x": 82,
+              "y": 1182,
+              "width": 916,
+              "height": 391,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Enlarged delivery alert",
+              "assetUrl": "assets/android/alert.webp",
+              "fit": "cover",
+              "cornerRadius": 60,
+              "crop": {
+                "x": 0.37083333333333335,
+                "y": 0.7054455445544554,
+                "zoom": 1.6
+              }
+            }
+          ]
+        },
+        {
+          "platform": "apple",
+          "device": "iphone",
+          "id": "arrival",
+          "name": "Delivery window",
+          "locale": "en",
+          "direction": "ltr",
+          "artboard": {
+            "width": 1206,
+            "height": 2622
+          },
+          "background": {
+            "type": "linear-gradient",
+            "from": "#251277",
+            "to": "#6244F8",
+            "angle": 68
+          },
+          "elements": [
+            {
+              "type": "text",
+              "id": "headline",
+              "x": 40,
+              "y": 92,
+              "width": 1126,
+              "height": 370,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Headline",
+              "role": "heading",
+              "content": "Know when\nto be home",
+              "fontFamily": "Screenshot Studio Display",
+              "size": 151,
+              "weight": 800,
+              "lineHeight": 0.99,
+              "letterSpacing": -3.5,
+              "align": "center",
+              "verticalAlign": "middle",
+              "color": "#FFFFFF",
+              "fragments": [
+                {
+                  "start": 10,
+                  "end": 20,
+                  "color": "#D6FF63"
+                }
+              ]
+            },
+            {
+              "type": "device-frame",
+              "id": "phone",
+              "x": 156,
+              "y": 596,
+              "width": 894,
+              "height": 1847,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Delivery window",
+              "deviceType": "phone-island-silver",
+              "assetUrl": "assets/ios/arrival.webp",
+              "fit": "cover"
+            },
+            {
+              "type": "shape",
+              "id": "detail-border",
+              "x": 45,
+              "y": 1395,
+              "width": 1116,
+              "height": 381,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Detail border",
+              "role": "accent",
+              "kind": "rect",
+              "fill": "#D6FF63",
+              "radius": 89
+            },
+            {
+              "type": "screenshot",
+              "id": "detail",
+              "x": 56,
+              "y": 1406,
+              "width": 1094,
+              "height": 359,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Enlarged delivery window",
+              "assetUrl": "assets/ios/arrival.webp",
+              "fit": "cover",
+              "cornerRadius": 78,
+              "crop": {
+                "x": 0.5,
+                "y": 0.5503432494279176,
+                "zoom": 1.534351145038168
+              }
+            }
+          ]
+        },
+        {
+          "platform": "android",
+          "device": "phone",
+          "id": "android-arrival",
+          "name": "Delivery window",
+          "locale": "en",
+          "direction": "ltr",
+          "artboard": {
+            "width": 1080,
+            "height": 1920
+          },
+          "background": {
+            "type": "linear-gradient",
+            "from": "#251277",
+            "to": "#6244F8",
+            "angle": 68
+          },
+          "elements": [
+            {
+              "type": "text",
+              "id": "headline",
+              "x": 40,
+              "y": 44,
+              "width": 1000,
+              "height": 300,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Headline",
+              "role": "heading",
+              "content": "Know when\nto be home",
+              "fontFamily": "Screenshot Studio Display",
+              "size": 130,
+              "weight": 800,
+              "lineHeight": 0.99,
+              "letterSpacing": -3.5,
+              "align": "center",
+              "verticalAlign": "middle",
+              "color": "#FFFFFF",
+              "fragments": [
+                {
+                  "start": 10,
+                  "end": 20,
+                  "color": "#D6FF63"
+                }
+              ]
+            },
+            {
+              "type": "device-frame",
+              "id": "phone",
+              "x": 203,
+              "y": 388,
+              "width": 674,
+              "height": 1421,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Delivery window",
+              "deviceType": "phone-pinhole-silver",
+              "assetUrl": "assets/android/arrival.webp",
+              "fit": "cover"
+            },
+            {
+              "type": "shape",
+              "id": "detail-border",
+              "x": 72,
+              "y": 979,
+              "width": 936,
+              "height": 316,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Detail border",
+              "role": "accent",
+              "kind": "rect",
+              "fill": "#D6FF63",
+              "radius": 70
+            },
+            {
+              "type": "screenshot",
+              "id": "detail",
+              "x": 82,
+              "y": 989,
+              "width": 916,
+              "height": 296,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Enlarged delivery window",
+              "assetUrl": "assets/android/arrival.webp",
+              "fit": "cover",
+              "cornerRadius": 60,
+              "crop": {
+                "x": 0.5,
+                "y": 0.5488861386138614,
+                "zoom": 1.5126050420168067
+              }
+            }
+          ]
+        },
+        {
+          "platform": "apple",
+          "device": "iphone",
+          "id": "rates",
+          "name": "Shipping rates",
+          "locale": "en",
+          "direction": "ltr",
+          "artboard": {
+            "width": 1206,
+            "height": 2622
+          },
+          "background": {
+            "type": "linear-gradient",
+            "from": "#251277",
+            "to": "#6244F8",
+            "angle": 68
+          },
+          "elements": [
+            {
+              "type": "text",
+              "id": "headline",
+              "x": 40,
+              "y": 92,
+              "width": 1126,
+              "height": 370,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Headline",
+              "role": "heading",
+              "content": "Compare rates\nside by side",
+              "fontFamily": "Screenshot Studio Display",
+              "size": 151,
+              "weight": 800,
+              "lineHeight": 0.99,
+              "letterSpacing": -3.5,
+              "align": "center",
+              "verticalAlign": "middle",
+              "color": "#FFFFFF",
+              "fragments": [
+                {
+                  "start": 14,
+                  "end": 26,
+                  "color": "#D6FF63"
+                }
+              ]
+            },
+            {
+              "type": "device-frame",
+              "id": "phone",
+              "x": 156,
+              "y": 596,
+              "width": 894,
+              "height": 1847,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Shipping rates",
+              "deviceType": "phone-island-silver",
+              "assetUrl": "assets/ios/rates.webp",
+              "fit": "cover"
+            },
+            {
+              "type": "shape",
+              "id": "detail-border",
+              "x": 45,
+              "y": 1300,
+              "width": 1116,
+              "height": 456,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Detail border",
+              "role": "accent",
+              "kind": "rect",
+              "fill": "#D6FF63",
+              "radius": 89
+            },
+            {
+              "type": "screenshot",
+              "id": "detail",
+              "x": 56,
+              "y": 1311,
+              "width": 1094,
+              "height": 434,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Enlarged shipping rates",
+              "assetUrl": "assets/ios/rates.webp",
+              "fit": "cover",
+              "cornerRadius": 78,
+              "crop": {
+                "x": 0.5,
+                "y": 0.5045766590389016,
+                "zoom": 1.534351145038168
+              }
+            }
+          ]
+        },
+        {
+          "platform": "android",
+          "device": "phone",
+          "id": "android-rates",
+          "name": "Shipping rates",
+          "locale": "en",
+          "direction": "ltr",
+          "artboard": {
+            "width": 1080,
+            "height": 1920
+          },
+          "background": {
+            "type": "linear-gradient",
+            "from": "#251277",
+            "to": "#6244F8",
+            "angle": 68
+          },
+          "elements": [
+            {
+              "type": "text",
+              "id": "headline",
+              "x": 40,
+              "y": 44,
+              "width": 1000,
+              "height": 300,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Headline",
+              "role": "heading",
+              "content": "Compare rates\nside by side",
+              "fontFamily": "Screenshot Studio Display",
+              "size": 130,
+              "weight": 800,
+              "lineHeight": 0.99,
+              "letterSpacing": -3.5,
+              "align": "center",
+              "verticalAlign": "middle",
+              "color": "#FFFFFF",
+              "fragments": [
+                {
+                  "start": 14,
+                  "end": 26,
+                  "color": "#D6FF63"
+                }
+              ]
+            },
+            {
+              "type": "device-frame",
+              "id": "phone",
+              "x": 203,
+              "y": 388,
+              "width": 674,
+              "height": 1421,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Shipping rates",
+              "deviceType": "phone-pinhole-silver",
+              "assetUrl": "assets/android/rates.webp",
+              "fit": "cover"
+            },
+            {
+              "type": "shape",
+              "id": "detail-border",
+              "x": 72,
+              "y": 888,
+              "width": 936,
+              "height": 386,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Detail border",
+              "role": "accent",
+              "kind": "rect",
+              "fill": "#D6FF63",
+              "radius": 70
+            },
+            {
+              "type": "screenshot",
+              "id": "detail",
+              "x": 82,
+              "y": 898,
+              "width": 916,
+              "height": 366,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Enlarged shipping rates",
+              "assetUrl": "assets/android/rates.webp",
+              "fit": "cover",
+              "cornerRadius": 60,
+              "crop": {
+                "x": 0.5,
+                "y": 0.4870049504950495,
+                "zoom": 1.5126050420168067
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "original",
+      "name": "Original",
+      "mode": "isolated",
+      "screens": [
+        {
+          "platform": "apple",
+          "device": "iphone",
+          "id": "alert",
+          "name": "Delivery alert",
+          "locale": "en",
+          "direction": "ltr",
+          "artboard": {
+            "width": 1206,
+            "height": 2622
+          },
+          "background": {
+            "type": "linear-gradient",
+            "from": "#F0EBFF",
+            "to": "#A799F2",
+            "angle": 125
+          },
+          "elements": [
+            {
+              "type": "text",
+              "id": "headline",
+              "x": 40,
+              "y": 65,
+              "width": 1126,
+              "height": 310,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Headline",
+              "role": "heading",
+              "content": "Real-time\nnotifications",
+              "fontFamily": "Screenshot Studio Display",
+              "size": 117,
+              "weight": 600,
+              "lineHeight": 1.03,
+              "letterSpacing": -2,
+              "align": "center",
+              "verticalAlign": "middle",
+              "color": "#22174B"
+            },
+            {
+              "type": "device-frame",
+              "id": "phone",
+              "x": 127,
+              "y": 459,
+              "width": 952,
+              "height": 1967,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Delivery alert",
+              "deviceType": "phone-island-silver",
+              "assetUrl": "assets/ios/alert.webp",
+              "fit": "cover"
+            }
+          ]
+        },
+        {
+          "platform": "apple",
+          "device": "iphone",
+          "id": "arrival",
+          "name": "Delivery window",
+          "locale": "en",
+          "direction": "ltr",
+          "artboard": {
+            "width": 1206,
+            "height": 2622
+          },
+          "background": {
+            "type": "linear-gradient",
+            "from": "#F0EBFF",
+            "to": "#A799F2",
+            "angle": 125
+          },
+          "elements": [
+            {
+              "type": "text",
+              "id": "headline",
+              "x": 40,
+              "y": 65,
+              "width": 1126,
+              "height": 310,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Headline",
+              "role": "heading",
+              "content": "Package\ntracking",
+              "fontFamily": "Screenshot Studio Display",
+              "size": 117,
+              "weight": 600,
+              "lineHeight": 1.03,
+              "letterSpacing": -2,
+              "align": "center",
+              "verticalAlign": "middle",
+              "color": "#22174B"
+            },
+            {
+              "type": "device-frame",
+              "id": "phone",
+              "x": 127,
+              "y": 459,
+              "width": 952,
+              "height": 1967,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Delivery window",
+              "deviceType": "phone-island-silver",
+              "assetUrl": "assets/ios/arrival.webp",
+              "fit": "cover"
+            }
+          ]
+        },
+        {
+          "platform": "apple",
+          "device": "iphone",
+          "id": "rates",
+          "name": "Shipping rates",
+          "locale": "en",
+          "direction": "ltr",
+          "artboard": {
+            "width": 1206,
+            "height": 2622
+          },
+          "background": {
+            "type": "linear-gradient",
+            "from": "#F0EBFF",
+            "to": "#A799F2",
+            "angle": 125
+          },
+          "elements": [
+            {
+              "type": "text",
+              "id": "headline",
+              "x": 40,
+              "y": 65,
+              "width": 1126,
+              "height": 310,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Headline",
+              "role": "heading",
+              "content": "Shipping\nrates",
+              "fontFamily": "Screenshot Studio Display",
+              "size": 117,
+              "weight": 600,
+              "lineHeight": 1.03,
+              "letterSpacing": -2,
+              "align": "center",
+              "verticalAlign": "middle",
+              "color": "#22174B"
+            },
+            {
+              "type": "device-frame",
+              "id": "phone",
+              "x": 127,
+              "y": 459,
+              "width": 952,
+              "height": 1967,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Shipping rates",
+              "deviceType": "phone-island-silver",
+              "assetUrl": "assets/ios/rates.webp",
+              "fit": "cover"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

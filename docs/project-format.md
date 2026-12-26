@@ -29,8 +29,9 @@ not become hidden project state. Applying a starter, template, or pack materiali
 project fields that remain editable. Project-local resources stay beside the document and can travel
 with its portable project archive.
 
-The self-contained projects under [`examples/`](../examples/README.md), a connected launch deck and an
-RTL multi-locale delivery, are validated and exported as part of the repository's release surfaces.
+The [example projects](../examples/README.md) include a parcel tracker with before and after
+layouts, a connected launch deck, and a multilingual RTL delivery. Release checks validate and
+export a screen from each project.
 
 ## Concepts and rendering
 
