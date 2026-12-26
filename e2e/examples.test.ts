@@ -18,7 +18,7 @@ const examples = [
     projectPath: resolve(repoRoot, "examples/budget-planner/app-store-screenshots.json"),
     screenId: "dining",
     targetId: "6.3",
-    elementTypes: ["text", "device-frame", "shape"],
+    elementTypes: ["text", "device-frame", "shape", "image"],
   },
   {
     name: "connected launch",
@@ -39,7 +39,7 @@ const examples = [
     projectPath: resolve(repoRoot, "examples/pasta-night/app-store-screenshots.json"),
     screenId: "portions",
     targetId: "6.3",
-    elementTypes: ["text", "screenshot"],
+    elementTypes: ["text", "image", "device-frame"],
   },
   {
     name: "RTL delivery",
@@ -83,7 +83,8 @@ describe("living examples", () => {
       const elementTypes = collectElementTypes(elements);
       expect([...example.elementTypes].every((type) => elementTypes.has(type))).toBe(true);
       const leaves = elements.flatMap(elementLeaves);
-      expect(layout.screens.some(({ background }) => background.type === "linear-gradient")).toBe(true);
+      const backgroundType = example.name === "budget planner" ? "solid" : "linear-gradient";
+      expect(layout.screens.some(({ background }) => background.type === backgroundType)).toBe(true);
       const capture = (screen: Screen) => screen.elements.find((element) => element.type === "device-frame")?.assetUrl;
       if (example.name === "connected launch" || example.name === "RTL delivery") {
         expect(leaves.some((leaf) => leaf.type === "text" && leaf.shadow)).toBe(true);
@@ -94,18 +95,14 @@ describe("living examples", () => {
         expect(layout.id).toBe(project.preferredExportLayoutId);
         const originals = original.screens.map(capture);
         expect(originals).toHaveLength(3);
+        expect(originals.every(Boolean)).toBe(true);
         expect(new Set(originals).size).toBe(3);
         const phones = layout.screens.filter((screen) => screen.platform === "apple");
-        expect(phones).toHaveLength(3);
-        for (const [index, screen] of phones.entries()) {
-          expect(originals[index]).toBeTruthy();
-          if (example.name === "pasta night") {
-            const crops = screen.elements.filter((layer) => layer.type === "screenshot");
-            expect(crops.map((layer) => layer.assetUrl)).toEqual([originals[index], originals[index]]);
-            expect(crops[0]!.crop!.y).toBeLessThan(crops[1]!.crop!.y);
-          } else {
-            expect(capture(screen)).toBe(originals[index]);
-          }
+        expect(phones.map(capture)).toEqual(originals);
+        if (example.name !== "parcel tracker") {
+          const illustrations = phones.map((screen) => screen.elements.find((layer) => layer.type === "image")?.assetUrl);
+          expect(illustrations.every(Boolean)).toBe(true);
+          expect(new Set(illustrations).size).toBe(3);
         }
       }
       if (example.name === "parcel tracker") {

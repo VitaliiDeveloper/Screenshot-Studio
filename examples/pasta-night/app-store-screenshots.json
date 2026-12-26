@@ -3,7 +3,14 @@
     "name": "Pasta Night",
     "schemaVersion": 1
   },
-  "fonts": [],
+  "fonts": [
+    {
+      "family": "Fraunces",
+      "source": "google",
+      "path": "assets/fonts/fraunces-900.ttf",
+      "weight": 900
+    }
+  ],
   "preferredExportLayoutId": "default",
   "layouts": [
     {
@@ -32,75 +39,65 @@
           },
           "background": {
             "type": "linear-gradient",
-            "from": "#BA3210",
-            "to": "#84200D",
-            "angle": 75
+            "from": "#FFDB84",
+            "to": "#FFD363",
+            "angle": 90
           },
           "elements": [
             {
-              "type": "screenshot",
-              "id": "photo",
-              "x": 0,
-              "y": 0,
-              "width": 1206,
-              "height": 1080,
-              "rotation": 0,
-              "opacity": 1,
-              "locked": false,
-              "visible": true,
-              "name": "Recipe photo",
-              "assetUrl": "assets/recipe.webp",
-              "fit": "cover",
-              "cornerRadius": 0,
-              "crop": {
-                "x": 0.5,
-                "y": 0.3169336384439359,
-                "zoom": 1.3311258278145695
-              }
-            },
-            {
               "type": "text",
               "id": "headline",
-              "x": 40,
-              "y": 1150,
-              "width": 1126,
-              "height": 415,
+              "x": 32,
+              "y": 601,
+              "width": 1142,
+              "height": 444,
               "rotation": 0,
               "opacity": 1,
               "locked": false,
               "visible": true,
               "name": "Headline",
               "role": "heading",
-              "content": "Dinner in\n20 minutes",
-              "fontFamily": "Screenshot Studio Display",
-              "size": 159,
-              "weight": 800,
+              "content": "Pasta in\n20 minutes",
+              "fontFamily": "Fraunces",
+              "size": 160,
+              "weight": 900,
               "lineHeight": 1,
-              "letterSpacing": -4,
+              "letterSpacing": -5,
               "align": "center",
               "verticalAlign": "middle",
-              "color": "#FFF4D8"
+              "color": "#331D18"
             },
             {
-              "type": "screenshot",
-              "id": "detail",
-              "x": 52,
-              "y": 1662,
-              "width": 1102,
-              "height": 832,
+              "type": "image",
+              "id": "illustration",
+              "x": 137,
+              "y": 70,
+              "width": 932,
+              "height": 557,
               "rotation": 0,
               "opacity": 1,
               "locked": false,
               "visible": true,
-              "name": "Recipe controls",
+              "name": "Pasta Night illustration",
+              "assetUrl": "assets/twirl.webp",
+              "fit": "contain",
+              "cornerRadius": 0
+            },
+            {
+              "type": "device-frame",
+              "id": "phone",
+              "x": 103,
+              "y": 1102,
+              "width": 1000,
+              "height": 2066,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Recipe screen",
+              "deviceType": "phone-island-silver",
               "assetUrl": "assets/recipe.webp",
-              "fit": "cover",
-              "cornerRadius": 64,
-              "crop": {
-                "x": 0.5,
-                "y": 0.6716247139588101,
-                "zoom": 1
-              }
+              "fit": "cover"
             }
           ]
         },
@@ -117,75 +114,65 @@
           },
           "background": {
             "type": "linear-gradient",
-            "from": "#BA3210",
-            "to": "#84200D",
-            "angle": 75
+            "from": "#FFC4BF",
+            "to": "#FFAAA2",
+            "angle": 90
           },
           "elements": [
             {
-              "type": "screenshot",
-              "id": "photo",
-              "x": 0,
-              "y": 0,
-              "width": 1206,
-              "height": 1080,
-              "rotation": 0,
-              "opacity": 1,
-              "locked": false,
-              "visible": true,
-              "name": "Recipe photo",
-              "assetUrl": "assets/portions.webp",
-              "fit": "cover",
-              "cornerRadius": 0,
-              "crop": {
-                "x": 0.5,
-                "y": 0.2459954233409611,
-                "zoom": 2.0721649484536084
-              }
-            },
-            {
               "type": "text",
               "id": "headline",
-              "x": 40,
-              "y": 1150,
-              "width": 1126,
-              "height": 415,
+              "x": 32,
+              "y": 601,
+              "width": 1142,
+              "height": 444,
               "rotation": 0,
               "opacity": 1,
               "locked": false,
               "visible": true,
               "name": "Headline",
               "role": "heading",
-              "content": "Cooking\nfor four?",
-              "fontFamily": "Screenshot Studio Display",
-              "size": 159,
-              "weight": 800,
+              "content": "Scale recipes\nfrom 2 to 4",
+              "fontFamily": "Fraunces",
+              "size": 160,
+              "weight": 900,
               "lineHeight": 1,
-              "letterSpacing": -4,
+              "letterSpacing": -5,
               "align": "center",
               "verticalAlign": "middle",
-              "color": "#FFF4D8"
+              "color": "#331D18"
             },
             {
-              "type": "screenshot",
-              "id": "detail",
-              "x": 52,
-              "y": 1662,
-              "width": 1102,
-              "height": 832,
+              "type": "image",
+              "id": "illustration",
+              "x": 32,
+              "y": 134,
+              "width": 1142,
+              "height": 448,
               "rotation": 0,
               "opacity": 1,
               "locked": false,
               "visible": true,
-              "name": "Recipe controls",
+              "name": "Pasta Night illustration",
+              "assetUrl": "assets/friends.webp",
+              "fit": "contain",
+              "cornerRadius": 0
+            },
+            {
+              "type": "device-frame",
+              "id": "phone",
+              "x": 103,
+              "y": 1102,
+              "width": 1000,
+              "height": 2066,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Recipe screen",
+              "deviceType": "phone-island-silver",
               "assetUrl": "assets/portions.webp",
-              "fit": "cover",
-              "cornerRadius": 64,
-              "crop": {
-                "x": 0.5,
-                "y": 0.528604118993135,
-                "zoom": 1
-              }
+              "fit": "cover"
             }
           ]
         },
@@ -202,75 +189,65 @@
           },
           "background": {
             "type": "linear-gradient",
-            "from": "#BA3210",
-            "to": "#84200D",
-            "angle": 75
+            "from": "#B5E4D6",
+            "to": "#8BD6BF",
+            "angle": 90
           },
           "elements": [
             {
-              "type": "screenshot",
-              "id": "photo",
-              "x": 0,
-              "y": 0,
-              "width": 1206,
-              "height": 1080,
-              "rotation": 0,
-              "opacity": 1,
-              "locked": false,
-              "visible": true,
-              "name": "Recipe photo",
-              "assetUrl": "assets/timer.webp",
-              "fit": "cover",
-              "cornerRadius": 0,
-              "crop": {
-                "x": 0.5,
-                "y": 0.30778032036613273,
-                "zoom": 1.6144578313253013
-              }
-            },
-            {
               "type": "text",
               "id": "headline",
-              "x": 40,
-              "y": 1150,
-              "width": 1126,
-              "height": 415,
+              "x": 32,
+              "y": 601,
+              "width": 1142,
+              "height": 444,
               "rotation": 0,
               "opacity": 1,
               "locked": false,
               "visible": true,
               "name": "Headline",
               "role": "heading",
-              "content": "Cook along\nstep by step",
-              "fontFamily": "Screenshot Studio Display",
-              "size": 159,
-              "weight": 800,
+              "content": "Start the\nsauce timer",
+              "fontFamily": "Fraunces",
+              "size": 160,
+              "weight": 900,
               "lineHeight": 1,
-              "letterSpacing": -4,
+              "letterSpacing": -5,
               "align": "center",
               "verticalAlign": "middle",
-              "color": "#FFF4D8"
+              "color": "#331D18"
             },
             {
-              "type": "screenshot",
-              "id": "detail",
-              "x": 52,
-              "y": 1662,
-              "width": 1102,
-              "height": 832,
+              "type": "image",
+              "id": "illustration",
+              "x": 43,
+              "y": 114,
+              "width": 1120,
+              "height": 481,
               "rotation": 0,
               "opacity": 1,
               "locked": false,
               "visible": true,
-              "name": "Recipe controls",
+              "name": "Pasta Night illustration",
+              "assetUrl": "assets/simmer.webp",
+              "fit": "contain",
+              "cornerRadius": 0
+            },
+            {
+              "type": "device-frame",
+              "id": "phone",
+              "x": 103,
+              "y": 1102,
+              "width": 1000,
+              "height": 2066,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Recipe screen",
+              "deviceType": "phone-island-silver",
               "assetUrl": "assets/timer.webp",
-              "fit": "cover",
-              "cornerRadius": 64,
-              "crop": {
-                "x": 0.5,
-                "y": 0.6292906178489702,
-                "zoom": 1
-              }
+              "fit": "cover"
             }
           ]
         }
