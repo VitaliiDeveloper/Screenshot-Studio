@@ -13,6 +13,7 @@ afterEach(async () => {
 });
 
 const EDIT_TOOLS = [
+  "rename_project", "rename_screen",
   "set_element_text", "update_element", "add_element", "remove_element", "add_screen", "remove_screen",
   "reorder_screen", "set_screen_background", "copy_screen_to_locale", "add_locale", "set_locale_direction",
   "remove_locale", "apply_theme", "add_template", "set_publishing_ids", "add_bezel", "add_screen_size",
@@ -57,6 +58,8 @@ describe("tool surface", () => {
     const { tools } = await client.listTools();
     const names = tools.map((tool) => tool.name);
     expect(names.sort()).toEqual([...READ_TOOLS, "export_screenshots", ...EDIT_TOOLS].sort());
+    expect(tools.find((tool) => tool.name === "update_element")?.description)
+      .toContain("x, y, width, height, rotation, opacity");
     expect(names.some((name) => /upload|store.?key|credential|secret/i.test(name))).toBe(false);
     for (const tool of tools) {
       expect(tool.inputSchema.additionalProperties, tool.name).toBe(false);

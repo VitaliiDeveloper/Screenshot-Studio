@@ -29,7 +29,7 @@ import {
   type StoreSpecs,
 } from "@screenshot-studio/core/export";
 import type { ProjectLockOptions } from "@screenshot-studio/core/storage";
-import { assertProjectMediaFile, parseJsonObject } from "./element-commands.js";
+import { assertProjectMediaFile, parseJsonObject, requireScreen } from "./element-commands.js";
 import { rejectFlagsOutsideSubcommand } from "./command-flags.js";
 import { loadProjectFile, updateProjectFile } from "./project-io.js";
 import { parseLayoutDirection } from "./direction.js";
@@ -48,6 +48,7 @@ export interface AddScreenOptions {
 export type ScreenAction =
   | { kind: "list" }
   | { kind: "show"; id: string }
+  | { kind: "rename"; id: string; name: string }
   | { kind: "set"; id: string; background: Record<string, unknown> }
   | { kind: "add"; options: AddScreenOptions }
   | { kind: "rm"; id: string; cascadeVariants?: boolean }
@@ -67,6 +68,9 @@ function requireFlag(flags: Record<string, string>, key: string, subcommand = "a
 
 export function resolveScreenAction(args: string[], flags: Record<string, string>): ScreenAction {
   const [subcommand, id] = args;
+  if (subcommand === "set" && flags.name !== undefined) {
+    throw new Error('--name applies only to screen add. To rename a screen, use screenshots screen rename <id> "New name".');
+  }
   rejectFlagsOutsideSubcommand("screen", subcommand, flags, {
     json: ["show"],
     platform: ["add", "migrate-lead"],
@@ -89,6 +93,11 @@ export function resolveScreenAction(args: string[], flags: Record<string, string
       // Output is always JSON; --json is accepted so the explicit form also works.
       if (!id) throw new Error("Usage: screenshots screen show <id> [--json]");
       return { kind: "show", id };
+    case "rename": {
+      const name = args[2]?.trim();
+      if (!id || !name) throw new Error('Usage: screenshots screen rename <id> "New name" [--layout <id-or-name>]');
+      return { kind: "rename", id, name };
+    }
     case "set":
       if (!id) throw new Error("Usage: screenshots screen set <id> --background '<json>'");
       return { kind: "set", id, background: parseJsonObject(flags.background, "background") };
@@ -154,7 +163,14 @@ export function resolveScreenAction(args: string[], flags: Record<string, string
       return { kind: "migrate-lead", platform, device, from: requireFlag(flags, "from", subcommand) };
     }
     default:
-      throw new Error("Usage: screenshots screen <list|show|set|add|copy|rm|reorder|add-size|rm-size|sync-sizes|fill-sizes|migrate-lead>");
+      throw new Error([
+        "Usage: screenshots screen <list|show|rename|set|add|copy|rm|reorder|add-size|rm-size|sync-sizes|fill-sizes|migrate-lead>",
+        "  list   (position, id, platform/device, locale, name)",
+        "  show <id> [--json]",
+        '  rename <id> "New name" [--layout <id-or-name>]',
+        "  set <id> --background '<json>'",
+        "  Use the id from the second column of screen list. Edit individual layers with screenshots element.",
+      ].join("\n"));
   }
 }
 
@@ -237,28 +253,26 @@ export async function runScreenCommand(
   }
   if (action.kind === "show") {
     const project = await loadProjectFile(projectPath);
-    const screen = getLayout(project, resolveMutationLayout(project, flags.layout).id).screens
-      .find((candidate) => candidate.id === action.id);
-    if (!screen) throw new Error(`Unknown screen "${action.id}"`);
+    const screen = requireScreen(resolveMutationLayout(project, flags.layout), action.id);
     return JSON.stringify(screen, null, 2);
   }
-  if (action.kind === "set") {
-    if (action.background.type === "image" && typeof action.background.assetUrl === "string") {
+  if (action.kind === "set" || action.kind === "rename") {
+    if (action.kind === "set" && action.background.type === "image" && typeof action.background.assetUrl === "string") {
       await assertProjectMediaFile(projectPath, action.background.assetUrl);
     }
     await updateProjectFile(projectPath, (project) => {
       const layout = resolveMutationLayout(project, flags.layout);
-      if (!layout.screens.some((screen) => screen.id === action.id)) throw new Error(`Unknown screen "${action.id}"`);
+      const target = requireScreen(layout, action.id);
+      if (action.kind === "rename" && target.name === action.name) return { project, value: undefined };
+      const patch = action.kind === "rename" ? { name: action.name } : { background: action.background };
       const layouts = project.layouts.map((candidate) => candidate.id !== layout.id ? candidate : {
         ...candidate,
-        screens: candidate.screens.map((screen) => screen.id === action.id
-          ? { ...screen, background: action.background as Screen["background"] }
-          : screen),
+        screens: candidate.screens.map((screen) => screen === target ? { ...screen, ...patch } : screen),
       });
       // Not replaceLayout: parseProject applies defaults and reports violations by field path.
       return { project: parseProject({ ...project, layouts }), value: undefined };
     }, lockOptions);
-    return `Updated background of ${action.id}`;
+    return action.kind === "rename" ? `Renamed screen ${action.id} to "${action.name}"` : `Updated background of ${action.id}`;
   }
   if (action.kind === "fill-sizes") {
     const { value } = await updateProjectFile(projectPath, (project) => {
@@ -287,8 +301,7 @@ export async function runScreenCommand(
   if (action.kind === "add-size" || action.kind === "rm-size" || action.kind === "sync-sizes") {
     const { value } = await updateProjectFile(projectPath, async (project) => {
       const layout = resolveMutationLayout(project, flags.layout);
-      const screen = layout.screens.find((candidate) => candidate.id === action.id);
-      if (!screen) throw new Error(`Unknown screen "${action.id}"`);
+      const screen = requireScreen(layout, action.id);
       const specs = parseStoreSpecs(JSON.parse(await readFile(storeSpecsPath, "utf8")));
       const family = layout.screens.filter((candidate) => candidate.platform === screen.platform
         && candidate.device === screen.device && candidate.locale === screen.locale);

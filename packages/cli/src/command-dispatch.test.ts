@@ -7,10 +7,11 @@ import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-supp
 import type { BrowserSetupDependencies } from "./browser-setup.js";
 import { dispatchCommand } from "./command-dispatch.js";
 import type { LaunchDependencies } from "./launch-command.js";
+import { loadProjectFile } from "./project-io.js";
 
 const USAGE = [
   "Usage: screenshots [./project-folder] [--port <port>] [--no-open] [--app]",
-  "       screenshots <init|export|check|screen|dev|import|capture|font|theme|locale|asset|layout|setup|template|element|copy|translate|publishing|schema|migrate|mcp|sheet|upload|store-key> [flags]",
+  "       screenshots <init|project|export|check|screen|dev|import|capture|font|theme|locale|asset|layout|setup|template|element|copy|translate|publishing|schema|migrate|mcp|sheet|upload|store-key> [flags]",
   "       screenshots -h, --help | -v, --version",
   "ss-studio is another name for screenshots.",
 ].join("\n");
@@ -18,6 +19,12 @@ const GENERAL_HELP = [
   USAGE,
   "",
   "Create a project: screenshots init --dir ./screenshot-studio",
+  "Find ids: screenshots screen list (position, id, platform/device, locale, name)",
+  "Inspect layers: screenshots element list [--screen <id>] [--locale <locale>]",
+  'Edit text: screenshots element text <screen-id> <element-id> "New text"',
+  'Edit properties: screenshots element set <screen-id> <element-id> --json \'{"opacity":0.8}\'',
+  'Rename: screenshots project rename "New name" or screenshots screen rename <id> "New name"',
+  "More options: screenshots <command> --help",
   "Install Chromium for rendering: screenshots setup",
   "Optional agent skill: npx skills add VitaliiDeveloper/Screenshot-Studio --skill screenshot-studio -g",
   "Connect an MCP client: screenshots mcp --help",
@@ -134,10 +141,13 @@ describe("command dispatch", () => {
     const options = { storeSpecsPath: "/store-specs.json" };
 
     it.each([
-      ["locale", "Usage: screenshots locale <list|add|direction|rm>"],
-      ["layout", "Usage: screenshots layout <list|add|duplicate|rename|mode|prefer|rm>"],
+      ["project", 'screenshots project rename "New name"'],
+      ["check", "screenshots check [--layout <id>] [--render] [--strict] [--json]"],
+      ["export", "screenshots export --screen <id> [--size <target-id>]"],
+      ["locale", "direction <locale> --to <ltr|rtl> [--preserve-geometry]"],
+      ["layout", "mode <id-or-name> --mode <isolated|connected>"],
       ["theme", "Usage: screenshots theme <list|set <id> [--built-in|--pack]>"],
-      ["screen", "Usage: screenshots screen <list|show|set|add|copy|rm|reorder|add-size|rm-size|sync-sizes|fill-sizes|migrate-lead>"],
+      ["screen", 'rename <id> "New name" [--layout <id-or-name>]'],
       ["font", "Usage: screenshots font <add|apply|list|rm>"],
       ["import", "Usage: screenshots import <dir>"],
       ["capture", "Usage: screenshots capture devices [--json]\n       screenshots capture ios --locale <locale> --name <name>"],
@@ -163,7 +173,13 @@ describe("command dispatch", () => {
       );
     });
 
-    it.each(["init", "export", "check", "dev", "setup"])(
+    it("lists the same fields for multi-size edits as the validator", async () => {
+      const log = vi.spyOn(console, "log").mockImplementation(() => {});
+      await dispatchCommand("element", ["set", "--help"], options);
+      expect(log).toHaveBeenCalledWith(expect.stringContaining("--all-sizes accepts only x, y, width, height, rotation, opacity"));
+    });
+
+    it.each(["init", "dev", "setup"])(
       "prints the general usage for %s, which has no usage line of its own",
       async (command) => {
         const log = vi.spyOn(console, "log").mockImplementation(() => {});
@@ -281,6 +297,8 @@ describe("command dispatch", () => {
       ["import", ["a", "b"]],
       ["screen", ["rm", "hero", "extra"]],
       ["screen", ["show", "hero", "extra"]],
+      ["screen", ["rename", "hero", "Title", "extra"]],
+      ["project", ["rename", "Title", "extra"]],
       ["screen", ["list", "extra"]],
       ["screen", ["add", "hero"]],
       ["screen", ["migrate-lead", "hero"]],
@@ -289,6 +307,27 @@ describe("command dispatch", () => {
       await expect(dispatchCommand(command, argv, { storeSpecsPath: "/store-specs.json" }))
         .rejects.toThrow(`Unexpected argument "${extra}"`);
     });
+  });
+
+  it("renames a project and one screen by id, preserving every other field", async () => {
+    const dir = await makeTempRoot("dispatch-rename-");
+    const options = { storeSpecsPath: fileURLToPath(new URL("../../../store-specs.json", import.meta.url)) };
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    await dispatchCommand("init", ["--dir", dir, "--name", "Demo"], options);
+    const projectPath = join(dir, "app-store-screenshots.json");
+    const expected = await loadProjectFile(projectPath);
+    const screen = expected.layouts[0]!.screens[0]!;
+    await dispatchCommand("project", ["rename", "  New project  ", "--project", dir], options);
+    await dispatchCommand("screen", ["rename", screen.id, "  New screen  ", "--project", dir], options);
+    expected.meta.name = "New project";
+    screen.name = "New screen";
+    expect(await loadProjectFile(projectPath)).toEqual(expected);
+
+    const before = await readFile(projectPath, "utf8");
+    await expect(dispatchCommand("project", ["rename", " ", "--project", dir], options)).rejects.toThrow("project rename");
+    await expect(dispatchCommand("screen", ["rename", screen.id, " ", "--project", dir], options)).rejects.toThrow("screen rename");
+    await expect(dispatchCommand("screen", ["rename", "missing", "X", "--project", dir], options)).rejects.toThrow("second column");
+    expect(await readFile(projectPath, "utf8")).toBe(before);
   });
 
   describe("font apply", () => {

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import type { Background, Element, LeafElement } from "./schema.js";
+import type { Background, Element, LeafElement, TextElement } from "./schema.js";
 
 /** Visit existing render-bearing leaves without exposing persistence consumers to tree shape. */
 export function elementLeaves(element: Element): LeafElement[] {
@@ -65,13 +65,17 @@ function mirrorPlacement<T extends Element>(element: T, width: number): T {
   };
 }
 
+export function mirrorTextAlignment(align: TextElement["align"]): TextElement["align"] {
+  return align === "left" ? "right" : align === "right" ? "left" : "center";
+}
+
 function mirrorLeaf(leaf: LeafElement, width: number): LeafElement {
   const mirrored = mirrorPlacement(leaf, width);
   switch (mirrored.type) {
     case "text":
       return {
         ...mirrored,
-        align: mirrored.align === "left" ? "right" : mirrored.align === "right" ? "left" : "center",
+        align: mirrorTextAlignment(mirrored.align),
         ...(mirrored.shadow
           ? { shadow: { ...mirrored.shadow, offsetX: -mirrored.shadow.offsetX || 0 } }
           : {}),

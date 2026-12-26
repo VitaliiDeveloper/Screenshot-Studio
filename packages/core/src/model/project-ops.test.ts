@@ -378,6 +378,14 @@ describe("project-ops", () => {
     expect(rtl.layouts[0]!.screens[0]!.background).toMatchObject({ angle: 150 });
     expect(setLocaleDirection(rtl, "default", "en", "rtl")).toEqual(rtl);
 
+    const corrected = setLocaleDirection(source, "default", "en", "rtl", { preserveGeometry: true });
+    const original = source.layouts[0]!.screens[0]!;
+    expect(corrected.layouts[0]!.screens[0]).toEqual({
+      ...original,
+      direction: "rtl",
+      elements: [original.elements[0], { ...original.elements[1], align: "right" }],
+    });
+
     const restored = structuredClone(source);
     Object.assign(restored.layouts[0]!.screens[0]!.elements[0]!, {
       x: expect.closeTo(100, 9),
@@ -414,6 +422,14 @@ describe("project-ops", () => {
     expect(grouped.children[0]).toMatchObject({ x: 180, align: "right" });
     expect(grouped.children[1]).toMatchObject({ x: 40, assetUrl: "assets/shot.png", fit: "contain" });
     expect(setLocaleDirection(rtl, "default", "en", "ltr")).toEqual(source);
+
+    const options = { preserveGeometry: true };
+    const corrected = setLocaleDirection(source, "default", "en", "rtl", options);
+    expect(corrected.layouts[0]!.screens[0]!.elements[0]).toMatchObject({
+      x: 100, children: [{ x: 20, align: "right" }, { x: 180 }],
+    });
+    expect(setLocaleDirection(corrected, "default", "en", "rtl", options)).toBe(corrected);
+    expect(setLocaleDirection(corrected, "default", "en", "ltr", options)).toEqual(source);
   });
 
   it("cloneLocaleSet can bake a target direction while preserving the source", () => {

@@ -9,6 +9,36 @@ afterEach(cleanupMcpTests);
 
 type SavedScreen = { id: string; storeTargetId?: string; variantOf?: string; elements: Array<{ id: string; type: string; children?: Array<{ type: string; assetUrl?: string }> }> };
 
+describe("project and screen names", () => {
+  it("targets a single layout for a screen rename and the whole project for a project rename", async () => {
+    const { projectPath } = await projectFolder([
+      { id: "one", name: "One", mode: "isolated", screens: [screen("hero", "en")] },
+      { id: "two", name: "Two", mode: "connected", screens: [screen("hero", "en")] },
+    ]);
+    const client = await connect({ project: projectPath });
+    const before = await readFile(projectPath, "utf8");
+    expect((await call(client, "rename_screen", { screen: "hero", name: "X" })).isError).toBe(true);
+    expect((await call(client, "rename_project", { name: " " })).isError).toBe(true);
+    expect(await readFile(projectPath, "utf8")).toBe(before);
+    expect((await call(client, "rename_project", { name: "New name" })).isError).toBeFalsy();
+    expect((await call(client, "rename_screen", { layout: "Two", screen: "hero", name: "Cover" })).isError).toBeFalsy();
+    expect(await saved(projectPath)).toMatchObject({
+      meta: { name: "New name" },
+      layouts: [{ screens: [{ id: "hero", name: "hero" }] }, { screens: [{ id: "hero", name: "Cover" }] }],
+    });
+  });
+});
+
+it("corrects a locale's direction without repositioning the text", async () => {
+  const { projectPath } = await projectFolder();
+  const client = await connect({ project: projectPath });
+  const result = await call(client, "set_locale_direction", { locale: "en", direction: "rtl", preserveGeometry: true });
+  expect(result.isError, textOf(result)).toBeFalsy();
+  expect((await saved(projectPath)).layouts[0].screens[0]).toMatchObject({
+    direction: "rtl", elements: [{ x: 0, align: "right" }, { x: 0, align: "right" }],
+  });
+});
+
 describe("layout tools", () => {
   it("adds, duplicates, renames, switches mode, prefers, and removes layouts", async () => {
     const { projectPath } = await projectFolder();

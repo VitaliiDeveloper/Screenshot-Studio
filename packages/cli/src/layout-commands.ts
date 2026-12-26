@@ -71,7 +71,11 @@ export function resolveLayoutAction(args: string[], flags: Record<string, string
       if (!reference || extra) throw new Error("Usage: screenshots layout rm <id-or-name>");
       return { kind: "rm", reference };
     default:
-      throw new Error("Usage: screenshots layout <list|add|duplicate|rename|mode|prefer|rm>");
+      throw new Error([
+        "Usage: screenshots layout <list|add|duplicate|rename|mode|prefer|rm>",
+        '  rename <id-or-name> "New name"',
+        "  mode <id-or-name> --mode <isolated|connected>",
+      ].join("\n"));
   }
 }
 
