@@ -1,5 +1,11 @@
 # Example projects
 
+Compare the same three iPhone captures before and after editing in each project.
+
+- [Parcel tracker](#parcel-tracker) enlarges details across a connected set.
+- [Budget planner](#budget-planner) turns figures from the app into headlines.
+- [Pasta Night](#pasta-night) pairs food photos with serving controls and a sauce timer.
+
 These editable projects are strict v1 documents with local assets. They ship in this repository.
 After [installing Screenshot Studio](../docs/install.md), use GitHub's **Download ZIP** or clone
 the repository. Run the examples from its root.
@@ -11,7 +17,7 @@ cd Screenshot-Studio
 
 ## Parcel tracker
 
-Open the [project from the README](parcel-tracker/) to compare two layouts of a fictional
+Open the [parcel tracker project](parcel-tracker/) to compare two layouts of a fictional
 parcel tracker. **Original** has three iPhone slides. **Campaign** uses those same captures and
 adds three Google Play slides with Android versions of the screens.
 
@@ -62,6 +68,44 @@ screenshots export
 The default export writes **Campaign** to `export/` with three PNGs per store. To compare it
 with the first version, run `screenshots export --layout Original --out export/original`.
 When replacing a capture, update both the `phone` and `detail` layers and check the crop.
+
+## Budget planner
+
+“Spending trends” becomes “$63 less on dining.” The chart shows $312 spent on June 1–18,
+compared with $375 over the same dates in May. All figures are fictional.
+
+<picture>
+  <source media="(max-width: 640px)" srcset="../docs/images/readme/budget-planner-mobile.webp">
+  <img src="../docs/images/readme/budget-planner.webp" alt="Three budgeting screens shown twice. The second set leads with the remaining budget, change in dining expenses, and progress toward a trip.">
+</picture>
+
+In the [budget project](budget-planner/), switch from **Original** to **Campaign** and select
+**Amount**. Each figure is editable text. Update it when replacing the underlying capture.
+
+```bash
+ss-studio ./examples/budget-planner
+screenshots export --project examples/budget-planner
+```
+
+## Pasta Night
+
+One recipe takes you from choosing a 20-minute dinner to adjusting the portions and timing
+the sauce. Each finished slide uses two crops of one screen. The photos were generated for
+this fictional cooking app.
+
+<picture>
+  <source media="(max-width: 640px)" srcset="../docs/images/readme/pasta-night-mobile.webp">
+  <img src="../docs/images/readme/pasta-night.webp" alt="Three framed recipe screens become frameless slides with large photos above the recipe details, serving controls, and eight-minute timer.">
+</picture>
+
+In the [recipe project](pasta-night/), select **Recipe photo** in **Campaign** and adjust
+**Cover crop**. The **Recipe controls** layer keeps its own crop. Switch to **Original** to
+see the full screens.
+
+```bash
+ss-studio ./examples/pasta-night
+screenshots export --project examples/pasta-night
+```
 
 ## Other examples
 

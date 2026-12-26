@@ -7,8 +7,10 @@ import { fileURLToPath } from "node:url";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const exampleProjects = [
+  "examples/budget-planner/app-store-screenshots.json",
   "examples/connected-launch/app-store-screenshots.json",
   "examples/parcel-tracker/app-store-screenshots.json",
+  "examples/pasta-night/app-store-screenshots.json",
   "examples/rtl-delivery/app-store-screenshots.json",
 ];
 const requiredFiles = [

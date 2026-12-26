@@ -97,7 +97,7 @@ it in a browser from a clone. The image below is a snapshot and may lag behind t
 - `packages/editor` — the published package that carries the built editor web host.
 - `apps/web` — Projects, Project details, Workspace, API routes, and the shared `/render` target.
 - `fixtures` — sample and behavior-specific regression projects.
-- `examples` — editable parcel tracker, connected panorama, and RTL projects.
+- `examples` — editable before and after sets, a connected panorama, and an RTL project.
 - `skills` — the optional agent skill.
 - `e2e` — focused Playwright/Vitest workflow and render-parity gates.
 - `docs` — user guides, plus durable architecture, interaction, testing, safety, and release

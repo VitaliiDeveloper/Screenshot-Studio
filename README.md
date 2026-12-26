@@ -3,7 +3,7 @@
 **Turn app captures into store-ready screenshots.** Design your set in a local editor, keep it
 in Git, and export every size and language in your project with one command.
 
-[Try the example](examples/README.md) · [Create your first set](#quick-start)
+[Explore three examples](examples/README.md) · [Create your first set](#quick-start)
 
 <picture>
   <source media="(max-width: 640px)" srcset="docs/images/readme/parcel-before-after.webp">
@@ -12,6 +12,30 @@ in Git, and export every size and language in your project with one command.
 
 **Same three captures.** On the map slide, “Package tracking” becomes “Know when to be home.”
 The enlarged delivery window, alert, and prices are editable crops of the screens inside the phones.
+
+<details>
+<summary><strong>Budget planner</strong> · Turn the numbers into headlines</summary>
+
+<picture>
+  <source media="(max-width: 640px)" srcset="docs/images/readme/budget-planner-mobile.webp">
+  <img src="docs/images/readme/budget-planner.webp" alt="The same three budget screens before and after editing. Large figures show $472 left for June, $63 less spent on dining, and 84% of a trip funded.">
+</picture>
+
+[Open the budget example](examples/README.md#budget-planner) to edit the figures and compare them with the charts.
+
+</details>
+
+<details>
+<summary><strong>Pasta Night</strong> · Show the recipe without the phone frame</summary>
+
+<picture>
+  <source media="(max-width: 640px)" srcset="docs/images/readme/pasta-night-mobile.webp">
+  <img src="docs/images/readme/pasta-night.webp" alt="The same three recipe screens before and after editing. A food photo sits above the 20-minute recipe, serving controls, or sauce timer.">
+</picture>
+
+[Open the recipe example](examples/README.md#pasta-night) to adjust the photo and controls independently.
+
+</details>
 
 <details>
 <summary><strong>Watch the edit and export in 14 seconds</strong></summary>

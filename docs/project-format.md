@@ -29,9 +29,9 @@ not become hidden project state. Applying a starter, template, or pack materiali
 project fields that remain editable. Project-local resources stay beside the document and can travel
 with its portable project archive.
 
-The [example projects](../examples/README.md) include a parcel tracker with before and after
-layouts, a connected launch deck, and a multilingual RTL delivery. Release checks validate and
-export a screen from each project.
+The [example projects](../examples/README.md) include before and after layouts for a parcel
+tracker, budget planner, and recipe app, plus a connected launch deck and a multilingual RTL
+delivery. Release checks validate and export a screen from each project.
 
 ## Concepts and rendering
 

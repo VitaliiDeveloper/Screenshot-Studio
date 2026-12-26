@@ -14,6 +14,13 @@ const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const storeSpecsPath = resolve(repoRoot, "store-specs.json");
 const examples = [
   {
+    name: "budget planner",
+    projectPath: resolve(repoRoot, "examples/budget-planner/app-store-screenshots.json"),
+    screenId: "dining",
+    targetId: "6.3",
+    elementTypes: ["text", "device-frame", "shape"],
+  },
+  {
     name: "connected launch",
     projectPath: resolve(repoRoot, "examples/connected-launch/app-store-screenshots.json"),
     screenId: "frame-gallery-web",
@@ -26,6 +33,13 @@ const examples = [
     screenId: "hero",
     targetId: "6.3",
     elementTypes: ["text", "device-frame", "screenshot", "image"],
+  },
+  {
+    name: "pasta night",
+    projectPath: resolve(repoRoot, "examples/pasta-night/app-store-screenshots.json"),
+    screenId: "portions",
+    targetId: "6.3",
+    elementTypes: ["text", "screenshot"],
   },
   {
     name: "RTL delivery",
@@ -70,15 +84,34 @@ describe("living examples", () => {
       expect([...example.elementTypes].every((type) => elementTypes.has(type))).toBe(true);
       const leaves = elements.flatMap(elementLeaves);
       expect(layout.screens.some(({ background }) => background.type === "linear-gradient")).toBe(true);
-      if (example.name === "parcel tracker") {
+      const capture = (screen: Screen) => screen.elements.find((element) => element.type === "device-frame")?.assetUrl;
+      if (example.name === "connected launch" || example.name === "RTL delivery") {
+        expect(leaves.some((leaf) => leaf.type === "text" && leaf.shadow)).toBe(true);
+        expect(leaves.some((leaf) => leaf.type === "shape" && leaf.kind === "ellipse" && leaf.gradient)).toBe(true);
+      } else {
         assert.isDefined(original);
         expect([layout.name, original.name]).toEqual(["Campaign", "Original"]);
         expect(layout.id).toBe(project.preferredExportLayoutId);
+        const originals = original.screens.map(capture);
+        expect(originals).toHaveLength(3);
+        expect(new Set(originals).size).toBe(3);
+        const phones = layout.screens.filter((screen) => screen.platform === "apple");
+        expect(phones).toHaveLength(3);
+        for (const [index, screen] of phones.entries()) {
+          expect(originals[index]).toBeTruthy();
+          if (example.name === "pasta night") {
+            const crops = screen.elements.filter((layer) => layer.type === "screenshot");
+            expect(crops.map((layer) => layer.assetUrl)).toEqual([originals[index], originals[index]]);
+            expect(crops[0]!.crop!.y).toBeLessThan(crops[1]!.crop!.y);
+          } else {
+            expect(capture(screen)).toBe(originals[index]);
+          }
+        }
+      }
+      if (example.name === "parcel tracker") {
         expect(layout.mode).toBe("connected");
         const iphone = layout.screens.filter((screen) => screen.platform === "apple");
         const android = layout.screens.filter((screen) => screen.platform === "android");
-        const capture = (screen: Screen) => screen.elements.find((element) => element.type === "device-frame")?.assetUrl;
-        expect(iphone).toHaveLength(3);
         expect(android).toHaveLength(3);
         for (const screens of [iphone, android]) {
           const first = screens[0]!;
@@ -88,16 +121,12 @@ describe("living examples", () => {
             width: first.artboard.width * screens.length,
           });
         }
-        expect(original.screens.map(capture)).toEqual(iphone.map(capture));
         for (const screen of layout.screens) {
           const detail = screen.elements.find((element) => element.type === "screenshot");
           expect(capture(screen)).toBeTruthy();
           expect(detail?.assetUrl).toBe(capture(screen));
           expect(detail?.crop?.zoom).toBeGreaterThan(1);
         }
-      } else {
-        expect(leaves.some((leaf) => leaf.type === "text" && leaf.shadow)).toBe(true);
-        expect(leaves.some((leaf) => leaf.type === "shape" && leaf.kind === "ellipse" && leaf.gradient)).toBe(true);
       }
       if (example.name === "connected launch") {
         expect(new Set(layout.screens.map(({ platform }) => platform))).toEqual(
