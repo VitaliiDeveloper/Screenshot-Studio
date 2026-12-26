@@ -36,6 +36,7 @@ export const AREAS = [
 
 export const EXTERNALS = [
   { id: "ext-agents", label: "Agent CLIs", description: "Claude Code and Codex, installed and signed in by the user." },
+  { id: "ext-openai-images", label: "OpenAI Images", description: "Optional paid illustration previews with an approved prompt and optional reference." },
   { id: "ext-google-play", label: "Google Play", description: "androidpublisher v3 API." },
   { id: "ext-app-store", label: "App Store Connect", description: "App Store Connect v1 API." },
   { id: "ext-microsoft-store", label: "Microsoft Store", description: "Microsoft Store submission API." },
@@ -52,6 +53,7 @@ export const RUNTIME_EDGES = [
   { source: "cli-host", target: "web-api-project", label: "POST /api/instance/open", evidence: "packages/cli/src/launch-command.ts" },
   { source: "cli-host", target: "web-agents", label: "render inbox request", evidence: "packages/cli/src/render-through-editor.ts" },
   { source: "web-agents", target: "ext-agents", label: "spawns agent run", evidence: "apps/web/lib/agents/agent-run-process.server.ts" },
+  { source: "web-api-resources", target: "ext-openai-images", label: "HTTPS artwork preview", evidence: "apps/web/app/api/artwork/handler.ts" },
   { source: "ext-agents", target: "cli-entry", label: "runs screenshots commands", evidence: "packages/cli/src/project-agent-guide.md" },
   { source: "cli-upload", target: "ext-google-play", label: "HTTPS upload", evidence: "packages/cli/src/google-play-client.ts" },
   { source: "cli-upload", target: "ext-app-store", label: "HTTPS upload", evidence: "packages/cli/src/app-store-connect-client.ts" },
