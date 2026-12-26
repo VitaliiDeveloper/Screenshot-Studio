@@ -13,6 +13,8 @@ import {
 } from "@web/components/agent-panel-model";
 import { agentBox, dot, hint } from "./agent-panel-styles";
 import { OtherFilesView } from "./OtherFilesView";
+import { ConceptPicker } from "./ConceptPicker";
+import { parseConcepts, type ArtChoice, type CreativeConcept } from "./creative-concepts";
 
 function StepIcon({ status }: { status: AgentTurn["steps"][number]["status"] }) {
   if (status === "completed") return <Check aria-hidden="true" size={12} className="shrink-0 text-[color:var(--editor-color-success)]" />;
@@ -91,6 +93,13 @@ function TurnOutcomeView({
       );
     case "changed":
       return <p role="status" className={hint}>Changed {outcome.count === 1 ? "1 screen" : `${outcome.count} screens`}.</p>;
+    case "concepts":
+      return (
+        <div className="flex flex-col gap-2">
+          <p className={hint}>The agent did not return separate concept cards. Review the reply above or try again.</p>
+          {actions ? <button type="button" className={editorUi.buttonSecondary} onClick={onRetry}>Retry</button> : null}
+        </div>
+      );
     case "critique":
       return (
         <div className="flex flex-col gap-2">
@@ -109,6 +118,8 @@ export function TurnView({
   turn,
   live,
   onStop,
+  onChooseConcept,
+  choosingDisabled,
   ...outcomeActions
 }: {
   turn: AgentTurn;
@@ -118,7 +129,13 @@ export function TurnView({
   onSwitchAgent: () => void;
   onAskToFix: (reason: string) => void;
   onApplyFindings: () => void;
+  onChooseConcept: (concept: CreativeConcept, choice: ArtChoice) => void;
+  choosingDisabled: boolean;
 }) {
+  const summary = turn.done?.summary;
+  const concepts = turnOutcome(turn)?.kind === "concepts"
+    ? parseConcepts(turn.text.at(-1) ?? summary ?? "")
+    : [];
   return (
     <li className="flex flex-col gap-3">
       <p className="max-w-[230px] self-end whitespace-pre-wrap break-words rounded-[10px_10px_3px_10px] bg-[var(--editor-color-surface-muted)] px-2.5 py-2 text-[12.5px] leading-[1.45]">
@@ -170,11 +187,11 @@ export function TurnView({
             {turn.command}
           </p>
         ) : null}
-        {turn.text.map((text, index) => (
+        {turn.text.map((text, index) => concepts.length && index === turn.text.length - 1 ? null : (
           <p key={index} className="whitespace-pre-wrap break-words text-[12.5px] leading-normal">{text}</p>
         ))}
-        {turn.done?.summary && !turn.text.includes(turn.done.summary) ? (
-          <p className="whitespace-pre-wrap break-words text-[12.5px] leading-normal">{turn.done.summary}</p>
+        {!concepts.length && summary && !turn.text.some((message) => message.startsWith(summary)) ? (
+          <p className="whitespace-pre-wrap break-words text-[12.5px] leading-normal">{summary}</p>
         ) : null}
         {live ? (
           <div className="flex items-center gap-2">
@@ -183,6 +200,11 @@ export function TurnView({
             </button>
             <span className={hint}>Stop restores the project file to its state before this run.</span>
           </div>
+        ) : concepts.length ? (
+          <>
+            <ConceptPicker concepts={concepts} disabled={choosingDisabled || turn.droppedImages > 0} onChoose={onChooseConcept} />
+            {turn.droppedImages > 0 ? <p className={hint}>Start a new comparison with the original attachments after a reload.</p> : null}
+          </>
         ) : <TurnOutcomeView turn={turn} {...outcomeActions} />}
         {!live && turn.result && hasOtherFiles(turn.result.otherFiles) ? <OtherFilesView otherFiles={turn.result.otherFiles} /> : null}
       </div>

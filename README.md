@@ -73,6 +73,10 @@ Run `screenshots setup` once for rendered checks and PNGs. Open your agent in th
 your app captures and try “Create an App Store screenshot set in ./screenshot-studio, export it
 and review the PNGs as a critic.” The editor's own Agent panel already has the guides.
 
+In the panel, **Make it sell** lets you compare two or three creative directions before editing.
+Choose a pitch, work from your captures, add your own illustrations or
+[preview optional paid artwork](docs/agents.md#optional-artwork). You decide when to send the brief.
+
 [Agent setup and examples](docs/agents.md) · [Connect an MCP client instead](docs/mcp.md)
 
 ### CLI only

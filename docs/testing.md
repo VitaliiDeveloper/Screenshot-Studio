@@ -193,6 +193,15 @@ catalog lifecycle filtering, activation-route recording, and lock ordering stay 
 | Managed-only permanent deletion without Trash semantics | Launcher 7 | lifecycle/deletion tests plus `e2e/permanent-project-deletion.test.ts` |
 | Two-state Projects, direct Workspace handoff, durable recents, and closure terminology | Launcher 8 | project-library/client/component tests plus `e2e/launcher-closure.test.ts` |
 
+## Creative directions and artwork
+
+Run `pnpm exec vitest run apps/web/components/agent-panel/creative-concepts.test.ts apps/web/app/api/artwork/route.test.ts`
+for concept parsing, provider boundaries and image validation. The editor journey in
+`e2e/agent-chat.test.ts` uses fake agent replies and intercepts the artwork route. It covers the
+read-only pitch, selected brief, critic, per-request confirmation, preview, discard and reuse.
+These checks use no API credits. In a live comparison, hold captures, existing illustrations, model
+and effort constant. Save the first export separately before applying the critic's findings.
+
 ## External agent smoke test
 
 The package and skill tests run without an AI account. For a live check, use a disposable

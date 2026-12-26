@@ -18,6 +18,7 @@ describe("ProjectImagesDialog", () => {
     expect(markup).toContain('aria-label="Search project images"');
     expect(markup).toContain('accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"');
     expect(markup).toContain("Import image…");
+    expect(markup).toContain("Generate artwork…");
     expect(markup).toContain("Scanning project images…");
     expect(markup).toMatch(/<button[^>]*disabled=""[^>]*>.*?Insert as image<\/button>/);
   });

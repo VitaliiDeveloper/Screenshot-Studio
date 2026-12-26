@@ -559,7 +559,15 @@ reload. A review survives an editor reload while the server still holds the snap
 An empty chat shows **Suggestions**: **Make it sell**, **Write store copy**, **Match a reference**,
 and **Translate** prefill the composer with an editable request and never send it (Translate leaves a
 `[locale, such as de]` placeholder to replace); **Critique my set** starts a critic run. The
-`screenshots mcp` prompts send the same requests. After **Keep changes**, the chat asks once whether to get a second opinion:
+`screenshots mcp` prompts send the same requests.
+
+**Make it sell** checks **Compare concepts first** by default. **Compare** asks for two or three
+written pitches in a read-only run. Select a pitch to compare palettes and compositions. Choosing
+an image source prepares an editable brief with the original attachments. **Send** starts the edit.
+Clear the checkbox to edit directly. A reply without recognizable options stays visible as text.
+Once a reload has dropped attachments, start a new comparison with the originals.
+
+After **Keep changes**, the chat asks once whether to get a second opinion.
 **Run critic** starts a critic run and **Not now** dismisses the offer; sending anything else, Undo
 run, or New chat drops it. A critic run uses the selected agent under read-only rules: it exports the
 set, reviews the PNGs, and reports findings in its message. Its message ends with **Apply findings**,
@@ -766,6 +774,9 @@ an arbitrary local filesystem path.
   copies the file into `assets/` through the same asset route and selects it without changing any
   screen. **Insert as image** adds the selected image as an Image layer on the current screen and
   closes the dialog. Replace… and **+ Add → Image** keep their own target pickers.
+- **Generate artwork…** opens the [optional artwork workflow](agents.md#optional-artwork).
+  Each paid preview needs confirmation. Only saving imports the PNG. From a creative direction,
+  **Back to brief** returns to the agent with the saved paths, leaving the canvas untouched.
 - Do not make UI automation, provider-backed translation, cloud collaboration, or telemetry implicit
   product behavior.
 - New UI patterns should compose the shared primitives and tokens, preserve responsive/accessibility

@@ -357,6 +357,7 @@ export function EditorWorkspace({ expectedProjectId }: { expectedProjectId: stri
               onClose={() => setPanel(null)}
               onGoToScreen={goToScreen}
               onOpenIssues={() => setIssuesOpen(true)}
+              onArtwork={(artwork) => setDialog({ kind: "project-images", artwork })}
             />
           ) : (
             <div inert={agentLocked ? true : undefined} className="h-full">

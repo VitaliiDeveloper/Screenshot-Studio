@@ -95,6 +95,8 @@ export function createAgentEventParser(): (chunk: string) => AgentEvent[] {
 
 export function turnActivity(turn: AgentTurn): string {
   if (turn.stopped) return "Stopping";
+  if (turn.mode === "concepts") return "Comparing concepts";
+  if (turn.mode === "critic") return "Reviewing";
   return turn.command && /(^|\s)screenshots\s/.test(turn.command) ? "Changing the project" : "Thinking";
 }
 
@@ -111,8 +113,8 @@ export function turnProgressLabel(turn: AgentTurn): string {
 export const CRITIC_REQUEST = CRITIQUE.request;
 
 /** Starting points for the composer. They prefill it and never send, so the user can edit them. */
-export const AGENT_QUICK_ACTIONS: readonly { label: string; prompt: string }[] = [
-  { label: MAKE_IT_SELL.label, prompt: MAKE_IT_SELL.request },
+export const AGENT_QUICK_ACTIONS: readonly { label: string; prompt: string; compare?: boolean }[] = [
+  { label: MAKE_IT_SELL.label, prompt: MAKE_IT_SELL.request, compare: true },
   { label: WRITE_STORE_COPY.label, prompt: WRITE_STORE_COPY.request },
   {
     label: "Match a reference",
@@ -128,7 +130,7 @@ const CRITIC_REPORT_LIMIT = 18_000;
 /** An edit request carrying the critic's report; each run starts fresh, so the report travels with it. */
 export function criticFixDraft(turn: AgentTurn): string {
   const report = (turn.text.at(-1) ?? turn.done?.summary ?? "").slice(0, CRITIC_REPORT_LIMIT);
-  return `Apply these critic findings to the project, following the art-direction guide. Delete any finding you want to skip before sending.\n\n${report}`;
+  return `Apply these critic findings to the project, following the art-direction guide. Recheck every proposed claim against its capture. Keep intentional brand artwork and improve its placement. Skip unsupported changes and explain why.\n\n${report}`;
 }
 
 export type TurnOutcome =
@@ -138,6 +140,7 @@ export type TurnOutcome =
   | { kind: "error"; message: string }
   | { kind: "changed"; count: number }
   | { kind: "critique" }
+  | { kind: "concepts" }
   | { kind: "unchanged" };
 
 /** How a finished turn ended (mockup 7c); null while it still runs. */
@@ -146,6 +149,7 @@ export function turnOutcome(turn: AgentTurn): TurnOutcome | null {
   const { error, result } = turn;
   if (error?.code === "usage-limit") return { kind: "limit", resets: error.resets, unchanged: result?.changed === false };
   if (result?.status === "rejected") {
+    if (turn.mode === "concepts") return { kind: "error", message: "The concept run changed the project file. The editor restored the previous version." };
     return turn.mode === "critic"
       ? { kind: "error", message: "The critic changed the project, which it must not do. The project is back to its state before the review." }
       : { kind: "rejected", reason: result.reason ?? "The project failed schema validation." };
@@ -153,6 +157,7 @@ export function turnOutcome(turn: AgentTurn): TurnOutcome | null {
   if (turn.done?.status === "cancelled") return { kind: "stopped", restored: turn.restored || result?.changed !== true };
   if (error) return { kind: "error", message: error.message };
   if (turn.mode === "critic") return { kind: "critique" };
+  if (turn.mode === "concepts") return { kind: "concepts" };
   if (result?.changed) return { kind: "changed", count: result.changedScreens.length };
   return { kind: "unchanged" };
 }

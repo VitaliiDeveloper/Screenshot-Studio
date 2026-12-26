@@ -146,13 +146,21 @@ validation checks. **Undo run** restores the project file from the snapshot take
 
 ## Make screenshots that sell
 
-Choose **Make it sell** among the Agent panel's suggestions, or ask your own agent for store copy.
-The agent follows the skill's [art-direction guide](../skills/screenshot-studio/references/art-direction.md):
-it first writes an art brief from your app's own icon, captures, and brief, then the story, giving
-each slide one headline of 2–6 words that says what changes for the user rather than naming a
-feature. It leads with the main outcome (or with the pain the app fixes), shows each promise in a
-capture or asks you for the missing one, adds a callout or badge only when it shows something the
-capture cannot, and exports and looks at every slide before it reports.
+1. Open a new chat in the Agent panel. Choose **Make it sell**, attach real captures in order and
+   explain who the app helps. If you have illustrations, import them in **Images** and mention them.
+2. Leave **Compare concepts first** checked and choose **Compare**. The selected agent uses a
+   read-only run to propose two or three directions. Open one to compare their opening headlines,
+   visual emphasis and palettes. These are written pitches. No image generation runs here.
+   Clear the checkbox before sending to skip the extra agent run.
+3. Choose **Captures only**, **Use project images** or [**Generate artwork…**](#optional-artwork).
+   Review the resulting brief and attachments, then **Send** to build the set. Reattach the
+   originals in a new comparison if you reload the editor before choosing.
+4. Review the export at thumbnail size. **Keep changes** or **Undo run**.
+
+The [art-direction guide](../skills/screenshot-studio/references/art-direction.md) asks for one
+outcome per slide, a short headline and a capture that proves it. The agent should request missing
+proof and inspect each export. A character can carry the story while the real interface shows how
+the app works.
 
 ![A typical self-made iPhone set, the same captures after Make it sell with Claude Code, and the Google Play set from the same run](images/readme/agent-make-it-sell.png)
 
@@ -168,7 +176,8 @@ Both sets show each whole screen in its own platform's phone frame.
 
 After a run, **Run critic** starts a read-only review against the
 [critic rubric](../skills/screenshot-studio/references/critic.md). It flags headlines that only name a
-feature or that their capture does not prove, and decoration that adds nothing. It reads the
+feature or that their capture does not prove. It checks what a shopper will remember, whether the
+set could belong to a competitor, and how the artwork supports the story. It reads the
 headlines alone in order to check that they make one argument, and names the one change most worth
 testing in the store. Nothing changes until you choose which findings to apply.
 
@@ -177,3 +186,27 @@ hands you a plan for App Store product page optimization or a Google Play store 
 with the live listing as the control, and promises no lift. Your own agent reads the same guides
 through the [agent skill](#install-the-agent-skill-optional), and an MCP client through the
 `get_guide` tool.
+
+## Optional artwork
+
+Open **Images → Generate artwork…** or choose it from a concept. Edit the prompt to describe one
+illustration without text, devices or UI. You can always **Copy prompt** and import your own PNG,
+JPEG or WebP. The editor, agent and export work without an image provider.
+
+To enable paid generation, set `SCREENSHOT_STUDIO_OPENAI_API_KEY` in the environment of the
+local editor server before launching it. Keep the key out of project files, prompts and source
+control. The editor ignores a general `OPENAI_API_KEY`. OpenAI API billing is separate from
+ChatGPT and coding agent subscriptions.
+
+- Choose a quality for `gpt-image-2.6-flare` and check the estimated output price. Prompt and
+  optional reference costs are extra. Prices can change. Check the
+  [OpenAI calculator](https://developers.openai.com/api/docs/guides/image-generation#calculating-costs).
+- Optionally select one project image (up to 10 MB) to guide the next pose. The editor sends the
+  prompt and only the reference you select to OpenAI when you confirm and press **Generate 1 image**.
+  Stopping the wait or discarding a result does not cancel billing.
+- Review the 1024 × 1024 PNG. **Discard** drops the preview. **Save artwork** imports it to the
+  project library. **Save & reuse** also selects it as the reference for the next prompt. Review
+  each scene for consistency. Every new generation needs separate confirmation.
+- From a concept, **Back to brief** returns to the composer. From **Images**, choose **Insert as
+  image** to place a saved illustration yourself. Keep the capture, type and artwork on separate
+  editable layers. Saved images are ordinary project files and survive **Undo run**.

@@ -70,6 +70,7 @@ const render = (state: EditorAgentChat) => renderToStaticMarkup(createElement(Ag
   onClose: vi.fn(),
   onGoToScreen: vi.fn(),
   onOpenIssues: vi.fn(),
+  onArtwork: vi.fn(),
 }));
 
 describe("AgentPanel", () => {
@@ -113,10 +114,11 @@ describe("AgentPanel", () => {
     const critique = ([
       { type: "text", text: "[major] Slide 1: headline names a feature." },
       { type: "result", status: "accepted", reason: null, changed: false, changedScreens: [], revision: "r", otherFiles: { files: [], count: 0 } },
-      { type: "done", status: "completed", summary: null, durationMs: 10 },
+      { type: "done", status: "completed", summary: "[major] Slide 1: headline", durationMs: 10 },
     ] as AgentEvent[]).reduce(applyAgentEvent, createAgentTurn(2, "Claude Code", "Review", [], "critic"));
     const reviewed = render(chat({ turns: [critique] }));
     expect(reviewed).toContain(">Apply findings</button>");
+    expect(reviewed.match(/\[major\]/g)).toHaveLength(1);
     expect(reviewed).not.toContain("No changes to the project");
   });
 
