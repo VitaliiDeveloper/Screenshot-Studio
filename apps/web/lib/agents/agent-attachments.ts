@@ -9,6 +9,7 @@ export interface AgentAttachment {
 }
 
 export const MAX_AGENT_ATTACHMENTS = 5;
+export const MAX_AGENT_MESSAGE_LENGTH = 20_000;
 export const MAX_AGENT_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 export const AGENT_ATTACHMENT_ACCEPT = "image/png,image/jpeg,image/webp";
 /** The type check reads this many leading bytes. */
