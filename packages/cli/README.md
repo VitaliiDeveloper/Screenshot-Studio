@@ -248,6 +248,20 @@ export lists every failed one, writes and removes nothing, and exits 1.
 
 ## Screens
 
+Use the second column of `screenshots screen list` as the screen id. Renaming a project changes
+its display name in the document. Renaming a screen keeps its id, size variants and references.
+Pass `--layout <id-or-name>` for a screen in a project with several layouts.
+
+```bash
+screenshots project rename "Summer release"
+screenshots layout rename default "Summer campaign"
+screenshots screen rename hero "Welcome"
+```
+
+`screenshots locale direction ar --to rtl` switches all screens in the locale, swaps left and
+right text alignment and mirrors the design. Add `--preserve-geometry` to correct the text
+direction and alignment in place, keeping positions, rotations, gradients and shadows.
+
 `screen add --size` accepts only a device lead target. `screen migrate-lead --platform <platform>
 --device <device> --from <previous-size>` explicitly moves every layout's primary screens authored at
 a former lead onto the current lead, keeping each original as a `<previous-size>` variant; it refuses

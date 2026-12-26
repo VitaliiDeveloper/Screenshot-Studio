@@ -66,7 +66,7 @@ export type ElementAction =
 
 type AddableElementType = Exclude<Element["type"], "group">;
 
-const GEOMETRY_FIELDS = ["x", "y", "width", "height", "rotation", "opacity"] as const;
+export const GEOMETRY_FIELDS = ["x", "y", "width", "height", "rotation", "opacity"] as const;
 type GeometryPatch = Partial<Record<typeof GEOMETRY_FIELDS[number], number>>;
 
 const MEDIA_TYPES = new Set<LeafElement["type"]>(["screenshot", "image", "device-frame"]);
@@ -94,7 +94,7 @@ const USAGE = [
   "  get <screen> <element>",
   "  text <screen> <element> [--all-sizes] [--markup [--color <hex>[,<hex>...]]] [--] <content>",
   "  media <screen> <element> <path>",
-  "  set <screen> <element> [--all-sizes] --json '<patch>'   (null removes an optional field)",
+  `  set <screen> <element> [--all-sizes] --json '<patch>'   (null removes an optional field. --all-sizes accepts only ${GEOMETRY_FIELDS.join(", ")})`,
   `  add <screen> --type <${ADDABLE_TYPES.join("|")}> [--json '<props>']`,
   "  rm <screen> <element>",
   `  ${BEZEL_USAGE}`,
@@ -119,7 +119,7 @@ function assertGeometryPatch(patch: Record<string, unknown>): asserts patch is G
   const fields: readonly string[] = GEOMETRY_FIELDS;
   const other = Object.keys(patch).filter((key) => !fields.includes(key));
   if (other.length > 0) {
-    throw new Error(`element set --all-sizes accepts only ${GEOMETRY_FIELDS.join(", ")}; got ${other.join(", ")}`);
+    throw new Error(`element set --all-sizes accepts only ${GEOMETRY_FIELDS.join(", ")}; got ${other.join(", ")}. Omit --all-sizes to edit one layer.`);
   }
   for (const [field, value] of Object.entries(patch)) {
     if (typeof value !== "number" || !Number.isFinite(value)) {
@@ -204,9 +204,9 @@ export function resolveElementAction(args: string[], flags: Record<string, strin
   throw new Error(USAGE);
 }
 
-function requireScreen(layout: DesignLayout, screenId: string): Screen {
+export function requireScreen(layout: DesignLayout, screenId: string): Screen {
   const screen = layout.screens.find((candidate) => candidate.id === screenId);
-  if (!screen) throw new Error(`Unknown screen "${screenId}"`);
+  if (!screen) throw new Error(`Unknown screen "${screenId}". Use the id in the second column of screenshots screen list.`);
   return screen;
 }
 
@@ -314,8 +314,7 @@ export function updateLeafInProject(
   update: (leaf: LeafElement) => LeafElement,
 ): Project {
   const layout = getLayout(project, layoutId);
-  const screen = layout.screens.find((candidate) => candidate.id === screenId);
-  if (!screen) throw new Error(`Unknown screen "${screenId}"`);
+  const screen = requireScreen(layout, screenId);
   const location = findElementLocation(screen, elementId);
   if (!location) throw new Error(`Unknown element "${elementId}" on screen "${screenId}"`);
   if (location.element.type === "group") {

@@ -17,7 +17,7 @@ import { resolveMutationLayout } from "./layout-commands.js";
 export type LocaleAction =
   | { kind: "list" }
   | { kind: "add"; source: string; target: string; direction?: LayoutDirection }
-  | { kind: "direction"; locale: string; direction: LayoutDirection }
+  | { kind: "direction"; locale: string; direction: LayoutDirection; preserveGeometry: boolean }
   | { kind: "rm"; locale: string };
 
 export function resolveLocaleAction(
@@ -29,6 +29,7 @@ export function resolveLocaleAction(
     from: ["add"],
     direction: ["add"],
     to: ["direction"],
+    "preserve-geometry": ["direction"],
   });
   rejectExtraArguments(args, subcommand === "list" ? 1 : 2);
   switch (subcommand) {
@@ -47,18 +48,26 @@ export function resolveLocaleAction(
       };
     }
     case "direction":
-      if (!locale) throw new Error("Usage: screenshots locale direction <locale> --to <ltr|rtl>");
+      if (!locale) throw new Error("Usage: screenshots locale direction <locale> --to <ltr|rtl> [--preserve-geometry]");
       if (!flags.to) throw new Error("locale direction requires --to <ltr|rtl>");
       return {
         kind: "direction",
         locale,
         direction: parseLayoutDirection(flags.to, "--to"),
+        preserveGeometry: flags["preserve-geometry"] === "true",
       };
     case "rm":
       if (!locale) throw new Error("Usage: screenshots locale rm <locale>");
       return { kind: "rm", locale };
     default:
-      throw new Error("Usage: screenshots locale <list|add|direction|rm>");
+      throw new Error([
+        "Usage: screenshots locale <list|add|direction|rm>",
+        "  add <locale> --from <source> [--direction ltr|rtl]",
+        "  direction <locale> --to <ltr|rtl> [--preserve-geometry]",
+        "  Direction changes swap left/right text alignment and mirror the design by default.",
+        "  Use --preserve-geometry to correct text direction without moving layers or reflecting artwork.",
+        "  rm <locale>",
+      ].join("\n"));
   }
 }
 
@@ -89,7 +98,7 @@ export async function runLocaleCommand(
     const nextProject = action.kind === "add"
       ? cloneLocaleSet(project, layout.id, action.source, action.target, action.direction)
       : action.kind === "direction"
-        ? setLocaleDirection(project, layout.id, action.locale, action.direction)
+        ? setLocaleDirection(project, layout.id, action.locale, action.direction, { preserveGeometry: action.preserveGeometry })
         : removeLocaleSet(project, layout.id, action.locale);
 
     return { project: nextProject, value: layout.id };
