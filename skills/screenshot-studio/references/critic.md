@@ -33,6 +33,15 @@ owe it no defence.
   cards against the panel sides.
 - Do not invent problems to fill the list. A short report on a strong set is a good report.
 - Never ask for fake ratings, reviews, awards, or press quotes.
+- Apply the proof test to your suggested copy as well as the existing copy. A button alone
+  cannot establish a tap count, a single example cannot establish "every", and a historical
+  comparison cannot promise a future saving. Preserve the comparison period and direction.
+  Never recommend removing user-requested artwork. Give an alternative placement or scale.
+- Read the proposed revision as a shopper. If the strongest fact is buried under a generic
+  headline, promote it. If a smaller illustration would turn the lead character into a badge,
+  reclaim space from the decoration or shorten the copy first. Check that the revised headline
+  sounds natural without a second line explaining it.
+- Run each listing or inspection command separately. The editor may refuse shell loops.
 
 ## Rubric
 
@@ -65,7 +74,8 @@ Check in this order; the first items cost the most installs.
    "Emphasis earns its place" in `art-direction.md`: removing it would change what the slide says,
    it points at the region the headline names, and a callout magnifies a detail that is unreadable in
    the device. A same-size copy of a card, an outline or glow around nothing the headline names, or a
-   decorative icon is a finding whose fix is removal. A slide with no emphasis is not a finding.
+   decorative icon is a finding. Judge intentional brand artwork under item 7. A slide with no
+   emphasis is not a finding. Do not cover the main subject with a zoom.
    Callouts share stroke, radius, and accent, not size: each is sized for its own 2× gain. Never
    ask for one callout size that drops a callout under 2×; when a wide card reaches 2× only by
    nearly touching the artboard edges, the fix is a crop to the detail the headline names, or
@@ -82,7 +92,12 @@ Check in this order; the first items cost the most installs.
    The palette and content come from the app (its icon, its UI, its real data); a set that would pass
    for another app's with the name covered is a finding. So is a set with no idea you can point at on
    each slide ("The set's idea" in `art-direction.md`); a shared palette or a recurring product alone
-   is not one.
+   is not one. Check originality, emotion and brand recognition at thumbnail size. Name the first
+   thing you notice, the feeling it creates and the cue that identifies this app. If swapping in
+   another app's screens would leave the idea intact, propose a stronger focal point from the
+   actual content. For an illustrated direction, test whether the approved character or motif
+   reads at a glance and advances the story. Enlarge or reposition tiny corner art before
+   recommending a different direction. An illustration repeated inside the UI can reinforce identity.
 8. **Search text.** Captions contain the words users would search for, written naturally, and each
    locale has captions in its own language.
 9. **Craft.** Alignment and margins consistent; rotations and bleeds look intentional; no awkward

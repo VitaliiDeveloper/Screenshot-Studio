@@ -188,7 +188,7 @@ describe.skipIf(process.platform === "win32")("agent session outcomes", () => {
     expect(JSON.parse(await readFile(projectFile, "utf8"))).toEqual(CHANGED_PROJECT);
   });
 
-  it("rolls back a critic run that changed the project and keeps the reviewed run's undo", async () => {
+  it.each(["critic", "concepts"] as const)("rolls back a %s run that changed the project and keeps the reviewed run's undo", async (mode) => {
     const projectFile = join(sandbox.projectDir, "app-store-screenshots.json");
     await fakeClaude(`/bin/cp '${sandbox.root}/changed.json' app-store-screenshots.json; /bin/cat '${SUCCESS_FIXTURE}'`);
     await collect(await start());
@@ -196,13 +196,13 @@ describe.skipIf(process.platform === "win32")("agent session outcomes", () => {
     expect(outcome).not.toBeNull();
 
     await fakeClaude(`/bin/cat '${SUCCESS_FIXTURE}'`);
-    const unchanged = await collect(await start({ mode: "critic" }));
+    const unchanged = await collect(await start({ mode }));
     expect(unchanged.at(-2)).toEqual(ACCEPTED);
     expect(await pendingAgentOutcome(sandbox.projectDir)).toEqual(outcome);
 
     await writeFile(join(sandbox.root, "critic.json"), JSON.stringify({ ...CHANGED_PROJECT, meta: { ...CHANGED_PROJECT.meta, name: "Critic" } }));
     await fakeClaude(`/bin/cp '${sandbox.root}/critic.json' app-store-screenshots.json; /bin/cat '${SUCCESS_FIXTURE}'`);
-    const changed = await collect(await start({ mode: "critic" }));
+    const changed = await collect(await start({ mode }));
     expect(changed.at(-2)).toMatchObject({ type: "result", status: "rejected", changed: false, reason: expect.stringContaining("read-only") });
     expect(changed.at(-1)).toMatchObject({ type: "done", status: "failed" });
     expect(JSON.parse(await readFile(projectFile, "utf8"))).toEqual(parseProject(CHANGED_PROJECT));

@@ -31,7 +31,6 @@ const VERDICT_LOCK_TIMEOUT_MS = 45_000;
 const FOLDER_SCAN_LIMIT = 5_000;
 const OTHER_FILES_LIMIT = 50;
 const AGENT_GUIDES = ["AGENTS.md", "CLAUDE.md"];
-const CRITIC_CHANGED_REASON = "The critic changed the project, but a critic run is read-only";
 
 function changedScreenIds(before: Project, after: Project): string[] {
   const serialized = (project: Project) => new Map(project.layouts.flatMap((layout) =>
@@ -113,7 +112,7 @@ async function otherFileChanges(projectDir: string, before: FolderManifest | nul
 /**
  * The verdict on the project file after the agent exited: a document the strict schema rejects
  * (or a missing one) is rolled back to the pre-run snapshot; a valid one becomes the pending outcome
- * the chat can keep or undo. A critic run that changed the project is rolled back too, and it never
+ * the chat can keep or undo. A read-only run that changed the project is rolled back too, and it never
  * replaces the pending outcome of the run it reviewed. Either way the result lists the other files
  * the run left changed.
  */
@@ -150,8 +149,8 @@ export async function settleRun(
   const verdict = await withProjectMutation(projectFile, async () => {
     try {
       const current = await readProjectSnapshot(projectFile);
-      if (mode === "critic" && current.revision !== snapshot.revision) {
-        return { valid: false as const, reason: CRITIC_CHANGED_REASON, restored: await writeProjectAtomic(projectFile, snapshot.project) };
+      if (mode !== "edit" && current.revision !== snapshot.revision) {
+        return { valid: false as const, reason: `The project changed during a read-only ${mode} run`, restored: await writeProjectAtomic(projectFile, snapshot.project) };
       }
       return { valid: true as const, current };
     } catch (error) {

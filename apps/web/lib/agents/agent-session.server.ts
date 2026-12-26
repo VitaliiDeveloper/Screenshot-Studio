@@ -94,8 +94,8 @@ export interface AgentRunContext {
   storeCredentialsDirs: string[];
 }
 
-/** `critic` reviews the exported set and must not change the project; a change it makes is rolled back. */
-export const AGENT_RUN_MODES = ["edit", "critic"] as const;
+/** Only an edit may change the project document. */
+export const AGENT_RUN_MODES = ["edit", "critic", "concepts"] as const;
 export type AgentRunMode = (typeof AGENT_RUN_MODES)[number];
 
 export interface AgentRunRequest {
@@ -306,6 +306,9 @@ export async function startAgentRun(options: AgentRunOptions): Promise<AgentRun>
   const mode = options.mode ?? "edit";
   if (mode === "critic" && !existsSync(skillReference(bundledSkillPath(), "critic.md"))) {
     throw new AgentRunError(409, "critic-unavailable", "The critic rules are not installed with this app");
+  }
+  if (mode === "concepts" && !existsSync(skillReference(bundledSkillPath(), "art-direction.md"))) {
+    throw new AgentRunError(409, "concepts-unavailable", "The art direction guide is not installed with this app");
   }
   const projectDir = await realpath(options.projectDir);
   const runs = activeRuns();

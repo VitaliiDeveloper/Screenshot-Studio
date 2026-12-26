@@ -61,11 +61,11 @@ export function windowsSandboxOverride(platform: NodeJS.Platform): string[] {
 
 export const STUDIO_PERMISSION_PROFILE = "studio";
 
-/** The workspace-write profile plus folders the sandbox can neither read nor write. */
-export function storeKeysClosed(directories: readonly string[]): string[] {
+/** Always preserve the denied folders, including in the read-only profile. */
+export function storeKeysClosed(directories: readonly string[], profile: ":workspace" | ":read-only" = ":workspace"): string[] {
   return [
     "-c", `default_permissions="${STUDIO_PERMISSION_PROFILE}"`,
-    "-c", `permissions.${STUDIO_PERMISSION_PROFILE}.extends=":workspace"`,
+    "-c", `permissions.${STUDIO_PERMISSION_PROFILE}.extends="${profile}"`,
     "-c", `permissions.${STUDIO_PERMISSION_PROFILE}.filesystem={${directories.map((directory) => `${tomlString(directory)}="none"`).join(",")}}`,
   ];
 }
@@ -112,7 +112,7 @@ export const codexAdapter: AgentAdapter = {
       // Writes only to the project folder and temp directories, without network. Never
       // `--dangerously-bypass-approvals-and-sandbox`, and no `--add-dir`: it adds writable roots,
       // while the sandbox already reads the skill. No `--sandbox`: it overrides this profile.
-      ...storeKeysClosed(request.context.storeCredentialsDirs),
+      ...storeKeysClosed(request.context.storeCredentialsDirs, request.mode === "concepts" ? ":read-only" : ":workspace"),
       ...windowsSandboxOverride(platform),
       "-c", 'approval_policy="never"',
       "-c", 'web_search="disabled"',

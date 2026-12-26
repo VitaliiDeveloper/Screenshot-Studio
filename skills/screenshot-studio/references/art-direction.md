@@ -11,7 +11,30 @@ stroke, two-stop linear gradients, blur, opacity, rotation, icons, one-level gro
 If a look needs perspective, masks, radial gradients, or a word in another weight, size, or font, say
 so and offer the closest build.
 
-## Art brief: this app, not a template
+## Creative directions
+
+When exploring concepts, stop before editing. Look at the actual captures and supplied artwork.
+Offer two or three buildable directions. For each, tell the shopper's story in one sentence, name
+what they will see first at thumbnail size, and give the opening headline with its visible proof.
+Explain the feeling through a specific composition and colour choice. Keep each pitch under
+45 words. Save the full slide plan for the selected concept. Follow the requesting client's
+response format.
+
+- Change the focal subject and composition across options. Changing hues or headline wording alone
+  makes one option. Include a direction achievable with just the captures, such as a dramatic crop of
+  a real chart or a large photo with the relevant control below.
+- Where the app has original art, show what happens when that art leads. Give the subject enough
+  space to be recognizable at shelf size. Choose a voice that comes from the situation. For
+  instance, an anxious shopper asks a short question that the screen can answer, while someone
+  in a hurry wants the concrete result up front.
+  If new art would help, propose one concrete original scene as a separate transparent illustration
+  with no UI, lettering or device. Identify missing art. The user approves generation in the editor.
+- Wait for a choice. When a direction has been chosen or the user requests immediate execution,
+  proceed to the brief. Respect the chosen visual hierarchy and every requested asset through
+  critique and revision. If a necessary asset is missing or a requirement conflicts with proof,
+  explain the constraint and ask for the asset or permission to change direction.
+
+## Art brief for this app
 
 A set looks templated when its choices could belong to any app. Before any layout, read the brief,
 every capture in `assets/`, the app icon if any, and the target locale's screens, then write a short
@@ -24,8 +47,9 @@ brief in your reply, every answer drawn from them:
    colour, opening message, layout rhythm). Unseen rivals are assumptions; say so.
 3. **The app's own look:** brand hue, UI accent, light or dark surfaces, and type character, sampled
    from the icon and captures. The background must separate from the capture at thumbnail size: a
-   dark UI on a background clearly lighter or more saturated than its surfaces, a light UI on a deep
-   one. Use the brand hue as background only when it separates; otherwise make it the accent and take
+   dark UI can use a light field, light UI can use rich colour or a contrasting frame on a tint.
+   Try a colour from the content before defaulting to a dark gradient. Use the brand hue as background
+   only when it separates. Otherwise make it the accent and take
    the background from another colour the app owns (its content, the icon's second hue). The deck
    accent also comes from a colour the app or its content owns, yet differs from the UI's own accent,
    so emphasis never reads as a selected state in the app.
@@ -83,12 +107,19 @@ brief in your reply, every answer drawn from them:
 
 - Headline: 2–6 words, one idea, a verb or an outcome, readable at thumbnail size.
 - Subline: optional, at most about ten words of proof or context, never repeating the headline.
+- Read just the headlines aloud as a customer. Replace generic promises like "made easy" with the
+  most useful visible detail. If the subline carries the real benefit, promote it and cut the filler.
+  For a decision, try the customer's question as the headline and a short factual answer beneath.
+  Use the strongest voice consistently across the set. Avoid instructions nobody would say aloud.
 - Sell the change, not the feature: "Cloud sync" → "Your notes on every device". Say "so you can …"
   after the feature; the end of that sentence is the headline. When the audience searches for a
   capability by name ("RAW editing", "2FA codes"), keep the name and put the outcome in the subline.
 - One idea per slide; a slide that needs "and" is two slides.
 - Every word is true of the brief, and every feature or action it names is visible in that slide's
   capture: no "live", "exactly", "instantly", or "all" the app does not show.
+- Check proposed fixes against the original evidence again. A visible button cannot prove a tap
+  count. One timer cannot prove every step is timed. Describe a past difference as a comparison
+  with its period, never as guaranteed savings. Drop an unsupported subline.
 - Break headline lines evenly; never leave one word alone on the last line.
 - Numbers beat adjectives when the brief supports the number. One voice and typographic quotes and
   apostrophes (’ “ ”) across the deck.
@@ -108,7 +139,7 @@ Pick one look for the set from the brief's category, brand, and tone, and keep i
 | **Framed device** | Upright device at one scale and position, caption above | Whole screens, on either store |
 | **Photo-led** | A project photo sets the mood, UI cards beside or on it, a gradient `shape` as text scrim | Travel, food, fitness; only with the project's photos |
 | **Content-led** | The user's content (maps, photos, recipes) is the hero; colours sampled from it | Media, maps, photo |
-| **Illustrated** | The app's own illustrations share the frame with UI | Kids, wellness; only with the app's art, never invented characters |
+| **Illustrated** | A recognizable subject tells the story above or beside the UI and changes with the benefit | Use supplied or explicitly approved artwork as separate image layers |
 
 Never tilt a device to fill space. Crop or scale so the region that proves the headline fills the
 slide and reads at thumbnail size, not empty UI around it; when a screen is too sparse to fill it, ask
@@ -129,8 +160,18 @@ uses its own platform's captures; story, copy, and accent stay the same.
 
 ## Emphasis earns its place
 
-A slide is a headline and a capture. Every other layer, including ones already in the set or from a
-pack (accent bars, badges, rings, stickers, arrows, callouts), stays only when it passes every test:
+Separate brand artwork from evidence. In an illustrated direction, make the approved subject large
+enough to carry the story. Give it a distinct silhouette, a clear gap from text and a role in each
+scene. When the art leads, start with its visible subject spanning roughly two thirds of the slide
+width. Account for transparent padding. If it looks like a small sticker in a circle, remove the
+container and give the subject room before shrinking it. A clear silhouette can overlap a device
+edge away from the important UI. Consider a sequence of related background colours when the
+scenes change, keeping text contrast, placement and type consistent.
+
+Seeing a small version inside the app is a useful link to the brand. Keep the original UI,
+headline and artwork independently editable. Artwork can establish mood but cannot prove a claim.
+
+Apply the following tests to additional emphasis such as badges, rings, arrows and callouts:
 
 - **Removal:** describe the slide with and without it; if the sentence does not change, remove it.
 - **Reference:** it points at the region the headline names, visible in the capture.
@@ -198,6 +239,8 @@ re-export until:
 
 - the headline reads at thumbnail size and nothing important is clipped or covered, by the
   artboard, the device's camera cutout, or another layer;
+- a callout leaves the main photo, illustration and control legible. If it obscures the subject,
+  move it to free space, change the crop or use a shorter headline instead;
 - the slide's outcome is obvious in about a second and its capture visibly proves it;
 - every emphasis element passes "Emphasis earns its place", and meaningful marks survive the
   thumbnail;
@@ -207,7 +250,8 @@ re-export until:
 - the headlines alone, in order, make one argument (what changes for me, why believe it, how it
   works), not a list of release notes.
 
-Export one screen at a time while iterating and the locale once at the end. In your final reply, list
+Export one screen at a time while iterating. After the last edit, export the full locale again.
+A single-screen export leaves the previous bundle unchanged. In your final reply, list
 any capture you asked for.
 
 ## Offer the critic
