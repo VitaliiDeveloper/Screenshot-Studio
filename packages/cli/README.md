@@ -436,12 +436,22 @@ job file is stored in the project. File formats and fit rules are in
 
 ## MCP server
 
+By default, your MCP client can edit, translate, and export an existing project. For example,
+register Screenshot Studio in Claude Code from the repository where you want to use it.
+
 ```bash
+claude mcp add --scope local screenshot-studio -- screenshots mcp --project "/absolute/path/to/project"
+```
+
+For review without edits, imports, or exports, append `--read-only` to the command above.
+The client starts the server with these options.
+
+```text
 screenshots mcp [--project <file-or-folder>] [--store-specs <path>] [--read-only]
 ```
 
 `mcp` runs a [Model Context Protocol](https://modelcontextprotocol.io) server on stdio for MCP clients
-such as Codex, Claude Code, Claude Desktop, Antigravity, and Grok Build. The client starts it. stdout
+such as Codex, Claude Code, Claude Desktop, Antigravity, and Grok Build. stdout
 carries the protocol and everything else goes to stderr. Its tools call the same functions as the
 CLI commands: reads (`inspect_project`, `check_project`, `list_issues`, `get_screen`, `list_elements`,
 `get_element`, `list_themes`, `list_templates`, `get_project_schema`, `translation_status`,
@@ -452,16 +462,12 @@ each validated and written under the project lock. Its prompts (`make_it_sell`, 
 client's prompt menu.
 
 `--project` pins every tool to one project; without it each tool takes an optional `project`
-argument that resolves from the folder the client starts the server in. `--read-only` registers only
-the tools that never write. Run `screenshots setup` for rendered checks and default exports.
+argument that resolves from the folder the client starts the server in.
+Run `screenshots setup` for rendered checks and default exports.
 Exports can also use a configured system browser. The server never downloads Chromium.
 There is no upload or store-key tool. The server sets
 `SCREENSHOT_STUDIO_AGENT=1` for itself, and it removes store credential variables from its
-environment. This example registers a read-only server in Claude Code for an existing project.
-
-```bash
-claude mcp add --scope local screenshot-studio -- screenshots mcp --project "/absolute/path/to/project" --read-only
-```
+environment.
 
 Configuration for each client, including the `cmd /c` wrapper Windows clients need, and the full tool
 table are in [MCP server](https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/mcp.md).

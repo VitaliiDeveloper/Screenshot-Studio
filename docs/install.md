@@ -35,7 +35,7 @@ start the editor without arguments. With just the CLI, start a project with
 |---|---|
 | Use the editor's Agent panel | Sign in to a supported agent CLI. The panel loads the bundled guides automatically. |
 | Use your own agent with terminal access | Install the [Screenshot Studio skill](agents.md#install-the-agent-skill-optional) for Codex, Claude Code, Antigravity, or Grok Build. |
-| Use an MCP client | [Register the server](mcp.md#client-configuration) in that client. The CLI includes the server and its guides. |
+| Use an MCP client | [Register the bundled server](mcp.md#client-configuration) to edit, translate, and export. Choose [read-only access](mcp.md#optional-read-only-access) for reviews. |
 | Render in the editor, an agent, or CI | Run `screenshots setup` once to install the pinned Chromium headless shell. |
 
 npm and Homebrew leave external agent settings to you. You can install the skill immediately

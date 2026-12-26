@@ -46,11 +46,12 @@ browser as well.
 
 ## Client configuration
 
-Choose one client below. The examples start with **read-only access to one project**.
+The examples below enable **editing, translation, and PNG export** for one project by default.
 Replace `/absolute/path/to/project` with the folder containing `app-store-screenshots.json`.
-For edits, translations and PNG export, omit `--read-only`. Review the command and approve
-the connection in your client. Check its server list first. If the name already exists,
-inspect that entry before changing its path or permissions.
+For review only, see [Optional read-only access](#optional-read-only-access).
+Check your client's server list before adding a connection. If the name already exists,
+inspect that entry before changing its path or permissions. Review the command and approve
+the connection in your client.
 
 - **Installed with npm or Homebrew** — Use `screenshots` as the executable and `mcp` as the first
   argument. If the client cannot find it, use the absolute path from `command -v screenshots`
@@ -68,18 +69,18 @@ For the [same local Codex host](https://developers.openai.com/codex/mcp), regist
 desktop app and CLI share the user configuration.
 
 ```bash
-codex mcp add screenshot-studio -- screenshots mcp --project "/absolute/path/to/project" --read-only
+codex mcp add screenshot-studio -- screenshots mcp --project "/absolute/path/to/project"
 ```
 
 In the desktop app you can instead open **Settings → MCP servers → Add server**, select
 **STDIO**, set the name to `screenshot-studio`, command to `screenshots`, and arguments to
-`mcp`, `--project`, the absolute path, and `--read-only`. Save and restart. To scope the
+`mcp`, `--project`, and the absolute path. Save and restart. To scope the
 connection to one trusted repository, use the following entry in its `.codex/config.toml`.
 
 ```toml
 [mcp_servers.screenshot-studio]
 command = "screenshots"
-args = ["mcp", "--project", "/absolute/path/to/project", "--read-only"]
+args = ["mcp", "--project", "/absolute/path/to/project"]
 ```
 
 ### Claude Code
@@ -88,7 +89,7 @@ Run this from the repository where you will use [Claude Code](https://code.claud
 The local scope is private to you in this project.
 
 ```bash
-claude mcp add --scope local screenshot-studio -- screenshots mcp --project "/absolute/path/to/project" --read-only
+claude mcp add --scope local screenshot-studio -- screenshots mcp --project "/absolute/path/to/project"
 ```
 
 For a shared project, use `.mcp.json` in the repository root with the JSON below.
@@ -106,7 +107,7 @@ different directory. Restart the app.
   "mcpServers": {
     "screenshot-studio": {
       "command": "screenshots",
-      "args": ["mcp", "--project", "/absolute/path/to/project", "--read-only"]
+      "args": ["mcp", "--project", "/absolute/path/to/project"]
     }
   }
 }
@@ -117,7 +118,7 @@ different directory. Restart the app.
 This [Antigravity CLI](https://antigravity.google/docs/mcp/) command writes a user-wide entry.
 
 ```bash
-agy mcp add screenshot-studio -- screenshots mcp --project "/absolute/path/to/project" --read-only
+agy mcp add screenshot-studio -- screenshots mcp --project "/absolute/path/to/project"
 ```
 
 For a single workspace, put the JSON above in `.agents/mcp_config.json` in the workspace.
@@ -129,8 +130,16 @@ Run this from a trusted project. [Grok Build](https://github.com/xai-org/grok-bu
 stores it in the project's `.grok/config.toml`. Check the path before sharing that file.
 
 ```bash
-grok mcp add --scope project screenshot-studio -- screenshots mcp --project "/absolute/path/to/project" --read-only
+grok mcp add --scope project screenshot-studio -- screenshots mcp --project "/absolute/path/to/project"
 ```
+
+### Optional read-only access
+
+For review without edits, imports, or exports, append `--read-only` to the server arguments.
+For example, in JSON or TOML the argument list becomes
+`["mcp", "--project", "/absolute/path/to/project", "--read-only"]`.
+To enable editing on an existing read-only connection, remove that flag and restart the server
+in your client.
 
 ### Verify or remove a connection
 
@@ -139,8 +148,12 @@ A listed server can still be disabled or fail to start. Test the connection in a
 > Use Screenshot Studio to call inspect_project. Show me the project path and the screen count,
 > then call get_guide with guide "critic" and report the first heading.
 
-Expect your project's path and **Screenshot critic**. This works without a browser. If you see
-a different project, check `--project` and the client's working directory. If tools are missing,
+Expect your project's path and **Screenshot critic**. This works without a browser. To verify
+editing and export without changing the project, look for `set_element_text` and
+`export_screenshots` in the client's tool list. Both are available by default and absent in
+read-only mode.
+
+If you see a different project, check `--project` and the client's working directory. If tools are missing,
 check workspace trust, whether the server is enabled, and whether `--read-only` excludes them.
 If startup fails, check `screenshots --version` in the client environment and its server log.
 

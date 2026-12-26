@@ -208,7 +208,8 @@ with the same inputs. Keep each run in a separate folder.
    dimensions with the project's targets. Verify that the critic saw the images and left the
    project file intact. Record separately any rendering done outside the agent.
 4. In a separate session without the skill, [verify MCP](mcp.md#verify-or-remove-a-connection).
-   Check read-only tools, project selection and removal. Repeat for an editable test project.
+   Verify project selection, editing and export on a disposable project. Repeat with
+   `--read-only` and confirm that edit and export tools are absent. Remove the test entry.
 5. After release, check the GitHub install, update and removal commands in a disposable profile.
    Record the client versions and any sign-in, permission or tool limitations.
 

@@ -114,10 +114,11 @@ any MCP connection in place.
 
 ## MCP clients
 
-[Register the server in your client](mcp.md#client-configuration) to work through tools such as
-`inspect_project` and `check_project`. The client starts `screenshots mcp` and can read each guide
-with `get_guide`. If it supports prompts, try **Make it sell**, **Write store copy**, **Translate**
-or **Critique**. The project still needs to exist first.
+[Register the server in your client](mcp.md#client-configuration) to edit, translate, and export
+an existing project. Verify the path with `inspect_project` before editing. The client starts
+`screenshots mcp` and can read each guide with `get_guide`. If it supports prompts, try
+**Make it sell**, **Write store copy**, **Translate** or **Critique**. For a connection limited
+to review, enable [read-only access](mcp.md#optional-read-only-access).
 
 ## Use an agent in the editor
 
