@@ -10,7 +10,7 @@ import { pnpmCommand } from "../scripts/pnpm-command.mjs";
 
 const execFile = promisify(execFileCallback);
 const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
-const sourceSkill = join(repoRoot, "skills", "screenshot-studio");
+const packagedSkill = join(repoRoot, "packages", "cli", "package", "runtime", "skills", "screenshot-studio");
 const stagedCli = join(repoRoot, "packages", "cli", "package", "dist", "index.js");
 
 let directory: string;
@@ -43,7 +43,7 @@ beforeAll(async () => {
   directory = await makeTempRoot("screenshot-studio-skill-");
   installedSkill = join(directory, "skills-home", "skills", "screenshot-studio");
   projectDirectory = join(directory, "clean-project");
-  await cp(sourceSkill, installedSkill, { recursive: true });
+  await cp(packagedSkill, installedSkill, { recursive: true });
 }, 300_000);
 
 afterAll(removeTempRoots);
@@ -57,6 +57,12 @@ describe("optional skill", () => {
     const metadata = await readFile(join(installedSkill, "agents", "openai.yaml"), "utf8");
     expect(metadata).toContain('display_name: "Screenshot Studio"');
     expect(metadata).toContain("Use $screenshot-studio");
+    for (const guide of ["art-direction", "critic", "translation"]) {
+      const relativePath = `references/${guide}.md`;
+      expect(skill).toContain(`](${relativePath})`);
+      expect(await readFile(join(installedSkill, relativePath), "utf8"))
+        .toBe(await readFile(join(repoRoot, "skills", "screenshot-studio", relativePath), "utf8"));
+    }
 
     const initialized = await run(process.execPath, [
       join(installedSkill, "scripts", "init-project.mjs"),

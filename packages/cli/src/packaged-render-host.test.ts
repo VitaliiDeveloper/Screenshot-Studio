@@ -67,11 +67,11 @@ describe("resolveEditorHost", () => {
     expect(() => resolveEditorHost({ cliPackageRoot, findWorkspaceEditor: packaged })).toThrow(/missing runtime\/web\.zip/);
   });
 
-  it("names the install command when a packaged CLI has no editor", () => {
+  it("offers a CLI project, agent help and the matching install when the editor is absent", () => {
     // Injected: pnpm's bin shims can expose the workspace's own editor package through NODE_PATH.
     const resolveEditorManifest = () => undefined;
     expect(() => resolveEditorHost({ cliPackageRoot, findWorkspaceEditor: packaged, resolveEditorManifest })).toThrow(
-      "Install it with: npm install --global @screenshot-studio/editor@1.2.3",
+      /screenshots init --dir .+\n.*screenshots --help.*\n.*npm install --global @screenshot-studio\/editor@1\.2\.3/,
     );
   });
 

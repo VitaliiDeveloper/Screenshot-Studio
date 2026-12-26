@@ -65,7 +65,7 @@ maintaining a second file list.
 | `test:e2e:accessibility` | serious/critical Axe findings at desktop and compact widths | semantics, dialogs, menus, responsive UI |
 | `test:e2e:browsers` | Chromium, Firefox, and WebKit author/persist/reload smoke | browser-sensitive code or release readiness |
 | `test:e2e:package` | packed CLI-only install and exact file surface, CLI management/export, capture and asset import, recovery, editor package start | packaging/runtime host, a bundled CLI module, or release readiness |
-| `test:e2e:skill` | optional skill install as a thin delegate to the packaged CLI, refusal to reinitialize, and failure without fetching when the packaged CLI is missing | skill/package integration |
+| `test:e2e:skill` | copy the packaged skill, check the references, initialize with its wrapper, refuse to reinitialize, and fail without fetching if the CLI is missing | skill/package integration |
 | `test:e2e:examples` | current-schema example validation and exact export | examples, schema, renderer, release readiness |
 
 ### Exact leaves for recent surfaces
@@ -192,6 +192,25 @@ catalog lifecycle filtering, activation-route recording, and lock ordering stay 
 | Capture-folder preview and explicit-target apply | Launcher 6 | core/CLI/web capture tests plus `e2e/capture-import.test.ts` |
 | Managed-only permanent deletion without Trash semantics | Launcher 7 | lifecycle/deletion tests plus `e2e/permanent-project-deletion.test.ts` |
 | Two-state Projects, direct Workspace handoff, durable recents, and closure terminology | Launcher 8 | project-library/client/component tests plus `e2e/launcher-closure.test.ts` |
+
+## External agent smoke test
+
+The package and skill tests run without an AI account. For a live check, use a disposable
+workspace with the CLI on PATH, sample captures and a logo. Test each [agent](agents.md)
+with the same inputs. Keep each run in a separate folder.
+
+1. Install the candidate with `npx skills add /path/to/checkout --skill screenshot-studio -p`.
+   Check its name and description in the client. A project skill may need workspace trust.
+2. With no MCP entry, ask for five App Store slides from the captures, English PNGs, a critique
+   and German and Ukrainian versions. Try both a natural request and the client's explicit
+   skill invocation. Check that unrelated requests leave the skill idle.
+3. Check the slide and locale counts, run `screenshots check --render`, and compare exported
+   dimensions with the project's targets. Verify that the critic saw the images and left the
+   project file intact. Record separately any rendering done outside the agent.
+4. In a separate session without the skill, [verify MCP](mcp.md#verify-or-remove-a-connection).
+   Check read-only tools, project selection and removal. Repeat for an editable test project.
+5. After release, check the GitHub install, update and removal commands in a disposable profile.
+   Record the client versions and any sign-in, permission or tool limitations.
 
 ## Golden gallery
 

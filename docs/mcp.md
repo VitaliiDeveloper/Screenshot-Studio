@@ -1,9 +1,10 @@
 # MCP server
 
 `screenshots mcp` runs a [Model Context Protocol](https://modelcontextprotocol.io) server on stdio,
-so MCP clients such as Claude Code, Claude Desktop, Cursor, VS Code, and Windsurf can inspect,
+so MCP clients such as Codex, Claude Code, Claude Desktop, Antigravity, and Grok Build can inspect,
 check, export, edit, and localize a Screenshot Studio project. It ships inside `@screenshot-studio/cli`: no
-extra install, account, or network service.
+extra install, account, or network service. You can use it without the editor or a separate
+[agent skill](agents.md#install-the-agent-skill-optional).
 
 The server is a thin layer over the CLI. Each tool calls the same function its `screenshots`
 command calls, so:
@@ -18,7 +19,9 @@ command calls, so:
 
 ## Starting it
 
-The client starts the server; you do not run it in a terminal yourself.
+Start with an existing project. To create one, run `screenshots init --dir ./screenshot-studio`
+once in a terminal. The client starts the server after you register it. Starting the bare
+server in a terminal waits for protocol messages and does not connect a client.
 
 ```text
 screenshots mcp [--project <file-or-folder>] [--store-specs <path>] [--read-only]
@@ -43,44 +46,115 @@ browser as well.
 
 ## Client configuration
 
-Replace the project path with your own. With a global install
-(`npm install --global @screenshot-studio/cli`) use `"command": "screenshots", "args": ["mcp", ...]`
-instead of `npx`.
+Choose one client below. The examples start with **read-only access to one project**.
+Replace `/absolute/path/to/project` with the folder containing `app-store-screenshots.json`.
+For edits, translations and PNG export, omit `--read-only`. Review the command and approve
+the connection in your client. Check its server list first. If the name already exists,
+inspect that entry before changing its path or permissions.
+
+- **Installed with npm or Homebrew** — Use `screenshots` as the executable and `mcp` as the first
+  argument. If the client cannot find it, use the absolute path from `command -v screenshots`
+  or see [Windows](#windows).
+- **No global install** — Replace `screenshots mcp` in the commands below with
+  `npx -y @screenshot-studio/cli mcp`. In JSON use `"command": "npx"` and start `args` with
+  `["-y", "@screenshot-studio/cli", "mcp", ...]`. This can download the package at startup.
+- **Several projects** — A user-wide entry with `--project` keeps targeting that project even if
+  you switch workspaces. Use project-scoped settings or omit `--project` and pass an absolute
+  `project` on each tool call. Confirm the path with `inspect_project` before editing.
+
+### Codex Desktop and CLI
+
+For the [same local Codex host](https://developers.openai.com/codex/mcp), register once. The
+desktop app and CLI share the user configuration.
+
+```bash
+codex mcp add screenshot-studio -- screenshots mcp --project "/absolute/path/to/project" --read-only
+```
+
+In the desktop app you can instead open **Settings → MCP servers → Add server**, select
+**STDIO**, set the name to `screenshot-studio`, command to `screenshots`, and arguments to
+`mcp`, `--project`, the absolute path, and `--read-only`. Save and restart. To scope the
+connection to one trusted repository, use the following entry in its `.codex/config.toml`.
+
+```toml
+[mcp_servers.screenshot-studio]
+command = "screenshots"
+args = ["mcp", "--project", "/absolute/path/to/project", "--read-only"]
+```
 
 ### Claude Code
 
-```sh
-claude mcp add screenshot-studio -- npx -y @screenshot-studio/cli mcp --project ./screenshot-studio
+Run this from the repository where you will use [Claude Code](https://code.claude.com/docs/en/mcp).
+The local scope is private to you in this project.
+
+```bash
+claude mcp add --scope local screenshot-studio -- screenshots mcp --project "/absolute/path/to/project" --read-only
 ```
 
-Or commit a project-scoped `.mcp.json` at the repository root:
-
-```json
-{
-  "mcpServers": {
-    "screenshot-studio": {
-      "command": "npx",
-      "args": ["-y", "@screenshot-studio/cli", "mcp", "--project", "./screenshot-studio"]
-    }
-  }
-}
-```
+For a shared project, use `.mcp.json` in the repository root with the JSON below.
+Use a repository-relative path such as `./screenshot-studio` for a team starting Claude Code
+from that root. Keep personal absolute paths out of shared configuration.
 
 ### Claude Desktop
 
-`claude_desktop_config.json` (Settings, Developer, Edit Config). Claude Desktop starts servers from
-an unrelated folder, so give an absolute `--project`:
+Open **Settings → Developer → Edit Config**. Merge this entry into `claude_desktop_config.json`,
+preserving other servers. Use an absolute project path since the desktop app may start in a
+different directory. Restart the app.
 
 ```json
 {
   "mcpServers": {
     "screenshot-studio": {
-      "command": "npx",
-      "args": ["-y", "@screenshot-studio/cli", "mcp", "--project", "/Users/me/my-app/screenshot-studio"]
+      "command": "screenshots",
+      "args": ["mcp", "--project", "/absolute/path/to/project", "--read-only"]
     }
   }
 }
 ```
+
+### Google Antigravity
+
+This [Antigravity CLI](https://antigravity.google/docs/mcp/) command writes a user-wide entry.
+
+```bash
+agy mcp add screenshot-studio -- screenshots mcp --project "/absolute/path/to/project" --read-only
+```
+
+For a single workspace, put the JSON above in `.agents/mcp_config.json` in the workspace.
+In the MCP Servers panel, check the selected configuration and restart the server.
+
+### Grok Build
+
+Run this from a trusted project. [Grok Build](https://github.com/xai-org/grok-build/blob/main/crates/codegen/xai-grok-pager/docs/user-guide/07-mcp-servers.md)
+stores it in the project's `.grok/config.toml`. Check the path before sharing that file.
+
+```bash
+grok mcp add --scope project screenshot-studio -- screenshots mcp --project "/absolute/path/to/project" --read-only
+```
+
+### Verify or remove a connection
+
+A listed server can still be disabled or fail to start. Test the connection in a new session.
+
+> Use Screenshot Studio to call inspect_project. Show me the project path and the screen count,
+> then call get_guide with guide "critic" and report the first heading.
+
+Expect your project's path and **Screenshot critic**. This works without a browser. If you see
+a different project, check `--project` and the client's working directory. If tools are missing,
+check workspace trust, whether the server is enabled, and whether `--read-only` excludes them.
+If startup fails, check `screenshots --version` in the client environment and its server log.
+
+| Client | Check | Remove the entry added above |
+|---|---|---|
+| Codex | `codex mcp list` or `/mcp` | `codex mcp remove screenshot-studio` for the user entry |
+| Claude Code | `claude mcp list` or `/mcp` | `claude mcp remove --scope local screenshot-studio` |
+| Claude Desktop | Check the tools menu | Remove the `screenshot-studio` entry in Edit Config and restart |
+| Antigravity | `agy mcp list` or `/mcp` | `agy mcp remove screenshot-studio` for the user entry |
+| Grok Build | `grok mcp list-tools screenshot-studio` | `grok mcp remove --scope project screenshot-studio` |
+
+For manually added project settings remove only that entry from the same file. After a CLI
+upgrade restart the server to load the new version. If you switch install methods, check
+the executable path. Removing the CLI leaves client registrations in place.
 
 ### Cursor
 
@@ -167,7 +241,8 @@ naming the layout they change. JSON results are returned as text and as `structu
 
 `get_guide` serves clients that do not have the [agent skill](../skills/screenshot-studio/SKILL.md)
 installed. The server instructions tell the agent to call it, which a client may ignore. The guide is
-the skill's file as shipped, preceded by a note mapping its CLI commands to tools. Exports return
+the skill's file as shipped, preceded by a note mapping its CLI commands to available tools.
+In read-only mode the note limits the review to what the client can inspect. Exports return
 file paths rather than images, so the visual review the guides ask for needs a client that can open
 those files.
 

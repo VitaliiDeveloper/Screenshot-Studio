@@ -55,10 +55,25 @@ describe.skipIf(process.platform === "win32")("agent session launch", () => {
     await collect(await start());
 
     const bundledGuide = fileURLToPath(new URL("../../../../packages/cli/src/project-agent-guide.md", import.meta.url));
+    const skillFolder = fileURLToPath(new URL("../../../../skills/screenshot-studio", import.meta.url));
     const argv = (await readFile(join(sandbox.root, "argv"), "utf8")).split("\n");
     expect(argv.join("\n")).toContain(`read ${bundledGuide}: its "Read by task" section`);
     expect(argv.join("\n")).not.toContain(join(await realpath(sandbox.projectDir), "AGENTS.md"));
-    expect(argv.filter((_, index) => argv[index - 1] === "--add-dir")).toContain(dirname(bundledGuide));
+    const allowedDirectories = argv.filter((_, index) => argv[index - 1] === "--add-dir");
+    expect(allowedDirectories).toEqual(expect.arrayContaining([dirname(bundledGuide), skillFolder]));
+    expect(argv.join("\n")).toContain(join(skillFolder, "references", "art-direction.md"));
+    expect(argv.join("\n")).toContain(join(skillFolder, "references", "translation.md"));
+  });
+
+  it("gives a Codex critic the bundled rubric without a user skill or MCP server", async () => {
+    await fakeCodex(`/bin/cat '${CODEX_SUCCESS_FIXTURE}'`);
+    await collect(await start({ agentId: "codex", model: null, mode: "critic" }));
+
+    const argv = await readFile(join(sandbox.root, "argv"), "utf8");
+    const rubric = fileURLToPath(new URL("../../../../skills/screenshot-studio/references/critic.md", import.meta.url));
+    expect(argv).toContain(rubric);
+    expect(argv).not.toContain("art-direction.md");
+    expect(argv).not.toContain("translation.md");
   });
 
   it("runs Codex through the same runner, so an invalid result is rolled back", async () => {

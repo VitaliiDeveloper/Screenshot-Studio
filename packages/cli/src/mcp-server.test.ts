@@ -28,21 +28,23 @@ const READ_TOOLS = [
 const OPEN_WORLD_TOOLS = ["add_google_font"];
 
 describe("get_guide", () => {
-  it("returns each skill guide as shipped, whatever store specs are used, and is announced up front", async () => {
+  it.each([true, false])("serves the shipped guides and names only available tools (readOnly: %s)", async (readOnly) => {
     const elsewhere = await makeTempRoot("mcp-specs-");
     await cp(storeSpecsPath, join(elsewhere, "store-specs.json"));
-    const client = await connect({ readOnly: true, storeSpecsPath: join(elsewhere, "store-specs.json") });
+    const client = await connect({ readOnly, storeSpecsPath: join(elsewhere, "store-specs.json") });
     expect(client.getInstructions()).toMatch(/get_guide/);
     expect(client.getInstructions()!.length).toBeLessThan(2048);
     const { tools } = await client.listTools();
-    const known = new Set((await (await connect()).listTools()).tools.map((tool) => tool.name));
+    const known = new Set(tools.map((tool) => tool.name));
     for (const guide of ["art-direction", "critic", "translation"]) {
       const result = await call(client, "get_guide", { guide });
       const [preamble, body] = (result as CallToolResult).content.map((part) => (part as { text: string }).text);
       const file = new URL(`../../../skills/screenshot-studio/references/${guide}.md`, import.meta.url);
       expect(body).toBe(await readFile(file, "utf8"));
-      const named = [...preamble!.matchAll(/\b[a-z]+(?:_[a-z]+)+\b/g)].map(([name]) => name);
-      expect(named.length).toBeGreaterThan(10);
+      const guidance = [client.getInstructions(), preamble].join("\n");
+      const named = [...guidance.matchAll(/\b[a-z]+(?:_[a-z]+)+\b/g)].map(([name]) => name);
+      expect(named).toContain("inspect_project");
+      expect(named.includes("export_screenshots")).toBe(!readOnly);
       expect(named.filter((name) => !known.has(name))).toEqual([]);
     }
     expect(tools.map((tool) => tool.name)).toContain("get_guide");

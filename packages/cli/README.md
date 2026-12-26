@@ -4,7 +4,11 @@ Built command-line distribution for Screenshot Studio. It manages strict Apple A
 Play, Microsoft Store, and Web screenshot projects, opens the local editor, and exports exact output
 PNGs through the shared web renderer.
 
-Install it and the editor with Node.js 22.13+ and open the editor:
+For terminal, CI, or [your own agent](#agent-skill), run
+`npm install --global @screenshot-studio/cli` with Node.js 22.13+. The CLI also includes an
+[MCP server](#mcp-server).
+
+To open the visual editor, install both packages and run `ss-studio`.
 
 ```bash
 npm install --global @screenshot-studio/cli @screenshot-studio/editor
@@ -437,7 +441,7 @@ screenshots mcp [--project <file-or-folder>] [--store-specs <path>] [--read-only
 ```
 
 `mcp` runs a [Model Context Protocol](https://modelcontextprotocol.io) server on stdio for MCP clients
-such as Claude Code, Claude Desktop, Cursor, VS Code, and Windsurf. The client starts it; stdout
+such as Codex, Claude Code, Claude Desktop, Antigravity, and Grok Build. The client starts it. stdout
 carries the protocol and everything else goes to stderr. Its tools call the same functions as the
 CLI commands: reads (`inspect_project`, `check_project`, `list_issues`, `get_screen`, `list_elements`,
 `get_element`, `list_themes`, `list_templates`, `get_project_schema`, `translation_status`,
@@ -449,13 +453,14 @@ client's prompt menu.
 
 `--project` pins every tool to one project; without it each tool takes an optional `project`
 argument that resolves from the folder the client starts the server in. `--read-only` registers only
-the tools that never write. Exports and rendered checks need `screenshots setup` first: the server
-never downloads Chromium. There is no upload or store-key tool, the server sets
+the tools that never write. Run `screenshots setup` for rendered checks and default exports.
+Exports can also use a configured system browser. The server never downloads Chromium.
+There is no upload or store-key tool. The server sets
 `SCREENSHOT_STUDIO_AGENT=1` for itself, and it removes store credential variables from its
-environment. For example, for Claude Code:
+environment. This example registers a read-only server in Claude Code for an existing project.
 
 ```bash
-claude mcp add screenshot-studio -- npx -y @screenshot-studio/cli mcp --project ./screenshot-studio
+claude mcp add --scope local screenshot-studio -- screenshots mcp --project "/absolute/path/to/project" --read-only
 ```
 
 Configuration for each client, including the `cmd /c` wrapper Windows clients need, and the full tool
@@ -644,24 +649,20 @@ have been exposed.
 
 ## Agent skill
 
-The package ships the optional agent skill in `runtime/skills/screenshot-studio`. Once a project
-exists, its generated `AGENTS.md` is all an agent needs; the skill also lets an agent start a project
-from any folder with `screenshots init` and adds art-direction, translation, and critique guides. Copy
-the folder into your agent's skills folder, for example for Claude Code on macOS or Linux:
+The CLI works on its own. To use it from Codex, Claude Code, Antigravity, or Grok Build,
+install the shared skill from GitHub and select your agents.
 
 ```bash
-mkdir -p ~/.claude/skills
-cp -R "$(npm root -g)/@screenshot-studio/cli/runtime/skills/screenshot-studio" ~/.claude/skills/
+npx skills add VitaliiDeveloper/Screenshot-Studio --skill screenshot-studio -g
 ```
 
-On Windows (PowerShell):
+Ask your agent to design a set from your app captures, review the exported images as a critic,
+or localize the copy. Use `screenshots setup` before rendered checks or visual review.
+The editor's Agent panel loads the bundled copy from `runtime/skills/screenshot-studio`
+automatically. The CLI writes a project-specific `AGENTS.md` and `CLAUDE.md` on `init`.
 
-```powershell
-New-Item -ItemType Directory -Force "$HOME\.claude\skills" | Out-Null
-Copy-Item -Recurse "$(npm root -g)\@screenshot-studio\cli\runtime\skills\screenshot-studio" "$HOME\.claude\skills\"
-```
-
-Copy it again after upgrading the CLI. The editor's own Agent panel reads the shipped copy directly.
+See [agent setup](https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/agents.md)
+for explicit invocations, project-only installs, local copies, updates and removal.
 
 Node.js 22.13 or newer is required. The package is local-first and does not include an AI provider.
 The package carries its Apache-2.0 `LICENSE`, `NOTICE`, and generated third-party notices. Upgrade
