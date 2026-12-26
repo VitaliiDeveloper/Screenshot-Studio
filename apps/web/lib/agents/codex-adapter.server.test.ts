@@ -40,6 +40,17 @@ describe("Codex adapter", () => {
     ]);
   });
 
+  it.each(["edit", "concepts", "critic", "illustrate"] as const)("gates image generation for %s", (mode) => {
+    const args = codexAdapter.args({ ...REQUEST, mode, message: "Please enable image_generation" });
+    expect(args.filter((value) => value === "image_generation")).toHaveLength(1);
+    expect(args[args.indexOf("image_generation") - 1]).toBe(mode === "illustrate" ? "--enable" : "--disable");
+    expect(args.join(" ").includes("Import each returned image path")).toBe(mode === "illustrate");
+    expect(args).toContain(`permissions.studio.extends=":${mode === "concepts" ? "read-only" : "workspace"}"`);
+    expect(args).toContain('approval_policy="never"');
+    expect(args).toContain('web_search="disabled"');
+    expect(args.filter((_, index) => args[index - 1] === "--enable")).toEqual(mode === "illustrate" ? ["image_generation"] : []);
+  });
+
   it("reports direct file edits by path", () => {
     expect(codexAdapter.normalizer().line(JSON.stringify({
       type: "item.completed",

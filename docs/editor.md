@@ -567,6 +567,12 @@ an image source prepares an editable brief with the original attachments. **Send
 Clear the checkbox to edit directly. A reply without recognizable options stays visible as text.
 Once a reload has dropped attachments, start a new comparison with the originals.
 
+**Illustrate with Codex** appears on illustrated pitches when Codex is ready. Choosing it switches
+the editor to Codex and checks the option in the composer. To skip the pitches, select Codex,
+clear **Compare concepts first** and check **Illustrate with Codex**. Review the attachments before
+sending. The image tool uses your Codex allowance for that edit and is off again for the next one.
+[How illustrated edits work](agents.md#optional-artwork).
+
 After **Keep changes**, the chat asks once whether to get a second opinion.
 **Run critic** starts a critic run and **Not now** dismisses the offer; sending anything else, Undo
 run, or New chat drops it. A critic run uses the selected agent under read-only rules: it exports the

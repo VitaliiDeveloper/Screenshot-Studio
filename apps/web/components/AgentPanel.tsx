@@ -69,8 +69,11 @@ export function AgentPanel({
   const picker = useRef<HTMLDivElement>(null);
   const [draft, setDraft] = useState("");
   const [compare, setCompare] = useState<boolean | null>(null);
+  const [illustrate, setIllustrate] = useState(false);
   const attachments = useComposerAttachments();
   const { agents, selected, phase, turns } = chat;
+  const canIllustrate = agentCanRun(agents?.find((agent) => agent.id === "codex"));
+  const useCodex = selected?.id === "codex" && !compare;
   const notice = agentNotice(agents, selected);
   const running = phase === "running";
   const reviewing = chat.outcome !== null && !running;
@@ -103,7 +106,8 @@ export function AgentPanel({
     // The turn keeps its own copies of the thumbnails, so the composer frees its URLs.
     attachments.replace([]);
     setCompare(null);
-    void chat.send(message, files, compare ? "concepts" : "edit");
+    setIllustrate(false);
+    void chat.send(message, files, compare ? "concepts" : useCodex && illustrate ? "illustrate" : "edit");
   };
   const focusPicker = () => picker.current?.querySelector("button")?.focus();
 
@@ -130,7 +134,7 @@ export function AgentPanel({
             type="button"
             className={cx(editorUi.buttonGhost, "!min-h-6 !px-1.5 text-xs")}
             disabled={phase !== "idle" || turns.length === 0}
-            onClick={() => { setCompare(null); chat.newChat(); }}
+            onClick={() => { setCompare(null); setIllustrate(false); chat.newChat(); }}
           >
             New chat
           </button>
@@ -143,7 +147,7 @@ export function AgentPanel({
               agent={selected}
               model={chat.selectedModel}
               effort={chat.selectedEffort}
-              onAgentChange={chat.selectAgent}
+              onAgentChange={(id) => { setIllustrate(false); chat.selectAgent(id); }}
               onModelChange={chat.selectModel}
               onEffortChange={chat.selectEffort}
             />
@@ -185,6 +189,7 @@ export function AgentPanel({
                       type="button"
                       className={cx(editorUi.buttonSecondary, "!min-h-7 !px-2 text-xs")}
                       onClick={() => {
+                        setIllustrate(false);
                         setDraft(action.prompt);
                         setCompare(action.compare ?? null);
                         composer.current?.focus();
@@ -207,20 +212,34 @@ export function AgentPanel({
                       turn={turn}
                       live={running && index === turns.length - 1}
                       onStop={() => void chat.stop()}
-                      onRetry={() => void chat.send(turn.message, turn.attachments.map(({ file }) => file), turn.mode)}
+                      onRetry={() => {
+                        const files = turn.attachments.map(({ file }) => file);
+                        if (turn.mode !== "illustrate") return void chat.send(turn.message, files, turn.mode);
+                        setIllustrate(false);
+                        setCompare(null);
+                        setDraft(turn.message);
+                        attachments.replace(files);
+                        composer.current?.focus();
+                      }}
                       onSwitchAgent={focusPicker}
                       onAskToFix={(reason) => {
+                        setIllustrate(false);
+                        setCompare(null);
                         setDraft(`The last run's changes failed schema validation and were rolled back:\n${reason}\nPlease try again and keep the project valid.`);
                         attachments.replace(turn.attachments.map(({ file }) => file));
                         composer.current?.focus();
                       }}
                       onApplyFindings={() => {
+                        setIllustrate(false);
                         setCompare(null);
                         setDraft(criticFixDraft(turn));
                         composer.current?.focus();
                       }}
+                      canIllustrate={canIllustrate}
                       choosingDisabled={phase !== "idle"}
                       onChooseConcept={(concept, choice) => {
+                        setIllustrate(choice === "codex");
+                        if (choice === "codex" && selected?.id !== "codex") chat.selectAgent("codex");
                         const message = conceptDraft(turn, concept, choice);
                         setCompare(null);
                         setDraft(message);
@@ -277,9 +296,17 @@ export function AgentPanel({
             <label htmlFor={composerId} className="sr-only">Message to {selected?.name ?? "the agent"}</label>
             {compare !== null ? (
               <label className="flex items-start gap-2 text-xs">
-                <input type="checkbox" className="mt-0.5 accent-[var(--editor-color-agent)]" checked={compare} onChange={(event) => setCompare(event.target.checked)} />
+                <input type="checkbox" className="mt-0.5 accent-[var(--editor-color-agent)]" checked={compare} onChange={(event) => { setIllustrate(false); setCompare(event.target.checked); }} />
                 <span>Compare concepts first
                   <span className={cx(hint, "block")}>{compare ? "Review 2–3 directions before editing." : "The next run edits the project directly."}</span>
+                </span>
+              </label>
+            ) : null}
+            {useCodex && canCritique ? (
+              <label className="flex items-start gap-2 text-xs">
+                <input type="checkbox" className="mt-0.5 accent-[var(--editor-color-agent)]" checked={illustrate} onChange={(event) => setIllustrate(event.target.checked)} />
+                <span>Illustrate with Codex
+                  <span className={cx(hint, "block")}>Generate artwork during this edit using your Codex allowance.</span>
                 </span>
               </label>
             ) : null}
@@ -290,7 +317,7 @@ export function AgentPanel({
               value={draft}
               onChange={(event) => {
                 setDraft(event.target.value);
-                if (!event.target.value) setCompare(null);
+                if (!event.target.value) { setCompare(null); setIllustrate(false); }
               }}
               onPaste={attachments.paste}
               onKeyDown={(event) => {

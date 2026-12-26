@@ -972,7 +972,7 @@ rejected verdict, Undo run, nor Stop restores these files; the pending outcome k
 review. A run cancelled before launch never touched the project and ends with `done: cancelled` alone. Undo is per run, not
 per change; snapshots live in server memory, so a restart drops a pending undo.
 
-A session request accepts `edit` (default), `concepts` and `critic`. Other modes return `400`.
+A session request accepts `edit` (default), `illustrate`, `concepts` and `critic`. Other modes return `400`.
 The concepts run uses Claude Code's read tools or Codex's read-only profile with the same denied
 directories. The verdict restores any project document change and preserves the previous undo
 snapshot as it does for the critic. The client parses two or three titled paragraphs with palette
@@ -990,7 +990,13 @@ the sandbox, because the critic must export to see the set: a critic run that ch
 drops or replaces the pending outcome of the run it reviews; after such a restore that outcome's
 revision follows the rewritten file, so Undo run still works. Its exports are listed in `otherFiles`.
 
-The optional artwork provider is separate from agents. `GET /api/artwork` reports a boolean for
+Only a Codex `illustrate` run enables `image_generation`. Other adapters reject this mode.
+The same sandbox, credential exclusions, rendering broker, validation and undo apply as for
+an ordinary edit. The agent imports its own generated files through the CLI. The server never
+opens a local file named by a model response. Image count and art direction are prompt instructions.
+Choosing a pitch only prepares a draft. Sending the draft authorizes generation for one run.
+
+The optional OpenAI Images API preview is separate from agents. `GET /api/artwork` reports a boolean for
 the current editor server's `SCREENSHOT_STUDIO_OPENAI_API_KEY`. The key stays out of project files,
 agent environments and client responses. `POST /api/artwork` checks origin, project, revision and
 agent activity before releasing the mutation gate. It accepts a bounded, explicitly approved prompt,

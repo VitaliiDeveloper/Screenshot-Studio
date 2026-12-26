@@ -27,6 +27,10 @@ describe("creative directions", () => {
     expect(draft).toContain(turn.message);
     expect(draft).toContain("captures alone");
     expect(draft).not.toContain("tomato");
+    const illustrated = conceptDraft(turn, party!, "codex");
+    expect(illustrated).toContain(party!.artwork);
+    expect(illustrated).toContain(turn.message);
+    expect(illustrated).not.toContain("timer");
     expect(conceptDraft(turn, party!, "project")).toContain("editable image layers");
     expect(conceptDraft(turn, party!, "generate")).toContain("only the illustrations I approve");
   });

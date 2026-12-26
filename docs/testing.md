@@ -198,7 +198,10 @@ catalog lifecycle filtering, activation-route recording, and lock ordering stay 
 Run `pnpm exec vitest run apps/web/components/agent-panel/creative-concepts.test.ts apps/web/app/api/artwork/route.test.ts`
 for concept parsing, provider boundaries and image validation. The editor journey in
 `e2e/agent-chat.test.ts` uses fake agent replies and intercepts the artwork route. It covers the
-read-only pitch, selected brief, critic, per-request confirmation, preview, discard and reuse.
+read-only pitch, selected brief, handoff to Codex, one-edit generation, critic, per-request
+confirmation, preview, discard and reuse. Run the Codex adapter and agent session outcome tests
+for mode isolation and Undo. For a live screenshots-only test, use a blank project and attach
+only the captures. Check the original files against the archive and inspect each image layer.
 These checks use no API credits. In a live comparison, hold captures, existing illustrations, model
 and effort constant. Save the first export separately before applying the critic's findings.
 

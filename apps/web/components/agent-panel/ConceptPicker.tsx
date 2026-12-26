@@ -7,7 +7,8 @@ import { cx, DialogShell, editorUi } from "@web/components/editor-ui";
 import { agentButton, hint } from "./agent-panel-styles";
 import type { ArtChoice, CreativeConcept } from "./creative-concepts";
 
-export function ConceptPicker({ concepts, disabled, onChoose }: {
+export function ConceptPicker({ concepts, disabled, onChoose, canIllustrate }: {
+  canIllustrate: boolean;
   concepts: CreativeConcept[];
   disabled: boolean;
   onChoose: (concept: CreativeConcept, choice: ArtChoice) => void;
@@ -15,6 +16,7 @@ export function ConceptPicker({ concepts, disabled, onChoose }: {
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState(0);
   const concept = concepts[selected]!;
+  const offerCodex = canIllustrate && Boolean(concept.artwork);
   const choose = (choice: ArtChoice) => {
     setOpen(false);
     onChoose(concept, choice);
@@ -72,11 +74,16 @@ export function ConceptPicker({ concepts, disabled, onChoose }: {
           <div className="mt-5 flex flex-wrap items-center justify-end gap-2">
             <button type="button" className={editorUi.buttonSecondary} onClick={() => choose("captures")}>Captures only</button>
             <button type="button" className={concept.artwork ? editorUi.buttonSecondary : agentButton} onClick={() => choose("project")}>Use project images</button>
-            <button type="button" className={concept.artwork ? agentButton : editorUi.buttonSecondary} onClick={() => choose("generate")}>
+            <button type="button" className={concept.artwork && !offerCodex ? agentButton : editorUi.buttonSecondary} onClick={() => choose("generate")}>
               <ImagePlus size={15} aria-hidden="true" /> Generate artwork…
             </button>
+            {offerCodex ? (
+              <button type="button" className={agentButton} onClick={() => choose("codex")}>Illustrate with Codex</button>
+            ) : null}
           </div>
-          <p className={cx(hint, "mt-2 text-right")}>Generation is optional. Review the prompt and cost before making a paid request.</p>
+          <p className={cx(hint, "mt-2 text-right")}>{offerCodex
+            ? "Illustrate with Codex uses your Codex allowance for the full edit. Generate artwork opens a separate API preview."
+            : "Generation is optional. Review the prompt and cost before making a paid request."}</p>
         </DialogShell>
       ) : null}
     </div>

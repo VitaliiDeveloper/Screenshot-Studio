@@ -139,6 +139,8 @@ describe("AgentPanel", () => {
     const ready = render(chat({ agents: [windowsClaude, readyCodex], selected: readyCodex }));
     expect(ready).not.toContain("Not supported on this system</");
     expect(ready).toContain("runs on this computer");
+    expect(ready).toContain("Illustrate with Codex");
+    expect(html).not.toContain("Illustrate with Codex");
   });
 
   it("lists an agent this system cannot run without a setup link while nothing is installed", () => {

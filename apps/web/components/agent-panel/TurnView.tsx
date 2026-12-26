@@ -120,6 +120,7 @@ export function TurnView({
   onStop,
   onChooseConcept,
   choosingDisabled,
+  canIllustrate,
   ...outcomeActions
 }: {
   turn: AgentTurn;
@@ -131,6 +132,7 @@ export function TurnView({
   onApplyFindings: () => void;
   onChooseConcept: (concept: CreativeConcept, choice: ArtChoice) => void;
   choosingDisabled: boolean;
+  canIllustrate: boolean;
 }) {
   const summary = turn.done?.summary;
   const concepts = turnOutcome(turn)?.kind === "concepts"
@@ -202,7 +204,7 @@ export function TurnView({
           </div>
         ) : concepts.length ? (
           <>
-            <ConceptPicker concepts={concepts} disabled={choosingDisabled || turn.droppedImages > 0} onChoose={onChooseConcept} />
+            <ConceptPicker canIllustrate={canIllustrate} concepts={concepts} disabled={choosingDisabled || turn.droppedImages > 0} onChoose={onChooseConcept} />
             {turn.droppedImages > 0 ? <p className={hint}>Start a new comparison with the original attachments after a reload.</p> : null}
           </>
         ) : <TurnOutcomeView turn={turn} {...outcomeActions} />}

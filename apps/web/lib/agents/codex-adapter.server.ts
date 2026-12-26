@@ -31,12 +31,21 @@ const FAILURE: CliFailure = {
 };
 
 // Default-on features whose tools reach past the shell, patch and plan tools: connectors, plugins,
-// browsers, computer use, image generation, memories, sub-agents and tool installs.
+// browsers, computer use, memories, sub-agents and tool installs.
 const DISABLED_FEATURES = [
   "apps", "plugins", "remote_plugin", "browser_use", "browser_use_external", "in_app_browser",
-  "computer_use", "image_generation", "memories", "multi_agent", "tool_suggest", "hooks",
+  "computer_use", "memories", "multi_agent", "tool_suggest", "hooks",
   "skill_mcp_dependency_install",
 ];
+const PLANNING = "Plan the work as a short checklist with the update_plan tool and keep each step's status current.";
+const ILLUSTRATION_GUIDE = [
+  "The user authorizes the built-in image_generation tool for original illustrations in this edit only. Choose the illustrated direction yourself unless one was selected.",
+  "Inspect the captures first. Generate one coherent scene per benefit, up to three images total. Reuse the first image as visual reference for the others. Keep the same subject, palette and texture, varying action and silhouette.",
+  "Generate art only, without type, product UI or devices. Compose it prominently beside the real evidence, allowing space for editable headlines and captures. Plan for the actual image background.",
+  "Use only the built-in tool. Import each returned image path with `screenshots asset import <path> --project ./app-store-screenshots.json` and place it as a separate editable image layer. Use the original captures unchanged for UI.",
+  "If generation fails or is unavailable, report it and stop. Never call an API, another agent, or a substitute generator.",
+].join(" ");
+
 // Item types that start when the agent invokes a tool (exec_events.rs).
 const TOOL_ITEMS = new Set(["command_execution", "mcp_tool_call", "collab_tool_call", "web_search"]);
 const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
@@ -120,10 +129,11 @@ export const codexAdapter: AgentAdapter = {
       "-c", "project_doc_max_bytes=0",
       ...codexAuthStoreOverride(request.context.codexAuthStore ?? "file"),
       "-c", "tools.update_plan.enabled=true",
+      request.mode === "illustrate" ? "--enable" : "--disable", "image_generation",
       ...DISABLED_FEATURES.flatMap((feature) => ["--disable", feature]),
       "-c", `developer_instructions=${tomlString(projectInstructions(
         request,
-        "Plan the work as a short checklist with the update_plan tool and keep each step's status current.",
+        request.mode === "illustrate" ? `${PLANNING}\n${ILLUSTRATION_GUIDE}` : PLANNING,
       ))}`,
       "-",
     ];

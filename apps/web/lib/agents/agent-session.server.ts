@@ -94,8 +94,8 @@ export interface AgentRunContext {
   storeCredentialsDirs: string[];
 }
 
-/** Only an edit may change the project document. */
-export const AGENT_RUN_MODES = ["edit", "critic", "concepts"] as const;
+/** An illustrated edit gives Codex access to its image tool for this run only. */
+export const AGENT_RUN_MODES = ["edit", "critic", "concepts", "illustrate"] as const;
 export type AgentRunMode = (typeof AGENT_RUN_MODES)[number];
 
 export interface AgentRunRequest {
@@ -304,6 +304,10 @@ async function runnableDefinition(options: AgentRunOptions): Promise<{ definitio
 export async function startAgentRun(options: AgentRunOptions): Promise<AgentRun> {
   const { definition, adapter } = await runnableDefinition(options);
   const mode = options.mode ?? "edit";
+  if (mode === "illustrate" && definition.id !== "codex") {
+    throw new AgentRunError(400, "unsupported-artwork", "Illustrated edits require Codex");
+  }
+  const verdictMode = mode === "illustrate" ? "edit" : mode;
   if (mode === "critic" && !existsSync(skillReference(bundledSkillPath(), "critic.md"))) {
     throw new AgentRunError(409, "critic-unavailable", "The critic rules are not installed with this app");
   }
@@ -378,7 +382,7 @@ export async function startAgentRun(options: AgentRunOptions): Promise<AgentRun>
       timeoutMs: options.timeoutMs ?? DEFAULT_RUN_TIMEOUT_MS,
       settle: async (doneStatus) => {
         await broker?.stop();
-        return settleRun(projectDir, snapshot, folderBefore, doneStatus, mode);
+        return settleRun(projectDir, snapshot, folderBefore, doneStatus, verdictMode);
       },
       // The process tree is dead by now, so nothing still reads the images.
       release: () => {
@@ -389,7 +393,7 @@ export async function startAgentRun(options: AgentRunOptions): Promise<AgentRun>
     runs.set(projectDir, run.cancel);
     // A new edit run supersedes the previous Undo: its snapshot is the state the user chose to go on from.
     // Dropped only once the run exists, and in the same step, so its verdict cannot have landed yet.
-    if (mode === "edit") pendingOutcomes().delete(projectDir);
+    if (verdictMode === "edit") pendingOutcomes().delete(projectDir);
     return run;
   } catch (error) {
     runs.delete(projectDir);

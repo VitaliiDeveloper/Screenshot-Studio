@@ -61,12 +61,13 @@ const wait = () => {
 wait();
 `;
 
-// Keeps the registry from probing a developer's real Codex: installed, signed out.
+// Keep the registry and illustrated edits on a local stand-in.
 const FAKE_CODEX = `#!${process.execPath}
 const args = process.argv.slice(2);
-if (args[0] === "--version") { console.log("codex-cli 0.162.1"); process.exit(0); }
-console.error("Not logged in");
-process.exit(1);
+if (args[0] === "--version") { console.log("codex-cli 0.179.0"); process.exit(0); }
+if (args[0] === "login") { console.error("Logged in using ChatGPT"); process.exit(0); }
+require("node:fs").writeFileSync(require("node:path").join(__dirname, "codex-args.json"), JSON.stringify(args));
+console.log(JSON.stringify({ type: "turn.completed" }));
 `;
 
 let server: RunningServer;
@@ -399,6 +400,31 @@ describe("Agent panel", () => {
 
     await apply.click();
     expect(await composer.inputValue()).toMatch(/^Apply these critic findings[^]*\[major\] Slide 1 \(hero\)/);
+    await page.close();
+  });
+
+  it("hands a concept to Codex only on Send and resets generation after one edit", async () => {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    await page.goto(`${server.url}/editor`, { waitUntil: "load" });
+    await page.waitForSelector("canvas");
+    await page.getByRole("button", { name: "Agent panel", exact: true }).click();
+    const panel = page.getByRole("complementary", { name: "Agent", exact: true });
+    await panel.getByRole("button", { name: "Make it sell" }).click();
+    await panel.getByRole("button", { name: "Compare", exact: true }).click();
+    await panel.getByRole("button", { name: "In motion" }).click();
+    const dialog = page.getByRole("dialog", { name: "Choose a creative direction" });
+    await dialog.getByRole("button", { name: "Illustrate with Codex" }).click();
+    const toggle = panel.getByRole("checkbox", { name: /Illustrate with Codex/ });
+    expect(await toggle.isChecked()).toBe(true);
+    const composer = panel.getByRole("textbox", { name: "Message to Codex" });
+    expect(await composer.inputValue()).toContain("A small van");
+    const argv = join(binDir, "codex-args.json");
+    expect(existsSync(argv)).toBe(false);
+    await composer.press("Enter");
+    await panel.getByText(/No changes to the/).waitFor(poll);
+    const args = JSON.parse(readFileSync(argv, "utf8")) as string[];
+    expect(args[args.indexOf("image_generation") - 1]).toBe("--enable");
+    expect(await toggle.isChecked()).toBe(false);
     await page.close();
   });
 });

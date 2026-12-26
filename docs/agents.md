@@ -152,7 +152,7 @@ validation checks. **Undo run** restores the project file from the snapshot take
    read-only run to propose two or three directions. Open one to compare their opening headlines,
    visual emphasis and palettes. These are written pitches. No image generation runs here.
    Clear the checkbox before sending to skip the extra agent run.
-3. Choose **Captures only**, **Use project images** or [**Generate artwork…**](#optional-artwork).
+3. Choose **Captures only**, **Use project images**, [**Illustrate with Codex** or **Generate artwork…**](#optional-artwork).
    Review the resulting brief and attachments, then **Send** to build the set. Reattach the
    originals in a new comparison if you reload the editor before choosing.
 4. Review the export at thumbnail size. **Keep changes** or **Undo run**.
@@ -188,6 +188,22 @@ through the [agent skill](#install-the-agent-skill-optional), and an MCP client 
 `get_guide` tool.
 
 ## Optional artwork
+
+### Start with just screenshots
+
+Use **Illustrate with Codex** on a pitch that proposes artwork. Even if Claude Code proposed the
+pitch, this selects Codex for the whole edit. For a direct run, pick Codex, attach the screenshots
+in order, choose **Make it sell**, clear **Compare concepts first** and check **Illustrate with Codex**.
+Press **Send**. This uses the signed-in Codex CLI and its usage limits. No OpenAI API key is needed.
+
+Codex sees your attachments and can use its built-in image tool. The editor asks it to create
+up to three related illustrations, import them with the CLI and keep your captures, text and
+artwork on separate layers. The count is guidance to the agent. Review the result as a set.
+Undo restores the project document and leaves imported files in the library. Image generation
+is off for ordinary edits, comparisons and reviews. If the tool is unavailable, check your CLI
+and account access. The editor never switches to a paid API request automatically.
+
+### Preview one image with the OpenAI API
 
 Open **Images → Generate artwork…** or choose it from a concept. Edit the prompt to describe one
 illustration without text, devices or UI. You can always **Copy prompt** and import your own PNG,

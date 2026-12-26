@@ -61,7 +61,7 @@ describe.skipIf(process.platform === "win32")("agent session outcomes", () => {
     expect(JSON.parse(await readFile(join(sandbox.projectDir, "app-store-screenshots.json"), "utf8"))).toEqual(parseProject(PROJECT));
   });
 
-  it("reports the files a run changed outside the project file, guides first, and Undo run leaves them", async () => {
+  it.each(["edit", "illustrate"] as const)("reports files outside the project and leaves them on Undo for %s", async (mode) => {
     await mkdir(join(sandbox.projectDir, "themes"));
     await mkdir(join(sandbox.projectDir, "templates"));
     await writeFile(join(sandbox.projectDir, "themes", "brand.json"), "{}");
@@ -81,7 +81,7 @@ describe.skipIf(process.platform === "win32")("agent session outcomes", () => {
       `/bin/cat '${CODEX_SUCCESS_FIXTURE}'`,
     ].join("; "));
 
-    const events = await collect(await start({ agentId: "codex", model: null }));
+    const events = await collect(await start({ agentId: "codex", model: null, mode }));
 
     const otherFiles = {
       files: [

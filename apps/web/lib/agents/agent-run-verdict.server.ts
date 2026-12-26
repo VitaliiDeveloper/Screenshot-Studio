@@ -121,7 +121,7 @@ export async function settleRun(
   snapshot: ProjectSnapshot,
   folderBefore: FolderManifest | null,
   status: AgentDoneStatus,
-  mode: AgentRunMode,
+  mode: Exclude<AgentRunMode, "illustrate">,
 ): Promise<SettledRun> {
   const projectFile = join(projectDir, PROJECT_FILE_NAME);
   const otherFiles = await otherFileChanges(projectDir, folderBefore);

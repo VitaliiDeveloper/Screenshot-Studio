@@ -74,8 +74,9 @@ your app captures and try “Create an App Store screenshot set in ./screenshot-
 and review the PNGs as a critic.” The editor's own Agent panel already has the guides.
 
 In the panel, **Make it sell** lets you compare two or three creative directions before editing.
-Choose a pitch, work from your captures, add your own illustrations or
-[preview optional paid artwork](docs/agents.md#optional-artwork). You decide when to send the brief.
+Have only screenshots? Select **Illustrate with Codex** to generate original art and build the set
+in one edit using your signed-in Codex CLI. You can also use captures alone, supply illustrations
+or [preview one image through the optional API](docs/agents.md#optional-artwork).
 
 [Agent setup and examples](docs/agents.md) · [Connect an MCP client instead](docs/mcp.md)
 

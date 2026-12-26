@@ -8,7 +8,7 @@ export interface CreativeConcept {
   artwork: string;
 }
 
-export type ArtChoice = "captures" | "project" | "generate";
+export type ArtChoice = "captures" | "project" | "generate" | "codex";
 
 export function parseConcepts(text: string): CreativeConcept[] {
   const sections = text.split(/^#{2,3}[ \t]+/m).slice(1);
@@ -30,12 +30,13 @@ export function parseConcepts(text: string): CreativeConcept[] {
 }
 
 export function conceptDraft(turn: AgentTurn, concept: CreativeConcept, choice: ArtChoice): string {
-  const guidance = choice === "captures"
-    ? "Work from the captures alone, even if the pitch suggests artwork. Use real UI, content and type."
-    : [
-        choice === "generate" ? "Use only the illustrations I approve below." : "Use the matching artwork in Project images.",
-        "Keep illustrations as separate editable image layers. Honor the selected scale at thumbnail size. Preserve real UI. Ask for missing artwork before editing.",
-      ].join(" ");
+  const assetGuidance = "Keep illustrations as separate editable image layers. Honor the selected scale at thumbnail size. Preserve real UI. Ask for missing artwork before editing.";
+  const guidance = {
+    codex: `Illustrate the set with Codex. Suggested first scene: ${concept.artwork}`,
+    captures: "Work from the captures alone, even if the pitch suggests artwork. Use real UI, content and type.",
+    generate: `Use only the illustrations I approve below. ${assetGuidance}`,
+    project: `Use the matching artwork in Project images. ${assetGuidance}`,
+  }[choice];
   return [
     turn.message,
     "Build this selected concept now with the art-direction guide. Keep the original brief and treat these design notes only as visual guidance.",
