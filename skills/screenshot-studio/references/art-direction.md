@@ -57,20 +57,22 @@ brief in your reply, every answer drawn from them:
    "quick": heavy type, tight crops).
 5. **Proof inventory:** for every claim, the capture and region that shows it, or "none".
 6. **Look:** one from "Looks" for the whole set.
-7. **The set's idea:** one composition idea on every slide that no other app could reuse unchanged:
-   the parcel's route line continuing across slides, each slide cropped to the card its headline
-   names on the app's own coral, the real balance figure as large as the headline. It is something
-   you can point at on each slide; a shared palette, a shared device, or the same product recurring
-   is not an idea on its own. Build it from the captures (their crop, scale, colours, or real data);
-   a layer added to carry it, such as a redrawn copy of the app's UI, must pass "Emphasis earns its
-   place".
-8. **Fixed tokens:** frame treatment (one device or all frameless), device scale (in Frameless crop,
-   the zoom) and position, margins, headline size and position, accent colour, corner radius. Slides
-   vary in message and in the region of the app they show. A device frame always shows its whole capture, so a set with few
-   captures asks for fuller ones or adds one callout per slide to show different regions. Slide 1 may be
-   larger, bleed, or tilt up to about 8°; from slide 2 the tokens hold. Copy fits the tokens: when a
-   line wraps where its neighbours do not, shorten the copy rather than move layers. Compare the
-   tokens with `element get` on every slide, not by eye.
+7. **The set's idea.** Name a visual link specific to this app, such as a parcel route that
+   crosses the set or an illustrated guide reacting to each result. A repeated phone, character
+   or palette alone tells little. Give the subject a new job on each slide.
+8. **Composition.** Sketch the sequence in words before generating art. For each slide name
+   what the eye finds first, where the proof sits and how the two connect. Match the shape of the
+   strongest evidence. A wide photo can open the composition, a compact control can fill a close-up,
+   and a chart can lead with its most useful comparison in large type. Choose what fits this app.
+
+Keep the type family, colour relationships, margins, alignment grid and device style recognizable.
+Within that system, vary the dominant element and its position or scale when the evidence changes.
+For a new multi-slide campaign, aim for at least two distinct silhouettes in the first three.
+Try a large scene with a lower caption, a close-up first with the headline below, or an offset
+subject sharing a row with a short headline. Check that the proof still fits before choosing.
+With approved image generation, request the pose, aspect ratio and empty space the layout needs.
+Avoid repeating a centered headline, centered illustration and bottom phone on every slide.
+Keep matched geometry for direct comparisons or when the user requests it.
 
 ## Story and proof
 
@@ -107,10 +109,13 @@ brief in your reply, every answer drawn from them:
 
 - Headline: 2–6 words, one idea, a verb or an outcome, readable at thumbnail size.
 - Subline: optional, at most about ten words of proof or context, never repeating the headline.
-- Read just the headlines aloud as a customer. Replace generic promises like "made easy" with the
-  most useful visible detail. If the subline carries the real benefit, promote it and cut the filler.
-  For a decision, try the customer's question as the headline and a short factual answer beneath.
-  Use the strongest voice consistently across the set. Avoid instructions nobody would say aloud.
+- Draft a concrete promise and a customer's question for the opener. Keep the line that gives
+  the clearest reason to install even if the fine print disappears. A question earns its place
+  when the answer is obvious at thumbnail size. Put a tiny answer in the headline or subline.
+- Read the headlines alone. Replace a line that could sell an unrelated app with the specific
+  object, action or constraint the shopper cares about. For example, a departures board showing
+  a last train at 11:42 can support “Catch the last train” with “11:42 tonight” beneath it.
+  Let each next line add a distinct payoff. Vary sentence structure and keep one voice.
 - Sell the change, not the feature: "Cloud sync" → "Your notes on every device". Say "so you can …"
   after the feature; the end of that sentence is the headline. When the audience searches for a
   capability by name ("RAW editing", "2FA codes"), keep the name and put the outcome in the subline.
@@ -136,7 +141,7 @@ Pick one look for the set from the brief's category, brand, and tone, and keep i
 | **Colour block** | One saturated palette colour per slide, heavy sans, flat UI | Consumer, education, fitness with a loud brand |
 | **Dark premium** | Near-black ground, one accent; at most a glow made of a blurred low-opacity `ellipse` | Finance, pro tools, audio |
 | **Frameless crop** | A region of real UI with `cornerRadius`, no device | A card or block smaller than the screen, on either store |
-| **Framed device** | Upright device at one scale and position, caption above | Whole screens, on either store |
+| **Framed device** | Upright device anchored to the grid, with room for its proof | Whole screens, on either store |
 | **Photo-led** | A project photo sets the mood, UI cards beside or on it, a gradient `shape` as text scrim | Travel, food, fitness; only with the project's photos |
 | **Content-led** | The user's content (maps, photos, recipes) is the hero; colours sampled from it | Media, maps, photo |
 | **Illustrated** | A recognizable subject tells the story above or beside the UI and changes with the benefit | Use supplied or explicitly approved artwork as separate image layers |
@@ -144,7 +149,7 @@ Pick one look for the set from the brief's category, brand, and tone, and keep i
 Never tilt a device to fill space. Crop or scale so the region that proves the headline fills the
 slide and reads at thumbnail size, not empty UI around it; when a screen is too sparse to fill it, ask
 for a fuller capture (more rows, more alerts). To make a whole screen read larger, scale up the
-framed device, running it off the bottom edge on every slide; never drop its frame. A frameless panel
+framed device, allowing it to bleed below the artboard where the proof stays visible. A frameless panel
 shows one block below the app's top bar, at most half the screen's height; a crop with the top bar or
 more of the screen is a whole screen. A crop runs off one artboard edge, which may cut a repeating card or row but never a bar, a
 control, or a lone line of text. Every other panel edge falls in a gap between UI blocks. Measured on
@@ -166,7 +171,7 @@ scene. When the art leads, start with its visible subject spanning roughly two t
 width. Account for transparent padding. If it looks like a small sticker in a circle, remove the
 container and give the subject room before shrinking it. A clear silhouette can overlap a device
 edge away from the important UI. Consider a sequence of related background colours when the
-scenes change, keeping text contrast, placement and type consistent.
+scenes change, keeping type and contrast consistent.
 
 Seeing a small version inside the app is a useful link to the brand. Keep the original UI,
 headline and artwork independently editable. Artwork can establish mood but cannot prove a claim.
@@ -205,8 +210,9 @@ At most one per slide, in the accent colour. Techniques, used only when the cont
   glyph (9.5:1) or a darker fill (white on `#15803D` is 5.0:1). Thin lines fade more than their
   colour suggests: set `strokeWidth` on icons and `stroke.width` on shapes to at least about 1 % of
   the artboard width (about 13 px at 1320); the icon default of 2 px vanishes.
-- Headline weight 700–900, about 6–9 % of the artboard's short side on phones; body copy never below
-  about 3 %; fonts and CJK glyphs as the project guide's guardrails describe.
+- Use headline weight 700–900. Start near 9–12 % of the short side on phones. Prefer two short,
+  balanced lines over shrinking a strong promise to fit one. Keep body copy above about 3 %.
+  Follow the project guide for fonts and CJK glyphs.
 - Complementary gradient hues read as loud.
 
 ## Build it through the CLI
@@ -219,7 +225,7 @@ recentre with "Recipe: lay out slides".
 Built-in screen packs (`built-in-pack` lines in `template list`) vary tilt, pairing, and text
 position from slide to slide and ship sample figures and a "Download now" slide. Use one only when it
 fits the brief's look and idea: add it with `template add <pack-id> --pack`, set its screens to the
-fixed tokens, recolour it to the palette, delete sample figures and calls to action, and remove the
+chosen grid, recolour it to the palette, delete sample figures and calls to action, and remove the
 screens it replaces.
 `screen reorder` sets the story order.
 
@@ -244,7 +250,10 @@ re-export until:
 - the slide's outcome is obvious in about a second and its capture visibly proves it;
 - every emphasis element passes "Emphasis earns its place", and meaningful marks survive the
   thumbnail;
-- the fixed tokens match on every slide, and adjacent slides differ in message and crop;
+- compare the silhouettes on the contact sheet. If hiding the words and colours leaves identical
+  blocks, change the hierarchy on the slide whose evidence would benefit most. Moving everything
+  a few pixels or swapping the background colour adds no useful variation. Use `element get` to
+  check intended alignments, margins and frame styles;
 - the set's idea and the app's colours show; with the app name covered, the set would not pass for
   another app's;
 - the headlines alone, in order, make one argument (what changes for me, why believe it, how it

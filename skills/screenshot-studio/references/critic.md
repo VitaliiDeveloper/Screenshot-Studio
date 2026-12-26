@@ -62,7 +62,10 @@ Check in this order; the first items cost the most installs.
    accent word marks the outcome; one on a filler word, one barely distinct from the headline colour,
    or two in one headline, is a finding; so is an accent that marks an outcome on one slide and a
    whole line on the next. A headline without one is not. A word the capture or brief does not
-   support ("live", "exactly", "instantly") is a finding.
+   support ("live", "exactly", "instantly") is a finding. Read the headline without the UI.
+   If it could label a menu or fit an unrelated app, look for a more compelling decision,
+   result or constraint in the capture. Preserve useful specifics when rewriting. Give any
+   comparison its period and make clear when a number describes the example on screen.
 4. **Proof.** Every slide shows real in-app UI, and its capture visibly shows what its headline
    promises: the feature's own screen or its result, not a tab, button, or icon that leads to it. A
    headline or subline about a feature or action the capture does not show is a major finding; the fix is a
@@ -84,11 +87,14 @@ Check in this order; the first items cost the most installs.
    two slides selling the same thing. Pain → change → proof → features is a valid alternative to
    outcome-first. Read the headlines alone, in order, without the images: they should make one
    argument.
-7. **One system, made for this app.** Frame treatment, device scale and position, margins, type,
-   and the accent colour stay the same on every slide (slide 1 may be larger, bleed, or tilt slightly);
-   compare them with `element get`, not by eye. Adjacent slides differ in message and in the region
-   shown, and the region that proves the headline fills the slide rather than empty UI. A
-   set that switches device treatment or effects from slide to slide reads as a template: flag it.
+7. **One system, made for this app.** Compare type, palette, grid, margins and device style with
+   `element get`. Preserve deliberate changes in scale and placement that make each benefit easier
+   to see. Flag accidental drift or a repeated layout that buries different kinds of evidence.
+   Name the slide, the proof that should lead and how to bring it forward. For a weak headline,
+   first try shorter copy, a stronger line break or larger type in its current position. Before
+   recommending a move, check the whole strip. If that would leave three identical compositions,
+   propose a way to keep the visual change while fixing the issue. Respect matched layouts for
+   comparisons and explicit user requests.
    The palette and content come from the app (its icon, its UI, its real data); a set that would pass
    for another app's with the name covered is a finding. So is a set with no idea you can point at on
    each slide ("The set's idea" in `art-direction.md`); a shared palette or a recurring product alone
