@@ -16,8 +16,10 @@ owe it no defence.
   screenshots export --locale <locale>
   ```
 
-  Review the lead size of each device family in the project's main locale; add another locale only
-  when the user asked or captions differ in length a lot.
+  Review the lead size of each device family in the project's main locale. Add another locale only
+  when the user asked or captions differ in length a lot. If export is unavailable, review existing
+  PNGs only when they match the current project. If you cannot see current PNGs, say so and
+  limit feedback to copy, slide order and validation results.
 - Every finding names a slide (order and screen id), what is wrong, why it costs installs, and one
   concrete fix in this project's terms (an element, a value, a look or technique from
   [`art-direction.md`](art-direction.md), removing a layer, or asking for a capture). No vague taste

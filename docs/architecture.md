@@ -792,7 +792,9 @@ to the project document. User workflow: [Localization](localization.md).
 `screenshots init` creates the standard directories and a self-contained project-local `AGENTS.md`.
 That guide teaches literal layout, copy, localization, local asset processing, a list-pick-edit
 "choose a style" flow over built-in packs, and schema guardrails without adding provider state or an
-AI dependency. The optional repository skill only discovers or initializes such a project, then defers to its generated guide.
+AI dependency. The optional agent skill discovers or initializes such a project, then uses its
+generated guide for trusted projects or the CLI schema and command help for imported files.
+The CLI package ships the same skill, metadata, bootstrap script, and references as the repository.
 Its `references/` hold the art-direction guide (slide story, copy rules, and a pattern catalog limited
 to existing schema fields, with an export-and-look loop), the read-only critic rubric, and the
 translation workflow over `screenshots translate` (see [localization.md](localization.md)); all are
@@ -973,7 +975,7 @@ A session request may set `mode: "critic"` (default `edit`; any other value is `
 gets the same agent, sandbox, and tool restrictions, but its instructions point at the skill's
 read-only `references/critic.md` instead of `references/art-direction.md`, and the run is refused
 with `409 critic-unavailable` when that file is missing. The server looks for the skill beside the
-store specs, so the packed CLI ships `SKILL.md` and the three references under `runtime/skills/` (a
+store specs, so the packed CLI ships the skill under `runtime/skills/screenshot-studio/` (a
 custom `--store-specs` path leaves them out). The MCP server's `get_guide` reads the same references
 from the CLI package, whatever the store specs path. Read-only is enforced by the verdict, not by
 the sandbox, because the critic must export to see the set: a critic run that changed or broke

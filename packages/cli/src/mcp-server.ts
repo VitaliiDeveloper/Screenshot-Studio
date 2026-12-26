@@ -75,15 +75,19 @@ export interface McpServerOptions {
   dependencies?: McpRenderDependencies;
 }
 
-const INSTRUCTIONS = [
-  "Screenshot Studio edits app-store-screenshots.json, a store screenshot project, through the same validated, locked writes as the screenshots CLI.",
-  "Start with inspect_project, then check_project or list_issues. After edits, run check_project; export_screenshots renders PNGs into the project's export/ folder.",
-  "Before marketing, copy or restyling work, reviewing the set, or translating, read the matching guide with get_guide.",
-  "Tools that take `layout` need it for edits when the project has more than one layout.",
-  "Tools that read a file (import_asset, add_font_file, import_copy, import_translation) accept paths inside the project folder or a root the client shared; tools that write one take a project-relative path.",
-  "Resources: the project schema and the current project document, both read-only.",
-  "Store upload and store keys are human-only and not available here; never ask for store credentials.",
-].join(" ");
+function serverInstructions(readOnly: boolean): string {
+  return [
+    "Screenshot Studio works on existing store screenshot projects. Start with inspect_project and confirm the project path.",
+    readOnly
+      ? "Read-only access. You can inspect and check the project, but cannot edit or export."
+      : "Specify layout for multi-layout edits. After edits, run check_project. Use export_screenshots to render PNGs into the project's export/ folder.",
+    "Before marketing, copy or restyling work, reviewing the set, or translating, read the matching guide with get_guide.",
+    "Use check_project or list_issues for validation. Resources include the project schema and the current project document.",
+    "Store upload and store keys are human-only. Never ask for store credentials.",
+    "For a new project, ask the user to run screenshots init --dir <folder> in a terminal first.",
+    "File access is limited to the project and client roots. Any output file must be project-relative.",
+  ].join(" ");
+}
 
 const projectArg = z.string().min(1).optional()
   .describe("Project file or folder (searched like `screenshots <folder>`, including its screenshot-studio subfolder). Relative paths resolve from the server's working folder, which is also the default.");
@@ -158,7 +162,10 @@ export function createMcpServer(options: McpServerOptions): McpServer {
   const env = options.env ?? process.env;
   const deps = options.dependencies ?? {};
   const pinned = options.project === undefined ? undefined : resolve(cwd, options.project);
-  const server = new McpServer({ name: MCP_SERVER_NAME, version: options.version }, { instructions: INSTRUCTIONS });
+  const readOnly = options.readOnly === true;
+  const server = new McpServer({ name: MCP_SERVER_NAME, version: options.version }, {
+    instructions: serverInstructions(readOnly),
+  });
 
   const prepareRender = deps.prepareRender ?? (async (purpose: "export" | "check") => {
     const setup = nonInteractiveBrowserSetup();
@@ -357,15 +364,15 @@ export function createMcpServer(options: McpServerOptions): McpServer {
   }));
 
   registerMcpFileReadTools(context);
-  registerMcpGuideTool(context);
-  registerMcpPrompts(server, options.readOnly === true);
+  registerMcpGuideTool(context, readOnly);
+  registerMcpPrompts(server, readOnly);
   registerMcpResources(server, { projectPath: () => context.projectPath({}), errorMessage });
 
-  if (options.readOnly) return server;
+  if (readOnly) return server;
 
   context.register("export_screenshots", {
     title: "Export screenshots",
-    description: "Render store-ready PNGs through the shared render host into the project's export/ folder, like `screenshots export`. Without `screen` it exports the whole layout bundle (optionally filtered); with `screen` one PNG. Needs the Chromium headless shell (`screenshots setup`).",
+    description: "Render PNGs into the project's export/ folder. Returns output paths, not images. Without `screen` it exports the layout bundle (optionally filtered). With `screen` it exports one PNG. Uses the pinned Chromium (`screenshots setup`) or a configured system browser.",
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   }, {
     layout: layoutArg,

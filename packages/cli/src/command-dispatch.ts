@@ -98,6 +98,15 @@ const USAGE = [
   "ss-studio is another name for screenshots.",
 ].join("\n");
 
+const GENERAL_HELP = [
+  USAGE,
+  "",
+  "Create a project: screenshots init --dir ./screenshot-studio",
+  "Install Chromium for rendering: screenshots setup",
+  "Optional agent skill: npx skills add VitaliiDeveloper/Screenshot-Studio --skill screenshot-studio -g",
+  "Connect an MCP client: screenshots mcp --help",
+].join("\n");
+
 function isPathArgument(arg: string): boolean {
   return /^\.\.?(?:[\\/]|$)/.test(arg) || isAbsolute(arg);
 }
@@ -189,7 +198,7 @@ async function runCommand(
   defaults: { storeSpecsPath: string; browserSetup?: BrowserSetupDependencies; launch?: LaunchDependencies },
 ): Promise<void> {
   if (command !== undefined && HELP_FLAGS.has(command)) {
-    console.log(USAGE);
+    console.log(GENERAL_HELP);
     return;
   }
   if (command !== undefined && VERSION_FLAGS.has(command)) {
@@ -207,7 +216,7 @@ async function runCommand(
   if (!isCliCommand(command)) throw unknownCommand(command);
   // schema prints its own help.
   if (command !== "schema" && asksForHelp(argv)) {
-    console.log(COMMAND_USAGE[command]?.() ?? USAGE);
+    console.log(COMMAND_USAGE[command]?.() ?? GENERAL_HELP);
     return;
   }
 

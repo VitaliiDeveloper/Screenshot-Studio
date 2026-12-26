@@ -27,13 +27,13 @@ You need Node.js 22.13 or later on macOS, Linux, or Windows. Screenshot Studio i
 - **`@screenshot-studio/editor`** is the visual editor. It runs on your computer and opens in your
   browser. It needs the CLI.
 
-Both work on the same project folder, so start either way and switch whenever you like.
+Choose how to work. All three use the same project folder.
 
-| | With the editor | CLI only |
+| Start here | Install | How you work |
 |---|---|---|
-| Suits | designing by eye | scripts, CI, and coding agents |
-| Install | both packages | `@screenshot-studio/cli` |
-| Your PNGs | a ZIP from the editor's **Export** | the project's `export/` folder |
+| [Visual editor](#with-the-editor) | CLI + Editor | Design on the canvas or use the built-in Agent panel with Codex or Claude Code. |
+| [Your AI agent](#with-your-own-agent) | CLI + optional skill | Use Codex, Claude Code, Antigravity, or Grok Build to design, review, and translate screenshots. |
+| [CLI and automation](#cli-only) | CLI | Run commands locally or in CI. PNGs go to the project's `export/` folder. |
 
 ### With the editor
 
@@ -58,6 +58,22 @@ New projects live in the editor's library. To keep a project in your app's repos
 editor with Ctrl+C in its terminal.
 
 ![Screenshot Studio connected multi-artboard editor](docs/images/readme/editor-overview.png)
+
+### With your own agent
+
+Install the CLI once. If you already installed the editor and CLI through npm or Homebrew,
+skip the first line. The second line installs one skill for the agents you select.
+
+```bash
+npm install --global @screenshot-studio/cli
+npx skills add VitaliiDeveloper/Screenshot-Studio --skill screenshot-studio -g
+```
+
+Run `screenshots setup` once for rendered checks and PNGs. Open your agent in the folder with
+your app captures and try “Create an App Store screenshot set in ./screenshot-studio, export it
+and review the PNGs as a critic.” The editor's own Agent panel already has the guides.
+
+[Agent setup and examples](docs/agents.md) · [Connect an MCP client instead](docs/mcp.md)
 
 ### CLI only
 

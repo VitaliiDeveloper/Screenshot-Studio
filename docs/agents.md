@@ -1,94 +1,128 @@
 # Agents
 
-Screenshot Studio works with a coding agent in three ways. An agent the editor starts cannot run
-`screenshots upload`, and the MCP server has no upload tool. Your own agent follows the project's
-`AGENTS.md`, which tells it to edit through the `screenshots` CLI and leave uploads to you
-([Upload to a store](upload.md)).
+Use the same design, translation and critique guides in three ways. Choose one to start.
 
-| Way | What runs the agent | Works on |
-|---|---|---|
-| [Your own agent](#work-with-your-own-agent) | You start Claude Code, Codex, Cursor, or another agent in the project folder | macOS, Linux, Windows |
-| [MCP client](#mcp-clients) | Your MCP client calls `screenshots mcp` | macOS, Linux, Windows |
-| [Agent panel in the editor](#use-an-agent-in-the-editor) | The editor starts Claude Code or Codex that you installed and signed in to | macOS and Linux; Codex only on Windows ([why](agents-windows.md)) |
+| Where you work | What you need |
+|---|---|
+| [Your own coding agent](#work-with-your-own-agent) | The CLI on your agent's PATH. Add the [skill](#install-the-agent-skill-optional) to start from any folder. |
+| [An MCP client](#mcp-clients) | An existing project and a server entry in the client. The server supplies the guides. |
+| [The editor's Agent panel](#use-an-agent-in-the-editor) | CLI + Editor and a signed-in Codex or Claude Code CLI. The panel loads the guides itself. |
 
-[Make screenshots that sell](#make-screenshots-that-sell) describes the art-direction and critic
-guides behind the editor's **Make it sell**, which your own agent and MCP clients can use too.
+You handle [store uploads](upload.md). The editor marks its agent runs so the CLI refuses uploads,
+and MCP has no upload tool. An agent you start yourself runs with your permissions. Keep store
+credentials out of its environment.
 
 ## Work with your own agent
 
-You can let any coding agent you already use (Claude Code, Codex, Antigravity, Cursor, Copilot, and
-others) change a project while the editor is open. Screenshot Studio does not start or wrap that
-agent: you run it yourself, with your own account, in the project folder. This works on every
-platform, including Windows.
-
-1. Create the project with `screenshots init --dir ./my-app-screenshots`. This writes the project's
-   `AGENTS.md`, which tells the agent how to use the `screenshots` CLI on this project.
-2. Open the project in place with `ss-studio ./my-app-screenshots`.
-3. In a separate terminal, `cd my-app-screenshots` and start your agent there, for example
-   `claude`, `codex`, or `agy`.
-4. Ask for changes in plain words, and ask the agent to make them with the `screenshots` CLI
-   rather than by editing the JSON by hand. The CLI validates every write and takes the project lock.
-
-Example requests:
-
-- "List the screens for the `en` locale and change the Hero headline to 'Track every run'."
-- "Apply the `neutral-default` design pack, then add the `neutral-iphone-basics` screens."
-- "Add a `de` locale and translate every headline and subline."
-- "Use `assets/captures/01.png` as the screenshot in the Hero mockup."
-- "Export the preferred layout and tell me where the PNGs were written."
-
-Each change appears in the open editor within a few seconds, with no restart. If you edit in the
-editor at the same moment, the editor never saves over the agent's change: it shows
-**This project changed outside the editor.**, and **Load latest version** loads the agent's result.
-Your unsaved edits from that moment are discarded. Projects imported in the browser from a folder,
-ZIP, or JSON are managed copies. An agent in your original folder changes the original, not the
-copy the editor shows, so open the project in place as in step 2.
-
-The agent edits the project without the Chromium download, but its exports need the download or an
-installed Chrome or Edge. The art-direction and critic guides have the agent export every slide and
-look at the PNGs, so run `screenshots setup` before you ask for that work. To export with Chrome
-instead, start the agent with `SCREENSHOTS_BROWSER=chrome` (or `msedge`) in its environment;
-`check --render` still needs the download.
+Install the [CLI](install.md) and run `screenshots --version` in the terminal your agent uses.
+On Windows PowerShell, use `screenshots.cmd` if script execution is disabled. Install the pinned
+Chromium once with `screenshots setup` before asking for rendered checks, visual review or PNGs.
+Exports can also use Chrome or Edge with `SCREENSHOTS_BROWSER=chrome` or `msedge`. Rendered
+checks still need the pinned build.
 
 ### Install the agent skill (optional)
 
-The project's `AGENTS.md` is enough once a project exists. The
-[agent skill](../skills/screenshot-studio/SKILL.md) also lets an agent start a new project from any
-folder and adds art-direction, translation, and critique guides. The installed CLI package ships it;
-copy it into your agent's skills folder. For Claude Code, on macOS or Linux:
+After either npm or Homebrew, run this once and select your agents. This works even before you
+first run `screenshots`. The [skills CLI](https://github.com/vercel-labs/skills) installs the
+[skill](../skills/screenshot-studio/SKILL.md) from GitHub for your user account.
 
 ```bash
-mkdir -p ~/.claude/skills
-cp -R "$(npm root -g)/@screenshot-studio/cli/runtime/skills/screenshot-studio" ~/.claude/skills/
+npx skills add VitaliiDeveloper/Screenshot-Studio --skill screenshot-studio -g
 ```
 
-On Windows (PowerShell):
+For just one repository, run it there with `-p` in place of `-g`. Review the generated files
+before committing. To target specific agents, append the flags below. Start a fresh session in
+a trusted workspace after installation.
+
+| Client | Install target | Invoke explicitly | Where to check |
+|---|---|---|---|
+| [Codex](https://developers.openai.com/codex/skills) | `-a codex` | `$screenshot-studio` in the CLI | Open `/skills` in the CLI or find Screenshot Studio with `@` in the desktop app. |
+| [Claude Code](https://code.claude.com/docs/en/skills) | `-a claude-code` | `/screenshot-studio` | Type `/` and search for the skill. |
+| [Antigravity](https://antigravity.google/docs/skills/) | `-a antigravity` for the IDE, `-a antigravity-cli` for the CLI | `/screenshot-studio` | Check the `/` menu. A remote session needs the skill and CLI in that environment. |
+| [Grok Build](https://github.com/xai-org/grok-build/blob/main/crates/codegen/xai-grok-pager/docs/user-guide/08-skills.md) | `-a grok` | `/screenshot-studio` | Check `grok inspect` or the `/` menu. Grok skips project skills in untrusted folders. |
+
+All four clients use the same `SKILL.md` and guides. The optional `agents/openai.yaml`
+provides Codex with a display name, color, short description, and starter prompt.
+
+To match the installed CLI version exactly, choose the local source for your installation.
+
+```bash
+# Global npm on macOS or Linux
+npx skills add "$(npm root -g)/@screenshot-studio/cli/runtime/skills/screenshot-studio" -g
+
+# Homebrew on macOS
+npx skills add "$(brew --prefix screenshot-studio)/libexec/lib/node_modules/@screenshot-studio/cli/runtime/skills/screenshot-studio" -g
+```
 
 ```powershell
-New-Item -ItemType Directory -Force "$HOME\.claude\skills" | Out-Null
-Copy-Item -Recurse "$(npm root -g)\@screenshot-studio\cli\runtime\skills\screenshot-studio" "$HOME\.claude\skills\"
+# Global npm on Windows
+npx.cmd skills add "$(npm.cmd root -g)\@screenshot-studio\cli\runtime\skills\screenshot-studio" -g
 ```
 
-Homebrew installs the package outside `npm root -g`, so with Homebrew, and for other agents, copy
-[`skills/screenshot-studio`](../skills/screenshot-studio) from this repository into the skills folder
-the agent's documentation names. The skill runs the installed `screenshots` CLI and needs nothing
-else; reinstall it after upgrading the CLI.
+### Try a first request
+
+Open the folder containing your app captures and try this request.
+
+> Create five App Store screenshots in ./screenshot-studio from my captures and logo.
+> Lead with the main user benefit. Export the PNGs, then review them as a critic.
+> Show me the most important fix before editing again.
+
+One skill covers [design and store copy](#make-screenshots-that-sell), read-only critique and
+[localization](localization.md). Try “Translate the set into German and Ukrainian and flag any
+clipped text.” A visual review needs an agent that can open the exported images. An external
+critic follows instructions to leave the project alone. The editor additionally rolls back
+project edits during a critic run.
+
+To start without the skill, run `screenshots init --dir ./screenshot-studio` and open that
+folder in your agent. Ask it to follow the generated `AGENTS.md` and use the `screenshots` CLI.
+`CLAUDE.md` points Claude Code at the same guide. An agent opened at the repository root may
+miss a guide nested in a subfolder. Reuse an existing project without running `init` again.
+
+### Use the editor alongside your agent
+
+If the editor is installed, open the same folder in place with `ss-studio ./screenshot-studio`.
+Changes appear within a few seconds. A browser import creates a managed copy, so edits to the
+original folder won't appear in that copy. If you have unsaved edits, the editor shows
+**This project changed outside the editor.** Choosing **Load latest version** discards those
+unsaved edits and loads the agent's result.
+
+### Update or remove the skill
+
+```bash
+npx skills list -g
+npx skills update screenshot-studio -g
+npx skills remove screenshot-studio -g
+```
+
+Use `-p` for a project install. Update the CLI and the GitHub skill separately.
+For a local copy, repeat the install from the updated CLI package. Review the selected agents
+before updating or removing a shared copy. Removing the skill leaves the CLI, projects, and
+any MCP connection in place.
+
+### Troubleshooting
+
+- **Skill missing** — Check the install scope and client, then start a fresh session. Agents
+  can share `.agents/skills`. Check for a second copy or a disabled skill before reinstalling.
+- **Agent ignores the skill** — Invoke it explicitly using the table above. Automatic selection
+  depends on the client and version. Codex CLI 0.176.0 and later can omit descriptions from the
+  initial list the model sees.
+- **Command missing** — Compare `screenshots --version` in the agent's terminal and your own.
+  Restart the client after changing PATH or give it the absolute executable path.
+- **Cannot bind to 127.0.0.1** — The render host needs a local port. Run `screenshots check --render`
+  and `screenshots export` in your own terminal from the project folder, then ask the agent to
+  review the files in `export/`. The editor's Agent panel renders on the agent's behalf.
 
 ## MCP clients
 
-An MCP client (Claude Code, Claude Desktop, Cursor, VS Code, and others) can instead use the
-project through `screenshots mcp`, which offers the same validated, locked edits, checks, and exports
-as tools, and no upload. For example, for Claude Code:
-
-```bash
-claude mcp add screenshot-studio -- npx -y @screenshot-studio/cli mcp --project ./my-app-screenshots
-```
-
-[MCP server](mcp.md) has the configuration for each client, including Windows, the tool list, and
-the starter prompts (Make it sell, Write store copy, Translate, Critique) the client can offer in its
-prompt menu.
+[Register the server in your client](mcp.md#client-configuration) to edit, translate, and export
+an existing project. Verify the path with `inspect_project` before editing. The client starts
+`screenshots mcp` and can read each guide with `get_guide`. If it supports prompts, try
+**Make it sell**, **Write store copy**, **Translate** or **Critique**. For a connection limited
+to review, enable [read-only access](mcp.md#optional-read-only-access).
 
 ## Use an agent in the editor
+
+The panel supplies the guides automatically, even without an external skill or MCP connection.
 
 The **Agent** item in the editor's tool rail (⌘J) and the **Start with agent** starting point in New
 project run an official agent CLI that you installed and signed in to with your own subscription:

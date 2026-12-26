@@ -25,6 +25,22 @@ ss-studio
 
 To work on Screenshot Studio itself from a clone, see [Contributing](../CONTRIBUTING.md).
 
+## After installation
+
+Run `screenshots --version` to check your install. Both names, `screenshots` and `ss-studio`,
+start the editor without arguments. With just the CLI, start a project with
+`screenshots init --dir ./screenshot-studio`.
+
+| Goal | Next step |
+|---|---|
+| Use the editor's Agent panel | Sign in to a supported agent CLI. The panel loads the bundled guides automatically. |
+| Use your own agent with terminal access | Install the [Screenshot Studio skill](agents.md#install-the-agent-skill-optional) for Codex, Claude Code, Antigravity, or Grok Build. |
+| Use an MCP client | [Register the bundled server](mcp.md#client-configuration) to edit, translate, and export. Choose [read-only access](mcp.md#optional-read-only-access) for reviews. |
+| Render in the editor, an agent, or CI | Run `screenshots setup` once to install the pinned Chromium headless shell. |
+
+npm and Homebrew leave external agent settings to you. You can install the skill immediately
+after either install, even before your first project. The skill and MCP work with the CLI alone.
+
 ## Platform support
 
 | | macOS | Linux | Windows |
@@ -59,6 +75,11 @@ Upgrade both packages together with
 them with `npm uninstall --global @screenshot-studio/cli @screenshot-studio/editor`, or use
 `brew upgrade screenshot-studio` and `brew uninstall screenshot-studio`; projects, exports, and the
 Chromium cache stay.
+
+For CLI-only installs use `npm install --global @screenshot-studio/cli@latest` to upgrade or
+`npm uninstall --global @screenshot-studio/cli` to remove it. Separately installed
+[skills](agents.md#update-or-remove-the-skill) and [MCP entries](mcp.md#verify-or-remove-a-connection)
+have their own lifecycle. Remove them before uninstalling the CLI if they point to it.
 
 The [CLI reference](../packages/cli/README.md) covers the editor launch flags (`--port`, `--no-open`,
 `--app`), the Chromium download and system browsers, and the update check in full.

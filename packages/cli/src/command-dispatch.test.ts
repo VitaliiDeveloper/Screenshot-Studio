@@ -14,6 +14,14 @@ const USAGE = [
   "       screenshots -h, --help | -v, --version",
   "ss-studio is another name for screenshots.",
 ].join("\n");
+const GENERAL_HELP = [
+  USAGE,
+  "",
+  "Create a project: screenshots init --dir ./screenshot-studio",
+  "Install Chromium for rendering: screenshots setup",
+  "Optional agent skill: npx skills add VitaliiDeveloper/Screenshot-Studio --skill screenshot-studio -g",
+  "Connect an MCP client: screenshots mcp --help",
+].join("\n");
 const UNKNOWN_COMMAND_MESSAGE = `Unknown command: wat. To open a folder, write ./wat\n${USAGE}`;
 
 function launchDeps(cwd = "/work"): LaunchDependencies {
@@ -59,7 +67,7 @@ describe("command dispatch", () => {
 
     await dispatchCommand(flag, [], { storeSpecsPath: "/store-specs.json", launch });
 
-    expect(log).toHaveBeenCalledExactlyOnceWith(USAGE);
+    expect(log).toHaveBeenCalledExactlyOnceWith(GENERAL_HELP);
     expect(launch.probe).not.toHaveBeenCalled();
   });
 
@@ -160,7 +168,7 @@ describe("command dispatch", () => {
       async (command) => {
         const log = vi.spyOn(console, "log").mockImplementation(() => {});
         await dispatchCommand(command, ["--help"], options);
-        expect(log).toHaveBeenCalledExactlyOnceWith(USAGE);
+        expect(log).toHaveBeenCalledExactlyOnceWith(GENERAL_HELP);
       },
     );
 

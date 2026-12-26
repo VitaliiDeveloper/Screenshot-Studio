@@ -232,6 +232,15 @@ for `vitaliideveloper/tap/screenshot-studio`. The formula pins `node@24` and set
 `SCREENSHOTS_NO_UPDATE_CHECK=1` because the update notice names the npm command. Move the pin to the
 next Node.js LTS before Homebrew deprecates `node@24`.
 
+When updating the tap, include this optional step in the formula's `caveats` alongside the
+Chromium setup command. Keep agent configuration under the user's control.
+
+```text
+Optional Screenshot Studio skill for external coding agents
+  npx skills add VitaliiDeveloper/Screenshot-Studio --skill screenshot-studio -g
+For MCP client setup, run screenshots mcp --help.
+```
+
 ## Upgrade or uninstall
 
 Upgrade with `npm install --global @screenshot-studio/cli@latest @screenshot-studio/editor@latest`

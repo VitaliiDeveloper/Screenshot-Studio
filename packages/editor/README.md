@@ -9,6 +9,12 @@ npm install --global @screenshot-studio/cli @screenshot-studio/editor
 ss-studio
 ```
 
+The Agent panel uses your signed-in Codex or Claude Code CLI and loads Screenshot Studio's
+design, critique, and translation guides from the matching CLI package. You can use the panel
+without installing a global skill or registering an MCP server. For an agent outside the editor,
+see [agent setup](https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/agents.md)
+or [MCP clients](https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/mcp.md).
+
 `screenshots export`, `check`, and the other project commands render through the CLI alone, so
 machines that only export (CI, agents) can skip this package. Without it, `screenshots` without a
 command and `screenshots dev` print the install command instead of starting the editor,
