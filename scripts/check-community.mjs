@@ -6,6 +6,13 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const exampleProjects = [
+  "examples/budget-planner/app-store-screenshots.json",
+  "examples/connected-launch/app-store-screenshots.json",
+  "examples/parcel-tracker/app-store-screenshots.json",
+  "examples/pasta-night/app-store-screenshots.json",
+  "examples/rtl-delivery/app-store-screenshots.json",
+];
 const requiredFiles = [
   "LICENSE",
   "NOTICE",
@@ -18,8 +25,7 @@ const requiredFiles = [
   ".github/ISSUE_TEMPLATE/config.yml",
   "docs/releasing.md",
   "examples/README.md",
-  "examples/connected-launch/app-store-screenshots.json",
-  "examples/rtl-delivery/app-store-screenshots.json",
+  ...exampleProjects,
   "skills/screenshot-studio/SKILL.md",
 ];
 
@@ -48,6 +54,7 @@ const readmeFeatureGuides = [
  */
 const commandCheckedDocs = [
   "README.md",
+  "examples/README.md",
   "packages/cli/README.md",
   "packages/cli/src/project-agent-guide.md",
   "skills/screenshot-studio/SKILL.md",
@@ -228,6 +235,7 @@ export function relativeLinkTargets(markdown) {
     const found = [
       ...[...prose.matchAll(/\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)].map((match) => match[1]),
       ...[...prose.matchAll(/<img\b[^>]*\bsrc="([^"]+)"/g)].map((match) => match[1]),
+      ...[...prose.matchAll(/<source\b[^>]*\bsrcset="([^"\s,]+)"/g)].map((match) => match[1]),
     ];
     for (const target of found) {
       if (!/^[a-z][a-z0-9+.-]*:/i.test(target)) targets.push(target);
@@ -376,10 +384,7 @@ async function main() {
   assertIncludes(notice, "Copyright 2026 Vitalii Lavreniuk", "NOTICE copyright");
   assertIncludes(notice, "Apache License, Version 2.0", "NOTICE license");
 
-  for (const path of [
-    "examples/connected-launch/app-store-screenshots.json",
-    "examples/rtl-delivery/app-store-screenshots.json",
-  ]) {
+  for (const path of exampleProjects) {
     const project = JSON.parse(await readFile(join(repoRoot, path), "utf8"));
     if (project.meta?.schemaVersion !== currentSchemaVersion) {
       throw new Error(`Example is not authored as v${currentSchemaVersion}: ${path}`);
@@ -403,7 +408,7 @@ async function main() {
   const references = (await readdir(join(repoRoot, "skills/screenshot-studio/references"))).map(
     (name) => `skills/screenshot-studio/references/${name}`,
   );
-  const linkChecked = ["README.md", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md", "packages/cli/README.md", "skills/screenshot-studio/SKILL.md", ...references, ...docs];
+  const linkChecked = ["README.md", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md", "examples/README.md", "packages/cli/README.md", "skills/screenshot-studio/SKILL.md", ...references, ...docs];
   for (const path of linkChecked) {
     problems.push(...(await linkProblems(repoRoot, path, await readFile(join(repoRoot, path), "utf8"))));
   }

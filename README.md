@@ -8,23 +8,59 @@ Edit the headline, artwork, and app screen separately.
 [Try Cove, Paceway, or Folio](docs/agents.md#from-app-screens-to-store-screenshots) ·
 [See why the pace screen changed](#make-screenshots-that-sell)
 
-A code-first, open-source editor for creating App Store, Google Play, and Microsoft Store marketing
-screenshots visually, from the CLI, or together with an AI coding agent.
+**Turn app captures into store-ready screenshots.** Design your set in a local editor, keep it
+in Git, and export every size and language in your project with one command.
 
-![Import a project, change a headline in the editor, and export five PNGs at exact store sizes](docs/images/readme/demo.gif)
+[Explore three examples](examples/README.md) · [Create your first set](#quick-start)
 
-**For app developers and small teams** who want store screenshots they can keep in git, re-export at
-exact store sizes after every release, and edit by hand, by script, or with a coding agent.
+<picture>
+  <source media="(max-width: 640px)" srcset="docs/images/readme/pasta-night-mobile.webp">
+  <img src="docs/images/readme/pasta-night.webp" alt="The same three recipe screens before and after editing. A tomato chef introduces a 20-minute pasta dish, a change from two servings to four, and a sauce timer.">
+</picture>
 
-- Design in a visual editor; the PNG you export is the image you saw in the preview.
-- Keep the whole campaign (layouts, locales, sizes, copy) in one JSON file you can review in a pull
-  request.
-- Export every size and language the project defines in one command, locally or in CI.
-- No account, cloud service, or AI provider required.
+**“Recipe details” becomes “Pasta in 20 minutes.”** Same three captures, same tomato chef
+from the app’s cooking tips. [Open Pasta Night](examples/README.md#pasta-night) to edit the
+headline, illustration, and phone separately.
 
-Ask questions and share ideas in
-[Discussions](https://github.com/VitaliiDeveloper/Screenshot-Studio/discussions); report bugs in
-[Issues](https://github.com/VitaliiDeveloper/Screenshot-Studio/issues/new/choose).
+<details>
+<summary><strong>Budget planner</strong> · Show what the numbers mean</summary>
+
+<picture>
+  <source media="(max-width: 640px)" srcset="docs/images/readme/budget-planner-mobile.webp">
+  <img src="docs/images/readme/budget-planner.webp" alt="The same three budget screens before and after editing. A wallet, café breakfast, and Lisbon tram illustrate $472 left for June, $63 less spent on dining, and 84% of a trip funded.">
+</picture>
+
+“Savings goals” becomes “Can I afford Lisbon yet?” [Open the budget example](examples/README.md#budget-planner)
+to pair a question with a figure from the screen.
+
+</details>
+
+<details>
+<summary><strong>Parcel tracker</strong> · Zoom in on the delivery window</summary>
+
+<picture>
+  <source media="(max-width: 640px)" srcset="docs/images/readme/parcel-before-after.webp">
+  <img src="docs/images/readme/parcel-showcase.webp" alt="The same three iPhone screens before and after editing. The new slides highlight three stops remaining, a 4:00–4:30 PM delivery window, and shipping rates of $6.40 and $12.80.">
+</picture>
+
+“Package tracking” becomes “Know when to be home.” [Open the parcel tracker](examples/README.md#parcel-tracker)
+to adjust the enlarged alert, delivery window, and prices. Each is a crop of the screen inside the phone.
+
+</details>
+
+<details>
+<summary><strong>Watch us edit and export the parcel tracker in 14 seconds</strong></summary>
+
+![A headline changes from Real-time notifications to Your parcel is 3 stops away. The editor highlights the last three words and exports three iPhone and three Android PNGs.](docs/images/readme/parcel-walkthrough.webp)
+
+[Open the video (MP4)](docs/images/readme/parcel-tracker.mp4)
+
+</details>
+
+**For app developers and small teams** shipping to the App Store, Google Play, or Microsoft Store,
+the [next release](examples/README.md#try-a-release-update) starts with the same project.
+Update your captures, review the copy in a pull request, and regenerate the PNGs locally or in CI.
+No account, cloud service, or AI provider required.
 
 ## Quick start
 
@@ -64,7 +100,14 @@ New projects live in the editor's library. To keep a project in your app's repos
 `ss-studio .` there: it offers to create the project in a `screenshot-studio` folder. Stop the
 editor with Ctrl+C in its terminal.
 
-![Screenshot Studio connected multi-artboard editor](docs/images/readme/editor-overview.png)
+![Three connected iPhone slides in the editor. The enlarged delivery alert is selected, with its source image and crop controls on the right.](docs/images/readme/parcel-editor.webp)
+
+<details>
+<summary>Watch an import, a headline edit, and a five-file export (22-second GIF)</summary>
+
+![Import the connected launch project, edit its headline, and export five PNGs](docs/images/readme/demo.gif)
+
+</details>
 
 ### With your own agent
 
@@ -118,6 +161,9 @@ Homebrew, `npx`, export-only installs, and what runs on each system are in
 
 ## Features
 
+A code-first, open-source editor for the App Store, Google Play, and Microsoft Store. The visual
+editor, CLI, and optional coding agent all work on the same project file.
+
 | | What you get | Read more |
 |---|---|---|
 | **Visual editor** | Focus and Overview modes, connected panorama canvases, groups, snapping, inline text, undo, and an **Issues** list with Go to and Fix. | [Screens below](#what-it-looks-like) |
@@ -137,11 +183,13 @@ generators: [Comparison](docs/comparison.md).
 
 ### What it looks like
 
-The screenshots use the bundled [`connected-launch`](examples/README.md) example: one connected
-campaign across App Store iPhone, Google Play phone, and Web desktop.
+The [`connected-launch` example](examples/README.md#other-examples) shows a panorama across
+iPhone screens alongside Google Play phone and Web desktop designs.
 
 <details>
-<summary><strong>Project library, recent projects, inspector, sizes, and export</strong></summary>
+<summary><strong>Connected canvas, project library, inspector, sizes, and export</strong></summary>
+
+![Screenshot Studio connected multi-artboard editor](docs/images/readme/editor-overview.png)
 
 Start with a guided project or import an existing folder, project ZIP, or JSON document.
 
@@ -173,16 +221,15 @@ pace **4:52/km** and its target range **4:45–5:00/km** into focus.
 
 ![Paceway's original screen, a draft dominated by the 1:15 countdown, and a revised cover showing pace and target with the same headline and shoe illustration.](docs/images/readme/critic-paceway.webp)
 
-Choose **Make it sell** in the editor's Agent panel, or ask your own agent. The agent writes an art
-brief from your app's icon, captures, and brief, then gives each slide one headline that says what
-changes for the user and shows that promise in a capture, or asks you for the missing one. **Run critic** reviews the set, and nothing
-changes until you choose which findings to apply.
+“Package tracking” tells shoppers the name of a feature. “Know when to be home” gives them a reason
+to use it. The [parcel tracker example](examples/README.md#parcel-tracker) pairs that headline
+with a close-up of the delivery window.
 
-![A typical self-made iPhone set, the same captures after Make it sell with Claude Code, and the Google Play set from the same run](docs/images/readme/agent-make-it-sell.png)
+Choose **Make it sell** in the editor's Agent panel or ask your own agent to match each headline
+to evidence in your captures. **Run critic** checks the exported set. You choose which findings
+to apply.
 
-Top row: a typical self-made iPhone set. Below it: one **Make it sell** run with Claude Code on
-Opus 5.5, two critic passes, and three short follow-ups, for the App Store and Google Play.
-[How it works and what the critic checks](docs/agents.md#make-screenshots-that-sell).
+[See a recorded agent run and the critic's review process](docs/agents.md#make-screenshots-that-sell).
 
 ## How it works
 
@@ -201,6 +248,9 @@ and the editor and the CLI draw through the same renderer. Destinations, device 
 sizes, and frames are separate concepts: [Project format](docs/project-format.md).
 
 ## Documentation
+
+Ask questions and share ideas in [Discussions](https://github.com/VitaliiDeveloper/Screenshot-Studio/discussions)
+or report bugs in [Issues](https://github.com/VitaliiDeveloper/Screenshot-Studio/issues/new/choose).
 
 | I want to… | Read |
 |---|---|

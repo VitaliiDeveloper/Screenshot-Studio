@@ -1,0 +1,441 @@
+{
+  "meta": {
+    "name": "Pasta Night",
+    "schemaVersion": 1
+  },
+  "fonts": [
+    {
+      "family": "Fraunces",
+      "source": "google",
+      "path": "assets/fonts/fraunces-900.ttf",
+      "weight": 900
+    }
+  ],
+  "preferredExportLayoutId": "default",
+  "layouts": [
+    {
+      "id": "default",
+      "name": "Campaign",
+      "mode": "isolated",
+      "screenSetPolicies": [
+        {
+          "platform": "apple",
+          "device": "iphone",
+          "locale": "en",
+          "mode": "synchronized"
+        }
+      ],
+      "screens": [
+        {
+          "platform": "apple",
+          "device": "iphone",
+          "id": "hero",
+          "name": "Recipe overview",
+          "locale": "en",
+          "direction": "ltr",
+          "artboard": {
+            "width": 1206,
+            "height": 2622
+          },
+          "background": {
+            "type": "linear-gradient",
+            "from": "#FFDB84",
+            "to": "#FFD363",
+            "angle": 90
+          },
+          "elements": [
+            {
+              "type": "text",
+              "id": "headline",
+              "x": 32,
+              "y": 601,
+              "width": 1142,
+              "height": 444,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Headline",
+              "role": "heading",
+              "content": "Pasta in\n20 minutes",
+              "fontFamily": "Fraunces",
+              "size": 160,
+              "weight": 900,
+              "lineHeight": 1,
+              "letterSpacing": -5,
+              "align": "center",
+              "verticalAlign": "middle",
+              "color": "#331D18"
+            },
+            {
+              "type": "image",
+              "id": "illustration",
+              "x": 137,
+              "y": 70,
+              "width": 932,
+              "height": 557,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Pasta Night illustration",
+              "assetUrl": "assets/twirl.webp",
+              "fit": "contain",
+              "cornerRadius": 0
+            },
+            {
+              "type": "device-frame",
+              "id": "phone",
+              "x": 103,
+              "y": 1102,
+              "width": 1000,
+              "height": 2066,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Recipe screen",
+              "deviceType": "phone-island-silver",
+              "assetUrl": "assets/recipe.webp",
+              "fit": "cover"
+            }
+          ]
+        },
+        {
+          "platform": "apple",
+          "device": "iphone",
+          "id": "portions",
+          "name": "Ingredient list",
+          "locale": "en",
+          "direction": "ltr",
+          "artboard": {
+            "width": 1206,
+            "height": 2622
+          },
+          "background": {
+            "type": "linear-gradient",
+            "from": "#FFC4BF",
+            "to": "#FFAAA2",
+            "angle": 90
+          },
+          "elements": [
+            {
+              "type": "text",
+              "id": "headline",
+              "x": 32,
+              "y": 601,
+              "width": 1142,
+              "height": 444,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Headline",
+              "role": "heading",
+              "content": "Scale recipes\nfrom 2 to 4",
+              "fontFamily": "Fraunces",
+              "size": 160,
+              "weight": 900,
+              "lineHeight": 1,
+              "letterSpacing": -5,
+              "align": "center",
+              "verticalAlign": "middle",
+              "color": "#331D18"
+            },
+            {
+              "type": "image",
+              "id": "illustration",
+              "x": 32,
+              "y": 134,
+              "width": 1142,
+              "height": 448,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Pasta Night illustration",
+              "assetUrl": "assets/friends.webp",
+              "fit": "contain",
+              "cornerRadius": 0
+            },
+            {
+              "type": "device-frame",
+              "id": "phone",
+              "x": 103,
+              "y": 1102,
+              "width": 1000,
+              "height": 2066,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Recipe screen",
+              "deviceType": "phone-island-silver",
+              "assetUrl": "assets/portions.webp",
+              "fit": "cover"
+            }
+          ]
+        },
+        {
+          "platform": "apple",
+          "device": "iphone",
+          "id": "timer",
+          "name": "Cooking timer",
+          "locale": "en",
+          "direction": "ltr",
+          "artboard": {
+            "width": 1206,
+            "height": 2622
+          },
+          "background": {
+            "type": "linear-gradient",
+            "from": "#B5E4D6",
+            "to": "#8BD6BF",
+            "angle": 90
+          },
+          "elements": [
+            {
+              "type": "text",
+              "id": "headline",
+              "x": 32,
+              "y": 601,
+              "width": 1142,
+              "height": 444,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Headline",
+              "role": "heading",
+              "content": "Start the\nsauce timer",
+              "fontFamily": "Fraunces",
+              "size": 160,
+              "weight": 900,
+              "lineHeight": 1,
+              "letterSpacing": -5,
+              "align": "center",
+              "verticalAlign": "middle",
+              "color": "#331D18"
+            },
+            {
+              "type": "image",
+              "id": "illustration",
+              "x": 43,
+              "y": 114,
+              "width": 1120,
+              "height": 481,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Pasta Night illustration",
+              "assetUrl": "assets/simmer.webp",
+              "fit": "contain",
+              "cornerRadius": 0
+            },
+            {
+              "type": "device-frame",
+              "id": "phone",
+              "x": 103,
+              "y": 1102,
+              "width": 1000,
+              "height": 2066,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Recipe screen",
+              "deviceType": "phone-island-silver",
+              "assetUrl": "assets/timer.webp",
+              "fit": "cover"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "original",
+      "name": "Original",
+      "mode": "isolated",
+      "screens": [
+        {
+          "platform": "apple",
+          "device": "iphone",
+          "id": "hero",
+          "name": "Recipe overview",
+          "locale": "en",
+          "direction": "ltr",
+          "artboard": {
+            "width": 1206,
+            "height": 2622
+          },
+          "background": {
+            "type": "linear-gradient",
+            "from": "#FFF9EF",
+            "to": "#F4D6B6",
+            "angle": 95
+          },
+          "elements": [
+            {
+              "type": "text",
+              "id": "headline",
+              "x": 40,
+              "y": 90,
+              "width": 1126,
+              "height": 224,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Headline",
+              "role": "heading",
+              "content": "Recipe details",
+              "fontFamily": "Screenshot Studio Display",
+              "size": 112,
+              "weight": 600,
+              "lineHeight": 1,
+              "letterSpacing": -2.5,
+              "align": "center",
+              "verticalAlign": "middle",
+              "color": "#5D2919"
+            },
+            {
+              "type": "device-frame",
+              "id": "phone",
+              "x": 111,
+              "y": 384,
+              "width": 984,
+              "height": 2033,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Recipe overview",
+              "deviceType": "phone-island-silver",
+              "assetUrl": "assets/recipe.webp",
+              "fit": "cover"
+            }
+          ]
+        },
+        {
+          "platform": "apple",
+          "device": "iphone",
+          "id": "portions",
+          "name": "Ingredient list",
+          "locale": "en",
+          "direction": "ltr",
+          "artboard": {
+            "width": 1206,
+            "height": 2622
+          },
+          "background": {
+            "type": "linear-gradient",
+            "from": "#FFF9EF",
+            "to": "#F4D6B6",
+            "angle": 95
+          },
+          "elements": [
+            {
+              "type": "text",
+              "id": "headline",
+              "x": 40,
+              "y": 90,
+              "width": 1126,
+              "height": 224,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Headline",
+              "role": "heading",
+              "content": "Ingredients",
+              "fontFamily": "Screenshot Studio Display",
+              "size": 112,
+              "weight": 600,
+              "lineHeight": 1,
+              "letterSpacing": -2.5,
+              "align": "center",
+              "verticalAlign": "middle",
+              "color": "#5D2919"
+            },
+            {
+              "type": "device-frame",
+              "id": "phone",
+              "x": 111,
+              "y": 384,
+              "width": 984,
+              "height": 2033,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Ingredient list",
+              "deviceType": "phone-island-silver",
+              "assetUrl": "assets/portions.webp",
+              "fit": "cover"
+            }
+          ]
+        },
+        {
+          "platform": "apple",
+          "device": "iphone",
+          "id": "timer",
+          "name": "Cooking timer",
+          "locale": "en",
+          "direction": "ltr",
+          "artboard": {
+            "width": 1206,
+            "height": 2622
+          },
+          "background": {
+            "type": "linear-gradient",
+            "from": "#FFF9EF",
+            "to": "#F4D6B6",
+            "angle": 95
+          },
+          "elements": [
+            {
+              "type": "text",
+              "id": "headline",
+              "x": 40,
+              "y": 90,
+              "width": 1126,
+              "height": 224,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Headline",
+              "role": "heading",
+              "content": "Cooking mode",
+              "fontFamily": "Screenshot Studio Display",
+              "size": 112,
+              "weight": 600,
+              "lineHeight": 1,
+              "letterSpacing": -2.5,
+              "align": "center",
+              "verticalAlign": "middle",
+              "color": "#5D2919"
+            },
+            {
+              "type": "device-frame",
+              "id": "phone",
+              "x": 111,
+              "y": 384,
+              "width": 984,
+              "height": 2033,
+              "rotation": 0,
+              "opacity": 1,
+              "locked": false,
+              "visible": true,
+              "name": "Cooking timer",
+              "deviceType": "phone-island-silver",
+              "assetUrl": "assets/timer.webp",
+              "fit": "cover"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
