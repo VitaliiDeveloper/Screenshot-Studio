@@ -22,7 +22,10 @@ describe("site build", () => {
     const { outDir } = buildSite({ outDir: join(temp(), "site") });
     const html = readFileSync(join(outDir, "index.html"), "utf8");
 
-    for (const asset of ["set/en-01.webp", "set/ar-03.webp", "set/en-web.webp", "agent-make-it-sell.png"]) {
+    for (const asset of [
+      "demo.mp4", "demo.webm", "demo.vtt", "demo-poster.webp",
+      "set/en-01.webp", "set/ar-03.webp", "set/en-web.webp", "agent-make-it-sell.png",
+    ]) {
       expect(existsSync(join(outDir, "assets", asset))).toBe(true);
     }
     expect(existsSync(join(outDir, "fonts/screenshot-studio-display-extrabold-v1.woff2"))).toBe(true);

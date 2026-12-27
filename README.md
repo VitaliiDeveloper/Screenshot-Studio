@@ -8,6 +8,44 @@ headlines, images and frames individually, then export exact-size PNGs locally.
 
 [Start with your agent](#with-your-own-agent) · [Open the editor](#with-the-editor) · [Automate with the CLI](#cli-only)
 
+<a href="site/assets/demo.mp4">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="site/assets/demo-poster.webp">
+    <img src="docs/images/readme/demo.gif" alt="Paceway walkthrough. Start with a run screenshot, draft two layouts with an agent, refine the crop and export four PNGs in English and German.">
+  </picture>
+</a>
+
+**[Full walkthrough (2 min, MP4)](site/assets/demo.mp4)** ·
+[Get the source images](https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/4850ce3e8f3e1c57cda71dc524436adf45a51986/examples/paceway-inputs.zip) ·
+[Open the editable draft](https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/4850ce3e8f3e1c57cda71dc524436adf45a51986/examples/paceway-draft.zip) ·
+[Get the finished project](https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/4850ce3e8f3e1c57cda71dc524436adf45a51986/examples/paceway-final.zip)
+
+## For a web page
+
+Paceway’s run screen shows a timer, distance, heart rate and pace. We cropped the **4:52/km**
+reading and its target range from that screenshot. The desktop layout puts them beside the
+runner. On mobile they sit below the illustration.
+
+<details>
+<summary>Compare the original screenshot with both English layouts</summary>
+
+<picture>
+  <source media="(max-width: 640px)" srcset="docs/images/readme/web-overview-mobile.webp">
+  <img src="docs/images/readme/web-overview.webp" alt="The run screen and two web layouts. Both pair Hold your pace with the original 4:52/km reading and its 4:45–5:00/km target.">
+</picture>
+
+</details>
+
+To follow along without an agent, choose **Import → Project ZIP** and open the editable draft.
+Change **Your** to **Hold your** on both layouts. On desktop, select **Live pace** and set the
+crop zoom to **2×**. Add German in **Locales**, translate the headlines, then export both
+sizes and languages as one PNG bundle.
+
+[Make it with your own capture](docs/agents.md#make-a-landing-page-image) ·
+[Translate a larger set](docs/localization.md)
+
+## For an app store listing
+
 <picture>
   <source media="(max-width: 640px)" srcset="docs/images/readme/before-after-mobile.webp">
   <img src="docs/images/readme/before-after.webp" alt="The original sleep, running and planning screens beside their store covers. The covers highlight a bedtime session, a runner's pace and the next task.">
@@ -15,29 +53,6 @@ headlines, images and frames individually, then export exact-size PNGs locally.
 
 [Try Cove, Paceway, or Folio](docs/agents.md#from-app-screens-to-store-screenshots) ·
 [See why the pace screen changed](#make-screenshots-that-sell)
-
-## For a web page
-
-Paceway's run screen shows a timer, distance, heart rate and pace. For the landing page,
-we cropped the **4:52/km** reading and its target range from that screenshot. The desktop
-layout puts them beside the runner. On mobile they sit below the illustration.
-
-<picture>
-  <source media="(max-width: 640px)" srcset="docs/images/readme/web-overview-mobile.webp">
-  <img src="docs/images/readme/web-overview.webp" alt="The Paceway run screen and two web layouts. Both pair the headline Hold your pace with the original 4:52/km reading and its 4:45–5:00/km target.">
-</picture>
-
-[Download the editable Web project (ZIP, 344 KB)](https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/349ded571db5a293ab86824880d4d17dfb023edc/examples/paceway-web.zip) ·
-[Make it with your own capture](docs/agents.md#make-a-landing-page-image)
-
-<details>
-<summary>Watch how we edit Paceway and export both web layouts (12-second GIF)</summary>
-
-![Change Your pace to Hold your pace, zoom in on the live pace and export desktop and mobile PNGs.](docs/images/readme/demo.gif)
-
-</details>
-
-## For an app store listing
 
 Use a sequence to show what someone can do with your app. [Explore three editable examples](examples/README.md).
 

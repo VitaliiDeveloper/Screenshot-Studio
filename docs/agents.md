@@ -81,8 +81,8 @@ miss a guide nested in a subfolder. Reuse an existing project without running `i
 
 ### Make a landing page image
 
-The [two Paceway layouts in the README](../README.md#for-a-web-page) use the same screenshot
-and illustration. [Download the editable Web project (ZIP, 344 KB)](https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/349ded571db5a293ab86824880d4d17dfb023edc/examples/paceway-web.zip)
+The [Paceway walkthrough](../README.md#for-a-web-page) uses one screenshot and one illustration.
+[Download the finished project (ZIP, 345 KB)](https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/4850ce3e8f3e1c57cda71dc524436adf45a51986/examples/paceway-final.zip)
 and choose **Import** → **Project ZIP** → **Import managed copy**. Select **Live pace** on
 the desktop canvas and move the crop zoom from 2× to 1× to see what the crop leaves out.
 Switch to Web mobile to compare the portrait layout.
