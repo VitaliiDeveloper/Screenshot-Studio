@@ -81,20 +81,20 @@ miss a guide nested in a subfolder. Reuse an existing project without running `i
 
 ### Make a landing page image
 
-The [Web image in the README](../README.md#for-a-web-page) uses this
-[editor capture](images/readme/editor-overview.png). [Download the editable Web example (ZIP, 0.5 MB)](https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/21716daf868e40d60484fca6224a02616c093c56/examples/web-overview.zip)
-and choose **Import** → **Project ZIP** → **Import managed copy**. Try changing the headline
-without moving the frame. To build your own version, give your agent a capture and a brief.
+The [two Paceway layouts in the README](../README.md#for-a-web-page) use the same screenshot
+and illustration. [Download the editable Web project (ZIP, 344 KB)](https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/349ded571db5a293ab86824880d4d17dfb023edc/examples/paceway-web.zip)
+and choose **Import** → **Project ZIP** → **Import managed copy**. Select **Live pace** on
+the desktop canvas and move the crop zoom from 2× to 1× to see what the crop leaves out.
+Switch to Web mobile to compare the portrait layout.
 
-> Use Screenshot Studio to make one Web desktop image in ./web-launch. Use the screenshot
-> of the editor in Overview. Show all three screens together in a browser frame under the
-> headline “See every screen at once”. Keep the text and frame editable. Export the PNG and
-> check that the frame clears the headline and all three screens are visible.
+To try the same approach on your own product, give your agent a screenshot, an illustration
+you can use and a brief like this one.
 
-To do the same on the canvas, choose **New project** → **Web** → **Desktop** →
-**Web desktop**. Replace the placeholder with your capture. Center the headline. Move the frame
-below it and enlarge it until the key detail is easy to read. Export a **PNG bundle** and check
-the PNG at the width it will occupy on the page.
+> Use Screenshot Studio to create a Web desktop and a Web mobile image in ./web-launch.
+> Use the supplied running screen and runner illustration. Set the headline to “Hold your pace.”
+> Crop the live pace and target range from the screenshot. Keep the numbers in the screenshot
+> layer and the headline editable. Put the reading beside the runner on desktop and below the
+> illustration on mobile. Check both layouts for clipping and export both PNGs.
 
 **Web** is a destination with preset output sizes. **Web Share** adds a static review gallery
 to PNGs from any destination. You can send that gallery for review without publishing a site.

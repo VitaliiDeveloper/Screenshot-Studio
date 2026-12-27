@@ -18,13 +18,24 @@ headlines, images and frames individually, then export exact-size PNGs locally.
 
 ## For a web page
 
-Show one feature in use. For this landing page image, we put Screenshot Studio's own Overview
-inside a browser frame so you can see three screens side by side.
+Paceway's run screen shows a timer, distance, heart rate and pace. For the landing page,
+we cropped the **4:52/km** reading and its target range from that screenshot. The desktop
+layout puts them beside the runner. On mobile they sit below the illustration.
 
-![“See every screen at once” above three connected screenshots in a browser frame.](docs/images/readme/web-overview.webp)
+<picture>
+  <source media="(max-width: 640px)" srcset="docs/images/readme/web-overview-mobile.webp">
+  <img src="docs/images/readme/web-overview.webp" alt="The Paceway run screen and two web layouts. Both pair the headline Hold your pace with the original 4:52/km reading and its 4:45–5:00/km target.">
+</picture>
 
-[Download the editable project (ZIP, 0.5 MB)](https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/21716daf868e40d60484fca6224a02616c093c56/examples/web-overview.zip) ·
+[Download the editable Web project (ZIP, 344 KB)](https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/349ded571db5a293ab86824880d4d17dfb023edc/examples/paceway-web.zip) ·
 [Make it with your own capture](docs/agents.md#make-a-landing-page-image)
+
+<details>
+<summary>Watch how we edit Paceway and export both web layouts (12-second GIF)</summary>
+
+![Change Your pace to Hold your pace, zoom in on the live pace and export desktop and mobile PNGs.](docs/images/readme/demo.gif)
+
+</details>
 
 ## For an app store listing
 
@@ -145,13 +156,6 @@ editor with Ctrl+C in its terminal.
 
 ![Three connected iPhone slides in the editor. The enlarged delivery alert is selected, with its source image and crop controls on the right.](docs/images/readme/parcel-editor.webp)
 
-<details>
-<summary>Watch an import, a headline edit, and a five-file export (22-second GIF)</summary>
-
-![Import the connected launch project, edit its headline, and export five PNGs](docs/images/readme/demo.gif)
-
-</details>
-
 ### CLI only
 
 No window opens: every step is a command, so a script, CI, or a coding agent can run it.
@@ -223,13 +227,15 @@ generators: [Comparison](docs/comparison.md).
 
 ### What it looks like
 
-The [`connected-launch` example](examples/README.md#other-examples) shows a panorama across
-iPhone screens alongside Google Play phone and Web desktop designs.
+Open the [Paceway Web project](#for-a-web-page) to try a crop, or the
+[parcel tracker](examples/README.md#parcel-tracker) to edit a device frame on a connected canvas.
 
 <details>
-<summary><strong>Connected canvas, project library, inspector, sizes, and export</strong></summary>
+<summary><strong>Crop, project library, device frame, sizes, and export</strong></summary>
 
-![Screenshot Studio connected multi-artboard editor](docs/images/readme/editor-overview.png)
+Select **Live pace** in Paceway. Adjust the crop while keeping the target range visible.
+
+![The live pace crop at 2× in the editor, with its source and zoom control in the inspector.](docs/images/readme/editor-overview.png)
 
 Start with a guided project or import an existing folder, project ZIP, or JSON document.
 
@@ -239,18 +245,18 @@ Return to recent projects without moving or rewriting their source files.
 
 ![Screenshot Studio recent projects](docs/images/readme/recent-projects.png)
 
-Select a device frame to adjust its transform, screenshot content, and frame preset.
+In the parcel tracker, select **Delivery alert** to adjust the phone frame and its screenshot.
 
 ![Screenshot Studio device frame inspector](docs/images/readme/device-frame-inspector.png)
 
-Add export sizes from the sizes bar, then select a screen to manage its synchronized structure
-and background.
+In Paceway, switch from Web desktop to mobile in the sizes bar. The portrait layout has its own
+headline position and screenshot crop.
 
-![Screenshot Studio screen and output variants](docs/images/readme/screen-variants.png)
+![Paceway portrait layout selected in the editor at 390 × 844](docs/images/readme/screen-variants.png)
 
 Export the checked destinations, sizes, and locales as one PNG bundle, with a preview of its paths.
 
-<img src="docs/images/readme/export-dialog.png" alt="Screenshot Studio export dialog" width="560">
+<img src="docs/images/readme/export-dialog.png" alt="The export dialog lists two PNGs, one for desktop and one for mobile." width="560">
 
 </details>
 
