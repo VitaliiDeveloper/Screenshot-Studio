@@ -63,9 +63,13 @@ Check in this order; the first items cost the most installs.
    or two in one headline, is a finding; so is an accent that marks an outcome on one slide and a
    whole line on the next. A headline without one is not. A word the capture or brief does not
    support ("live", "exactly", "instantly") is a finding. Read the headline without the UI.
-   If it could label a menu or fit an unrelated app, look for a more compelling decision,
-   result or constraint in the capture. Preserve useful specifics when rewriting. Give any
-   comparison its period and make clear when a number describes the example on screen.
+   Cover the strongest detail in this capture. Could the same line sell a basic rival
+   without that detail? In a copy finding, name the lost distinction and carry it into
+   the actual replacement. Reject a rewrite that only adds a category keyword or drops
+   the useful quantity, method or comparison you just identified. Repeating a detail
+   that's unreadable at thumbnail size can be the right choice. If the evidence is ordinary,
+   avoid inventing a difference. Give any comparison its period and make clear when a number
+   describes the example on screen.
 4. **Proof.** Every slide shows real in-app UI, and its capture visibly shows what its headline
    promises: the feature's own screen or its result, not a tab, button, or icon that leads to it. A
    headline or subline about a feature or action the capture does not show is a major finding; the fix is a
@@ -90,11 +94,15 @@ Check in this order; the first items cost the most installs.
 7. **One system, made for this app.** Compare type, palette, grid, margins and device style with
    `element get`. Preserve deliberate changes in scale and placement that make each benefit easier
    to see. Inspect **every adjacent pair** (1–2, 2–3 and onward) with words and colours hidden
-   mentally. Compare where the proof sits, what dominates and the reading order. A repeated
-   composition across different benefits is a finding even when another slide breaks the pattern.
-   A changed illustration, frame or small offset alone cannot resolve it. Name both slides and
-   suggest a new position for the more self-contained detail or a change in hierarchy if moving
-   it would hide proof.
+   mentally. Compare where the proof sits, what dominates and the reading order. Then check
+   the whole strip. Shuffling three centred bands of title, picture and UI can pass the
+   pair check and still feel generic. When this happens, show how to rebuild one slide
+   around the proof. Suggest a shared alignment, a close-up or a scene with space for
+   type. Moving the same three bands into another order leaves the problem intact.
+   Repeating a composition across different benefits is a finding even when another slide
+   breaks the pattern. A changed illustration, frame or small offset alone cannot resolve it.
+   Name both slides. Suggest a new position for the more self-contained detail or a change
+   in hierarchy if moving it would hide proof.
    Check the proposed fix against both neighbours. Preserve deliberate matched comparisons
    and explicit user requests. Try copy fixes in place before moving a strong composition.
    The palette and content come from the app (its icon, its UI, its real data); a set that would pass

@@ -56,10 +56,15 @@ the app's own cues change the choice. On a direct edit, choose without asking th
 
 ### Choose the palette and composition together
 
-Before generating art, privately compare two openings for the same promise. Build one around
-the content and one around the interaction. Change both the lightness of the background and
-the way the eye reaches the proof. Pick the one that makes this product recognizable fastest
-with its name covered. Honour a chosen direction or supplied brand palette.
+Find the strongest reason to choose this app over a basic alternative in the same category.
+Point to the visible detail that makes the difference. If the same item appears in several
+states, follow what the shopper can do with it. Never imply automatic steps between captures.
+
+Before generating art, privately compare two **whole strips** for that promise. Build one
+around the result and one around how the shopper reaches it. Change the dominant shapes,
+alignment and path through the UI as well as the background lightness. Pick the one that
+makes the benefit recognizable fastest with the name covered. Honour a chosen direction or
+supplied brand palette.
 
 Start with the strongest evidence across the captures. Use the table to reason from what
 the shopper sees, even when two apps share a category.
@@ -132,32 +137,38 @@ brief in your reply, every answer drawn from them:
    UI's selected state. Name the type character and, when illustrated, the technique.
 4. **Tone:** two or three words, each tied to a choice ("calm": muted gradient, wide margins;
    "quick": heavy type, tight crops).
-5. **Proof inventory:** for every claim, the capture and region that shows it, or "none".
+5. **Proof inventory.** Pair each proposed headline with its capture region and the
+   concrete detail the shopper should remember. If you have to explain that detail in
+   the brief because the headline omits it and the preview buries it, rewrite the line.
 6. **Look.** Choose how to present the evidence using "Looks" below.
 7. **The set's idea.** Name a visual link specific to this app, such as a parcel route that
    crosses the set or an illustrated guide reacting to each result. A repeated phone, character
    or palette alone tells little. Give the subject a new job on each slide.
-8. **Composition.** Place the real UI first. For each slide give the proof region, which
-   edge it sits against, and the space this leaves for the headline and scene. Plan the whole
-   strip before generating any art.
+8. **Composition.** Name the visual relationship in this UI that shaped the strip and why
+   the other arrangement hid something important. Identify where the eye goes on each slide.
 
 ### Block out the captures first
 
-Imagine the artwork and type switched off. Would the captures alone lead the eye through
-different benefits? Choose an anchor from the shape and position of the evidence:
+Start with the real UI. Take a line, proportion or direction of movement from the proof
+and use it to place the other elements. Different shapes suggest different arrangements.
 
-- A compact result near the top of a capture can lead as a large frameless detail in the
-  upper half. Put the explanation and scene underneath. Keep the label, value and context.
-- A feature farther down can stay at its natural scale in a phone entering from the top edge.
-  Keep the lower bezel in view and use the space beneath for the promise.
-- When the full screen context matters, bring a framed phone up from the bottom. Let the
-  caption and scene share the open area above, side by side if both stay readable.
+- A tall sequence of related rows can set a common left edge for the title and details.
+  Let a large illustration enter from the opposite side into free space.
+- An isolated control can hold the centre at close range. Wrap the scene around its
+  outside edge, with the caption in the quietest corner.
+- For a wide comparison, keep both endpoints together. Give the panel the full width
+  and share a band between the caption and illustration, aligned to the relevant endpoint.
 
-Before requesting art, read **each adjacent pair** in order, including across groups of three.
-For every slide name the position of the proof (top, middle or bottom), the dominant element
-and the top-to-bottom reading order. Give neighbours a different proof position and a different
-silhouette. For example, a headline above an enlarged detail with art underneath can bridge
-a bottom phone and a close-up at the top. Keep the opening and closing compositions distinct.
+Choose an arrangement for the strip based on how people use the product. If they scan
+values, let a shared axis join the headline to the important figure. For a sequence of
+actions, move closer to the same item as its state changes. When the scene carries the
+experience, place type and UI in its open space. These are alternatives, not a slide order.
+Sketch the most distinctive slide first. Reserve this space in the art brief, including
+which side needs to stay clear. Never cover proof or shrink UI to force a split.
+
+Before requesting art, inspect **each adjacent pair**, including across groups of three.
+Vary the dominant shape, scale or reading path enough to tell neighbours apart at a glance.
+Moving the proof vertically is one option. Keep the opening and closing compositions distinct.
 
 If neighbours repeat, change the placement of the more self-contained result, then check both
 sides of that slide. A new picture, a different bezel, a colour swap or a small offset still
@@ -174,8 +185,8 @@ aspect ratio and open space each illustration needs only after the sequence work
    eight words, the slide is not understood yet.
 2. Order for the store shelf. Search shows only the first slides (on the App Store one to three, and
    an app preview video takes one place), so they carry the decision:
-   - Slide 1: the main outcome in the user's words ("Fall asleep in 10 minutes", not "Sleep tracking
-     feature"), with the strongest real UI.
+   - Slide 1: the strongest reason to choose this product, in the user's words, with the real UI
+     that proves it. A session length can describe the activity, never guarantee time to a result.
    - Slides 2–3: the next two reasons to install, or problem → solution.
    - Social proof by slide 3 or 4, only with real numbers from the brief. Never invent ratings,
      reviews, awards, or press quotes; without real numbers there is no proof slide, so say which
@@ -202,13 +213,19 @@ aspect ratio and open space each illustration needs only after the sequence work
 
 - Headline: 2–6 words, one idea, a verb or an outcome, readable at thumbnail size.
 - Subline: optional, at most about ten words of proof or context, never repeating the headline.
-- Draft a concrete promise and a customer's question for the opener. Keep the line that gives
-  the clearest reason to install even if the fine print disappears. A question earns its place
-  when the answer is obvious at thumbnail size. Put a tiny answer in the headline or subline.
-- Read the headlines alone. Replace a line that could sell an unrelated app with the specific
-  object, action or constraint the shopper cares about. For example, a departures board showing
-  a last train at 11:42 can support “Catch the last train” with “11:42 tonight” beneath it.
-  Let each next line add a distinct payoff. Vary sentence structure and keep one voice.
+- Write the specific version first. Extract a useful constraint, comparison, method or
+  change of state from the screen. What can the shopper decide or do because of it?
+  Lead with that payoff. A question needs a visible answer.
+- **Same-category test.** Hide the detail you picked. Would the headline still work on
+  a simpler rival's screen without it? If so, recover the missing distinction in the line.
+  “Plan your journey” and “Track train times” both miss the value of a last departure
+  marked on a timetable. “Catch the last train” needs that exact evidence.
+- Keep a meaningful quantity with its purpose when it changes the choice. “Pack for
+  seven days” explains why a week-long packing list matters. A sample count of items
+  alone rarely does. A small UI label is worth repeating when it carries the selling point.
+  If no distinct advantage is visible, use the clearest supported action. Never claim exclusivity.
+- Read the headlines alone in order. Let each add a distinct payoff. When the same item
+  connects screens, carry its purpose through the story. Keep one voice.
 - Sell the change, not the feature: "Cloud sync" → "Your notes on every device". Say "so you can …"
   after the feature; the end of that sentence is the headline. When the audience searches for a
   capability by name ("RAW editing", "2FA codes"), keep the name and put the outcome in the subline.
@@ -347,15 +364,17 @@ re-export until:
   and words. Compare slides 1–2, 2–3 and so on through the last slide, also after revisions.
   Check the actual frame and crop positions with `element get`. If adjacent benefits repeat
   a layout, recompose one using "Block out the captures first", re-export and recheck both
-  neighbours. Check the opening against the closer too;
+  neighbours. Check the opening against the closer too. If the product's own structure
+  disappeared in three interchangeable bands, restore it before signing off;
 - inspect the actual art at thumbnail size. Can you identify the technique from its edges,
   tone and depth without reading the prompt? If the marks disappear, simplify the surrounding
   composition and give the strongest silhouette more room. Keep approval and generation limits;
 - mentally hide the phone and swap the pictured objects. If the same campaign could sell an
   unrelated category, revisit the typography, contrast or composition before adding decoration.
   Restore the complete view and check that the app's own details still lead;
-- the headlines alone, in order, make one argument (what changes for me, why believe it, how it
-  works), not a list of release notes.
+- read the headlines alone as one argument. After feedback, check each replacement against
+  the original proof inventory. Keep the more specific supported line if a suggested edit
+  reduces the promise to a category or feature name. Explain any skipped recommendation.
 
 Export one screen at a time while iterating. After the last edit, export the full locale again.
 A single-screen export leaves the previous bundle unchanged. In your final reply, list
