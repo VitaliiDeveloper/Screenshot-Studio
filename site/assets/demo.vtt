@@ -1,0 +1,53 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.400
+One screenshot. Four web graphics.
+Start with the editable Paceway draft.
+
+00:00:02.400 --> 00:00:07.200
+Open the Paceway draft from the CLI.
+Unzip the draft into Paceway. Run ss-studio . inside that folder.
+
+00:00:07.200 --> 00:00:09.600
+Open the Agent panel.
+Choose a supported, signed-in agent. The editor loads its guides.
+
+00:00:09.600 --> 00:00:12.600
+Ask for one change across both layouts.
+Change “Your” to “Hold your” on desktop and mobile.
+
+00:00:12.600 --> 00:00:14.400
+Watch the agent edit the project.
+The chat shows each change. Waiting time is shortened.
+
+00:00:14.400 --> 00:00:16.800
+Review the headline and keep the changes.
+The agent updated the same two editable text layers.
+
+00:00:16.800 --> 00:00:20.400
+Crop the pace reading at 2×.
+Select the screenshot and drag Cover crop until the timer disappears.
+
+00:00:20.400 --> 00:00:23.400
+Using Codex? Add the skill once.
+Use a second terminal in Paceway. Install the skill and start a fresh Codex session.
+
+00:00:23.400 --> 00:00:27.000
+Ask for German with $screenshot-studio.
+Keep the brand and app screenshot unchanged.
+
+00:00:27.000 --> 00:00:29.400
+Compare the German layouts.
+Switch to de and check desktop and mobile.
+
+00:00:29.400 --> 00:00:33.600
+Check the text and export the PNGs.
+Run screenshots check --render --strict, then screenshots export.
+
+00:00:33.600 --> 00:00:36.000
+Desktop and mobile, in two languages.
+Find all four PNGs under export/web.
+
+00:00:36.000 --> 00:00:39.600
+One project. Four PNGs.
+Try it with your own screenshot.

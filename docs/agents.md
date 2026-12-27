@@ -79,22 +79,75 @@ folder in your agent. Ask it to follow the generated `AGENTS.md` and use the `sc
 `CLAUDE.md` points Claude Code at the same guide. An agent opened at the repository root may
 miss a guide nested in a subfolder. Reuse an existing project without running `init` again.
 
+### Follow the Paceway demo
+
+[Watch the 40-second demo](../site/assets/demo.mp4). Unzip the
+[editable draft](https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/4850ce3e8f3e1c57cda71dc524436adf45a51986/examples/paceway-draft.zip)
+into a folder named `Paceway`. The two English layouts already contain the screenshot and artwork.
+The 0.3.1 packages on npm lack the Condensed and Serif fonts used in Paceway and Cove.
+For these examples, use Node.js 22.13+ and pnpm 12.10.1 to prepare a fresh checkout of `dev`.
+
+```bash
+git clone --branch dev https://github.com/VitaliiDeveloper/Screenshot-Studio.git
+cd Screenshot-Studio
+pnpm install --frozen-lockfile
+```
+
+[Build and install both packages](../CONTRIBUTING.md#build-local-packages) from that checkout.
+Run `screenshots setup` once for rendered checks. Open a terminal in the folder containing
+the extracted `Paceway` directory.
+
+```bash
+cd Paceway
+screenshots screen list
+ss-studio .
+```
+
+Open **Agent** with a supported, signed-in agent. The panel loads its guides automatically.
+Ask it to change “Your” to “Hold your” on desktop and mobile. Review both changes, then select
+**Keep changes**. On desktop, select **Live pace** and move **Cover crop** to **2×**.
+
+The demo switches to Codex to show a second way to edit the same folder. You can also stay in
+the panel and request the translation there. Neither path requires MCP.
+
+To try the skill, open another terminal in `Paceway`. The shortcut in the video installs
+from the default branch. For the matching `dev` skill, use this project-local command instead.
+
+```bash
+npx skills add https://github.com/VitaliiDeveloper/Screenshot-Studio/tree/dev/skills/screenshot-studio --skill screenshot-studio -a codex -p
+```
+
+Start a fresh Codex session in that folder and send this request.
+
+> `$screenshot-studio` Add German to both web layouts. Translate “Hold your pace.” as
+> “Halte dein Tempo.” Keep PACEWAY and the screenshots unchanged.
+
+Switch to **de** in the editor. Check both layouts, then run these commands from `Paceway`.
+
+```bash
+screenshots check --render --strict
+screenshots export
+```
+
+Expect four PNGs under `export/web/`. The demo shortens wait times and condenses the terminal
+output. Both the English and German graphics use the original English app screenshot.
+
 ### Make a landing page image
 
-The [Web image in the README](../README.md#for-a-web-page) uses this
-[editor capture](images/readme/editor-overview.png). [Download the editable Web example (ZIP, 0.5 MB)](https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/21716daf868e40d60484fca6224a02616c093c56/examples/web-overview.zip)
-and choose **Import** → **Project ZIP** → **Import managed copy**. Try changing the headline
-without moving the frame. To build your own version, give your agent a capture and a brief.
+The [Paceway walkthrough](../README.md#for-a-web-page) uses one screenshot and one illustration.
+[Download the finished project (ZIP, 345 KB)](https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/4850ce3e8f3e1c57cda71dc524436adf45a51986/examples/paceway-final.zip)
+and choose **Import** → **Project ZIP** → **Import managed copy**. Select **Live pace** on
+the desktop canvas and move the crop zoom from 2× to 1× to see what the crop leaves out.
+Switch to Web mobile to compare the portrait layout.
 
-> Use Screenshot Studio to make one Web desktop image in ./web-launch. Use the screenshot
-> of the editor in Overview. Show all three screens together in a browser frame under the
-> headline “See every screen at once”. Keep the text and frame editable. Export the PNG and
-> check that the frame clears the headline and all three screens are visible.
+To try the same approach on your own product, give your agent a screenshot, an illustration
+you can use and a brief like this one.
 
-To do the same on the canvas, choose **New project** → **Web** → **Desktop** →
-**Web desktop**. Replace the placeholder with your capture. Center the headline. Move the frame
-below it and enlarge it until the key detail is easy to read. Export a **PNG bundle** and check
-the PNG at the width it will occupy on the page.
+> Use Screenshot Studio to create a Web desktop and a Web mobile image in ./web-launch.
+> Use the supplied running screen and runner illustration. Set the headline to “Hold your pace.”
+> Crop the live pace and target range from the screenshot. Keep the numbers in the screenshot
+> layer and the headline editable. Put the reading beside the runner on desktop and below the
+> illustration on mobile. Check both layouts for clipping and export both PNGs.
 
 **Web** is a destination with preset output sizes. **Web Share** adds a static review gallery
 to PNGs from any destination. You can send that gallery for review without publishing a site.
@@ -189,7 +242,7 @@ critique without editing the request, the artwork or the exported designs by han
 **Try a set yourself.** Download a project ZIP below. In the [editor](../README.md#with-the-editor),
 choose **Import**, select the ZIP and choose **Import managed copy**. Change a headline or move
 a crop, then export. The artwork is included, so you can edit without an agent. For the same fonts
-and rendering as these examples, use the [editor from this checkout](../CONTRIBUTING.md#run-from-source).
+and rendering as these examples, use the [same build as the Paceway demo](#follow-the-paceway-demo).
 
 #### Cove · Wind down before bed
 

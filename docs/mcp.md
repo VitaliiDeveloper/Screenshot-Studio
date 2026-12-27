@@ -156,9 +156,9 @@ read-only mode.
 To try an edit, point the server at a copy of the [editable Web example](agents.md#make-a-landing-page-image)
 and start a new session with editing enabled.
 
-> Inspect the Web desktop screen. Change “See every screen at once” to “Review all three screens”
-> with `set_element_text`. Keep the browser frame in place. Run a strict rendered check and export
-> the Web desktop PNG with `export_screenshots`.
+> Inspect the Web desktop screen. Use `set_element_text` to change “Hold your” to “Find your”
+> in the Headline layer. Leave the separate “pace.” layer, the screenshot crop and the mobile
+> layout unchanged. Run a strict rendered check and export the desktop PNG with `export_screenshots`.
 
 The example exports at 1920 × 1080. The tool returns file paths. The client needs access to
 the PNG to review the result.

@@ -13,19 +13,27 @@ for (const button of document.querySelectorAll("[data-copy]")) {
   });
 }
 
-const video = document.querySelector(".demo video");
-const toggle = document.querySelector(".demo .pause");
-if (video && toggle) {
-  const sync = () => {
-    toggle.textContent = video.paused ? "Play demo" : "Pause demo";
-  };
-  toggle.addEventListener("click", () => {
-    if (video.paused) video.play();
-    else video.pause();
+const player = document.querySelector(".player");
+const video = player?.querySelector("video");
+if (video && typeof player.showModal === "function") {
+  const instructions = video.textTracks[0];
+  const step = player.querySelector(".step-copy");
+  instructions.mode = "hidden";
+  instructions.addEventListener("cuechange", () => {
+    step.textContent = instructions.activeCues?.[0]?.text ?? "";
   });
-  video.addEventListener("play", sync);
-  video.addEventListener("pause", sync);
-  toggle.hidden = false;
-  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) video.play().catch(() => {});
-  sync();
+
+  for (const link of document.querySelectorAll("a[data-tour]")) {
+    link.addEventListener("click", (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+      event.preventDefault();
+      player.showModal();
+      // Seeking exactly to a WebVTT boundary can leave the preceding instruction active.
+      video.currentTime = link.hash ? Number(link.hash.slice(3)) + 0.05 : 0;
+      video.play().catch(() => {});
+    });
+  }
+
+  player.querySelector("button").addEventListener("click", () => player.close());
+  player.addEventListener("close", () => video.pause());
 }
