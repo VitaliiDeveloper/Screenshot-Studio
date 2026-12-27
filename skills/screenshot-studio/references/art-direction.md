@@ -54,6 +54,30 @@ the app's own cues change the choice. On a direct edit, choose without asking th
 | Learn through play in education or creative tools | Challenges, creations, milestones | A cut-paper story with bold silhouettes, rounded titles and a recurring guide reacting to progress |
 | Get a task done in work or utility apps | Documents, tools, before and after states | A clean product demonstration with a neutral field, sharp type and close-ups of the result |
 
+### Choose the palette and composition together
+
+Before generating art, privately compare two openings for the same promise. Build one around
+the content and one around the interaction. Change both the lightness of the background and
+the way the eye reaches the proof. Pick the one that makes this product recognizable fastest
+with its name covered. Honour a chosen direction or supplied brand palette.
+
+Start with the strongest evidence across the captures. Use the table to reason from what
+the shopper sees, even when two apps share a category.
+
+| What carries the benefit | Where to take colour from | How to lead the eye |
+|---|---|---|
+| A photograph or finished creation | Lift a highlight into a light ground and a deep tone into the type. Let the vivid subject supply the colour. | Give the result the widest uninterrupted area. Set a short caption against its edge and let the scene enter from one side. |
+| A decision based on figures | Give the comparison a stable ground from the app's strongest data surface. Reserve colour changes for shifts in meaning. | Lead with the actual result card or chart. Align the question with the value and give the artwork a supporting position below the evidence. |
+| A change of state or a sequence of actions | Follow a visible transition between two related surface colours. Keep the same ink and emphasis colour where contrast allows. | Follow the motion of the control or tool. Alternate a wide view with a close detail at the point of change. |
+| An atmosphere or a place | Sample a broad midtone and the light source. Leave a quiet area for type. | Anchor the horizon or largest silhouette off centre. Place the words in the open space and keep the relevant UI in view. |
+
+Choose a base, headline ink and one emphasis colour. Name the visible source of each.
+Give the largest colour area to what defines the experience. A garnish, tiny icon or status
+indicator rarely justifies the whole background. A light interface can sit on a light field
+when a frame or a visible change of tone separates the edges. Choose a colour rhythm from the content. Changing scenes can move between related fields.
+When the point is to compare states, keep the same reference colour so a decorative shift
+cannot imply a new data category. Check contrast on every ground.
+
 ### Pair lettering with an illustration technique
 
 Try the lead promise in two type styles mentally. Pick one that suits its rhythm and leaves
@@ -98,14 +122,9 @@ brief in your reply, every answer drawn from them:
 1. **Who and when:** who opens the app, in what moment or with what problem.
 2. **Category and direction.** Name two cues from the captures and the visual choices they
    justify. Explain what should stand out first and why it matters to this shopper.
-3. **The app's own look:** brand hue, UI accent, light or dark surfaces, and type character, sampled
-   from the icon and captures. The background must separate from the capture at thumbnail size: a
-   dark UI can use a light field, light UI can use rich colour or a contrasting frame on a tint.
-   Try a colour from the content before defaulting to a dark gradient. Use the brand hue as background
-   only when it separates. Otherwise make it the accent and take
-   the background from another colour the app owns (its content, the icon's second hue). The deck
-   accent also comes from a colour the app or its content owns, yet differs from the UI's own accent,
-   so emphasis never reads as a selected state in the app.
+3. **The app's own look.** Give the chosen palette as hex values tied to the captures. Say how
+   it separates the real UI and why it suits the benefit. Keep emphasis distinct from the
+   UI's selected state. Name the type character and, when illustrated, the technique.
 4. **Tone:** two or three words, each tied to a choice ("calm": muted gradient, wide margins;
    "quick": heavy type, tight crops).
 5. **Proof inventory:** for every claim, the capture and region that shows it, or "none".
@@ -113,19 +132,29 @@ brief in your reply, every answer drawn from them:
 7. **The set's idea.** Name a visual link specific to this app, such as a parcel route that
    crosses the set or an illustrated guide reacting to each result. A repeated phone, character
    or palette alone tells little. Give the subject a new job on each slide.
-8. **Composition.** Sketch the sequence in words before generating art. For each slide name
-   what the eye finds first, where the proof sits and how the two connect. Match the shape of the
-   strongest evidence. A wide photo can open the composition, a compact control can fill a close-up,
-   and a chart can lead with its most useful comparison in large type. Choose what fits this app.
+8. **Composition.** Place the real UI first. For each slide give the proof region, which
+   edge it sits against, and the space this leaves for the headline and scene. Plan the whole
+   strip before generating any art.
 
-Keep the type family, colour relationships, margins, alignment grid and device style recognizable.
-Within that system, vary the dominant element and its position or scale when the evidence changes.
-For a new multi-slide campaign, aim for at least two distinct silhouettes in the first three.
-Try a large scene with a lower caption, a close-up first with the headline below, or an offset
-subject sharing a row with a short headline. Check that the proof still fits before choosing.
-With approved image generation, request the pose, aspect ratio and empty space the layout needs.
-Avoid repeating a centered headline, centered illustration and bottom phone on every slide.
-Keep matched geometry for direct comparisons or when the user requests it.
+### Block out the captures first
+
+Imagine the artwork and type switched off. Would the captures alone lead the eye through
+different benefits? Choose an anchor from the shape and position of the evidence:
+
+- A compact result near the top of a capture can lead as a large frameless detail in the
+  upper half. Put the explanation and scene underneath. Keep the label, value and context.
+- A feature farther down can stay at its natural scale in a phone entering from the top edge.
+  Keep the lower bezel in view and use the space beneath for the promise.
+- When the full screen context matters, bring a framed phone up from the bottom. Let the
+  caption and scene share the open area above, side by side if both stay readable.
+
+For three different benefits, use at least two of these capture placements. Give the opening
+and closing proof different anchors. If all three phones rise from the bottom, recompose the
+best self-contained detail before requesting art. Moving the headline or illustration alone
+leaves the product in the same position. Keep the grid and type consistent. Specify the pose,
+aspect ratio and negative space each illustration needs. Preserve matched geometry for direct
+comparisons or a user request. If another crop would hide proof or cut a control, retain the
+safe framing and explain which detail requires it.
 
 ## Story and proof
 
@@ -197,12 +226,12 @@ Pick a consistent way to present the product within the chosen visual direction.
 | **Framed device** | Upright device anchored to the grid, with room for its proof | Whole screens, on either store |
 | **Photo-led** | A project photo sets the mood, UI cards beside or on it, a gradient `shape` as text scrim | Travel, food, fitness; only with the project's photos |
 | **Content-led** | The user's content (maps, photos, recipes) is the hero; colours sampled from it | Media, maps, photo |
-| **Illustrated** | A recognizable subject tells the story above or beside the UI and changes with the benefit | Use supplied or explicitly approved artwork as separate image layers |
+| **Illustrated** | A recognizable subject changes with the benefit and directs attention toward the proof | Use supplied or explicitly approved artwork as separate image layers |
 
 Never tilt a device to fill space. Crop or scale so the region that proves the headline fills the
 slide and reads at thumbnail size, not empty UI around it; when a screen is too sparse to fill it, ask
 for a fuller capture (more rows, more alerts). To make a whole screen read larger, scale up the
-framed device, allowing it to bleed below the artboard where the proof stays visible. A frameless panel
+framed device, allowing it to bleed off the top or bottom where the proof stays visible. A frameless panel
 shows one block below the app's top bar, at most half the screen's height; a crop with the top bar or
 more of the screen is a whole screen. A crop runs off one artboard edge, which may cut a repeating card or row but never a bar, a
 control, or a lone line of text. Every other panel edge falls in a gap between UI blocks. Measured on
@@ -223,8 +252,7 @@ enough to carry the story. Give it a distinct silhouette, a clear gap from text 
 scene. When the art leads, start with its visible subject spanning roughly two thirds of the slide
 width. Account for transparent padding. If it looks like a small sticker in a circle, remove the
 container and give the subject room before shrinking it. A clear silhouette can overlap a device
-edge away from the important UI. Consider a sequence of related background colours when the
-scenes change, keeping type and contrast consistent.
+edge away from the important UI. Keep the colour rhythm chosen in the brief.
 
 Seeing a small version inside the app is a useful link to the brand. Keep the original UI,
 headline and artwork independently editable. Artwork can establish mood but cannot prove a claim.
@@ -303,10 +331,12 @@ re-export until:
 - the slide's outcome is obvious in about a second and its capture visibly proves it;
 - every emphasis element passes "Emphasis earns its place", and meaningful marks survive the
   thumbnail;
-- compare the silhouettes on the contact sheet. If hiding the words and colours leaves identical
-  blocks, change the hierarchy on the slide whose evidence would benefit most. Moving everything
-  a few pixels or swapping the background colour adds no useful variation. Use `element get` to
-  check intended alignments, margins and frame styles;
+- on the contact sheet, squint at the largest colour areas. Can you trace them to the product?
+  Check that every UI edge still separates, including on lighter slides. Then ignore colour
+  and words. Compare the first and last captures as well as neighbours. Check the actual
+  frame and crop positions with `element get`. If all proof still sits below the artwork,
+  move the clearest self-contained region above it and re-export. Keep the safe framing
+  exceptions in "Block out the captures first";
 - inspect the actual art at thumbnail size. Can you identify the technique from its edges,
   tone and depth without reading the prompt? If the marks disappear, simplify the surrounding
   composition and give the strongest silhouette more room. Keep approval and generation limits;
