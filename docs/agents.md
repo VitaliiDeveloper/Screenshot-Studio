@@ -157,15 +157,10 @@ validation checks. **Undo run** restores the project file from the snapshot take
    originals in a new comparison if you reload the editor before choosing.
 4. Review the export at thumbnail size. **Keep changes** or **Undo run**.
 
-The [art-direction guide](../skills/screenshot-studio/references/art-direction.md) asks for one
-outcome per slide, a short headline and a capture that proves it. The agent should request missing
-proof and inspect each export. A character can carry the story while the real interface shows how
-the app works.
-
 ### From app screens to store screenshots
 
-Each example pairs three original captures on the left with the same screens in the same order
-on the right. We picked one complete set per fictional app from three independent runs. Each run
+Each example pairs three original captures with three store screenshots in the same order.
+We picked one complete set per fictional app from three independent runs. Each run
 started with [just the screenshots](#start-with-just-screenshots), the default **Make it sell**
 request, **Compare concepts first** off and **Illustrate with Codex** on. We applied one round of
 critique without editing the request, the artwork or the exported designs by hand.
@@ -180,7 +175,10 @@ and rendering as these examples, use the [editor from this checkout](../CONTRIBU
 The same person winds down, slows her breathing and falls asleep. The session card, breathing cue
 and sound controls show exactly what someone can use tonight.
 
-![Cove's sleep session, breathing exercise and sound mixer paired with three illustrated bedtime scenes using those controls.](images/readme/cove.webp)
+<picture>
+  <source media="(max-width: 640px)" srcset="images/readme/cove-mobile.webp">
+  <img src="images/readme/cove.webp" alt="Cove's sleep session, breathing exercise and sound mixer paired with three illustrated bedtime scenes using those controls.">
+</picture>
 
 [Download the editable Cove project (ZIP, 5.8 MB)](https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/3e0b4ff880ff6f02a769be7869ef001ad7404d3c/examples/cove.zip)
 
@@ -189,7 +187,10 @@ and sound controls show exactly what someone can use tonight.
 A runner can see whether they're on target, when to ease off and which kilometre was fastest.
 The pace and target, recovery interval and highlighted split all come from the original screens.
 
-![Paceway's live interval, workout plan and kilometre splits paired with a waterfront run that highlights the relevant numbers.](images/readme/paceway.webp)
+<picture>
+  <source media="(max-width: 640px)" srcset="images/readme/paceway-mobile.webp">
+  <img src="images/readme/paceway.webp" alt="Paceway's live interval, workout plan and kilometre splits paired with a waterfront run that highlights the relevant numbers.">
+</picture>
 
 [Download the editable Paceway project (ZIP, 6.0 MB)](https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/3e0b4ff880ff6f02a769be7869ef001ad7404d3c/examples/paceway.zip)
 
@@ -198,14 +199,21 @@ The pace and target, recovery interval and highlighted split all come from the o
 Follow one task from the morning list to a time slot and a focus session. A paper city connects
 the three slides while the task name stays visible in the app.
 
-![Folio's task list, calendar and focus timer paired with a paper city, a train and a quiet room for focused work.](images/readme/folio.webp)
+<picture>
+  <source media="(max-width: 640px)" srcset="images/readme/folio-mobile.webp">
+  <img src="images/readme/folio.webp" alt="Folio's task list, calendar and focus timer paired with a paper city, a train and a quiet room for focused work.">
+</picture>
 
 [Download the editable Folio project (ZIP, 6.8 MB)](https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/3e0b4ff880ff6f02a769be7869ef001ad7404d3c/examples/folio.zip)
 
 <details>
 <summary>See a parcel tracker on both the App Store and Google Play</summary>
 
-![Four self-made iPhone screenshots, then the same four captures after review and their Android counterparts for Google Play.](images/readme/agent-make-it-sell.png)
+The [art-direction guide](../skills/screenshot-studio/references/art-direction.md) asks for one
+outcome per slide and a short headline. The agent adds a callout or badge only when it shows something the
+capture cannot, and exports and looks at every slide before it reports.
+
+![A typical self-made iPhone set, the same captures after Make it sell with Claude Code, and the Google Play set from the same run](images/readme/agent-make-it-sell.png)
 
 The first two rows use the same four iPhone captures. The last row uses the corresponding Android
 screens. Here the agent kept the full phones and enlarged the arrival date promised on slide two.
