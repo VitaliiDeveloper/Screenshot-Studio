@@ -66,7 +66,7 @@ maintaining a second file list.
 | `test:e2e:browsers` | Chromium, Firefox, and WebKit author/persist/reload smoke | browser-sensitive code or release readiness |
 | `test:e2e:package` | packed CLI-only install and exact file surface, CLI management/export, capture and asset import, recovery, editor package start | packaging/runtime host, a bundled CLI module, or release readiness |
 | `test:e2e:skill` | copy the packaged skill, check the references, initialize with its wrapper, refuse to reinitialize, and fail without fetching if the CLI is missing | skill/package integration |
-| `test:e2e:examples` | current-schema example validation and exact export | examples, schema, renderer, release readiness |
+| `test:e2e:examples` | current-schema example validation, exact export and walkthrough chapter playback without byte ranges | examples, site player, schema, renderer, release readiness |
 
 ### Exact leaves for recent surfaces
 
