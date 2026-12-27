@@ -156,8 +156,23 @@ screenshots export                         # PNGs go to export/
   or Edge you already have: `screenshots export --browser chrome` or `--browser msedge`.
 
 Homebrew, `npx`, export-only installs, and what runs on each system are in
-[Install and platforms](docs/install.md). To work on Screenshot Studio itself, see
-[Contributing](CONTRIBUTING.md).
+[Install and platforms](docs/install.md).
+
+## Run from source
+
+With Node.js 22.13+ and pnpm 12.10.1 installed, run the command for your system from the
+repository root. The script installs dependencies and Chromium as needed, then starts the editor.
+
+| Platform and shell | Command |
+|---|---|
+| macOS or Linux | `./run.sh` |
+| Windows (PowerShell 5.1 or 7) | `.\run.ps1` |
+| Windows (WSL, Bash) | `./run.sh` |
+
+If you use WSL, install Node.js and pnpm inside your Linux distribution.
+
+Open [http://localhost:3000](http://localhost:3000). For setup and update instructions, see
+[Contributing](CONTRIBUTING.md#set-up-the-repository).
 
 ## Features
 
