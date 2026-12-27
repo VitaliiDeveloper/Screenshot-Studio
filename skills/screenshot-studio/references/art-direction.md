@@ -13,8 +13,10 @@ so and offer the closest build.
 
 For each screen, identify the placement before choosing the layout. For a web page, lead with
 the product action or result the visitor needs to see. Check the export at its intended display
-width. One image may be enough. Apply store ordering, search copy and experiments only to store
-listings, even when the project also contains Web screens.
+width. One image may be enough. Throughout this guide, use that width for Web wherever a
+thumbnail check is requested. In a mixed project, group screens by listing or page placement.
+Compare adjacent slides only within an intended sequence. Apply store ordering, search copy
+and experiments only to the matching listing.
 
 ## Creative directions
 
@@ -278,6 +280,9 @@ Pick a consistent way to present the product within the chosen visual direction.
 | **Content-led** | The user's content (maps, photos, recipes) is the hero; colours sampled from it | Media, maps, photo |
 | **Illustrated** | A recognizable subject changes with the benefit and directs attention toward the proof | Use supplied or explicitly approved artwork as separate image layers |
 
+For Web, use a browser frame or a clean product capture that fits the page. Keep labels and
+controls that explain the action visible. The phone framing rules below apply to phone listings.
+
 Never tilt a device to fill space. Crop or scale so the region that proves the headline fills the
 slide and reads at thumbnail size, not empty UI around it; when a screen is too sparse to fill it, ask
 for a fuller capture (more rows, more alerts). To make a whole screen read larger, scale up the
@@ -374,13 +379,13 @@ Layout JSON is not evidence. After changing a slide, run `screenshots export --s
 and open the PNG at full size and at its intended display size (about 20 % wide for a store
 thumbnail). Fix and re-export until:
 
-- the headline reads at thumbnail size and nothing important is clipped or covered, by the
+- the headline reads at the intended display size and nothing important is clipped or covered, by the
   artboard, the device's camera cutout, or another layer;
 - a callout leaves the main photo, illustration and control legible. If it obscures the subject,
   move it to free space, change the crop or use a shorter headline instead;
 - the slide's outcome is obvious in about a second and its capture visibly proves it;
-- every emphasis element passes "Emphasis earns its place", and meaningful marks survive the
-  thumbnail;
+- every emphasis element passes "Emphasis earns its place", and meaningful marks remain
+  visible at the intended size;
 - on the contact sheet, squint at the largest colour areas. Can you trace them to the product?
   Check that every UI edge still separates, including on lighter slides. Then ignore colour
   and words. Compare slides 1–2, 2–3 and so on through the last slide, also after revisions.
@@ -388,7 +393,7 @@ thumbnail). Fix and re-export until:
   a layout, recompose one using "Block out the captures first", re-export and recheck both
   neighbours. Check the opening against the closer too. If the product's own structure
   disappeared in three interchangeable bands, restore it before signing off;
-- inspect the actual art at thumbnail size. Can you identify the technique from its edges,
+- inspect the actual art at the intended size. Can you identify the technique from its edges,
   tone and depth without reading the prompt? If the marks disappear, simplify the surrounding
   composition and give the strongest silhouette more room. Keep approval and generation limits;
 - mentally hide the phone and swap the pictured objects. If the same campaign could sell an
@@ -411,7 +416,8 @@ only after the user picks findings.
 
 ## Test it in the store
 
-Skip this step for Web. Only the user runs store tests. Never set one up. For a material change
+Apply this step only to the App Store or Google Play listing being changed. Exclude Web images.
+Only the user runs store tests. Never set one up. For a material change
 (headlines, slide 1, order), hand over a plan: the live listing is the control, the new set the treatment (have the user
 copy the current export first, since re-exports replace files); one change per test, slide 1 or the
 headlines first; the exported files; and where: App Store product page optimization (up to three

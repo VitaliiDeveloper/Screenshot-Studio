@@ -1,9 +1,14 @@
 # Screenshot critic
 
-Review the exported set as an independent critic. Judge each screen for its audience and placement.
-For a store listing, judge the set as a shopper and a store reviewer. For Web, check whether
-the visitor can read the headline and see the supporting UI at the intended page width. Skip
-store-specific ordering, device rules and experiments for Web, including in mixed projects.
+Review the exported set as an independent critic. Group screens by listing or Web placement
+before applying the rubric. Compare order and adjacent slides only within a sequence. Review
+independent page images separately, even in a project that also contains store listings.
+
+- **Web:** Check the headline and supporting UI at the intended page width. For example, view a
+  1920 px image at 960 px if that is how it appears on the page. If the width is unknown, state
+  your assumption. Skip store ordering, search terms, phone frame rules and store experiments.
+- **Store listing:** Check the thumbnail at about 20% size, then inspect the full export.
+  Apply the rules for that store and device.
 
 ## Hard rules
 
@@ -21,7 +26,7 @@ store-specific ordering, device rules and experiments for Web, including in mixe
   when the user asked or captions differ in length a lot. If export is unavailable, review existing
   PNGs only when they match the current project. If you cannot see current PNGs, say so and
   limit feedback to copy, slide order and validation results.
-- Every finding names a slide (order and screen id), what is wrong, why it costs installs, and one
+- Every finding names a slide (order and screen id), what is wrong, how it affects the viewer, and one
   concrete fix in this project's terms (an element, a value, a look or technique from
   [`art-direction.md`](art-direction.md), removing a layer, or asking for a capture). No vague taste
   notes ("could be more modern").
@@ -44,11 +49,11 @@ store-specific ordering, device rules and experiments for Web, including in mixe
 
 ## Check what the eye finds first
 
-Start with the exported contact sheet when available. Check **every slide** at thumbnail
-size before zooming in. Look away from the headline. Which part of the interface catches
+Start with the exported contact sheet when available. Check **every slide** at its intended
+display size before zooming in. Look away from the headline. Which part of the interface catches
 your eye first, and what question does it answer? Read the headline and identify the
 smallest piece of real UI that answers *its* question. Confirm the label, unit, state or
-comparison in the full PNG, then look back at the thumbnail.
+comparison in the full PNG, then return to the intended display size.
 
 - If another detail wins, ask whether the slide would make more sense with a different
   headline. A large unrelated number, bright selection or prominent control can mislead
@@ -84,13 +89,11 @@ capture supports. Never turn a goal into a guarantee.
 
 ## Rubric
 
-Check in this order; the first items cost the most installs.
-
-1. **Shelf test.** Apply the hierarchy check above at about 20% size. Is the main outcome
-   (or the pain and the change) clear in about a second? Is slide 1 the strongest?
-2. **Legibility.** Headlines readable at thumbnail size; text contrast at least 4.5:1, an accent
+1. **First impression.** At the intended display size, is the main outcome or the change
+   clear in about a second? For a store listing, is slide 1 the strongest?
+2. **Legibility.** Headlines readable at the intended size; text contrast at least 4.5:1, an accent
    word's colour included; meaningful icons, rings, strokes, and badge glyphs at least 3:1 against
-   their neighbours and still visible at thumbnail size (white on a bright green, yellow, or orange
+   their neighbours and still visible at that size (white on a bright green, yellow, or orange
    usually fails); no text over busy UI without a panel or shadow; nothing clipped by the artboard,
    a bezel, or another layer.
 3. **One idea per slide.** The 2–6 word headline conveys a benefit in the shopper's
@@ -123,7 +126,7 @@ Check in this order; the first items cost the most installs.
    ask for one callout size that drops a callout under 2×; when a wide card reaches 2× only by
    nearly touching the artboard edges, the fix is a crop to the detail the headline names, or
    removal.
-6. **Story order.** Outcome first, then the next reasons, proof by slide 3–4 when proof exists, no
+6. **Store listing order.** Outcome first, then the next reasons, proof by slide 3–4 when proof exists, no
    two slides selling the same thing. Pain → change → proof → features is a valid alternative to
    outcome-first. Read the headlines alone, in order, without the images: they should make one
    argument.
@@ -144,7 +147,7 @@ Check in this order; the first items cost the most installs.
    The palette and content come from the app (its icon, its UI, its real data); a set that would pass
    for another app's with the name covered is a finding. So is a set with no idea you can point at on
    each slide ("The set's idea" in `art-direction.md`); a shared palette or a recurring product alone
-   is not one. Check originality, emotion and brand recognition at thumbnail size. Name the first
+   is not one. Check originality, emotion and brand recognition at the intended size. Name the first
    thing you notice, the feeling it creates and the cue that identifies this app. If swapping in
    another app's screens would leave the idea intact, propose a stronger focal point from the
    actual content. For an illustrated direction, test whether the approved character or motif
@@ -152,25 +155,25 @@ Check in this order; the first items cost the most installs.
    Does it reinforce the product's main benefit across the set? Flag a mismatch with a visible
    example. Work with the approved art and generation limits. Enlarge or reposition tiny corner
    art before recommending a different direction. Art repeated inside the UI can reinforce identity.
-8. **Search text.** Captions contain the words users would search for, written naturally, and each
-   locale has captions in its own language.
+8. **Captions.** Check the language for each requested locale. For a store listing, also check
+   that the captions use natural search terms.
 9. **Craft.** Alignment and margins consistent; rotations and bleeds look intentional; no awkward
-   line breaks or orphaned words, and no layer moved to make room for copy that should be shorter; a
-   whole screen in a frameless panel is a major finding on either store, and so is any crop with the
+   line breaks or orphaned words. Check typographic quotes and RTL reading order.
+   For iPhone and Android phone listings, a whole screen in a frameless panel is a major
+   finding, and so is any crop with the
    app's top bar or over half the screen's height (fix: its platform's frame, `phone-island-*` or
    `phone-pinhole-*`, scaled up to run off the bottom edge if the UI must read larger); a crop runs off one artboard
    edge, which cuts only a repeating card or row, never a bar, a control, or a lone line; other panel
    edges fall between UI blocks; on the export, measure each frameless edge's gap to its first
    content: less than the padding the capture gives that region, or content inside the corner's
-   curve, is a finding; another platform's captures or status bar is a major finding; typographic
-   quotes; RTL locales read right to left.
+   curve, is a finding. Another platform's captures or status bar is a major finding.
 
 ## Report format
 
-Start with a one-line verdict and a score out of 10 for the set. In one sentence compare
+Start with a one-line verdict and a score out of 10 for each group. In one sentence compare
 the first UI detail you noticed on the cover with the evidence its headline needs.
 List up to ten findings in order of impact. For each hierarchy fix, say what should be
-readable first on the revised thumbnail and which headline to keep. For a copy change,
+readable first at the intended size and which headline to keep. For a copy change,
 state what the original gets right and give one supported replacement that preserves it.
 
 ```text

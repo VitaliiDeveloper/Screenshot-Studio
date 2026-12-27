@@ -82,7 +82,7 @@ miss a guide nested in a subfolder. Reuse an existing project without running `i
 ### Make a landing page image
 
 The [Web image in the README](../README.md#for-a-web-page) uses this
-[editor capture](images/readme/editor-overview.png). [Download the editable Web example (ZIP, 0.5 MB)](https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/29df18ea086436ba3b979c4366980810e3dba1e3/examples/web-overview.zip)
+[editor capture](images/readme/editor-overview.png). [Download the editable Web example (ZIP, 0.5 MB)](https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/21716daf868e40d60484fca6224a02616c093c56/examples/web-overview.zip)
 and choose **Import** → **Project ZIP** → **Import managed copy**. Try changing the headline
 without moving the frame. To build your own version, give your agent a capture and a brief.
 

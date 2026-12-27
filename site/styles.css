@@ -503,6 +503,11 @@ pre .c {
   color: var(--muted);
 }
 
+.way pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .way-grid {
   list-style: none;
   margin: clamp(1.75rem, 3vw, 2.5rem) 0 0;

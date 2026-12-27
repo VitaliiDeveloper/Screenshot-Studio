@@ -46,6 +46,18 @@ sizes before promising an export. For a landing page, use a Web starter such as
 `web-desktop-starter` or `web-mobile-starter`. Web Share packages a review gallery for any
 destination. Apply store rules only to the matching listing, including in mixed projects.
 
+For a **new Web-only project** you just created with `init`, add the starter first. For example,
+run these commands in the new folder:
+
+```bash
+screenshots template add web-desktop-starter --built-in --locale en
+screenshots screen list
+```
+
+Only if the Web screen was added and `hero` is still the untouched, empty Apple screen from
+that initialization, run `screenshots screen rm hero`. Never remove an existing project's
+screen based on its name. Check the screen list before exporting.
+
 ## Choose a style
 
 For a ready-made look, follow the generated guide's "Recipe: choose a style".
@@ -64,7 +76,7 @@ Offer a critique when the set is done.
 
 When the user asks for or accepts a critique, follow [`references/critic.md`](references/critic.md).
 Report findings without editing. Apply requested fixes separately after the review. For a
-hierarchy fix, re-export and check at thumbnail size that the promised detail now stands
+hierarchy fix, re-export and check at the intended display size that the promised detail stands
 out with the context needed to interpret it. Preserve the supported headline and artwork.
 If you cannot export or open the PNGs, say so and limit the review to copy, slide order, and
 validation issues. Never infer visual quality from JSON.

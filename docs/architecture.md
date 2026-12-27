@@ -299,7 +299,7 @@ flowchart LR
     RR -->|"Stage.toDataURL(pixelRatio)"| PNG["Opaque PNG per target"]
     PNG --> BUNDLE["PNG bundle"]
     BUNDLE --> WS["web-share profile"]
-    BUNDLE --> FL["fastlane profile (CLI only)"]
+    BUNDLE --> FL["fastlane profile (CLI and MCP)"]
     BUNDLE --> UP["screenshots upload<br/>Google Play · App Store Connect · Microsoft Store"]
 ```
 

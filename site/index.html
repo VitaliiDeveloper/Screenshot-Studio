@@ -32,7 +32,7 @@
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-copy">
         <h1 id="hero-title">From product screenshots to marketing visuals.</h1>
-        <p class="lede">Ask your AI agent to draft a set for app stores or the web. Fine-tune the headlines, images and frames on the canvas. Export every size and language in your project with one command.</p>
+        <p class="lede"><a href="https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/agents.md#work-with-your-own-agent">Ask your AI agent</a> to draft a set for app stores or the web. Fine-tune the headlines, images and frames on the canvas. Export every size and language in your project with one command.</p>
         <div class="command" role="group" aria-label="Start command">
           <code id="start-command">npx -p <span class="nb">@screenshot-studio/cli</span> -p <span class="nb">@screenshot-studio/editor</span> screenshots</code>
           <button type="button" class="copy" data-copy="start-command">Copy</button>
@@ -128,24 +128,24 @@ screenshots export</code></pre>
 
       <div class="way way-main">
         <div>
-          <h3>The editor</h3>
-          <p>Lay out screens on a canvas, switch sizes and languages, and download the selected PNGs in a single ZIP.</p>
-          <a href="https://github.com/VitaliiDeveloper/Screenshot-Studio#quick-start">Quick start</a>
+          <h3>Your own coding agent</h3>
+          <p>Install the CLI and the Screenshot Studio skill. Give your agent a product capture, a destination and one benefit to show.</p>
+          <a href="https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/agents.md#work-with-your-own-agent">Set up your agent</a>
         </div>
-        <pre><code>npm install --global @screenshot-studio/cli @screenshot-studio/editor
-ss-studio</code></pre>
+        <pre><code>npm install --global @screenshot-studio/cli
+npx skills add VitaliiDeveloper/Screenshot-Studio --skill screenshot-studio -g</code></pre>
       </div>
 
       <ul class="way-grid">
         <li>
-          <h3>Only the CLI</h3>
-          <p>For scripts and release jobs. Every command except the editor works without installing it.</p>
-          <pre><code>npx @screenshot-studio/cli export</code></pre>
+          <h3>The editor</h3>
+          <p>Lay out screens on the canvas, switch sizes and languages, and download the selected PNGs in a single ZIP.</p>
+          <a href="https://github.com/VitaliiDeveloper/Screenshot-Studio#with-the-editor">Open the editor</a>
         </li>
         <li>
-          <h3>Your own coding agent</h3>
-          <p>Claude Code, Codex, Cursor, Copilot, or any agent you already run. Each project's <code>AGENTS.md</code> teaches it the CLI, and its changes appear in the open editor within seconds.</p>
-          <pre><code>screenshots init --dir ./my-app-screenshots</code></pre>
+          <h3>Only the CLI</h3>
+          <p>For scripts and release jobs. Run commands in the project folder without installing the editor.</p>
+          <pre><code>npx @screenshot-studio/cli export</code></pre>
         </li>
         <li>
           <h3>An MCP client</h3>
@@ -176,7 +176,7 @@ ss-studio</code></pre>
       <div class="agent-copy">
         <h2 id="agent-title">Ask an agent to make it sell</h2>
         <p><strong>Make it sell</strong> writes an art brief from your app's icon, captures, and brief, then gives each slide one headline of 2–6 words that says what changes for the user and shows that promise in a capture, or asks you for the missing one. <strong>Run critic</strong> reviews the set, and nothing changes until you choose which findings to apply.</p>
-        <p>The agent never starts a store test. It hands you a plan for one, with your live listing as the control, and promises no lift.</p>
+        <p>For a significant change to an App Store or Google Play listing, the agent can suggest a test against the live listing. You decide whether to run it.</p>
         <a href="https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/agents.md#make-screenshots-that-sell">How Make it sell works</a>
       </div>
       <figure class="agent-figure">

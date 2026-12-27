@@ -23,7 +23,7 @@ inside a browser frame so you can see three screens side by side.
 
 ![“See every screen at once” above three connected screenshots in a browser frame.](docs/images/readme/web-overview.webp)
 
-[Download the editable project (ZIP, 0.5 MB)](https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/29df18ea086436ba3b979c4366980810e3dba1e3/examples/web-overview.zip) ·
+[Download the editable project (ZIP, 0.5 MB)](https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/21716daf868e40d60484fca6224a02616c093c56/examples/web-overview.zip) ·
 [Make it with your own capture](docs/agents.md#make-a-landing-page-image)
 
 ## For an app store listing

@@ -381,10 +381,11 @@ of issues.
 
 ## Recipe: generate or refresh copy
 
-1. Read the product brief, current captures, and every screen in the target locale. Write a short
-   slide outline before editing: one user outcome per slide, ordered as a coherent store story.
-2. Keep headlines short enough for the one-second thumbnail test. Supporting copy should add proof
-   or context, not repeat the headline.
+1. Read the product brief, current captures, and every screen in the target locale. Group them by
+   listing or Web placement. Outline one user outcome per screen before editing.
+2. For Web, check the headline and supporting UI at the intended page width. For each store listing,
+   order the slides as a coherent story and check headlines at thumbnail size. Supporting copy
+   should add proof or context.
 3. Edit only the target locale's text content. List it, then set each string:
 
    ```bash
@@ -415,6 +416,11 @@ of issues.
    existing screens. Built-in starters need `--built-in`; project templates live in
    `templates/<id>.json` with `id`, `name`, `platform`, `device`, optional store `targetId`,
    `artboard`, `background`, and `elements`. Every template text font must already be registered.
+
+   For a Web page, choose `web-desktop-starter` or `web-mobile-starter`. If you just ran `init`
+   for a Web-only project, add the Web starter first. Verify that it exists and that `hero` is
+   the untouched empty Apple screen from that initialization before running `screenshots screen rm hero`.
+   Never delete a screen by name alone in an existing project.
 
    ```bash
    screenshots template list --project ./app-store-screenshots.json
@@ -466,8 +472,8 @@ of issues.
    ```
 
 3. Translate only text content in the cloned target set with `element list --locale <target>` and
-   `element text --all-sizes`. Preserve the fresh ids, roles, geometry, and source locale. Adapt phrasing for
-   the store audience; do not force a word-for-word translation into a box that no longer fits.
+   `element text --all-sizes`. Preserve the fresh ids, roles, geometry, and source locale. Adapt the wording
+   to the audience and placement. Shorten translations that no longer fit.
    For a translator or translation service, `screenshots copy export --locale <target>[,<target>...] --out copy.csv`
    writes one row per base-locale text layer (`screen`, `element`, `source`, one column per target
    locale; `.json` works too). The base is the first locale in screen order. `--locale` takes a comma

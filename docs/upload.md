@@ -29,9 +29,10 @@ after you type `yes` in an interactive terminal.
 
 ## From the editor
 
-The editor runs the same Google Play and App Store Connect uploads: open **Stores** in the tool rail,
-set the app and key, export the **PNG bundle**, and choose **Upload to store**, which shows what each
-slot will replace before you confirm. Microsoft Store uploads run from the CLI only.
+The editor supports Google Play, App Store Connect and Microsoft Store uploads. Open **Stores**
+in the tool rail, set up the app and key, and export a **PNG bundle**. Choose **Upload to store**
+and review the selected store's plan before confirming. The plan covers the active layout, even
+if you selected only some sizes or languages for export.
 
 ## Per-store details
 
