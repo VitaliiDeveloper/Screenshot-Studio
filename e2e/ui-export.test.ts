@@ -130,6 +130,7 @@ describe("multi-locale UI export", () => {
   it("offers store upload after a PNG bundle only for layouts with a store destination", async () => {
     const workspace = await makeTempRoot("ui-export-store-action-");
     const projectPath = join(workspace, "app-store-screenshots.json");
+    const customSpecsPath = join(workspace, "store-specs.json");
     const specs = parseStoreSpecs(JSON.parse(await readFile(storeSpecsPath, "utf8")));
     const [web, apple, android, windows] = ([
       ["web", "desktop"], ["apple", "iphone"], ["android", "phone"], ["windows", "desktop"],
@@ -153,8 +154,12 @@ describe("multi-locale UI export", () => {
       preferredExportLayoutId: "web",
       layouts,
     }));
+    // Catalog kinds are configurable, while the upload planner targets specific platform IDs.
+    specs.platforms.web.kind = "store";
+    specs.platforms.apple.kind = "web";
+    await writeFile(customSpecsPath, JSON.stringify(specs));
 
-    const server = await startWebServer(undefined, { projectPath, storeSpecsPath });
+    const server = await startWebServer(undefined, { projectPath, storeSpecsPath: customSpecsPath });
     let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
     try {
       // Prepare real downloads before opening the editor, as in the dialog test above.
@@ -216,6 +221,10 @@ describe("multi-locale UI export", () => {
         expect((await download).suggestedFilename()).toBe(filename);
         await dialog.getByRole("status").filter({ hasText: "1 of 1 file exported" }).waitFor();
       };
+      const selectProfile = async (name: string) => {
+        await dialog.getByRole("button", { name: "Export profile" }).click();
+        await dialog.getByRole("menuitemradio", { name, exact: true }).click();
+      };
 
       await openExport();
       const webSize = dialog.getByRole("list", { name: "Destinations" }).getByRole("checkbox");
@@ -244,9 +253,29 @@ describe("multi-locale UI export", () => {
       expect(await upload.count()).toBe(0);
       rejectExport = false;
 
-      await dialog.getByRole("button", { name: "Export profile" }).click();
-      await dialog.getByRole("menuitemradio", { name: "Web Share" }).click();
+      await selectProfile("Web Share");
       await exportOne("web-share-package.zip");
+      expect(await upload.count()).toBe(0);
+      await selectProfile("PNG bundle");
+      expect(await upload.count()).toBe(0);
+
+      await exportOne();
+      await upload.waitFor();
+      await selectProfile("Web Share");
+      const releaseWebShare = Promise.withResolvers<void>();
+      await page.route("**/api/export", async (route) => {
+        await releaseWebShare.promise;
+        await route.fallback();
+      }, { times: 1 });
+      const pendingWebShare = exportOne("web-share-package.zip");
+      try {
+        await dialog.getByRole("button", { name: "Exporting…" }).waitFor();
+        await selectProfile("PNG bundle");
+      } finally {
+        releaseWebShare.resolve();
+      }
+      await pendingWebShare;
+      expect(request).toMatchObject({ profile: "web-share" });
       expect(await upload.count()).toBe(0);
 
       await selectLayout("Web only");
