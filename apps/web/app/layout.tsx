@@ -4,7 +4,7 @@ import "./globals.css";
 
 export const metadata = {
   title: "Screenshot Studio",
-  description: "App store screenshot editor and shared render host",
+  description: "Design product marketing screenshots for app stores and the web.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

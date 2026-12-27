@@ -1,9 +1,10 @@
 # How Screenshot Studio compares
 
-Store screenshots can be made in several ways. This page describes where Screenshot Studio fits next
-to the common alternatives so you can pick the right tool, or combine them. It sticks to how each
-approach works rather than feature counts or prices, which change; check each product's own
-documentation for its current details.
+Screenshot Studio turns product captures into marketing screenshots for app stores and the web.
+An agent can draft a set, a designer can refine it on the canvas, and a release script can
+export the next version. All three work on the same local project.
+
+The comparison below focuses on store listings, where upload and localization matter.
 
 ## At a glance
 

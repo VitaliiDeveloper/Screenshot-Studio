@@ -90,6 +90,24 @@ describe("optional skill", () => {
       .toContain("@AGENTS.md");
   });
 
+  it("leaves only the requested Web screen after the fresh-project recipe", async () => {
+    const skill = await readFile(join(installedSkill, "SKILL.md"), "utf8");
+    const webDirectory = join(directory, "web-project");
+    await run(process.execPath, [stagedCli, "init", "--dir", webDirectory], directory);
+    const readProject = async () => JSON.parse(await readFile(join(webDirectory, "app-store-screenshots.json"), "utf8"));
+    const addWeb = ["template", "add", "web-desktop-starter", "--built-in", "--locale", "en"];
+    const removeEmpty = ["screen", "rm", "hero"];
+    expect(skill).toContain(`screenshots ${addWeb.join(" ")}`);
+    expect(skill).toContain(`screenshots ${removeEmpty.join(" ")}`);
+    await run(process.execPath, [stagedCli, ...addWeb], webDirectory);
+    expect((await readProject()).layouts[0].screens).toMatchObject([
+      { id: "hero", platform: "apple", elements: [] },
+      { platform: "web", device: "desktop" },
+    ]);
+    await run(process.execPath, [stagedCli, ...removeEmpty], webDirectory);
+    expect((await readProject()).layouts[0].screens).toMatchObject([{ platform: "web", device: "desktop" }]);
+  });
+
   it("refuses to reinitialize an existing project", async () => {
     await expect(run(process.execPath, [
       join(installedSkill, "scripts", "init-project.mjs"),

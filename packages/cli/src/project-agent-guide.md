@@ -12,7 +12,7 @@ Always read "Command spelling", "Source of truth and guardrails", "Check before 
 | Task | Also read |
 |---|---|
 | Copy or headlines | "Recipe: generate or refresh copy" |
-| Layout, restyle, or store marketing | "Enforced v1 shape", "Recipe: lay out slides" |
+| Layout, restyle, or product marketing | "Enforced v1 shape", "Recipe: lay out slides" |
 | A ready-made look (screen packs, themes, Design packs) | "Recipe: choose a style", "Recipe: apply a theme or design pack" |
 | Translation | "Recipe: translate a locale" |
 | Captures, images, or assets | "Recipe: replace a screenshot or image", "Recipe: import PNG captures", "Recipe: process a local asset" |
@@ -283,7 +283,7 @@ screenshots element get <screen-id> <element-id> --project ./app-store-screensho
 | Look at many images at once | `sheet <image>... [--name <name>]` (one downscaled image of them all in `export/contact-sheets/<name>.png`, listed tile by tile; it costs a vision model about as much as one full-size slide) |
 | JSON Schema of the project file | `schema` (no `--project`; `check` stays the authoritative validation) |
 | Export a bundle | `export [--locale <l>] [--platform <p> --device <d>]` (writes every good slide, prints a `Failed:` line for each other one, and exits 1 if any failed) |
-| Export one screen | `export --screen <id> [--size <target-id>]` (no bundle filters; writes `<platform>-<device>-<size>-locale-<locale>.<screen id>.png`; another store size is usually its own screen, so export that variant's id) |
+| Export one screen | `export --screen <id> [--size <target-id>]` (no bundle filters; writes `<platform>-<device>-<size>-locale-<locale>.<screen id>.png`; another export size is usually its own screen, so export that variant's id) |
 | Export for fastlane deliver/supply | `export --profile fastlane [--locale <l>]` (writes `fastlane/` and removes stale generated images unless filtered; if any slide fails it lists the failed ones, writes and removes nothing, and exits 1; ambiguous locales such as `pt` or `zh` abort it) |
 | Store app identifiers for upload | `publishing set [--google-package <name>] [--apple-app-id <id>]`, `publishing show`, `publishing clear <google\|apple>` |
 | Upload to Google Play or App Store Connect | Human-only: the user runs `upload --store google\|apple [--dry-run]`, or uploads from the editor; agents never do either |
@@ -381,10 +381,11 @@ of issues.
 
 ## Recipe: generate or refresh copy
 
-1. Read the product brief, current captures, and every screen in the target locale. Write a short
-   slide outline before editing: one user outcome per slide, ordered as a coherent store story.
-2. Keep headlines short enough for the one-second thumbnail test. Supporting copy should add proof
-   or context, not repeat the headline.
+1. Read the product brief, current captures, and every screen in the target locale. Group them by
+   listing or Web placement. Outline one user outcome per screen before editing.
+2. For Web, check the headline and supporting UI at the intended page width. For each store listing,
+   order the slides as a coherent story and check headlines at thumbnail size. Supporting copy
+   should add proof or context.
 3. Edit only the target locale's text content. List it, then set each string:
 
    ```bash
@@ -415,6 +416,11 @@ of issues.
    existing screens. Built-in starters need `--built-in`; project templates live in
    `templates/<id>.json` with `id`, `name`, `platform`, `device`, optional store `targetId`,
    `artboard`, `background`, and `elements`. Every template text font must already be registered.
+
+   For a Web page, choose `web-desktop-starter` or `web-mobile-starter`. If you just ran `init`
+   for a Web-only project, add the Web starter first. Verify that it exists and that `hero` is
+   the untouched empty Apple screen from that initialization before running `screenshots screen rm hero`.
+   Never delete a screen by name alone in an existing project.
 
    ```bash
    screenshots template list --project ./app-store-screenshots.json
@@ -466,8 +472,8 @@ of issues.
    ```
 
 3. Translate only text content in the cloned target set with `element list --locale <target>` and
-   `element text --all-sizes`. Preserve the fresh ids, roles, geometry, and source locale. Adapt phrasing for
-   the store audience; do not force a word-for-word translation into a box that no longer fits.
+   `element text --all-sizes`. Preserve the fresh ids, roles, geometry, and source locale. Adapt the wording
+   to the audience and placement. Shorten translations that no longer fit.
    For a translator or translation service, `screenshots copy export --locale <target>[,<target>...] --out copy.csv`
    writes one row per base-locale text layer (`screen`, `element`, `source`, one column per target
    locale; `.json` works too). The base is the first locale in screen order. `--locale` takes a comma
@@ -711,5 +717,5 @@ screenshots asset remove-background assets/icons/product.png --background FFFFFF
 - Copy and media changes are limited to the intended layout, locale, and screens.
 - Every text font identity is built in or registered, and contains the required glyphs.
 - Focus and Overview show no accidental overlap, clipping, or broken hierarchy.
-- A targeted export succeeds with exact dimensions and store-ready opaque PNG output.
+- A targeted export succeeds with the selected dimensions and an opaque PNG.
 - The git diff contains only deliberate project and asset changes.

@@ -223,7 +223,7 @@ export function ProjectCreationDialog({
               <legend className="text-sm font-semibold text-[color:var(--editor-color-text-default)]">Layout mode</legend>
               <div className="mt-2 grid gap-3 sm:grid-cols-2">
                 {([
-                  ["isolated", LAYOUT_MODE_LABELS.isolated, "Design each store image on its own."],
+                  ["isolated", LAYOUT_MODE_LABELS.isolated, "Design each screenshot on its own."],
                   ["connected", LAYOUT_MODE_LABELS.connected, "Compose screens as one continuous strip."],
                 ] as const).map(([value, label, description]) => (
                   <label key={value} className={editorUi.choiceCard}>
@@ -237,7 +237,7 @@ export function ProjectCreationDialog({
 
             <fieldset>
               <legend className="text-sm font-semibold text-[color:var(--editor-color-text-default)]">Starting point</legend>
-              <p className="mt-1 text-xs leading-5 text-[color:var(--editor-color-text-secondary)]">Choose a starter. Specialized output families may follow different store artwork rules.</p>
+              <p className="mt-1 text-xs leading-5 text-[color:var(--editor-color-text-secondary)]">Choose a starter for your destination. Specialized outputs may require different artwork.</p>
               <div className="mt-3 grid gap-3 md:grid-cols-3">
                 {agents[0] ? (
                   <div {...attachments.dropTarget(!busy && agent !== undefined)} className={cx(
@@ -302,7 +302,7 @@ export function ProjectCreationDialog({
                             <span className="ml-auto truncate rounded-full bg-[var(--editor-color-agent-surface)] px-2.5 py-1 text-xs font-medium text-[color:var(--editor-color-agent-text)]">For {destinationLabel}</span>
                           </div>
                         </div>
-                        <p id={agentHintId} className="mt-2 text-xs leading-5 text-[color:var(--editor-color-text-secondary)]">Ask for languages, other stores, or sizes in the description. Attach app screenshots or a logo for the agent to use.</p>
+                        <p id={agentHintId} className="mt-2 text-xs leading-5 text-[color:var(--editor-color-text-secondary)]">Describe the audience, destinations, sizes and languages. Attach product screenshots or a logo.</p>
                       </div>
                     ) : null}
                   </div>
@@ -311,7 +311,7 @@ export function ProjectCreationDialog({
                   <input type="radio" name="starter" checked={!agent && state.form.templateId === null} onChange={() => chooseStarter(null)} />
                   <span className="mt-4 grid size-10 place-items-center rounded-xl bg-[var(--editor-color-surface-muted)] text-[color:var(--editor-color-text-secondary)]"><Plus aria-hidden="true" className="size-5" /></span>
                   <span className="mt-4 block font-semibold text-[color:var(--editor-color-text-strong)]">Blank</span>
-                  <span className="mt-1 block text-xs leading-5 text-[color:var(--editor-color-text-muted)]">One valid blank screen using the selected platform’s lead store size.</span>
+                  <span className="mt-1 block text-xs leading-5 text-[color:var(--editor-color-text-muted)]">Start with one screen at the default size for this destination.</span>
                 </label>
                 {visibleTemplates.map((template) => {
                   return (

@@ -282,8 +282,9 @@ async function main() {
 
   const readme = await readFile(join(repoRoot, "README.md"), "utf8");
   assertIncludes(readme, "npm install --global @screenshot-studio/cli", "README npm install");
-  assertIncludes(readme, "A code-first, open-source editor", "README product positioning");
-  assertIncludes(readme, "**For app developers and small teams**", "README audience line");
+  assertIncludes(readme, "open-source editor", "README product positioning");
+  assertIncludes(readme, "product marketing screenshots", "README product category");
+  assertIncludes(readme, "docs/agents.md#make-a-landing-page-image", "README Web example");
   assertIncludes(readme, "Microsoft Store", "README Microsoft Store support");
   assertIncludes(readme, "## Features", "README feature list");
   assertIncludes(readme, `strict schema v${currentSchemaVersion}`, "README current schema status");

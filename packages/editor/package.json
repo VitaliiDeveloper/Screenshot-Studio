@@ -2,7 +2,7 @@
   "name": "@screenshot-studio/editor",
   "version": "0.3.1",
   "private": true,
-  "description": "Local editor for Screenshot Studio, started by the screenshots command from @screenshot-studio/cli",
+  "description": "Design marketing screenshots for app stores and the web in a local visual editor, by hand or with an AI agent. Requires @screenshot-studio/cli.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -18,6 +18,10 @@
     "google-play",
     "microsoft-store",
     "screenshots",
+    "product-marketing",
+    "web-screenshots",
+    "localization",
+    "ai-agents",
     "editor"
   ],
   "publishConfig": {

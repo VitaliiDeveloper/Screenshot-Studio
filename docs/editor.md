@@ -81,11 +81,11 @@ The editor has five durable interaction roles even if their placement changes:
 - **Feedback and recovery** show save, validation, import, export, missing-resource, and destructive
   outcomes in place, with a clear next action.
 
-The Workspace Export dialog keeps rendered store images separate from the portable editable-project
+The Workspace Export dialog keeps rendered screenshots separate from the portable editable-project
 archive. Project archive export flushes pending saves first and is available only when the active
 managed project advertises archive-export capability.
 
-**Store images** lists the active layout's exact sizes, each with its destination, its pixel target
+**Screenshots** lists the active layout's exact sizes, each with its destination, its pixel target
 from `store-specs.json`, and its file count, and the layout's locales, all checked by default so the
 dialog's count matches the toolbar's. Checkboxes narrow the export to the checked sizes and locales;
 the request names them and the export route filters the same `buildBundleEntries` list, so the path
@@ -105,8 +105,12 @@ file reports `Stopped: 0 of N files exported` and downloads nothing. While an ex
 Esc, the backdrop, and Close do not dismiss the dialog. The CLI keeps failing the whole export on the
 first file that cannot render.
 
-After a store-bundle export writes at least one file, **Upload to store** replaces the Export dialog
-with the upload review. It flushes pending saves, asks the server for the plan of the active layout,
+**PNG bundle** (`store-bundle`) downloads as `app-store-screenshots-bundle.zip` even for Web.
+For a web page, use the PNGs in the archive's `web/` folder. You can ignore **Upload to store**.
+It appears after at least one file exports and applies only to store listings.
+
+For a store listing, **Upload to store** opens the upload review. It flushes pending saves,
+asks the server for the plan of the active layout,
 and shows per store language and image slot which screens are uploaded and that each touched slot is
 replaced as a whole, the slots and languages left as they are, the screens with no store slot, the
 slot limits, and preflight warnings. The plan covers every Android screen of the layout, not only the
@@ -389,7 +393,7 @@ the same screen) stays selected and resets to **Only {size}** on any other selec
 multi-selection keeps editing the selected screen only.
 
 **Stored on this screen** at the top of the Screen tab shows, read-only, the locale and its text
-direction, destination, exact store size with its export pixels, and layout that the screen
+direction, destination, export size in pixels, and layout that the screen
 persists. Another locale or size is another screen, so none of these change in place.
 
 **Text placement** in the Screen tab (**Top**, **Bottom**, **Side**) is a one-time preset: it writes

@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Screenshot Studio: store screenshots once, every size and language on every release</title>
-  <meta name="description" content="Open-source editor, CLI, and agent tooling for App Store, Google Play, and Microsoft Store screenshots. One JSON project in git; one command exports every size and language.">
+  <title>Screenshot Studio — Product marketing screenshots for app stores and the web</title>
+  <meta name="description" content="Design product marketing screenshots with an AI agent or a visual editor. Export exact-size PNGs for the App Store, Google Play, Microsoft Store and the web.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Screenshot Studio">
-  <meta property="og:description" content="Design store screenshots once. Re-export every size and language on every release, from the editor, the CLI, or your coding agent.">
+  <meta property="og:description" content="Turn product screenshots into marketing visuals for app stores and the web. Start with your AI agent and fine-tune the same project in the editor.">
   <meta property="og:url" content="https://screenshot-studio-b1v.pages.dev/">
   <meta property="og:image" content="https://screenshot-studio-b1v.pages.dev/assets/social-preview.jpg">
   <meta name="twitter:card" content="summary_large_image">
@@ -31,13 +31,13 @@
   <main>
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <h1 id="hero-title">Design store screenshots once. Re-export every size and language on every release.</h1>
-        <p class="lede">The whole set for App Store, Google Play, and Microsoft Store lives in one JSON file in your repository. Edit it in a visual editor, from the CLI, or by asking your coding agent, and export every PNG at the exact size each store asks for with one command.</p>
+        <h1 id="hero-title">From product screenshots to marketing visuals.</h1>
+        <p class="lede"><a href="https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/agents.md#work-with-your-own-agent">Ask your AI agent</a> to draft a set for app stores or the web. Fine-tune the headlines, images and frames on the canvas. Export every size and language in your project with one command.</p>
         <div class="command" role="group" aria-label="Start command">
           <code id="start-command">npx -p <span class="nb">@screenshot-studio/cli</span> -p <span class="nb">@screenshot-studio/editor</span> screenshots</code>
           <button type="button" class="copy" data-copy="start-command">Copy</button>
         </div>
-        <p class="fine">Opens the editor at <code>localhost:4747</code>. Needs Node.js 22.13 or later on macOS, Linux, or Windows. No account and no cloud service. Free under Apache-2.0.</p>
+        <p class="fine">Opens the local editor at <code>localhost:4747</code>. Needs Node.js 22.13 or later on macOS, Linux, or Windows. No account or AI provider required. Open source under Apache-2.0.</p>
       </div>
       <figure class="demo">
         <div class="artboard">
@@ -47,7 +47,7 @@
           </video>
           <button type="button" class="pause" hidden>Play demo</button>
         </div>
-        <figcaption id="demo-caption">Import a project, change a headline, export five PNGs for three stores. Recorded from the 0.2.0 build; only the loading screen is cut.</figcaption>
+        <figcaption id="demo-caption">Import a project, change a headline and export five PNGs. Recorded with version 0.2.0.</figcaption>
       </figure>
     </section>
 
@@ -122,30 +122,30 @@ screenshots export</code></pre>
 
     <section class="ways" id="ways" aria-labelledby="ways-title">
       <div class="section-head">
-        <h2 id="ways-title">Every way in edits the same file</h2>
-        <p>The editor, the CLI, your coding agent, an MCP client, and CI all read and write the same <code>app-store-screenshots.json</code> and draw through the same renderer, so the PNG is the same whichever you use. Start with the editor and add the rest when you need them.</p>
+        <h2 id="ways-title">One project for your agent, editor and CLI</h2>
+        <p>Ask an agent to draft the copy, adjust the layout in the editor, then export locally or in CI. The project lives in <code>app-store-screenshots.json</code> alongside your assets. The editor and CLI share one renderer.</p>
       </div>
 
       <div class="way way-main">
         <div>
-          <h3>The editor</h3>
-          <p>Lay out screens on a canvas, switch sizes and languages, and export a store bundle. What you see in the preview is the PNG you get.</p>
-          <a href="https://github.com/VitaliiDeveloper/Screenshot-Studio#quick-start">Quick start</a>
+          <h3>Your own coding agent</h3>
+          <p>Install the CLI and the Screenshot Studio skill. Give your agent a product capture, a destination and one benefit to show.</p>
+          <a href="https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/agents.md#work-with-your-own-agent">Set up your agent</a>
         </div>
-        <pre><code>npm install --global @screenshot-studio/cli @screenshot-studio/editor
-ss-studio</code></pre>
+        <pre><code>npm install --global @screenshot-studio/cli
+npx skills add VitaliiDeveloper/Screenshot-Studio --skill screenshot-studio -g</code></pre>
       </div>
 
       <ul class="way-grid">
         <li>
-          <h3>Only the CLI</h3>
-          <p>For scripts and release jobs. Every command except the editor works without installing it.</p>
-          <pre><code>npx @screenshot-studio/cli export</code></pre>
+          <h3>The editor</h3>
+          <p>Lay out screens on the canvas, switch sizes and languages, and download the selected PNGs in a single ZIP.</p>
+          <a href="https://github.com/VitaliiDeveloper/Screenshot-Studio#with-the-editor">Open the editor</a>
         </li>
         <li>
-          <h3>Your own coding agent</h3>
-          <p>Claude Code, Codex, Cursor, Copilot, or any agent you already run. Each project's <code>AGENTS.md</code> teaches it the CLI, and its changes appear in the open editor within seconds.</p>
-          <pre><code>screenshots init --dir ./my-app-screenshots</code></pre>
+          <h3>Only the CLI</h3>
+          <p>For scripts and release jobs. Run commands in the project folder without installing the editor.</p>
+          <pre><code>npx @screenshot-studio/cli export</code></pre>
         </li>
         <li>
           <h3>An MCP client</h3>
@@ -169,14 +169,14 @@ ss-studio</code></pre>
         </li>
       </ul>
 
-      <p class="install fine">Install with npm, with <code>brew install vitaliideveloper/tap/screenshot-studio</code>, or run anything through <code>npx</code>. Editing needs no browser download. Exports from the editor use the Chromium build <code>screenshots setup</code> downloads (about 300 MB, once) so every machine draws the same pixels; the CLI can export with your installed Chrome or Edge instead (<code>--browser chrome</code> or <code>--browser msedge</code>).</p>
+      <p class="install fine">Install with npm or <code>brew install vitaliideveloper/tap/screenshot-studio</code>, or try the editor with <code>npx</code>. Editing needs no browser download. Run <code>screenshots setup</code> once to install the pinned Chromium build for PNG export (about 300 MB). The CLI can also export with your installed Chrome or Edge (<code>--browser chrome</code> or <code>--browser msedge</code>).</p>
     </section>
 
     <section class="agent" aria-labelledby="agent-title">
       <div class="agent-copy">
         <h2 id="agent-title">Ask an agent to make it sell</h2>
         <p><strong>Make it sell</strong> writes an art brief from your app's icon, captures, and brief, then gives each slide one headline of 2–6 words that says what changes for the user and shows that promise in a capture, or asks you for the missing one. <strong>Run critic</strong> reviews the set, and nothing changes until you choose which findings to apply.</p>
-        <p>The agent never starts a store test. It hands you a plan for one, with your live listing as the control, and promises no lift.</p>
+        <p>For a significant change to an App Store or Google Play listing, the agent can suggest a test against the live listing. You decide whether to run it.</p>
         <a href="https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/agents.md#make-screenshots-that-sell">How Make it sell works</a>
       </div>
       <figure class="agent-figure">

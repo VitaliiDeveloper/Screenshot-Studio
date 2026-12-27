@@ -81,7 +81,7 @@ export function projectInstructions({ mode, context, attachments }: AgentRunRequ
       ? "Open the contact sheet from `screenshots export` first. Compare the most noticeable UI detail on each thumbnail with the evidence its headline needs. Still open every slide's full-size PNG to verify the details, then reassess the thumbnails."
       : "Each `screenshots export` here also writes a contact sheet: one small image of the slides it rendered for each device set, in slide order, and prints its path with the screen id of each tile. Check slides on the sheet instead of opening their PNGs. It is enough for every check the guides ask for except gaps of a few pixels at an edge and small text; only for those, open that one slide's full-size PNG. To look at captures or other images, run `screenshots sheet <path>...` and open the one image it writes instead of each file.",
     !critic && skillPath
-      ? `When the request is about store marketing, copy, a livelier or more premium look, or restyling from a reference image, read ${skillReference(skillPath, "art-direction.md")} first and follow it.`
+      ? `When the request is about product marketing for app stores or the web, copy, a livelier or more premium look, or restyling from a reference image, read ${skillReference(skillPath, "art-direction.md")} first and follow it.`
       : "",
     !critic && skillPath
       ? `When the request is to translate or localize copy into another locale, read ${skillReference(skillPath, "translation.md")} first and follow it.`

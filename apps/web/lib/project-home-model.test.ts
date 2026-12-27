@@ -297,7 +297,7 @@ describe("buildProjectHomeSummary", () => {
       specs,
     });
 
-    expect(writable.actions.find((action) => action.id === "store-image-export")).toMatchObject({ enabled: true, label: "Export store images" });
+    expect(writable.actions.find((action) => action.id === "store-image-export")).toMatchObject({ enabled: true, label: "Export screenshots" });
     expect(writable.actions.find((action) => action.id === "project-archive-export")).toMatchObject({ enabled: true, label: "Export project archive" });
     expect(writable.actions.find((action) => action.id === "permanently-delete-project")).toMatchObject({
       enabled: true,

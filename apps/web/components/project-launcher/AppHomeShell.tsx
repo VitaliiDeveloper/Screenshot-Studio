@@ -128,8 +128,8 @@ export function AppHomeShell({
           <div className="grid flex-1 items-center gap-10 py-12 lg:grid-cols-[minmax(0,0.9fr)_minmax(34rem,1.1fr)] lg:gap-16 lg:py-16">
             <section aria-labelledby="app-home-title" className="max-w-xl">
               <p className={editorUi.sectionLabel}>App Home</p>
-              <h1 id="app-home-title" className="mt-4 text-4xl font-semibold tracking-[-0.035em] text-[color:var(--editor-color-text-strong)] sm:text-5xl lg:text-6xl">Turn product moments into store-ready stories.</h1>
-              <p className="mt-5 max-w-lg text-base leading-7 text-[color:var(--editor-color-text-secondary)] sm:text-lg">Create a fresh managed screenshot project from an empty canvas or a complete starter, or import an existing project into a safe managed copy.</p>
+              <h1 id="app-home-title" className="mt-4 text-4xl font-semibold tracking-[-0.035em] text-[color:var(--editor-color-text-strong)] sm:text-5xl lg:text-6xl">From product screenshots to marketing visuals.</h1>
+              <p className="mt-5 max-w-lg text-base leading-7 text-[color:var(--editor-color-text-secondary)] sm:text-lg">Design screenshots for app stores and the web with an agent or on the canvas. Import a project to edit a managed copy and keep the original intact.</p>
               <div className="mt-7 flex flex-wrap gap-x-6 gap-y-3 text-sm text-[color:var(--editor-color-text-secondary)]">
                 <span className="inline-flex items-center gap-2"><ShieldCheck aria-hidden="true" className="size-4 text-[color:var(--editor-color-success-text)]" /> Strict validation</span>
                 <span className="inline-flex items-center gap-2"><ShieldCheck aria-hidden="true" className="size-4 text-[color:var(--editor-color-success-text)]" /> Source stays untouched</span>
@@ -140,7 +140,7 @@ export function AppHomeShell({
               <button ref={creationButtonRef} type="button" onClick={onOpenCreate} disabled={!launcherActions.createEnabled} aria-label="New project" aria-describedby="create-project-help" className={cx("group relative min-h-56 rounded-3xl border border-[var(--editor-color-border)] bg-[var(--editor-color-surface)] p-6 text-left hover:border-[var(--editor-color-accent-border-strong)]", firstRunActionMotion)}>
                 <span className="grid size-11 place-items-center rounded-2xl bg-[var(--editor-color-accent-subtle)] text-[color:var(--editor-color-accent-text-strong)]"><Plus aria-hidden="true" className="size-5" /></span>
                 <span className="mt-8 block text-xl font-semibold text-[color:var(--editor-color-text-strong)]">New project</span>
-                <span id="create-project-help" className="mt-2 block text-sm leading-6 text-[color:var(--editor-color-text-secondary)]">Start from a guided store-ready project setup.</span>
+                <span id="create-project-help" className="mt-2 block text-sm leading-6 text-[color:var(--editor-color-text-secondary)]">Choose a destination and start with a template or blank canvas.</span>
                 <span className="mt-5 inline-flex items-center gap-1 text-sm font-semibold text-[color:var(--editor-color-accent-text-strong)]">Choose starting point <span aria-hidden="true">→</span></span>
               </button>
               <button ref={importButtonRef} type="button" onClick={onOpenImport} disabled={!launcherActions.importEnabled} aria-label="Import" className={cx("group min-h-56 rounded-3xl border border-[var(--editor-color-accent-border-strong)] bg-gradient-to-br from-[var(--editor-color-accent)] to-[var(--editor-color-accent-gradient-end)] p-6 text-left text-[color:var(--editor-color-on-accent)] shadow-blue-950/15", firstRunActionMotion)}>

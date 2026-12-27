@@ -297,9 +297,9 @@ flowchart LR
     UIX["Editor export<br/>POST /api/export"] -->|"pinned Chromium"| RR
     CX["screenshots export / check --render"] -->|"Playwright"| RR
     RR -->|"Stage.toDataURL(pixelRatio)"| PNG["Opaque PNG per target"]
-    PNG --> BUNDLE["Store bundle"]
+    PNG --> BUNDLE["PNG bundle"]
     BUNDLE --> WS["web-share profile"]
-    BUNDLE --> FL["fastlane profile (CLI only)"]
+    BUNDLE --> FL["fastlane profile (CLI and MCP)"]
     BUNDLE --> UP["screenshots upload<br/>Google Play · App Store Connect · Microsoft Store"]
 ```
 
@@ -363,10 +363,10 @@ runs right to left in project order, so a direction change, which mirrors each s
 artboard, mirrors the whole strip and keeps seams continuous without reordering exported or uploaded
 screens: the first screen sits at the strip's right end.
 
-Export profiles are separate from platforms. The default store bundle and optional `web-share`
-profile consume PNGs produced by the shared browser renderer; Web Share only packages those outputs
-with local HTML, CSS, metadata, and an Open Graph image, and is not another pixel renderer. The
-CLI-only `fastlane` profile renames the same store-bundle PNGs into the `fastlane deliver`/`supply`
+Export profiles are separate from platforms. The default `store-bundle` profile (PNG bundle in the editor)
+and `web-share` use PNGs from the shared browser renderer. Web Share packages those outputs
+with local HTML, CSS, metadata, and an Open Graph image. The
+`fastlane` profile, available through the CLI and MCP, renames the same PNGs into the `fastlane deliver`/`supply`
 tree and skips sizes fastlane cannot upload. An unfiltered fastlane export then removes generated
 images the new set no longer contains, inside the same publication guard
 (`packages/cli/src/fastlane-prune.ts`).

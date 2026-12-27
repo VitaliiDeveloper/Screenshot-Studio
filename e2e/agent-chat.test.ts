@@ -364,7 +364,7 @@ describe("Agent panel", () => {
     await expect.poll(() => panel.getByRole("button", { name: "Agent", exact: true }).textContent(), poll).toContain("Claude Code");
 
     await panel.getByRole("group", { name: "Suggestions" }).getByRole("button", { name: "Make it sell" }).click();
-    expect(await composer.inputValue()).toContain("sells in the store");
+    expect(await composer.inputValue()).toContain("for its destination");
     const planning = panel.getByRole("checkbox", { name: /Compare concepts first/ });
     expect(await planning.isChecked()).toBe(true);
     await planning.uncheck();

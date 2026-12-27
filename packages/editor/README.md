@@ -1,6 +1,10 @@
 # Screenshot Studio editor
 
-The local editor for [Screenshot Studio](https://github.com/VitaliiDeveloper/Screenshot-Studio).
+Turn product screenshots into marketing visuals for app stores and the web in the local
+[Screenshot Studio](https://github.com/VitaliiDeveloper/Screenshot-Studio) editor.
+Ask an agent to draft a set or start on the canvas. You can adjust each headline, image
+and device frame before exporting the PNGs.
+
 It has no command of its own: `screenshots` (or `ss-studio`) from `@screenshot-studio/cli` starts it.
 Install both at the same version, with Node.js 22.13+:
 

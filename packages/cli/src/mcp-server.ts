@@ -77,7 +77,7 @@ export interface McpServerOptions {
 
 function serverInstructions(readOnly: boolean): string {
   return [
-    "Screenshot Studio works on existing store screenshot projects. Start with inspect_project and confirm the project path.",
+    "Screenshot Studio works on existing projects for app stores and the web. Start with inspect_project and confirm the project path.",
     readOnly
       ? "Read-only access. You can inspect and check the project, but cannot edit or export."
       : "Specify layout for multi-layout edits. After edits, run check_project. Use export_screenshots to render PNGs into the project's export/ folder.",
@@ -266,7 +266,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
 
   context.register("inspect_project", {
     title: "Inspect project",
-    description: "Summarize the project: layouts, the screens of one layout with their ids, platforms, devices, locales and store sizes, fonts, and store app identifiers. Optionally include the full project document.",
+    description: "Summarize the project: layouts, the screens of one layout with their ids, platforms, devices, locales and export sizes, fonts, and store app identifiers. Optionally include the full project document.",
     annotations: READ_ONLY,
   }, {
     layout: layoutArg,
@@ -377,7 +377,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
   }, {
     layout: layoutArg,
     screen: z.string().min(1).optional().describe("Export one screen instead of the bundle."),
-    size: z.string().min(1).optional().describe("Store size id for a single screen; needs `screen`."),
+    size: z.string().min(1).optional().describe("Export size ID for a single screen. Requires `screen`."),
     platform: z.string().min(1).optional().describe("Bundle filter: apple, android, windows, or web."),
     device: z.string().min(1).optional().describe("Bundle filter, such as iphone or phone."),
     locale: z.string().min(1).optional().describe("Bundle filter."),

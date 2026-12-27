@@ -61,13 +61,14 @@ npx.cmd skills add "$(npm.cmd root -g)\@screenshot-studio\cli\runtime\skills\scr
 
 ### Try a first request
 
-Open the folder containing your app captures and try this request.
+Open the folder containing your product captures. Tell the agent where the image will appear
+and what the viewer should understand. For a store listing, try this brief.
 
 > Create five App Store screenshots in ./screenshot-studio from my captures and logo.
 > Lead with the main user benefit. Export the PNGs, then review them as a critic.
 > Show me the most important fix before editing again.
 
-One skill covers [design and store copy](#make-screenshots-that-sell), read-only critique and
+One skill covers [design and copy](#make-screenshots-that-sell), read-only critique and
 [localization](localization.md). Try “Translate the set into German and Ukrainian and flag any
 clipped text.” A visual review needs an agent that can open the exported images. An external
 critic follows instructions to leave the project alone. The editor additionally rolls back
@@ -77,6 +78,26 @@ To start without the skill, run `screenshots init --dir ./screenshot-studio` and
 folder in your agent. Ask it to follow the generated `AGENTS.md` and use the `screenshots` CLI.
 `CLAUDE.md` points Claude Code at the same guide. An agent opened at the repository root may
 miss a guide nested in a subfolder. Reuse an existing project without running `init` again.
+
+### Make a landing page image
+
+The [Web image in the README](../README.md#for-a-web-page) uses this
+[editor capture](images/readme/editor-overview.png). [Download the editable Web example (ZIP, 0.5 MB)](https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/21716daf868e40d60484fca6224a02616c093c56/examples/web-overview.zip)
+and choose **Import** → **Project ZIP** → **Import managed copy**. Try changing the headline
+without moving the frame. To build your own version, give your agent a capture and a brief.
+
+> Use Screenshot Studio to make one Web desktop image in ./web-launch. Use the screenshot
+> of the editor in Overview. Show all three screens together in a browser frame under the
+> headline “See every screen at once”. Keep the text and frame editable. Export the PNG and
+> check that the frame clears the headline and all three screens are visible.
+
+To do the same on the canvas, choose **New project** → **Web** → **Desktop** →
+**Web desktop**. Replace the placeholder with your capture. Center the headline. Move the frame
+below it and enlarge it until the key detail is easy to read. Export a **PNG bundle** and check
+the PNG at the width it will occupy on the page.
+
+**Web** is a destination with preset output sizes. **Web Share** adds a static review gallery
+to PNGs from any destination. You can send that gallery for review without publishing a site.
 
 ### Use the editor alongside your agent
 

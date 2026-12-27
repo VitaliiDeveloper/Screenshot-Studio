@@ -103,6 +103,8 @@ describe("ExportDialog", () => {
       expect(markup).toContain(label);
       expect(markup).toContain(`${target.width} × ${target.height}`);
     }
+    expect(markup).toContain("Destinations · export sizes");
+    expect(markup).toContain("PNG bundle");
     expect(markup).toContain("1206 × 2622");
     expect(markup).toMatch(/type="checkbox"[^>]*checked=""[^>]*\/><span[^>]*>uk<\/span>/u);
     expect(markup).toContain("apple/iphone/locale-en/size-6.3/01-iphone-6.3.png");

@@ -1,7 +1,7 @@
 # Translating a screenshot set
 
-You are translating store screenshots, which is closer to rewriting captions than translating a
-document. Each string has to read naturally in the target language and still fit its text box,
+Translate product screenshot captions for the intended placement, such as a store listing or a
+landing page. Each string has to read naturally in the target language and still fit its text box,
 because a caption that overflows or gets cut off costs more than a loose translation. Use only the
 `screenshots` CLI and your own language skills. There is no provider, key, or network service.
 
@@ -69,7 +69,7 @@ not in the project folder, and `--layout <id>` when the project has more than on
      breaks in a translation than `maxLines - 1`. Keep the source's line breaks only when they
      still read well. Otherwise use none and let the text wrap.
    - Treat `lengthHint` as a soft budget. When a natural translation runs longer, use a shorter
-     phrasing (store captions are short anyway) rather than a literal one that overflows.
+     phrase that preserves the meaning and fits.
    - `role` and `elementName` tell you what the string does. A `heading` is a short benefit
      statement, `body` is supporting copy, and a badge or label is a few words. Read `screenName`,
      `slide`, and the neighbouring rows to keep terminology and tone consistent across the set.

@@ -24,7 +24,7 @@ export function StoredOnThisScreenSection({
   const rows = [
     ["Locale", `${screen.locale.toUpperCase()} · ${screen.direction.toUpperCase()}`],
     ["Destination", `${destinationLabel(screen.platform, specs ?? undefined)} · ${family}`],
-    ["Size", size && target ? `${size} · ${target.width}\u00a0×\u00a0${target.height}` : "Store size unavailable"],
+    ["Size", size && target ? `${size} · ${target.width}\u00a0×\u00a0${target.height}` : "Export size unavailable"],
     ["Layout", layout.name],
   ] as const;
   return (

@@ -31,7 +31,7 @@ describe("editor workspace", () => {
     expect(variant.elements[0]!.id).not.toBe(masterBefore.elements[0]!.id);
     expect(await page.getByText("Artboard", { exact: true }).count()).toBe(1);
     const artboardMode = page.getByRole("group", { name: "Artboard size mode" });
-    expect(await artboardMode.getByRole("button", { name: "Use Store size" }).getAttribute("aria-pressed"))
+    expect(await artboardMode.getByRole("button", { name: "Use export size" }).getAttribute("aria-pressed"))
       .toBe("true");
     expect(await page.getByText('Exports at 1206 × 2622 px for iPhone Dynamic Island · Medium.', { exact: true }).count()).toBe(1);
     const targetChip = sizesBar.getByRole("button", { name: "Face ID · Large 1284×2778 Variant", exact: true });
@@ -58,7 +58,7 @@ describe("editor workspace", () => {
 
     await targetChip.click();
     await expect.poll(() => page.getByText('Exports at 1284 × 2778 px for iPhone Face ID · Large.', { exact: true }).count()).toBe(1);
-    expect(await artboardMode.getByRole("button", { name: "Use Store size" }).getAttribute("aria-pressed"))
+    expect(await artboardMode.getByRole("button", { name: "Use export size" }).getAttribute("aria-pressed"))
       .toBe("true");
     await artboardMode.getByRole("button", { name: "Use custom artboard size" }).click();
     expect(await page.getByRole("spinbutton", { name: "W", exact: true }).inputValue()).toBe("1284");

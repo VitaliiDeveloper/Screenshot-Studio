@@ -65,7 +65,7 @@ describe("project launcher", () => {
         const recordScreen = () => {
           const text = document.body?.innerText ?? "";
           if (text.includes("Screenshot Studio / Projects")) screens.push("projects");
-          if (text.includes("Turn product moments into store-ready stories.")) {
+          if (text.includes("From product screenshots to marketing visuals.")) {
             screens.push("first-run");
           }
         };
@@ -73,7 +73,7 @@ describe("project launcher", () => {
       });
       await page.goto(server.url, { waitUntil: "load" });
       await page.getByRole("heading", {
-        name: "Turn product moments into store-ready stories.",
+        name: "From product screenshots to marketing visuals.",
       }).waitFor();
       const renderedScreens = await page.evaluate(() => (
         window as unknown as { __launcherScreens: string[] }
@@ -104,7 +104,7 @@ describe("project launcher", () => {
       expect(await backdrop.getAttribute("data-motion")).toBe("closing");
       await dialog.waitFor({ state: "detached" });
       await page.getByRole("heading", {
-        name: "Turn product moments into store-ready stories.",
+        name: "From product screenshots to marketing visuals.",
       }).waitFor();
     } finally {
       await context.close();

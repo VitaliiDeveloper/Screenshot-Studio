@@ -1,4 +1,4 @@
-# Art direction for store screenshots
+# Art direction for product screenshots
 
 Use this when the user wants screenshots that sell: "make it pop", "less boring", "like top apps",
 or a restyle from a reference image. The project guide your run names (otherwise the project's
@@ -10,6 +10,13 @@ screenshots with crop, zoom, and corner radius, device frames, images, rect and 
 stroke, two-stop linear gradients, blur, opacity, rotation, icons, one-level groups, and text shadow.
 If a look needs perspective, masks, radial gradients, or a word in another weight, size, or font, say
 so and offer the closest build.
+
+For each screen, identify the placement before choosing the layout. For a web page, lead with
+the product action or result the visitor needs to see. Check the export at its intended display
+width. One image may be enough. Throughout this guide, use that width for Web wherever a
+thumbnail check is requested. In a mixed project, group screens by listing or page placement.
+Compare adjacent slides only within an intended sequence. Apply store ordering, search copy
+and experiments only to the matching listing.
 
 ## Creative directions
 
@@ -201,8 +208,8 @@ aspect ratio and open space each illustration needs only after the sequence work
 1. Outline one line per slide: the user outcome, the capture region that proves it, and the
    treatment, with each headline written first. If you cannot say what changes for the user in about
    eight words, the slide is not understood yet.
-2. Order for the store shelf. Search shows only the first slides (on the App Store one to three, and
-   an app preview video takes one place), so they carry the decision:
+2. For a store listing, lead with the strongest slides. App Store search shows one to three
+   slides and an app preview video takes one place.
    - Slide 1: the strongest reason to choose this product, in the user's words, with the real UI
      that proves it. A session length can describe the activity, never guarantee time to a result.
    - Slides 2–3: the next two reasons to install, or problem → solution.
@@ -225,7 +232,7 @@ aspect ratio and open space each illustration needs only after the sequence work
    show the app in use and overlays do not crowd it out. Google Play asks for real in-app UI, tagline
    text on at most about 20 % of the image, no "#1", "best", "top", "new", sale, discount, award, or
    call-to-action words, and recommends against device imagery.
-5. Captions are search text: use the words users search for, naturally, and translate per locale.
+5. Write store captions using natural search terms in each locale.
 
 ## Copy rules
 
@@ -272,6 +279,9 @@ Pick a consistent way to present the product within the chosen visual direction.
 | **Photo-led** | A project photo sets the mood, UI cards beside or on it, a gradient `shape` as text scrim | Travel, food, fitness; only with the project's photos |
 | **Content-led** | The user's content (maps, photos, recipes) is the hero; colours sampled from it | Media, maps, photo |
 | **Illustrated** | A recognizable subject changes with the benefit and directs attention toward the proof | Use supplied or explicitly approved artwork as separate image layers |
+
+For Web, use a browser frame or a clean product capture that fits the page. Keep labels and
+controls that explain the action visible. The phone framing rules below apply to phone listings.
 
 Never tilt a device to fill space. Crop or scale so the region that proves the headline fills the
 slide and reads at thumbnail size, not empty UI around it; when a screen is too sparse to fill it, ask
@@ -366,16 +376,16 @@ not import the reference unless the user asks.
 ## Export and look before you finish
 
 Layout JSON is not evidence. After changing a slide, run `screenshots export --screen <screen-id>`
-and open the PNG it wrote at full size and as a store thumbnail (imagine it about 20 % wide). Fix and
-re-export until:
+and open the PNG at full size and at its intended display size (about 20 % wide for a store
+thumbnail). Fix and re-export until:
 
-- the headline reads at thumbnail size and nothing important is clipped or covered, by the
+- the headline reads at the intended display size and nothing important is clipped or covered, by the
   artboard, the device's camera cutout, or another layer;
 - a callout leaves the main photo, illustration and control legible. If it obscures the subject,
   move it to free space, change the crop or use a shorter headline instead;
 - the slide's outcome is obvious in about a second and its capture visibly proves it;
-- every emphasis element passes "Emphasis earns its place", and meaningful marks survive the
-  thumbnail;
+- every emphasis element passes "Emphasis earns its place", and meaningful marks remain
+  visible at the intended size;
 - on the contact sheet, squint at the largest colour areas. Can you trace them to the product?
   Check that every UI edge still separates, including on lighter slides. Then ignore colour
   and words. Compare slides 1–2, 2–3 and so on through the last slide, also after revisions.
@@ -383,7 +393,7 @@ re-export until:
   a layout, recompose one using "Block out the captures first", re-export and recheck both
   neighbours. Check the opening against the closer too. If the product's own structure
   disappeared in three interchangeable bands, restore it before signing off;
-- inspect the actual art at thumbnail size. Can you identify the technique from its edges,
+- inspect the actual art at the intended size. Can you identify the technique from its edges,
   tone and depth without reading the prompt? If the marks disappear, simplify the surrounding
   composition and give the strongest silhouette more room. Keep approval and generation limits;
 - mentally hide the phone and swap the pictured objects. If the same campaign could sell an
@@ -406,8 +416,9 @@ only after the user picks findings.
 
 ## Test it in the store
 
-Store tests are the user's to run; never set one up. For a material change (headlines, slide 1,
-order), hand over a plan: the live listing is the control, the new set the treatment (have the user
+Apply this step only to the App Store or Google Play listing being changed. Exclude Web images.
+Only the user runs store tests. Never set one up. For a material change
+(headlines, slide 1, order), hand over a plan: the live listing is the control, the new set the treatment (have the user
 copy the current export first, since re-exports replace files); one change per test, slide 1 or the
 headlines first; the exported files; and where: App Store product page optimization (up to three
 treatments, 90 days, no new app version for screenshots, wait for 90 % confidence) or Google Play

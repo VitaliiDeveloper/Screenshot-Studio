@@ -1,5 +1,5 @@
 interface:
   display_name: "Screenshot Studio"
-  short_description: "Design, review, localize, and export app store screenshots"
+  short_description: "Design product screenshots for app stores and the web"
   brand_color: "#2547F0"
-  default_prompt: "Use $screenshot-studio to create a store screenshot set from my app captures, review the exported PNGs, and suggest improvements."
+  default_prompt: "Use $screenshot-studio to turn my product captures into editable marketing screenshots for the intended destination. Review the exported PNGs and suggest improvements."
