@@ -106,8 +106,11 @@ Esc, the backdrop, and Close do not dismiss the dialog. The CLI keeps failing th
 first file that cannot render.
 
 **PNG bundle** (`store-bundle`) downloads as `app-store-screenshots-bundle.zip` even for Web.
-For a web page, use the PNGs in the archive's `web/` folder. You can ignore **Upload to store**.
-It appears after at least one file exports and applies only to store listings.
+For a web page, use the PNGs in the archive's `web/` folder. **Upload to store** appears in the
+**PNG bundle** profile after a PNG bundle exports at least one file and the active layout includes a
+screen for a supported store. In a mixed layout, it also appears when you export just the Web files,
+because the upload review uses the entire layout. If another process edits the project while
+Export is open, export a new PNG bundle before opening the upload review.
 
 For a store listing, **Upload to store** opens the upload review. It flushes pending saves,
 asks the server for the plan of the active layout,

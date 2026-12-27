@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { Archive, Download, Images, Square, UploadCloud } from "lucide-react";
 import { editorStore } from "@web/lib/editor/editor-store";
-import { DEFAULT_STORE_SPECS, type StoreSpecs } from "@screenshot-studio/core/export";
+import { DEFAULT_STORE_SPECS, type ExportProfile, type StoreSpecs } from "@screenshot-studio/core/export";
+import type { Project } from "@screenshot-studio/core/model";
 import type { ProjectIssue } from "@screenshot-studio/core/validation";
 import { withFlushedProject } from "@web/lib/editor/debounced-save";
 import { countIssues } from "@web/lib/editor/editor-issues";
@@ -19,6 +20,7 @@ import {
 } from "@web/lib/export-progress";
 import type { ExportFileFailure } from "@web/lib/export-selection";
 import { readJsonBody, responseErrorMessage } from "@web/lib/json-response";
+import { UPLOAD_STORES } from "@web/lib/store-upload";
 import { cx, DialogShell, editorUi, MenuSelect } from "./editor-ui";
 import {
   allExportChecks,
@@ -38,6 +40,8 @@ import { ExportDialogSelection } from "./ExportDialogSelection";
 import { ExportProgressStatus } from "./ExportProgressStatus";
 import { StoresDialog } from "./StoresDialog";
 import { StoreUploadDialog } from "./StoreUploadDialog";
+
+type CompletedExport = ExportOutcome & { profile: ExportProfile; project: Project };
 
 type ProjectArchiveAvailability =
   | { status: "checking" }
@@ -113,7 +117,7 @@ export function ExportDialog({
   const activeLayoutId = useStore(editorStore, (s) => s.activeLayoutId);
   // Unchecked values, so a size or locale added later starts checked like the toolbar count.
   const [unchecked, setUnchecked] = useState<ExportChecks>({ sizes: new Set(), locales: new Set() });
-  const [profile, setProfile] = useState<"store-bundle" | "web-share">("store-bundle");
+  const [profile, setProfile] = useState<ExportProfile>("store-bundle");
   const [pending, setPending] = useState(false);
   const [stopping, setStopping] = useState(false);
   // Stop needs the server to know the operation, which happens only after the save flush and preflight.
@@ -122,7 +126,7 @@ export function ExportDialog({
   const [progress, setProgress] = useState<ExportProgressSnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [failures, setFailures] = useState<ExportFileFailure[]>([]);
-  const [outcome, setOutcome] = useState<ExportOutcome | null>(null);
+  const [outcome, setOutcome] = useState<CompletedExport | null>(null);
   const [downloadedFilename, setDownloadedFilename] = useState<string | null>(null);
   const [archiveAvailability, setArchiveAvailability] = useState<ProjectArchiveAvailability>({
     status: "checking",
@@ -159,6 +163,8 @@ export function ExportDialog({
 
   const built = layoutExportEntries(project, activeLayoutId, specs);
   const entries = "entries" in built ? built.entries : [];
+  const hasStoreDestination = entries.some(({ screen }) =>
+    UPLOAD_STORES.some(({ platform, uploads }) => uploads && platform === screen.platform));
   const all = allExportChecks(entries);
   const effectiveChecks: ExportChecks = {
     sizes: new Set([...all.sizes].filter((key) => !unchecked.sizes.has(key))),
@@ -259,7 +265,7 @@ export function ExportDialog({
             appendAnchor: (anchor) => document.body.appendChild(anchor as HTMLAnchorElement),
           })
           : null;
-        setOutcome(finished);
+        setOutcome({ ...finished, profile, project });
         setFailures(finished.failures);
         setDownloadedFilename(ticket?.filename ?? null);
       });
@@ -325,6 +331,8 @@ export function ExportDialog({
     onOpenIssues();
   });
   const rendering = progress?.phase === "preparing" || progress?.phase === "rendering";
+  const showUpload = hasStoreDestination && !pending && profile === "store-bundle"
+    && outcome?.project === project && outcome.profile === "store-bundle" && outcome.written > 0;
 
   if (step === "stores") return <StoresDialog onClose={() => setStep("upload")} />;
   if (step === "upload") {
@@ -418,7 +426,7 @@ export function ExportDialog({
                 </button>
               </>
             ) : null}
-            {outcome && !pending && profile === "store-bundle" && outcome.written > 0 ? (
+            {showUpload ? (
               <button className={editorUi.buttonSecondary} onClick={() => setStep("upload")}>
                 <UploadCloud aria-hidden="true" className="size-3.5" />
                 Upload to store

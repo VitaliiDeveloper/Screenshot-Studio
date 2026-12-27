@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { access, cp, readFile } from "node:fs/promises";
+import { access, cp, readFile, writeFile } from "node:fs/promises";
 import { randomBytes } from "node:crypto";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -7,7 +7,7 @@ import JSZip from "jszip";
 import { afterEach, describe, expect, it } from "vitest";
 import { chromium } from "playwright";
 import { parseProjectJson } from "@screenshot-studio/core/model";
-import { buildBundleEntries, findStoreTarget, inspectPng, parseStoreSpecs } from "@screenshot-studio/core/export";
+import { buildBundleEntries, findStoreTarget, inspectPng, leadStoreSizeId, parseStoreSpecs } from "@screenshot-studio/core/export";
 import { startWebServer } from "@screenshot-studio/cli/server";
 import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { selectExportEntries } from "../apps/web/lib/export-selection";
@@ -126,6 +126,185 @@ describe("multi-locale UI export", () => {
       await server?.stop();
     }
   }, 180_000);
+
+  it("offers store upload after a PNG bundle only for layouts with a store destination", async () => {
+    const workspace = await makeTempRoot("ui-export-store-action-");
+    const projectPath = join(workspace, "app-store-screenshots.json");
+    const customSpecsPath = join(workspace, "store-specs.json");
+    const specs = parseStoreSpecs(JSON.parse(await readFile(storeSpecsPath, "utf8")));
+    const [web, apple, android, windows] = ([
+      ["web", "desktop"], ["apple", "iphone"], ["android", "phone"], ["windows", "desktop"],
+    ] as const).map(([platform, device]) => {
+      const { width, height } = findStoreTarget(specs, platform, device, leadStoreSizeId(specs, platform, device));
+      return {
+        id: platform, name: platform, platform, device, locale: "en", direction: "ltr",
+        artboard: { width, height }, background: { type: "solid", color: "#ffffff" }, elements: [],
+      };
+    });
+    const layouts = [
+      { id: "web", name: "Web only", screens: [web] },
+      { id: "apple", name: "App Store", screens: [apple] },
+      { id: "android", name: "Google Play", screens: [android] },
+      { id: "windows", name: "Microsoft Store", screens: [windows] },
+      { id: "mixed", name: "Web and App Store", screens: [web, apple] },
+    ].map((layout) => ({ ...layout, mode: "isolated" }));
+    const project = {
+      meta: { name: "Export destinations", schemaVersion: 1 },
+      fonts: [],
+      preferredExportLayoutId: "web",
+      layouts,
+    };
+    await writeFile(projectPath, JSON.stringify(project));
+    // Catalog kinds are configurable, while the upload planner targets specific platform IDs.
+    specs.platforms.web.kind = "store";
+    specs.platforms.apple.kind = "web";
+    await writeFile(customSpecsPath, JSON.stringify(specs));
+
+    const server = await startWebServer(undefined, { projectPath, storeSpecsPath: customSpecsPath });
+    let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
+    try {
+      // Prepare real downloads before opening the editor, as in the dialog test above.
+      const projectResponse = await fetch(`${server.url}/api/project`);
+      const bundles = new Map<string, { downloadUrl: string; filename: string }>();
+      const downloads = new Map<string, Buffer>();
+      for (const profile of ["store-bundle", "web-share"]) {
+        const response = await fetch(`${server.url}/api/export`, {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "if-match": projectResponse.headers.get("etag")!,
+            "x-project-id": projectResponse.headers.get("x-project-id")!,
+          },
+          body: JSON.stringify({ layoutId: "web", profile }),
+        });
+        if (response.status !== 201) throw new Error(`Web export failed (${response.status}): ${await response.text()}`);
+        const bundle = await response.json() as { downloadUrl: string; filename: string };
+        const download = await fetch(new URL(bundle.downloadUrl, server.url));
+        expect(download.status).toBe(200);
+        bundles.set(profile, bundle);
+        downloads.set(bundle.downloadUrl, Buffer.from(await download.arrayBuffer()));
+      }
+      expect((await fetch(`${server.url}/api/export/progress?operationId=export_${"0".repeat(32)}`)).status).toBe(404);
+      browser = await chromium.launch();
+      const page = await browser.newPage({ viewport: { width: 1440, height: 940 }, acceptDownloads: true });
+      let rejectExport = false;
+      type ExportRequest = { layoutId: string; profile: string; sizes: string[] };
+      let request: ExportRequest | undefined;
+      await page.route("**/api/export", async (route) => {
+        const selection = route.request().postDataJSON() as ExportRequest;
+        request = selection;
+        await route.fulfill(rejectExport
+          ? { status: 500, json: { error: "No file could be rendered" } }
+          : { status: 201, json: bundles.get(selection.profile) });
+      });
+      for (const { downloadUrl, filename } of bundles.values()) {
+        await page.route(`**${downloadUrl}`, (route) => route.fulfill({
+          contentType: "application/zip",
+          headers: { "content-disposition": `attachment; filename="${filename}"` },
+          body: downloads.get(downloadUrl),
+        }));
+      }
+      await page.goto(`${server.url}/editor`, { waitUntil: "load" });
+      await page.waitForSelector("canvas");
+      const dialog = page.getByRole("dialog", { name: "Export" });
+      const upload = dialog.getByRole("button", { name: "Upload to store" });
+      const openExport = () => page.getByRole("button", { name: /^Export, \d+ files?$/ }).click();
+      const selectLayout = async (name: string) => {
+        await dialog.getByRole("button", { name: "Close export", exact: true }).click();
+        await dialog.waitFor({ state: "hidden" });
+        await page.getByRole("button", { name: /^Active layout:/u }).click();
+        await page.getByRole("menuitemradio", { name: new RegExp(`^${name}\\b`, "u") }).click();
+        await openExport();
+      };
+      const exportOne = async (filename = "app-store-screenshots-bundle.zip") => {
+        const download = page.waitForEvent("download");
+        await dialog.getByRole("button", { name: "Export 1 file", exact: true }).click();
+        expect((await download).suggestedFilename()).toBe(filename);
+        await dialog.getByRole("status").filter({ hasText: "1 of 1 file exported" }).waitFor();
+      };
+      const selectProfile = async (name: string) => {
+        await dialog.getByRole("button", { name: "Export profile" }).click();
+        await dialog.getByRole("menuitemradio", { name, exact: true }).click();
+      };
+
+      await openExport();
+      const webSize = dialog.getByRole("list", { name: "Destinations" }).getByRole("checkbox");
+      await webSize.uncheck();
+      expect(await dialog.getByRole("button", { name: "Export 0 files" }).isDisabled()).toBe(true);
+      expect(await upload.count()).toBe(0);
+      await webSize.check();
+      await exportOne();
+      expect(await upload.count()).toBe(0);
+
+      for (const name of ["App Store", "Google Play", "Microsoft Store"]) {
+        await selectLayout(name);
+        expect(await upload.count()).toBe(0);
+        await exportOne();
+        await upload.waitFor();
+      }
+
+      await selectLayout("Web and App Store");
+      await dialog.getByRole("list", { name: "Destinations" }).getByRole("checkbox", { name: /App Store/u }).uncheck();
+      await exportOne();
+      expect(request).toMatchObject({ layoutId: "mixed", sizes: [expect.stringMatching(/^web\//u)] });
+      await upload.waitFor();
+      rejectExport = true;
+      await dialog.getByRole("button", { name: "Export 1 file", exact: true }).click();
+      await dialog.getByRole("alert").filter({ hasText: "No file could be rendered" }).waitFor();
+      expect(await upload.count()).toBe(0);
+      rejectExport = false;
+
+      await selectProfile("Web Share");
+      await exportOne("web-share-package.zip");
+      expect(await upload.count()).toBe(0);
+      await selectProfile("PNG bundle");
+      expect(await upload.count()).toBe(0);
+
+      await exportOne();
+      await upload.waitFor();
+      await selectProfile("Web Share");
+      const releaseWebShare = Promise.withResolvers<void>();
+      await page.route("**/api/export", async (route) => {
+        await releaseWebShare.promise;
+        await route.fallback();
+      }, { times: 1 });
+      const pendingWebShare = exportOne("web-share-package.zip");
+      try {
+        await dialog.getByRole("button", { name: "Exporting…" }).waitFor();
+        await selectProfile("PNG bundle");
+      } finally {
+        releaseWebShare.resolve();
+      }
+      await pendingWebShare;
+      expect(request).toMatchObject({ profile: "web-share" });
+      expect(await upload.count()).toBe(0);
+
+      await selectLayout("Web only");
+      await exportOne();
+      expect(await upload.count()).toBe(0);
+
+      // An external writer can add a store screen without changing the open layout's id.
+      layouts[0]!.screens.push(apple);
+      await writeFile(projectPath, JSON.stringify(project));
+      const destinations = dialog.getByRole("list", { name: "Destinations" });
+      await destinations.getByRole("checkbox", { name: /App Store/u }).waitFor();
+      expect(await upload.count()).toBe(0);
+
+      await destinations.getByRole("checkbox", { name: /App Store/u }).uncheck();
+      await exportOne();
+      await upload.waitFor();
+      await page.route("**/api/export", (route) => route.fulfill({
+        status: 201,
+        json: { warnings: [], written: 0, total: 1, failures: [], stopped: true },
+      }), { times: 1 });
+      await dialog.getByRole("button", { name: "Export 1 file", exact: true }).click();
+      await dialog.getByRole("status").filter({ hasText: "Stopped: 0 of 1 file exported" }).waitFor();
+      expect(await upload.count()).toBe(0);
+    } finally {
+      await browser?.close();
+      await server.stop();
+    }
+  });
 
   it("sends the dialog's checked sizes and locales and shows the exported and failed files", async () => {
     // The source-checkout dev host reloads an open editor while the render host runs an export, so
