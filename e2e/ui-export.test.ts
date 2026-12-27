@@ -148,12 +148,13 @@ describe("multi-locale UI export", () => {
       { id: "windows", name: "Microsoft Store", screens: [windows] },
       { id: "mixed", name: "Web and App Store", screens: [web, apple] },
     ].map((layout) => ({ ...layout, mode: "isolated" }));
-    await writeFile(projectPath, JSON.stringify({
+    const project = {
       meta: { name: "Export destinations", schemaVersion: 1 },
       fonts: [],
       preferredExportLayoutId: "web",
       layouts,
-    }));
+    };
+    await writeFile(projectPath, JSON.stringify(project));
     // Catalog kinds are configurable, while the upload planner targets specific platform IDs.
     specs.platforms.web.kind = "store";
     specs.platforms.apple.kind = "web";
@@ -280,6 +281,24 @@ describe("multi-locale UI export", () => {
 
       await selectLayout("Web only");
       await exportOne();
+      expect(await upload.count()).toBe(0);
+
+      // An external writer can add a store screen without changing the open layout's id.
+      layouts[0]!.screens.push(apple);
+      await writeFile(projectPath, JSON.stringify(project));
+      const destinations = dialog.getByRole("list", { name: "Destinations" });
+      await destinations.getByRole("checkbox", { name: /App Store/u }).waitFor();
+      expect(await upload.count()).toBe(0);
+
+      await destinations.getByRole("checkbox", { name: /App Store/u }).uncheck();
+      await exportOne();
+      await upload.waitFor();
+      await page.route("**/api/export", (route) => route.fulfill({
+        status: 201,
+        json: { warnings: [], written: 0, total: 1, failures: [], stopped: true },
+      }), { times: 1 });
+      await dialog.getByRole("button", { name: "Export 1 file", exact: true }).click();
+      await dialog.getByRole("status").filter({ hasText: "Stopped: 0 of 1 file exported" }).waitFor();
       expect(await upload.count()).toBe(0);
     } finally {
       await browser?.close();

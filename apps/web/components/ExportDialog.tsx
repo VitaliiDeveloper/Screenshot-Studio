@@ -6,6 +6,7 @@ import { useStore } from "zustand";
 import { Archive, Download, Images, Square, UploadCloud } from "lucide-react";
 import { editorStore } from "@web/lib/editor/editor-store";
 import { DEFAULT_STORE_SPECS, type ExportProfile, type StoreSpecs } from "@screenshot-studio/core/export";
+import type { Project } from "@screenshot-studio/core/model";
 import type { ProjectIssue } from "@screenshot-studio/core/validation";
 import { withFlushedProject } from "@web/lib/editor/debounced-save";
 import { countIssues } from "@web/lib/editor/editor-issues";
@@ -39,6 +40,8 @@ import { ExportDialogSelection } from "./ExportDialogSelection";
 import { ExportProgressStatus } from "./ExportProgressStatus";
 import { StoresDialog } from "./StoresDialog";
 import { StoreUploadDialog } from "./StoreUploadDialog";
+
+type CompletedExport = ExportOutcome & { profile: ExportProfile; project: Project };
 
 type ProjectArchiveAvailability =
   | { status: "checking" }
@@ -123,7 +126,7 @@ export function ExportDialog({
   const [progress, setProgress] = useState<ExportProgressSnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [failures, setFailures] = useState<ExportFileFailure[]>([]);
-  const [outcome, setOutcome] = useState<(ExportOutcome & { profile: ExportProfile }) | null>(null);
+  const [outcome, setOutcome] = useState<CompletedExport | null>(null);
   const [downloadedFilename, setDownloadedFilename] = useState<string | null>(null);
   const [archiveAvailability, setArchiveAvailability] = useState<ProjectArchiveAvailability>({
     status: "checking",
@@ -262,7 +265,7 @@ export function ExportDialog({
             appendAnchor: (anchor) => document.body.appendChild(anchor as HTMLAnchorElement),
           })
           : null;
-        setOutcome({ ...finished, profile });
+        setOutcome({ ...finished, profile, project });
         setFailures(finished.failures);
         setDownloadedFilename(ticket?.filename ?? null);
       });
@@ -329,7 +332,7 @@ export function ExportDialog({
   });
   const rendering = progress?.phase === "preparing" || progress?.phase === "rendering";
   const showUpload = hasStoreDestination && !pending && profile === "store-bundle"
-    && outcome?.profile === "store-bundle" && outcome.written > 0;
+    && outcome?.project === project && outcome.profile === "store-bundle" && outcome.written > 0;
 
   if (step === "stores") return <StoresDialog onClose={() => setStep("upload")} />;
   if (step === "upload") {
