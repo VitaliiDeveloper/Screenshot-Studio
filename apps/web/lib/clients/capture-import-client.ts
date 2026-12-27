@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import type { ProjectScaffoldInput } from "@screenshot-studio/core/scaffold";
 import type { ActiveProjectDescriptor } from "./project-session.js";
 import { readJsonBody, responseErrorMessage } from "@web/lib/json-response.js";

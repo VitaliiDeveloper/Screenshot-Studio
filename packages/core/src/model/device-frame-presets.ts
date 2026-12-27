@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { deepFreeze } from "./deep-freeze.js";
 import { DESKTOP_DEVICE_FRAME_PRESETS } from "./device-frame-presets-desktop.js";
 import { HANDHELD_DEVICE_FRAME_PRESETS } from "./device-frame-presets-handheld.js";

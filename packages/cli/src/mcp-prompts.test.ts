@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { ErrorCode, type TextContent } from "@modelcontextprotocol/sdk/types.js";
 import { afterEach, describe, expect, it } from "vitest";
 import { CRITIQUE, MAKE_IT_SELL, TRANSLATE, WRITE_STORE_COPY } from "@screenshot-studio/core/agent-prompts";

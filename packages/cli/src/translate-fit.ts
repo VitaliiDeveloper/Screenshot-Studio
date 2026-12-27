@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { parseFragmentMarkup, type DesignLayout, type Screen, type TextElement } from "@screenshot-studio/core/model";
 import type { CheckReport } from "./check-command.js";
 import { baseTextLayer, counterpartText } from "./copy-commands.js";

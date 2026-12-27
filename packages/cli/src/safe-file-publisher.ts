@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 // Public entry of the safe file publication engine in ./safe-file/ (docs/safe-file-publication.md).
 export {
   type SafeFilePublication,

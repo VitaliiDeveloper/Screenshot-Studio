@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { fontIdentityKey, type FontAsset } from "@screenshot-studio/core/model";
 import type { SystemFontCoverage, SystemFontFace } from "@screenshot-studio/cli/system-fonts";
 

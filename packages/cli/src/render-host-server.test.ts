@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { request as httpRequest } from "node:http";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";

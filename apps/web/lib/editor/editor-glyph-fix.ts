@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import type { FontIdentity } from "@screenshot-studio/core/model";
 import { editorStore } from "./editor-store";
 import { mutateAndSave } from "./mutate-and-save";

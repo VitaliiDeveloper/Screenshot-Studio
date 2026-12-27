@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { describe, expect, it } from "vitest";
 import { systemFontRoots } from "@screenshot-studio/cli/system-fonts";
 import { SYSTEM_FONT_ROOTS_ENV, systemFontRootsFromEnvironment } from "./system-fonts.server.js";

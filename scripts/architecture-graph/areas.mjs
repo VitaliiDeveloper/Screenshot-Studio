@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { ARCHITECTURE_DOC as DOC } from "./locations.mjs";
 import { CLI_AREAS, CORE_AREAS } from "./package-areas.mjs";
 import { WEB_AREAS } from "./web-areas.mjs";

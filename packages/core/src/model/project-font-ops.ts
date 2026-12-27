@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import type { Project as ProjectModel } from "./schema.js";
 import { fontIdentityKey, type FontIdentity } from "./font-identity.js";
 import { elementLeaves } from "./element-tree.js";

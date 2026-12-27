@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { spawn, type ChildProcess } from "node:child_process";
 import { win32 } from "node:path";
 import { errorCode } from "@screenshot-studio/core/storage";
@@ -112,7 +112,7 @@ export const AGENT_DEFINITIONS: readonly AgentDefinition[] = [
     signInCommand: "codex login",
     policy: {
       level: "supported",
-      reason: "Runs the official Codex CLI that you installed and signed in to with ChatGPT; local open-source apps may use it.",
+      reason: "Runs the official Codex CLI that you installed and signed in to with ChatGPT.",
       consequences: "Runs count toward your ChatGPT plan's Codex usage limits.",
       sourceUrl: "https://learn.chatgpt.com/codex/app-server",
       checkedAt: "2026-10-15",

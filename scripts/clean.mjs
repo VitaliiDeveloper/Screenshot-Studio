@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import console from "node:console";
 import { rm } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 /**
  * Compute the pixelRatio that scales an artboard up to an exact store target size.
  * UI and CLI both export via `Stage.toDataURL({ pixelRatio })` (docs/architecture.md), so

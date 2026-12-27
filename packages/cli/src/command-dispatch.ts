@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { isAbsolute, resolve } from "node:path";
 import { runAppStoreUploadCommand } from "./app-store-upload-command.js";
 import { ASSET_USAGE, runAssetCommand } from "./asset-commands.js";

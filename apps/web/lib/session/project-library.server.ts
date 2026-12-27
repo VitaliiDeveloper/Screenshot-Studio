@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { parseProject, type Project } from "@screenshot-studio/core/model";
 import { readMigratableProjectSnapshot, readProjectSnapshot } from "@screenshot-studio/core/storage";
 import type { ActiveManagedProjectCatalogEntry } from "@web/lib/managed-projects/managed-project-catalog-document.server.js";

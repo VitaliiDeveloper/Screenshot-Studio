@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import type { ProjectLockOptions } from "@screenshot-studio/core/storage";
 import { rejectExtraArguments } from "./command-flags.js";
 import { updateProjectFile } from "./project-io.js";

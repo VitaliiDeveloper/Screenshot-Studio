@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { ProjectRevisionConflictError } from "@screenshot-studio/core/storage";
 import { withAgentRunFence } from "@web/lib/agents/agent-run-guard.server.js";
 import { jsonError } from "@web/lib/api-error-response.server.js";

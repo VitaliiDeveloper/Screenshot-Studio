@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { describe, expect, it } from "vitest";
 import { APP_ID } from "./app-store-connect-test-support.js";
 import { runAppStoreUploadCommand } from "./app-store-upload-command.js";

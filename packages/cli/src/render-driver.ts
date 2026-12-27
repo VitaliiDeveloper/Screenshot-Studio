@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { chromium, type Browser, type BrowserContext } from "playwright";
 import { resolve } from "node:path";
 import { base64PngToBuffer } from "@screenshot-studio/core/export";

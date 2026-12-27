@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { formatProjectDataChanges, SCHEMA_VERSION, type ProjectMigration } from "@screenshot-studio/core/model";
 import { rejectExtraArguments } from "./command-flags.js";
 import { migrateProjectFile, type ProjectMigrationResult } from "./project-migration-service.js";

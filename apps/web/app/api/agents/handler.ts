@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { sharedAgentConsentStore, type AgentConsentStore } from "@web/lib/agents/agent-consent.server.js";
 import { listAgentStatuses, type AgentRegistryOptions } from "@web/lib/agents/agent-registry.server.js";
 import { AGENT_DEFINITIONS } from "@web/lib/agents/agents.server.js";

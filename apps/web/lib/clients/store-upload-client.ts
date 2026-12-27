@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { projectRequestHeaders } from "@web/lib/clients/save-project";
 import { readJsonBody, readJsonResponse, responseErrorMessage } from "@web/lib/json-response";
 import type {

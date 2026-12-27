@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 "use client";
 
 /** The first request for a project created with the agent starting point; its Workspace starts the run. */

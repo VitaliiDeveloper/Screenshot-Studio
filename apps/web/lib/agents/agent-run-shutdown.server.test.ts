@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { describe, expect, it, vi } from "vitest";
 import { EventEmitter } from "node:events";
 import { cancelRunsOnShutdown, type ShutdownProcess } from "./agent-run-shutdown.server.js";

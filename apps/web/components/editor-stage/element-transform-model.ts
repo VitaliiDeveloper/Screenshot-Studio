@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { deviceFramePreset, type Element } from "@screenshot-studio/core/model";
 
 const MIN_ELEMENT_SIZE = 5;

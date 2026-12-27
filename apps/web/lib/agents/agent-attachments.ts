@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 
 /** Image types an agent request may carry; Codex's `--image` only takes images. */
 export type AgentAttachmentType = "png" | "jpeg" | "webp";

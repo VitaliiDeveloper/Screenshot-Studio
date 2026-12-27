@@ -3,9 +3,12 @@
 **From product screenshots to marketing visuals.**
 
 Ask your AI agent to turn app captures into product marketing screenshots for store listings
-or the web. It drafts headlines and layouts in Screenshot Studio, an open-source editor.
+or the web. It drafts headlines and layouts in Screenshot Studio, a source-available editor.
 Refine the same project on the canvas and export exact-size PNGs locally. You can also start
 in the editor without an agent.
+
+**Free for individual developers** working on their own apps, including paid apps.
+Companies, teams and client work require a [paid business license](#license).
 
 [Start with your agent](#with-your-own-agent) · [Open the editor](#with-the-editor) · [Automate with the CLI](#cli-only)
 
@@ -352,8 +355,22 @@ Working on Screenshot Studio itself:
 
 ## License
 
+The [Screenshot Studio Community License 1.0](LICENSE) covers this version.
+
+| How you use Screenshot Studio | What you need |
+|---|---|
+| You make screenshots for your own projects as an individual or sole proprietor, including apps you sell | Free individual use |
+| You work for a company, a team, an organization or a client, even as a freelancer | A paid business license before use |
+| You want to redistribute, embed or resell the software, reuse its code in another product or offer it as a service | Separate written permission, even with a business license |
+
+You can publish and sell the images you create under your license. Running the CLI in your
+own CI follows the same rules as working in the editor. A one-person company counts as a business.
+
+For a quote, email [lavreniuk.vitalii@gmail.com](mailto:lavreniuk.vitalii@gmail.com)
+with your intended use and number of users. See [CONTRIBUTING.md](CONTRIBUTING.md) to submit changes.
+
+Earlier copies distributed under Apache-2.0, including the published
+[v0.3.1 release](https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/v0.3.1/LICENSE),
+keep their original permissions. Third-party materials retain their own terms. See [NOTICE](NOTICE).
 The demo video includes “Sweet Like Sugar” by Golden Palms (feat. Brandi Rose).
 The project license does not cover the music.
-
-Apache-2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE). Contributions are welcome under the same
-terms; see [CONTRIBUTING.md](CONTRIBUTING.md).

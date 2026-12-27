@@ -2,7 +2,7 @@
   "name": "@screenshot-studio/web",
   "version": "0.3.1",
   "private": true,
-  "license": "Apache-2.0",
+  "license": "SEE LICENSE IN LICENSE",
   "scripts": {
     "dev": "next dev --webpack --hostname 127.0.0.1",
     "build": "next build --webpack",

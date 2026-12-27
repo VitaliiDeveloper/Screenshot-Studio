@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { loadProjectSnapshot } from "./project-io.js";
 import { runSchemaCommand } from "./schema-command.js";

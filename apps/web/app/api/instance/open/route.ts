@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { handleInstanceOpenPost } from "@web/app/api/instance/open/handler.js";
 
 export const dynamic = "force-dynamic";

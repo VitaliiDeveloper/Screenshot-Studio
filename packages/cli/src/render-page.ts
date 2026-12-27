@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { renderScreen, textOverflows } from "@screenshot-studio/core/engine";
 import { registerProjectFonts } from "@screenshot-studio/core/fonts";
 import { loadProjectImages } from "@screenshot-studio/core/assets";

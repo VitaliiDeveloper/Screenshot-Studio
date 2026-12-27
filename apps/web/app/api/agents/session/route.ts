@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { rejectNonLoopbackRequest } from "@web/lib/agents/loopback-request.server.js";
 import { withManagedProjectReadGuard } from "@web/lib/managed-projects/managed-project-mutation-guard.server.js";
 import { withProjectReadRequest } from "@web/lib/session/project-request-fence.server.js";

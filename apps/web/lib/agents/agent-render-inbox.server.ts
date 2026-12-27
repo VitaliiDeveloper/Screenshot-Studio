@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { constants, rmSync, type Dir } from "node:fs";
 import { lstat, mkdtemp, open, opendir, realpath, rm, type FileHandle } from "node:fs/promises";
 import { tmpdir } from "node:os";

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import type { Background, Element, LeafElement, TextElement } from "./schema.js";
 
 /** Visit existing render-bearing leaves without exposing persistence consumers to tree shape. */

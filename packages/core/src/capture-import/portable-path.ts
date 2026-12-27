@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 export function comparePortable(left: string, right: string): number {
   return left < right ? -1 : left > right ? 1 : 0;
 }

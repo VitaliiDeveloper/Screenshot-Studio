@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 // Inspector colours, the position preview, the canvas toolbar, and asset picker errors.
 import { describe, it, expect } from "vitest";
 import type { Page } from "playwright";

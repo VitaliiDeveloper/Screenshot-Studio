@@ -3,7 +3,7 @@
   "version": "0.3.1",
   "private": true,
   "description": "CLI and MCP server to design, localize and export product marketing screenshots for the App Store, Google Play, Microsoft Store and the web",
-  "license": "Apache-2.0",
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "repository": {
     "type": "git",

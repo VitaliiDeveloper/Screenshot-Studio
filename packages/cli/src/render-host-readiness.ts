@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 
 /** Tells a Screenshot Studio host's /api/instance answer from any other program's. */
 export async function isStudioInstance(response: Response): Promise<boolean> {

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { describe, expect, it, vi } from "vitest";
 import { pastVersionProject } from "@screenshot-studio/core/test-support";
 import { parseProject, ProjectMigrationRequiredError, ProjectValidationError, SCHEMA_VERSION } from "./index.js";

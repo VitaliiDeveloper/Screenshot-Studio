@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 // Output sizes: store-target variants, synchronized screen slots, and added store families.
 import { describe, it, expect } from "vitest";
 import { useWorkspaceEditor } from "./support/editor-workspace-test-fixtures.js";

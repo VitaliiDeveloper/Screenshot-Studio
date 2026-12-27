@@ -1,8 +1,13 @@
 Screenshot Studio
 Copyright 2026 Vitalii Lavreniuk and Screenshot Studio contributors
 
-This product is licensed under the Apache License, Version 2.0
-(see the LICENSE file in the repository root).
+Screenshot Studio Community License 1.0 (see LICENSE)
+SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
+Business licensing: lavreniuk.vitalii@gmail.com
+
+Previous grants under the Apache License, Version 2.0 remain in effect for
+the code distributed under them. Third-party components retain their own
+licenses. See the accompanying notices and THIRD_PARTY_NOTICES.md in npm packages.
 
 Bundled fonts
 -------------

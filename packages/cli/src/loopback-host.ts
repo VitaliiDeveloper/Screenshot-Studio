@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 // A dependency-free leaf: every local-only route (the /render host and the editor's API guards)
 // shares this one rule without pulling in project storage.
 

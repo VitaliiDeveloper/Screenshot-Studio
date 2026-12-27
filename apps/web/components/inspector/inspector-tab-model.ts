@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import type { Element } from "@screenshot-studio/core/model";
 import type { SelectionRef } from "@web/lib/editor/editor-selection";
 import { elementLabel, elementTypeLabel, selectionTypeSummary } from "@web/lib/panel-helpers";

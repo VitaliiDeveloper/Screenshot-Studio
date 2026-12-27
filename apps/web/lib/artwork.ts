@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 export const ARTWORK_MODEL = "gpt-image-2.6-flare";
 export const ARTWORK_SIZE = 1024;
 export const MAX_ARTWORK_PROMPT = 4000;

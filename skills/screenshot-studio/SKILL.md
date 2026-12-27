@@ -1,5 +1,6 @@
 ---
 name: screenshot-studio
+license: Screenshot Studio Community License 1.0 (https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/LICENSE)
 description: Design, critique, localize, and export product marketing screenshots for the App Store, Google Play, Microsoft Store, and the web. Use for store listings, landing page screenshots, SaaS feature showcases, launch visuals based on product captures, or work on a Screenshot Studio project (app-store-screenshots.json). Skip ordinary desktop captures and UI test snapshots.
 ---
 

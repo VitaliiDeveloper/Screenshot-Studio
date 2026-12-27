@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { loadEditorResources, type EditorResourceResult } from "@web/app/editor/editor-resources.js";
 import { fetchActiveProject, type ActiveProjectSelection } from "./project-session.js";
 
