@@ -130,7 +130,7 @@ const CRITIC_REPORT_LIMIT = 18_000;
 /** An edit request carrying the critic's report; each run starts fresh, so the report travels with it. */
 export function criticFixDraft(turn: AgentTurn): string {
   const report = (turn.text.at(-1) ?? turn.done?.summary ?? "").slice(0, CRITIC_REPORT_LIMIT);
-  return `Apply these critic findings to the project, following the art-direction guide. Recheck every proposed claim against its capture. Keep intentional brand artwork and improve its placement. Skip unsupported changes and explain why.\n\n${report}`;
+  return `Apply these critic findings to the project, following the art-direction guide. Recheck every proposed claim against its capture. For hierarchy fixes, keep the supported headline and bring its evidence forward with the surrounding context it needs. Preserve intentional brand artwork. Re-export and check the contact sheet. If a competing detail still reads first, adjust the crop or layout and verify again. Skip unsupported changes and explain why.\n\n${report}`;
 }
 
 export type TurnOutcome =

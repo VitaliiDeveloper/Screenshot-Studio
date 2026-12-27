@@ -56,7 +56,9 @@ Offer a critique when the set is done.
 ## Review a set
 
 When the user asks for or accepts a critique, follow [`references/critic.md`](references/critic.md).
-Report findings without editing. Apply requested fixes separately after the review.
+Report findings without editing. Apply requested fixes separately after the review. For a
+hierarchy fix, re-export and check at thumbnail size that the promised detail now stands
+out with the context needed to interpret it. Preserve the supported headline and artwork.
 If you cannot export or open the PNGs, say so and limit the review to copy, slide order, and
 validation issues. Never infer visual quality from JSON.
 

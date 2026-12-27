@@ -41,6 +41,29 @@ owe it no defence.
   the decoration or shorten the copy first.
 - Run each listing or inspection command separately. The editor may refuse shell loops.
 
+## Check what the eye finds first
+
+Start with the exported contact sheet when available. Check **every slide** at thumbnail
+size before zooming in. Look away from the headline. Which part of the interface catches
+your eye first, and what question does it answer? Read the headline and identify the
+smallest piece of real UI that answers *its* question. Confirm the label, unit, state or
+comparison in the full PNG, then look back at the thumbnail.
+
+- If another detail wins, ask whether the slide would make more sense with a different
+  headline. A large unrelated number, bright selection or prominent control can mislead
+  even when the right evidence is present. For example, a balance alone cannot show
+  how much is safe to spend after bills. For a target, keep the measured value, unit
+  and relevant range together. Read the labels before interpreting a ring or colour.
+- Treat a competing answer or proof visible only after zooming as **major**. Resolve it
+  before polishing copy or decoration. Name the distraction, the detail to bring forward
+  and the context that must remain visible. Prefer reframing the original capture or
+  enlarging one meaningful region over adding another label. Keep enough UI to identify
+  the feature. Never redraw data, hide a qualification or change the promise to suit
+  the biggest number. If the evidence is absent, use item 4 below.
+- A face or illustration may lead the eye when the promised result is the next clear
+  stop. Leave a working hierarchy alone. In particular a timer can be the right proof
+  for a timed session. Preserve the subject, voice and distinct composition of the set.
+
 ## Before recommending a headline change
 
 Read the original on its own. What does the shopper want to have, know or feel afterwards?
@@ -62,9 +85,8 @@ capture supports. Never turn a goal into a guarantee.
 
 Check in this order; the first items cost the most installs.
 
-1. **Shelf test.** Imagine the first three slides at about 20 % size next to competitors. Is the app's
-   main outcome (or, in the pain-first order, the pain and the change) clear in about a second? Is
-   slide 1 the strongest?
+1. **Shelf test.** Apply the hierarchy check above at about 20% size. Is the main outcome
+   (or the pain and the change) clear in about a second? Is slide 1 the strongest?
 2. **Legibility.** Headlines readable at thumbnail size; text contrast at least 4.5:1, an accent
    word's colour included; meaningful icons, rings, strokes, and badge glyphs at least 3:1 against
    their neighbours and still visible at thumbnail size (white on a bright green, yellow, or orange
@@ -144,9 +166,11 @@ Check in this order; the first items cost the most installs.
 
 ## Report format
 
-Start with a one-line verdict and a score out of 10 for the set. List up to ten findings
-in order of impact. For a copy change, state what the original gets right and give one
-supported replacement that preserves it. For a visual fix, identify any strong line to keep.
+Start with a one-line verdict and a score out of 10 for the set. In one sentence compare
+the first UI detail you noticed on the cover with the evidence its headline needs.
+List up to ten findings in order of impact. For each hierarchy fix, say what should be
+readable first on the revised thumbnail and which headline to keep. For a copy change,
+state what the original gets right and give one supported replacement that preserves it.
 
 ```text
 [blocker|major|minor] Slide 2 (screen-id) — “Know when it drops” leaves “it” unclear.

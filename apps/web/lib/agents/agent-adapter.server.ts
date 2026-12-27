@@ -78,7 +78,7 @@ export function projectInstructions({ mode, context, attachments }: AgentRunRequ
     // Every image stays in the context for the rest of the run, and a full-size slide costs as much as a whole sheet.
     // A critic opens its images near the end, so full-size slides cost it little and keep its review exact.
     critic
-      ? "Each `screenshots export` here also writes a contact sheet of the slides it rendered, which shows the set side by side. Still open every slide's full-size PNG, as the critic rules ask."
+      ? "Open the contact sheet from `screenshots export` first. Compare the most noticeable UI detail on each thumbnail with the evidence its headline needs. Still open every slide's full-size PNG to verify the details, then reassess the thumbnails."
       : "Each `screenshots export` here also writes a contact sheet: one small image of the slides it rendered for each device set, in slide order, and prints its path with the screen id of each tile. Check slides on the sheet instead of opening their PNGs. It is enough for every check the guides ask for except gaps of a few pixels at an edge and small text; only for those, open that one slide's full-size PNG. To look at captures or other images, run `screenshots sheet <path>...` and open the one image it writes instead of each file.",
     !critic && skillPath
       ? `When the request is about store marketing, copy, a livelier or more premium look, or restyling from a reference image, read ${skillReference(skillPath, "art-direction.md")} first and follow it.`

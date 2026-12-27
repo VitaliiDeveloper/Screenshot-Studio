@@ -157,10 +157,10 @@ describe("project instructions", () => {
     expect(prompt).toContain("`screenshots sheet <path>...`");
   });
 
-  it("keep critic runs on every full-size slide", () => {
+  it("ask critics to check thumbnail hierarchy before and after viewing every full-size slide", () => {
     const critic = projectInstructions({ ...request, mode: "critic" }, "");
 
-    expect(critic).toContain("Still open every slide's full-size PNG");
+    expect(critic).toMatch(/contact sheet.*first.*each thumbnail.*every slide's full-size PNG.*reassess the thumbnails/);
     expect(critic).not.toContain("instead of opening their PNGs");
   });
 
