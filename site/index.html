@@ -42,31 +42,31 @@
       <figure class="demo">
         <a class="artboard" href="assets/demo.mp4" data-tour>
           <img src="assets/demo-poster.webp" width="1600" height="1000" alt="The Paceway run screenshot beside desktop and mobile graphics in English and German.">
-          <span class="watch"><span aria-hidden="true">▶</span> Watch the walkthrough <span>2:00</span></span>
+          <span class="watch"><span aria-hidden="true">▶</span> Watch with sound <span>0:40</span></span>
         </a>
-        <figcaption>Follow the 4:52/km reading from the app to four finished PNGs. <a href="#walkthrough">Chapters and project files</a></figcaption>
+        <figcaption>One draft, two layouts and four PNGs. See the CLI, editor chat and Codex skill in action. <a href="#walkthrough">Chapters and project files</a></figcaption>
       </figure>
     </section>
 
     <section id="walkthrough" aria-labelledby="guide-title">
       <div class="section-head">
         <h2 id="guide-title">Build the Paceway campaign</h2>
-        <p>Start with the run screenshot and illustration, or open the draft to practice editing. In the editor, choose <strong>Import → Project ZIP</strong> for either project.</p>
+        <p><a href="https://github.com/VitaliiDeveloper/Screenshot-Studio#with-the-editor">Install the CLI and editor</a>, then unzip the draft into <code>Paceway</code>. Run <code>ss-studio .</code> in that folder. Use editor chat or the <a href="#ways">skill with your coding agent</a>.</p>
         <div class="downloads">
           <a href="https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/4850ce3e8f3e1c57cda71dc524436adf45a51986/examples/paceway-inputs.zip">Source images</a>
           <a href="https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/4850ce3e8f3e1c57cda71dc524436adf45a51986/examples/paceway-draft.zip">Editable draft</a>
           <a href="https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/4850ce3e8f3e1c57cda71dc524436adf45a51986/examples/paceway-final.zip">Finished project</a>
         </div>
-        <p class="fine">Each ZIP is about 345 KB. The walkthrough is silent and includes on-screen instructions.</p>
+        <p class="fine">Each ZIP is about 345 KB. Music by Golden Palms, “Sweet Like Sugar” (feat. Brandi Rose).</p>
       </div>
       <nav class="chapters" aria-label="Video chapters">
-        <a data-tour href="assets/demo.mp4#t=5"><span>0:05</span> Install and start Screenshot Studio</a>
-        <a data-tour href="assets/demo.mp4#t=12"><span>0:12</span> Create a web project and import a screenshot</a>
-        <a data-tour href="assets/demo.mp4#t=29"><span>0:29</span> Give your coding agent a brief</a>
-        <a data-tour href="assets/demo.mp4#t=50"><span>0:50</span> Edit the headline and crop the live pace</a>
-        <a data-tour href="assets/demo.mp4#t=70"><span>1:10</span> Adjust the portrait layout</a>
-        <a data-tour href="assets/demo.mp4#t=79"><span>1:19</span> Add a German version</a>
-        <a data-tour href="assets/demo.mp4#t=97"><span>1:37</span> Check and export all four PNGs</a>
+        <a data-tour href="assets/demo.mp4#t=2.4"><span>0:02</span> Open the draft with the CLI</a>
+        <a data-tour href="assets/demo.mp4#t=7.2"><span>0:07</span> Ask for a headline change in chat</a>
+        <a data-tour href="assets/demo.mp4#t=14.4"><span>0:14</span> Review and keep the edit</a>
+        <a data-tour href="assets/demo.mp4#t=16.8"><span>0:17</span> Zoom in on the live pace</a>
+        <a data-tour href="assets/demo.mp4#t=20.4"><span>0:20</span> Install and use the Codex skill</a>
+        <a data-tour href="assets/demo.mp4#t=27"><span>0:27</span> Compare the German layouts</a>
+        <a data-tour href="assets/demo.mp4#t=29.4"><span>0:29</span> Check and export four PNGs from the CLI</a>
       </nav>
     </section>
 
@@ -75,7 +75,7 @@
         <strong>Paceway walkthrough</strong>
         <button type="button" aria-label="Close walkthrough" autofocus>Close</button>
       </div>
-      <video playsinline controls preload="none" width="1600" height="1000" aria-label="Create, edit and export a Paceway campaign">
+      <video playsinline controls preload="none" width="1440" height="900" aria-label="Edit and export a Paceway campaign with the CLI, editor chat and Codex skill">
         <source src="assets/demo.mp4" type="video/mp4">
         <source src="assets/demo.webm" type="video/webm">
         <track kind="descriptions" src="assets/demo.vtt" srclang="en" label="Instructions in English">
@@ -161,7 +161,7 @@ screenshots export</code></pre>
       <div class="way way-main">
         <div>
           <h3>Your own coding agent</h3>
-          <p>Install the CLI and the Screenshot Studio skill. Give your agent a product capture, a destination and one benefit to show.</p>
+          <p>Install the CLI and the skill once. Start a fresh session in your project folder. In Codex, invoke <code>$screenshot-studio</code>. In Claude Code, use <code>/screenshot-studio</code>.</p>
           <a href="https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/agents.md#work-with-your-own-agent">Set up your agent</a>
         </div>
         <pre><code>npm install --global @screenshot-studio/cli
@@ -180,13 +180,13 @@ npx skills add VitaliiDeveloper/Screenshot-Studio --skill screenshot-studio -g</
           <pre><code>npx @screenshot-studio/cli export</code></pre>
         </li>
         <li>
-          <h3>An MCP client</h3>
-          <p>Claude Desktop, Cursor, VS Code, and other MCP clients get the same validated edits, checks, and exports as tools. It never uploads.</p>
+          <h3>Optional MCP connection</h3>
+          <p>Connect a client that uses MCP tools for an existing project. The CLI, agent skill and editor chat all work without this connection.</p>
           <pre><code>screenshots mcp --project ./my-app-screenshots</code></pre>
         </li>
         <li>
           <h3>The Agent panel in the editor</h3>
-          <p>Runs Claude Code or Codex with your own subscription, shows which screens a run changed, and undoes the whole run in one step. On Windows it runs Codex only.</p>
+          <p>Use a signed-in Claude Code or Codex CLI. The panel loads the guides automatically. Review edits before keeping them. On Windows, use Codex.</p>
           <a href="https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/agents.md#use-an-agent-in-the-editor">Agent panel</a>
         </li>
         <li>

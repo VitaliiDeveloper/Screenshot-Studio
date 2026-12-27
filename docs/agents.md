@@ -79,6 +79,47 @@ folder in your agent. Ask it to follow the generated `AGENTS.md` and use the `sc
 `CLAUDE.md` points Claude Code at the same guide. An agent opened at the repository root may
 miss a guide nested in a subfolder. Reuse an existing project without running `init` again.
 
+### Follow the Paceway demo
+
+[Watch the 40-second demo](../site/assets/demo.mp4). Unzip the
+[editable draft](https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/4850ce3e8f3e1c57cda71dc524436adf45a51986/examples/paceway-draft.zip)
+into a folder named `Paceway`. The two English layouts already contain the screenshot and artwork.
+[Install the CLI and editor](install.md) and run `screenshots setup` once for rendered checks.
+
+```bash
+cd Paceway
+screenshots screen list
+ss-studio .
+```
+
+Open **Agent** with a supported, signed-in agent. The panel loads its guides automatically.
+Ask it to change “Your” to “Hold your” on desktop and mobile. Review both changes, then select
+**Keep changes**. On desktop, select **Live pace** and move **Cover crop** to **2×**.
+
+The demo switches to Codex to show a second way to edit the same folder. You can also stay in
+the panel and request the translation there. Neither path requires MCP.
+
+To try the skill, open another terminal in `Paceway`. Install it for the project if needed.
+
+```bash
+npx skills add VitaliiDeveloper/Screenshot-Studio --skill screenshot-studio -a codex -p
+```
+
+Start a fresh Codex session in that folder and send this request.
+
+> `$screenshot-studio` Add German to both web layouts. Translate “Hold your pace.” as
+> “Halte dein Tempo.” Keep PACEWAY and the screenshots unchanged.
+
+Switch to **de** in the editor. Check both layouts, then run these commands from `Paceway`.
+
+```bash
+screenshots check --render --strict
+screenshots export
+```
+
+Expect four PNGs under `export/web/`. The demo shortens wait times and condenses the terminal
+output. Both the English and German graphics use the original English app screenshot.
+
 ### Make a landing page image
 
 The [Paceway walkthrough](../README.md#for-a-web-page) uses one screenshot and one illustration.

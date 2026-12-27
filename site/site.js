@@ -28,7 +28,8 @@ if (video && typeof player.showModal === "function") {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
       event.preventDefault();
       player.showModal();
-      video.currentTime = Number(link.hash.slice(3));
+      // Seeking exactly to a WebVTT boundary can leave the preceding instruction active.
+      video.currentTime = link.hash ? Number(link.hash.slice(3)) + 0.05 : 0;
       video.play().catch(() => {});
     });
   }

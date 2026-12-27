@@ -1,101 +1,53 @@
 WEBVTT
 
-00:00:00.000 --> 00:00:05.000
+00:00:00.000 --> 00:00:02.400
 One screenshot. Four web graphics.
-Start with the live pace in a running app. Keep the 4:52/km reading in both layouts.
+Start with the editable Paceway draft.
 
-00:00:05.000 --> 00:00:12.000
-Install the CLI and editor.
-In a terminal, install both packages. Run ss-studio to open the editor in your browser.
+00:00:02.400 --> 00:00:07.200
+Open the Paceway draft from the CLI.
+Unzip the draft into Paceway. Run ss-studio . inside that folder.
 
-00:00:12.000 --> 00:00:16.000
-Choose New project.
-Name the project Paceway. Keep Separate images selected.
+00:00:07.200 --> 00:00:09.600
+Open the Agent panel.
+Choose a supported, signed-in agent. The editor loads its guides.
 
-00:00:16.000 --> 00:00:21.000
-Set the target platform to Web.
-Pick the Web desktop starter, then select Create project.
+00:00:09.600 --> 00:00:12.600
+Ask for one change across both layouts.
+Change “Your” to “Hold your” on desktop and mobile.
 
-00:00:21.000 --> 00:00:25.000
-Add the running screen.
-Select Drop screenshot here in Layers. Choose screenshot opens the image picker.
+00:00:12.600 --> 00:00:14.400
+Watch the agent edit the project.
+The chat shows each change. Waiting time is shortened.
 
-00:00:25.000 --> 00:00:29.000
-Import run.webp from your device.
-The starter puts the screenshot inside a browser frame. The layout is still editable.
+00:00:14.400 --> 00:00:16.800
+Review the headline and keep the changes.
+The agent updated the same two editable text layers.
 
-00:00:29.000 --> 00:00:34.000
-Export the editable project.
-Select Export project, unzip it as Paceway and give the folder and runner.webp to your coding agent.
+00:00:16.800 --> 00:00:20.400
+Crop the pace reading at 2×.
+Select the screenshot and drag Cover crop until the timer disappears.
 
-00:00:34.000 --> 00:00:41.000
-Tell the agent what matters.
-Ask it to keep the live pace in a screenshot layer. Supply the illustration separately.
+00:00:20.400 --> 00:00:23.400
+Using Codex? Add the skill once.
+Use a second terminal in Paceway. Install the skill and start a fresh Codex session.
 
-00:00:41.000 --> 00:00:46.000
-Build two editable layouts.
-The coding agent uses the CLI to add the artwork, headline and screenshot as separate layers.
+00:00:23.400 --> 00:00:27.000
+Ask for German with $screenshot-studio.
+Keep the brand and app screenshot unchanged.
 
-00:00:46.000 --> 00:00:50.000
-Open the edited folder.
-Run ss-studio ./Paceway from the parent folder. Or import the draft ZIP from this guide.
+00:00:27.000 --> 00:00:29.400
+Compare the German layouts.
+Switch to de and check desktop and mobile.
 
-00:00:50.000 --> 00:00:55.000
-Focus on the desktop layout.
-Select Focus, choose Headline in Layers, then close the panel and select Fit.
+00:00:29.400 --> 00:00:33.600
+Check the text and export the PNGs.
+Run screenshots check --render --strict, then screenshots export.
 
-00:00:55.000 --> 00:01:01.000
-Give the headline a verb.
-Change “Your” to “Hold your” in Content. The green “pace.” stays on its own layer.
+00:00:33.600 --> 00:00:36.000
+Desktop and mobile, in two languages.
+Find all four PNGs under export/web.
 
-00:01:01.000 --> 00:01:05.000
-Select the pace reading.
-Scroll down the inspector to Cover crop. Use the preview to see which pixels will stay in the crop.
-
-00:01:05.000 --> 00:01:10.000
-Zoom from 1× to 2×.
-Keep the reading and the target range together. The edge of the timer disappears.
-
-00:01:10.000 --> 00:01:14.000
-Switch to the mobile portrait size.
-The portrait layout puts the reading below the runner. Select the first line of the headline.
-
-00:01:14.000 --> 00:01:19.000
-Match the desktop headline.
-Change “Your” to “Hold your” here, too. Check that the headline clears the runner’s face.
-
-00:01:19.000 --> 00:01:24.000
-Make a German copy.
-Open Locales. Enter de, copy from en and select Create locale.
-
-00:01:24.000 --> 00:01:31.000
-Translate the two text layers.
-The new locale starts with English copy. Change “Hold your” to “Halte dein” and “pace.” to “Tempo.”
-
-00:01:31.000 --> 00:01:37.000
-Repeat the edit on mobile.
-Check the longer German headline at portrait width. The original app screenshot stays in English.
-
-00:01:37.000 --> 00:01:42.000
-Look for layout issues.
-Open Issues. Fix any clipping or missing images, then close the dialog and choose Export.
-
-00:01:42.000 --> 00:01:47.000
-Choose PNG bundle.
-Select desktop and mobile, then en and de. Two layouts in two languages make four files.
-
-00:01:47.000 --> 00:01:51.000
-Select Export 4 files.
-Open the downloaded ZIP. The web folder groups the PNGs by device, language and size.
-
-00:01:51.000 --> 00:01:55.000
-Check the desktop banners.
-The 1920 × 1080 exports retain the same reading and the two different headlines.
-
-00:01:55.000 --> 00:01:58.000
-Check the mobile graphics.
-The 390 × 844 layouts keep the target range legible below the illustration.
-
-00:01:58.000 --> 00:02:00.000
-Your turn.
-Try the source images and the editable project in the guide.
+00:00:36.000 --> 00:00:39.600
+One project. Four PNGs.
+Try it with your own screenshot.

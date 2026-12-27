@@ -11,14 +11,17 @@ headlines, images and frames individually, then export exact-size PNGs locally.
 <a href="site/assets/demo.mp4">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="site/assets/demo-poster.webp">
-    <img src="docs/images/readme/demo.gif" alt="Paceway walkthrough. Start with a run screenshot, draft two layouts with an agent, refine the crop and export four PNGs in English and German.">
+    <img src="docs/images/readme/demo.gif" alt="Open the Paceway draft from the CLI, edit both headlines in chat, crop the pace, add German with the Codex skill and export four PNGs.">
   </picture>
 </a>
 
-**[Full walkthrough (2 min, MP4)](site/assets/demo.mp4)** ·
+**[Watch with sound (40 sec, MP4)](site/assets/demo.mp4)** ·
 [Get the source images](https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/4850ce3e8f3e1c57cda71dc524436adf45a51986/examples/paceway-inputs.zip) ·
 [Open the editable draft](https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/4850ce3e8f3e1c57cda71dc524436adf45a51986/examples/paceway-draft.zip) ·
 [Get the finished project](https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/4850ce3e8f3e1c57cda71dc524436adf45a51986/examples/paceway-final.zip)
+
+[Follow the CLI and chat steps](docs/agents.md#follow-the-paceway-demo) ·
+[Install the agent skill](docs/agents.md#install-the-agent-skill-optional)
 
 ## For a web page
 
@@ -133,7 +136,9 @@ npx skills add VitaliiDeveloper/Screenshot-Studio --skill screenshot-studio -g
 ```
 
 Run `screenshots setup` once for rendered checks and PNGs. Open your agent in the folder with
-your captures. Tell it who the image is for and what the viewer should see.
+your captures. In Codex, use `$screenshot-studio`. In Claude Code, use `/screenshot-studio`.
+The skill uses the CLI directly. The editor’s Agent panel already includes the guides. Neither
+requires an MCP connection.
 
 > Use Screenshot Studio to create a Web desktop image in ./screenshot-studio for our project
 > management landing page. Use the board screenshot to show which tasks are overdue.
@@ -141,8 +146,7 @@ your captures. Tell it who the image is for and what the viewer should see.
 
 For a store listing, try [this five-screen brief](docs/agents.md#try-a-first-request).
 
-Prefer to work in the [visual editor](#with-the-editor)? The Agent panel already includes the
-guides. **Make it sell** lets you compare two or three creative directions before editing.
+In the [visual editor](#with-the-editor), **Make it sell** lets you compare two or three creative directions before editing.
 Have only screenshots? Select **Illustrate with Codex** to generate original art and build the set
 in one edit using your signed-in Codex CLI. You can also use captures alone, supply illustrations
 or [preview one image through the optional API](docs/agents.md#optional-artwork).
@@ -343,6 +347,9 @@ Working on Screenshot Studio itself:
 | Report a vulnerability or read how store keys are stored | [Security](SECURITY.md) |
 
 ## License
+
+The demo video includes “Sweet Like Sugar” by Golden Palms (feat. Brandi Rose).
+The project license does not cover the music.
 
 Apache-2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE). Contributions are welcome under the same
 terms; see [CONTRIBUTING.md](CONTRIBUTING.md).
