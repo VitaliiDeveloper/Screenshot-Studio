@@ -37,12 +37,26 @@ owe it no defence.
   cannot establish a tap count, a single example cannot establish "every", and a historical
   comparison cannot promise a future saving. Preserve the comparison period and direction.
   Never recommend removing user-requested artwork. Give an alternative placement or scale.
-- Read each proposed replacement on its own. It must say what the shopper gains. If the
-  benefit appears only in your rationale, revise the replacement before reporting it.
-  If a smaller illustration would turn the lead character into a badge,
-  reclaim space from the decoration or shorten the copy first. Check that the revised headline
-  sounds natural without a second line explaining it.
+- If a smaller illustration would turn the lead character into a badge, reclaim space from
+  the decoration or shorten the copy first.
 - Run each listing or inspection command separately. The editor may refuse shell loops.
+
+## Before recommending a headline change
+
+Read the original on its own. What does the shopper want to have, know or feel afterwards?
+Notice which words carry the stakes, such as relief from uncertainty, anticipation or pride.
+A quiet, direct answer can carry that feeling. Keep its voice and rhythm where they work.
+
+Compare the original and your proposed line without the UI. Would someone still want what
+the new words promise after closing the app? If only an action, setting or category remains,
+discard the rewrite. Keep the payoff in the headline itself, even when the explanation
+or subline already mentions it.
+
+When a word is vague, first try changing just that word. If the promise is clear but the
+product is hard to identify, try a tighter crop or a short supporting detail. Keep a strong
+headline when the alternative merely adds keywords. If the original promises too much,
+correct it even if it sounds good. Preserve the shopper's motive in the nearest result the
+capture supports. Never turn a goal into a guarantee.
 
 ## Rubric
 
@@ -56,19 +70,19 @@ Check in this order; the first items cost the most installs.
    their neighbours and still visible at thumbnail size (white on a bright green, yellow, or orange
    usually fails); no text over busy UI without a panel or shadow; nothing clipped by the artboard,
    a bezel, or another layer.
-3. **One idea per slide.** Read the 2–6 word headline without the subline or UI. What
-   can the shopper now finish, decide or have ready? Flag a feature label, an instruction
-   or a sequence of settings when the benefit is missing, even if every number is correct.
+3. **One idea per slide.** The 2–6 word headline conveys a benefit in the shopper's
+   language. Flag a feature label, instructions or settings that leave the shopper to
+   infer the benefit. A verb can express a real outcome. Judge what it promises.
    In the pain-first order, slide 1 can name the pain. An
    accent word marks the outcome; one on a filler word, one barely distinct from the headline colour,
    or two in one headline, is a finding; so is an accent that marks an outcome on one slide and a
    whole line on the next. A headline without one is not. A word the capture or brief does not
    support ("live", "exactly", "instantly") is a finding.
-   If a basic rival could say the same thing, find the more specific goal in the full
-   capture. Recommend a crop that shows its evidence. Put the method or figures in the
-   UI or a short supporting line unless they define the goal itself. Preserve the period
-   of a comparison and distinguish a sample result from a promise. When only preparation
-   is shown, sell readiness or the next decision. Never infer success from a plan.
+   If a basic rival could say the same thing, look for a more specific goal in the full
+   capture. Keep methods and figures in the UI or a short supporting line unless they
+   define the goal itself. Preserve the period of a comparison and distinguish a sample
+   result from a promise. When only preparation is shown, sell readiness or the next
+   decision. Never infer success from a plan.
 4. **Proof.** Every slide shows real in-app UI, and its capture visibly shows what its headline
    promises: the feature's own screen or its result, not a tab, button, or icon that leads to it. A
    headline or subline about a feature or action the capture does not show is a major finding; the fix is a
@@ -130,12 +144,13 @@ Check in this order; the first items cost the most installs.
 
 ## Report format
 
-Start with a one-line verdict and a score out of 10 for the set. Then list findings, most costly
-first, at most ten:
+Start with a one-line verdict and a score out of 10 for the set. List up to ten findings
+in order of impact. For a copy change, state what the original gets right and give one
+supported replacement that preserves it. For a visual fix, identify any strong line to keep.
 
 ```text
-[blocker|major|minor] Slide 2 (screen-id) — “Set two price alerts” describes setup.
-  Why — Shoppers want to know when a fare drops.
+[blocker|major|minor] Slide 2 (screen-id) — “Know when it drops” leaves “it” unclear.
+  Why — “Set fare alerts” would lose the reassurance of knowing when to act.
   Fix — Use “Know when fares drop”. Keep the alert showing the old and new fares visible.
 ```
 
