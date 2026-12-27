@@ -1563,6 +1563,13 @@ window.ARCH_GRAPH = {
       "weight": 1
     },
     {
+      "id": "import:web-agents->core-agent-prompts",
+      "source": "web-agents",
+      "target": "core-agent-prompts",
+      "kind": "import",
+      "weight": 1
+    },
+    {
       "id": "import:web-agents->core-agent-render",
       "source": "web-agents",
       "target": "core-agent-render",
