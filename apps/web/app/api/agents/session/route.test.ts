@@ -144,6 +144,11 @@ describe.skipIf(process.platform === "win32")("/api/agents/session", () => {
     }));
     expect(unknownEffort.status).toBe(400);
     expect(await unknownEffort.json()).toMatchObject({ code: "unknown-effort" });
+    const unsupportedArt = await handleAgentSessionPost(projectPath, new Request("http://localhost/api/agents/session", {
+      method: "POST", body: JSON.stringify({ ...RUN, mode: "illustrate" }),
+    }));
+    expect(unsupportedArt.status).toBe(400);
+    expect(await unsupportedArt.json()).toMatchObject({ code: "unsupported-artwork" });
     const unknownMode = await handleAgentSessionPost(projectPath, new Request("http://localhost/api/agents/session", {
       method: "POST", body: JSON.stringify({ agentId: "claude-code", message: "Hi", mode: "admin" }),
     }));

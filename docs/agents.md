@@ -146,12 +146,71 @@ validation checks. **Undo run** restores the project file from the snapshot take
 
 ## Make screenshots that sell
 
-Choose **Make it sell** among the Agent panel's suggestions, or ask your own agent for store copy.
-The agent follows the skill's [art-direction guide](../skills/screenshot-studio/references/art-direction.md):
-it first writes an art brief from your app's own icon, captures, and brief, then the story, giving
-each slide one headline of 2–6 words that says what changes for the user rather than naming a
-feature. It leads with the main outcome (or with the pain the app fixes), shows each promise in a
-capture or asks you for the missing one, adds a callout or badge only when it shows something the
+1. Open a new chat in the Agent panel. Choose **Make it sell**, attach real captures in order and
+   explain who the app helps. If you have illustrations, import them in **Images** and mention them.
+2. Leave **Compare concepts first** checked and choose **Compare**. The selected agent uses a
+   read-only run to propose two or three directions. Open one to compare their opening headlines,
+   visual emphasis and palettes. These are written pitches. No image generation runs here.
+   Clear the checkbox before sending to skip the extra agent run.
+3. Choose **Captures only**, **Use project images**, [**Illustrate with Codex** or **Generate artwork…**](#optional-artwork).
+   Review the resulting brief and attachments, then **Send** to build the set. Reattach the
+   originals in a new comparison if you reload the editor before choosing.
+4. Review the export at thumbnail size. **Keep changes** or **Undo run**.
+
+### From app screens to store screenshots
+
+Each example pairs three original captures with three store screenshots in the same order.
+We picked one complete set per fictional app from three independent runs. Each run
+started with [just the screenshots](#start-with-just-screenshots), the default **Make it sell**
+request, **Compare concepts first** off and **Illustrate with Codex** on. We applied one round of
+critique without editing the request, the artwork or the exported designs by hand.
+
+**Try a set yourself.** Download a project ZIP below. In the [editor](../README.md#with-the-editor),
+choose **Import**, select the ZIP and choose **Import managed copy**. Change a headline or move
+a crop, then export. The artwork is included, so you can edit without an agent. For the same fonts
+and rendering as these examples, use the [editor from this checkout](../CONTRIBUTING.md#run-from-source).
+
+#### Cove · Wind down before bed
+
+The same person winds down, slows her breathing and falls asleep. The session card, breathing cue
+and sound controls show exactly what someone can use tonight.
+
+<picture>
+  <source media="(max-width: 640px)" srcset="images/readme/cove-mobile.webp">
+  <img src="images/readme/cove.webp" alt="Cove's sleep session, breathing exercise and sound mixer paired with three illustrated bedtime scenes using those controls.">
+</picture>
+
+[Download the editable Cove project (ZIP, 5.8 MB)](https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/3e0b4ff880ff6f02a769be7869ef001ad7404d3c/examples/cove.zip)
+
+#### Paceway · Stay on pace
+
+A runner can see whether they're on target, when to ease off and which kilometre was fastest.
+The pace and target, recovery interval and highlighted split all come from the original screens.
+
+<picture>
+  <source media="(max-width: 640px)" srcset="images/readme/paceway-mobile.webp">
+  <img src="images/readme/paceway.webp" alt="Paceway's live interval, workout plan and kilometre splits paired with a waterfront run that highlights the relevant numbers.">
+</picture>
+
+[Download the editable Paceway project (ZIP, 6.0 MB)](https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/3e0b4ff880ff6f02a769be7869ef001ad7404d3c/examples/paceway.zip)
+
+#### Folio · Know what’s next
+
+Follow one task from the morning list to a time slot and a focus session. A paper city connects
+the three slides while the task name stays visible in the app.
+
+<picture>
+  <source media="(max-width: 640px)" srcset="images/readme/folio-mobile.webp">
+  <img src="images/readme/folio.webp" alt="Folio's task list, calendar and focus timer paired with a paper city, a train and a quiet room for focused work.">
+</picture>
+
+[Download the editable Folio project (ZIP, 6.8 MB)](https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/3e0b4ff880ff6f02a769be7869ef001ad7404d3c/examples/folio.zip)
+
+<details>
+<summary>See a parcel tracker on both the App Store and Google Play</summary>
+
+The [art-direction guide](../skills/screenshot-studio/references/art-direction.md) asks for one
+outcome per slide and a short headline. The agent adds a callout or badge only when it shows something the
 capture cannot, and exports and looks at every slide before it reports.
 
 To try this on an editable project, import a copy of the
@@ -164,24 +223,72 @@ The following example comes from a separate four-screen project.
 
 ![A typical self-made iPhone set, the same captures after Make it sell with Claude Code, and the Google Play set from the same run](images/readme/agent-make-it-sell.png)
 
-A demo project for a fictional parcel tracker, with four iPhone captures, the same four screens
-from its Android app, and a short brief. The top row is how many apps ship their first set: the
-same framed phone on every slide, a caption that names the feature, and a stock gradient. The
-other two rows come from one **Make it sell** run with Claude Code on Opus 5.5 in the editor,
-followed by two critic passes whose findings it applied and three short follow-ups (7 December 2026): the App
-Store set at iPhone 6.3", and the Google Play set built from the Android captures. It wrote
-headlines that say what changes for the user and highlighted the outcome in each one, using a mint
-taken from the app's own Delivered status. It also enlarged the arrival date that slide 2 promises.
-Both sets show each whole screen in its own platform's phone frame.
+The first two rows use the same four iPhone captures. The last row uses the corresponding Android
+screens. Here the agent kept the full phones and enlarged the arrival date promised on slide two.
+This separate example used a brief, one **Make it sell** run with Claude Code, two critic passes
+and three follow-ups.
 
-After a run, **Run critic** starts a read-only review against the
-[critic rubric](../skills/screenshot-studio/references/critic.md). It flags headlines that only name a
-feature or that their capture does not prove, and decoration that adds nothing. It reads the
-headlines alone in order to check that they make one argument, and names the one change most worth
-testing in the store. Nothing changes until you choose which findings to apply.
+</details>
+
+### Review the set at thumbnail size
+
+After **Keep changes**, choose **Run critic**. The [critic](../skills/screenshot-studio/references/critic.md)
+checks which part of the interface stands out first on each thumbnail, then checks the label,
+unit or comparison in the full export. In [another Paceway draft](../README.md#make-screenshots-that-sell),
+the countdown drew attention away from the runner's pace. Reframing the original capture kept
+both the pace and its target legible without rewriting the headline.
+
+The review is read-only. Choose **Apply findings**, remove any suggestions you want to skip and
+send the request. Check the revised thumbnails before keeping the edit. If a promised result
+is missing from the capture, supply a screen that shows it or narrow the claim.
 
 A new set is still a guess until store traffic confirms it. The agent never starts a store test: it
 hands you a plan for App Store product page optimization or a Google Play store listing experiment,
 with the live listing as the control, and promises no lift. Your own agent reads the same guides
 through the [agent skill](#install-the-agent-skill-optional), and an MCP client through the
 `get_guide` tool.
+
+## Optional artwork
+
+### Start with just screenshots
+
+Use **Illustrate with Codex** on a pitch that proposes artwork. Even if Claude Code proposed the
+pitch, this selects Codex for the whole edit. For a direct run, pick Codex, attach the screenshots
+in order, choose **Make it sell**, clear **Compare concepts first** and check **Illustrate with Codex**.
+Press **Send**. This uses the signed-in Codex CLI and its usage limits. No OpenAI API key is needed.
+
+With the unchanged **Make it sell** request and attached screenshots, the editor randomly picks
+one of six visual directions from the bundled guide for that illustrated edit. Each combines a
+story, illustration technique and opening layout. Independent runs can repeat a direction.
+Choose a pitch or write your own brief to control the direction. Feedback keeps the current idea.
+
+Codex sees your attachments and can use its built-in image tool. The editor asks it to create
+up to three related illustrations, import them with the CLI and keep your captures, text and
+artwork on separate layers. The count is guidance to the agent. Review the result as a set.
+Undo restores the project document and leaves imported files in the library. Image generation
+is off for ordinary edits, comparisons and reviews. If the tool is unavailable, check your CLI
+and account access. The editor never switches to a paid API request automatically.
+
+### Preview one image with the OpenAI API
+
+Open **Images → Generate artwork…** or choose it from a concept. Edit the prompt to describe one
+illustration without text, devices or UI. You can always **Copy prompt** and import your own PNG,
+JPEG or WebP. The editor, agent and export work without an image provider.
+
+To enable paid generation, set `SCREENSHOT_STUDIO_OPENAI_API_KEY` in the environment of the
+local editor server before launching it. Keep the key out of project files, prompts and source
+control. The editor ignores a general `OPENAI_API_KEY`. OpenAI API billing is separate from
+ChatGPT and coding agent subscriptions.
+
+- Choose a quality for `gpt-image-2.6-flare` and check the estimated output price. Prompt and
+  optional reference costs are extra. Prices can change. Check the
+  [OpenAI calculator](https://developers.openai.com/api/docs/guides/image-generation#calculating-costs).
+- Optionally select one project image (up to 10 MB) to guide the next pose. The editor sends the
+  prompt and only the reference you select to OpenAI when you confirm and press **Generate 1 image**.
+  Stopping the wait or discarding a result does not cancel billing.
+- Review the 1024 × 1024 PNG. **Discard** drops the preview. **Save artwork** imports it to the
+  project library. **Save & reuse** also selects it as the reference for the next prompt. Review
+  each scene for consistency. Every new generation needs separate confirmation.
+- From a concept, **Back to brief** returns to the composer. From **Images**, choose **Insert as
+  image** to place a saved illustration yourself. Keep the capture, type and artwork on separate
+  editable layers. Saved images are ordinary project files and survive **Undo run**.

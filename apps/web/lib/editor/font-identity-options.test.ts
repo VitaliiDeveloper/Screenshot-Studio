@@ -14,6 +14,9 @@ describe("fontIdentityOptions", () => {
       { value: JSON.stringify(["Screenshot Studio Display", 400]), label: "Studio Display · Regular · Built-in" },
       { value: JSON.stringify(["Screenshot Studio Display", 600]), label: "Studio Display · SemiBold · Built-in" },
       { value: JSON.stringify(["Screenshot Studio Display", 800]), label: "Studio Display · ExtraBold · Built-in" },
+      { value: JSON.stringify(["Screenshot Studio Serif", 800]), label: "Studio Serif · ExtraBold · Built-in" },
+      { value: JSON.stringify(["Screenshot Studio Condensed", 800]), label: "Studio Condensed · ExtraBold · Built-in" },
+      { value: JSON.stringify(["Screenshot Studio Rounded", 800]), label: "Studio Rounded · ExtraBold · Built-in" },
     ]);
   });
 
@@ -31,6 +34,9 @@ describe("fontIdentityOptions", () => {
       "Studio Display · Regular · Built-in",
       "Studio Display · SemiBold · Built-in",
       "Studio Display · ExtraBold · Built-in",
+      "Studio Serif · ExtraBold · Built-in",
+      "Studio Condensed · ExtraBold · Built-in",
+      "Studio Rounded · ExtraBold · Built-in",
       "Inter · 700",
     ]);
   });

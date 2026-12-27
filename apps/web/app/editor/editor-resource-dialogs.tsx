@@ -65,7 +65,9 @@ export function EditorResourceDialogs({
           onClose={closeDialog}
         />
       ) : null}
-      {dialog?.kind === "project-images" ? <ProjectImagesDialog cacheAsset={cacheImage} onClose={closeDialog} /> : null}
+      {dialog?.kind === "project-images" ? (
+        <ProjectImagesDialog artwork={dialog.artwork} cacheAsset={cacheImage} onClose={closeDialog} />
+      ) : null}
       {dialog?.kind === "stores" ? <StoresDialog onClose={closeDialog} /> : null}
       {localeDialogOpen ? <LocaleManagerDialog issues={issues} specs={specs} onClose={closeLocaleDialog} /> : null}
     </>

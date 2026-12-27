@@ -5,6 +5,7 @@ import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { CRITIQUE } from "@screenshot-studio/core/agent-prompts";
 import type { StoreSpecs } from "@screenshot-studio/core/export";
 import type { AgentStatus } from "@web/lib/agents/agent-registry.server";
+import { MAX_AGENT_MESSAGE_LENGTH } from "@web/lib/agents/agent-attachments";
 import type { IssueCounts } from "@web/lib/editor/editor-issues";
 import type { EditorAgentChat } from "@web/app/editor/use-editor-agent-chat";
 import { AgentPicker } from "./AgentPicker";
@@ -22,6 +23,8 @@ import { agentBox, agentButton, dot, hint } from "./agent-panel/agent-panel-styl
 import { AgentNoticeView } from "./agent-panel/AgentNoticeView";
 import { AgentReview } from "./agent-panel/AgentReview";
 import { TurnView } from "./agent-panel/TurnView";
+import { conceptDraft } from "./agent-panel/creative-concepts";
+import type { ArtworkRequest } from "@web/lib/editor/editor-workspace";
 
 const BADGE_TONES = {
   supported: "border-[var(--editor-color-border)] text-[color:var(--editor-color-text-muted)]",
@@ -48,6 +51,7 @@ export function AgentPanel({
   onClose,
   onGoToScreen,
   onOpenIssues,
+  onArtwork,
 }: {
   chat: EditorAgentChat;
   open: boolean;
@@ -56,23 +60,37 @@ export function AgentPanel({
   onClose: () => void;
   onGoToScreen: (screenId: string) => void;
   onOpenIssues: () => void;
+  onArtwork: (request: ArtworkRequest) => void;
 }) {
   const composerId = useId();
   const panel = useRef<HTMLElement>(null);
+  const messages = useRef<HTMLDivElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLDivElement>(null);
   const [draft, setDraft] = useState("");
+  const [compare, setCompare] = useState<boolean | null>(null);
+  const [illustrate, setIllustrate] = useState(false);
   const attachments = useComposerAttachments();
   const { agents, selected, phase, turns } = chat;
+  const canIllustrate = agentCanRun(agents?.find((agent) => agent.id === "codex"));
+  const useCodex = selected?.id === "codex" && !compare;
   const notice = agentNotice(agents, selected);
   const running = phase === "running";
   const reviewing = chat.outcome !== null && !running;
   const canCritique = phase === "idle" && agentCanRun(selected);
-  const canSend = canCritique && draft.trim().length > 0 && attachments.ready;
+  const excess = draft.length - MAX_AGENT_MESSAGE_LENGTH;
+  const canSend = canCritique && excess <= 0 && draft.trim().length > 0 && attachments.ready;
+  const latest = turns.at(-1);
 
   useEffect(() => {
     if (open) composer.current?.focus();
   }, [open]);
+  useEffect(() => {
+    const list = messages.current;
+    if (list && latest?.mode === "concepts" && latest.done && !latest.earlier) {
+      list.scrollTop = list.scrollHeight;
+    }
+  }, [latest]);
   // Stop disappears when a run ends, and the review and the composer replace each other; keep focus
   // in the panel instead of dropping it on the page.
   useEffect(() => {
@@ -87,7 +105,9 @@ export function AgentPanel({
     setDraft("");
     // The turn keeps its own copies of the thumbnails, so the composer frees its URLs.
     attachments.replace([]);
-    void chat.send(message, files);
+    setCompare(null);
+    setIllustrate(false);
+    void chat.send(message, files, compare ? "concepts" : useCodex && illustrate ? "illustrate" : "edit");
   };
   const focusPicker = () => picker.current?.querySelector("button")?.focus();
 
@@ -114,7 +134,7 @@ export function AgentPanel({
             type="button"
             className={cx(editorUi.buttonGhost, "!min-h-6 !px-1.5 text-xs")}
             disabled={phase !== "idle" || turns.length === 0}
-            onClick={chat.newChat}
+            onClick={() => { setCompare(null); setIllustrate(false); chat.newChat(); }}
           >
             New chat
           </button>
@@ -127,7 +147,7 @@ export function AgentPanel({
               agent={selected}
               model={chat.selectedModel}
               effort={chat.selectedEffort}
-              onAgentChange={chat.selectAgent}
+              onAgentChange={(id) => { setIllustrate(false); chat.selectAgent(id); }}
               onModelChange={chat.selectModel}
               onEffortChange={chat.selectEffort}
             />
@@ -155,7 +175,7 @@ export function AgentPanel({
         <AgentReview chat={chat} specs={specs} issueCounts={issueCounts} onGoToScreen={onGoToScreen} onOpenIssues={onOpenIssues} />
       ) : (
         <>
-          <div className="editor-scroll-area flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
+          <div ref={messages} className="editor-scroll-area flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
             {notice ? <AgentNoticeView notice={notice} chat={chat} /> : null}
             {turns.length === 0 && !notice ? (
               <>
@@ -169,7 +189,9 @@ export function AgentPanel({
                       type="button"
                       className={cx(editorUi.buttonSecondary, "!min-h-7 !px-2 text-xs")}
                       onClick={() => {
+                        setIllustrate(false);
                         setDraft(action.prompt);
+                        setCompare(action.compare ?? null);
                         composer.current?.focus();
                       }}
                     >
@@ -190,16 +212,49 @@ export function AgentPanel({
                       turn={turn}
                       live={running && index === turns.length - 1}
                       onStop={() => void chat.stop()}
-                      onRetry={() => void chat.send(turn.message, turn.attachments.map(({ file }) => file), turn.mode)}
+                      onRetry={() => {
+                        const files = turn.attachments.map(({ file }) => file);
+                        if (turn.mode !== "illustrate") return void chat.send(turn.message, files, turn.mode);
+                        setIllustrate(false);
+                        setCompare(null);
+                        setDraft(turn.message);
+                        attachments.replace(files);
+                        composer.current?.focus();
+                      }}
                       onSwitchAgent={focusPicker}
                       onAskToFix={(reason) => {
+                        setIllustrate(false);
+                        setCompare(null);
                         setDraft(`The last run's changes failed schema validation and were rolled back:\n${reason}\nPlease try again and keep the project valid.`);
                         attachments.replace(turn.attachments.map(({ file }) => file));
                         composer.current?.focus();
                       }}
                       onApplyFindings={() => {
+                        setIllustrate(false);
+                        setCompare(null);
                         setDraft(criticFixDraft(turn));
                         composer.current?.focus();
+                      }}
+                      canIllustrate={canIllustrate}
+                      choosingDisabled={phase !== "idle"}
+                      onChooseConcept={(concept, choice) => {
+                        setIllustrate(choice === "codex");
+                        if (choice === "codex" && selected?.id !== "codex") chat.selectAgent("codex");
+                        const message = conceptDraft(turn, concept, choice);
+                        setCompare(null);
+                        setDraft(message);
+                        attachments.replace(turn.attachments.map(({ file }) => file));
+                        if (choice === "generate") {
+                          onArtwork({
+                            prompt: concept.artwork,
+                            onSaved: (path) => setDraft((current) => {
+                              const line = `\nUse the approved illustration at ${path}.`;
+                              return current.includes(line) ? current : current + line;
+                            }),
+                          });
+                        } else {
+                          composer.current?.focus();
+                        }
                       }}
                     />
                     {turn.earlier && !turns[index + 1]?.earlier ? (
@@ -239,12 +294,31 @@ export function AgentPanel({
               }}
             />
             <label htmlFor={composerId} className="sr-only">Message to {selected?.name ?? "the agent"}</label>
+            {compare !== null ? (
+              <label className="flex items-start gap-2 text-xs">
+                <input type="checkbox" className="mt-0.5 accent-[var(--editor-color-agent)]" checked={compare} onChange={(event) => { setIllustrate(false); setCompare(event.target.checked); }} />
+                <span>Compare concepts first
+                  <span className={cx(hint, "block")}>{compare ? "Review 2–3 directions before editing." : "The next run edits the project directly."}</span>
+                </span>
+              </label>
+            ) : null}
+            {useCodex && canCritique ? (
+              <label className="flex items-start gap-2 text-xs">
+                <input type="checkbox" className="mt-0.5 accent-[var(--editor-color-agent)]" checked={illustrate} onChange={(event) => setIllustrate(event.target.checked)} />
+                <span>Illustrate with Codex
+                  <span className={cx(hint, "block")}>Generate artwork during this edit using your Codex allowance.</span>
+                </span>
+              </label>
+            ) : null}
             <textarea
               ref={composer}
               id={composerId}
               rows={3}
               value={draft}
-              onChange={(event) => setDraft(event.target.value)}
+              onChange={(event) => {
+                setDraft(event.target.value);
+                if (!event.target.value) { setCompare(null); setIllustrate(false); }
+              }}
               onPaste={attachments.paste}
               onKeyDown={(event) => {
                 if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
@@ -254,10 +328,11 @@ export function AgentPanel({
               placeholder={running ? "The agent is working. You can type the next request." : "Describe a change to this project"}
               className={cx(editorUi.textarea, "resize-none text-xs")}
             />
+            {excess > 0 ? <StatusMessage tone="warning">Shorten the message by {excess} characters before sending.</StatusMessage> : null}
             <div className="flex items-center gap-2">
               <ComposerAttachButton disabled={attachments.full} onFiles={(files) => void attachments.add(files)} />
               <span className={cx(hint, "flex-1")}>{running ? "Send when this run ends" : "Enter sends · Shift+Enter adds a line"}</span>
-              <button type="submit" className={agentButton} disabled={!canSend}>Send</button>
+              <button type="submit" className={agentButton} disabled={!canSend}>{compare ? "Compare" : "Send"}</button>
             </div>
           </form>
         </>
@@ -270,11 +345,13 @@ export function AgentPanel({
 export function AgentRunBanner({ chat }: { chat: EditorAgentChat }) {
   const name = chat.turns.at(-1)?.agentName ?? chat.selected?.name ?? "The agent";
   const stopping = chat.turns.at(-1)?.stopped ?? false;
+  const mode = chat.turns.at(-1)?.mode;
+  const activity = mode === "concepts" ? "comparing concepts" : mode === "critic" ? "reviewing this project" : "editing this project";
   return (
     <div className={cx(agentBox, "absolute inset-x-4 top-3.5 z-40 flex items-center gap-2.5 px-3 py-2 text-xs shadow-[var(--editor-shadow-control)]")}>
       <span aria-hidden="true" className={cx(dot, "bg-[var(--editor-color-agent)]")} />
       <span className="font-semibold text-[color:var(--editor-color-agent-text)]">
-        {chat.phase === "running" ? `${name} is editing this project` : "Updating the canvas from the agent run…"}
+        {chat.phase === "running" ? `${name} is ${activity}` : "Updating the canvas from the agent run…"}
       </span>
       <span className="hidden text-[color:var(--editor-color-text-muted)] lg:inline">Editing, Export and Undo are paused until it finishes.</span>
       <span className="flex-1" />

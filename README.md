@@ -1,4 +1,12 @@
 # Screenshot Studio
+<picture>
+  <source media="(max-width: 640px)" srcset="docs/images/readme/before-after-mobile.webp">
+  <img src="docs/images/readme/before-after.webp" alt="The original sleep, running and planning screens beside their store covers. The covers highlight a bedtime session, a runner's pace and the next task.">
+</picture>
+
+Edit the headline, artwork, and app screen separately.
+[Try Cove, Paceway, or Folio](docs/agents.md#from-app-screens-to-store-screenshots) ·
+[See why the pace screen changed](#make-screenshots-that-sell)
 
 **Turn app captures into store-ready screenshots.** Design your set in a local editor, keep it
 in Git, and export every size and language in your project with one command.
@@ -78,8 +86,7 @@ npm install --global @screenshot-studio/cli @screenshot-studio/editor
 ss-studio
 ```
 
-1. `ss-studio` starts the editor at `http://localhost:4747` and opens it in your browser. Nothing is
-   uploaded anywhere.
+1. `ss-studio` starts the editor at `http://localhost:4747` and opens it in your browser.
 2. Choose **New project** and pick a starter, or **Import** a project you already have.
 3. Put your app's screenshots into the device frames and edit the text on the canvas.
 4. Choose **Export**. You get a ZIP with one PNG per screen, size, and language, at the exact store
@@ -115,6 +122,11 @@ npx skills add VitaliiDeveloper/Screenshot-Studio --skill screenshot-studio -g
 Run `screenshots setup` once for rendered checks and PNGs. Open your agent in the folder with
 your app captures and try “Create an App Store screenshot set in ./screenshot-studio, export it
 and review the PNGs as a critic.” The editor's own Agent panel already has the guides.
+
+In the panel, **Make it sell** lets you compare two or three creative directions before editing.
+Have only screenshots? Select **Illustrate with Codex** to generate original art and build the set
+in one edit using your signed-in Codex CLI. You can also use captures alone, supply illustrations
+or [preview one image through the optional API](docs/agents.md#optional-artwork).
 
 [Agent setup and examples](docs/agents.md) · [Connect an MCP client instead](docs/mcp.md)
 
@@ -175,7 +187,7 @@ editor, CLI, and optional coding agent all work on the same project file.
 | **Device frames** | Brand-neutral phone, tablet, and browser frames, or your own bezel artwork. | [Device frames](docs/device-frames.md) |
 | **Capture** | Screenshots straight from an iOS Simulator (macOS) or an Android device, re-captured in place later. | [Capture](docs/capture.md) |
 | **Languages** | Per-locale screens, right-to-left layouts, and translation jobs that report text that does not fit. | [Localization](docs/localization.md) |
-| **Scripts and fonts** | Built-in fonts for Latin, Cyrillic, Greek, Arabic, and Hebrew; a Chinese, Japanese, or Korean locale registers a Noto font once. | [Typography](docs/typography.md) |
+| **Scripts and fonts** | Five offline families, with serif, condensed and rounded Latin headlines. Bundled Cyrillic, Greek, Arabic and Hebrew coverage. Register a Noto font once for CJK. | [Typography](docs/typography.md) |
 | **Packs** | Design packs that restyle screens and screen packs that add finished ones, including panoramas. | [Design packs and screen packs](docs/packs.md) |
 | **Agents** | Your own coding agent through the CLI, any MCP client, or Claude Code and Codex in the editor's Agent panel. | [Agents](docs/agents.md), [MCP server](docs/mcp.md) |
 | **Store upload** | Human-only uploads to App Store Connect, Google Play, and the Microsoft Store, or a fastlane-ready export. | [Upload to a store](docs/upload.md) |
@@ -218,6 +230,11 @@ Export the checked destinations, sizes, and locales as one store bundle, with a 
 </details>
 
 ## Make screenshots that sell
+If a screenshot says **Stay on pace**, can a runner tell at a glance whether they're on target?
+In this draft, the biggest number is the time left in the interval. The review brought the actual
+pace **4:52/km** and its target range **4:45–5:00/km** into focus.
+
+![Paceway's original screen, a draft dominated by the 1:15 countdown, and a revised cover showing pace and target with the same headline and shoe illustration.](docs/images/readme/critic-paceway.webp)
 
 “Package tracking” tells shoppers the name of a feature. “Know when to be home” gives them a reason
 to use it. The [parcel tracker example](examples/README.md#parcel-tracker) pairs that headline

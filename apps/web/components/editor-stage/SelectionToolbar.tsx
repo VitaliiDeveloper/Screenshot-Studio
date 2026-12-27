@@ -51,7 +51,7 @@ export function SelectionToolbar({
     <div
       role="toolbar"
       aria-label="Selection actions"
-      className="absolute z-20 flex items-center gap-0.5 whitespace-nowrap rounded-lg bg-[var(--editor-color-surface-inverse)] p-1 text-[11px] text-[color:var(--editor-color-on-inverse)] shadow-lg shadow-slate-950/30"
+      className="absolute z-30 flex items-center gap-0.5 whitespace-nowrap rounded-lg bg-[var(--editor-color-surface-inverse)] p-1 text-[11px] text-[color:var(--editor-color-on-inverse)] shadow-lg shadow-slate-950/30"
       ref={toolbarRef}
       style={style}
       onClick={(event) => event.stopPropagation()}
@@ -70,7 +70,7 @@ export function SelectionToolbar({
         appearance="breadcrumb"
         density="compact"
         triggerClassName="!h-6 !min-h-6 !px-2 hover:!bg-[var(--editor-color-inverse-hover)] [&>span]:!text-[color:var(--editor-color-on-inverse)]"
-        menuClassName="!left-0 !right-auto w-56 text-[color:var(--editor-color-text)]"
+        menuClassName="!left-0 !right-auto w-64 text-[color:var(--editor-color-text)]"
         onChange={(value) => {
           const [fontFamily, weight] = JSON.parse(value) as [string, number];
           onChange({ fontFamily, weight });

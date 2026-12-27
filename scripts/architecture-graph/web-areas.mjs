@@ -76,6 +76,7 @@ export const WEB_AREAS = [
     description: "Export, store upload, stores, fonts, themes, templates, locales, issues, and asset dialogs.",
     paths: [
       "apps/web/components/*Dialog*.tsx",
+      "apps/web/components/ArtworkGenerator.tsx",
       "apps/web/components/ExportProgressStatus.tsx",
       "apps/web/components/LocaleMatrixTable.tsx",
       "apps/web/components/SystemFontImport.tsx",
@@ -92,7 +93,7 @@ export const WEB_AREAS = [
     id: "web-ui-agent",
     group: "web-ui",
     label: "Agent panel",
-    description: "Agent picker, chat panel, and attachments.",
+    description: "Agent picker, chat panel, concept selection and attachments.",
     paths: [
       "apps/web/components/agent-panel/",
       "apps/web/components/AgentPanel.tsx",
@@ -126,6 +127,7 @@ export const WEB_AREAS = [
     description: "Zustand store, history, selection, debounced save, and client-side view models.",
     paths: [
       "apps/web/lib/editor/",
+      "apps/web/lib/artwork.ts",
       "apps/web/lib/export-progress.ts",
       "apps/web/lib/export-selection.ts",
       "apps/web/lib/layout-mode-labels.ts",
@@ -176,8 +178,9 @@ export const WEB_AREAS = [
     id: "web-api-resources",
     group: "web-api",
     label: "Resource routes",
-    description: "asset, assets, fonts, system-fonts, templates, themes, capture-import, store-specs.",
+    description: "artwork, asset, assets, fonts, system-fonts, templates, themes, capture-import, store-specs.",
     paths: [
+      "apps/web/app/api/artwork/",
       "apps/web/app/api/asset/",
       "apps/web/app/api/assets/",
       "apps/web/app/api/fonts/",
@@ -214,6 +217,7 @@ export const WEB_AREAS = [
       "apps/web/proxy.ts",
       "apps/web/lib/api-request-guard.server.ts",
       "apps/web/lib/api-error-response.server.ts",
+      "apps/web/lib/bounded-body.server.ts",
       "apps/web/lib/http-etag.ts",
       "apps/web/lib/json-guards.ts",
       "apps/web/lib/json-response.ts",

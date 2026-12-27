@@ -47,13 +47,18 @@ For a ready-made look, follow the generated guide's "Recipe: choose a style".
 
 For marketing screenshots, store copy, a livelier look, or a restyle from a reference image,
 read [`references/art-direction.md`](references/art-direction.md) before editing. It covers
-an art brief drawn from the app, the slide story and its proof, copy rules, looks and emphasis built
-only from schema fields, and the export-and-look loop. Offer a critique when the set is done.
+the app brief, offline headline families, illustration techniques, the slide story and its proof,
+copy rules, schema-supported styling and the export-and-look loop. For a creative brief, offer two or three
+distinct directions before editing. When the user already chose a direction or requested a direct
+edit, build it. Preserve requested art and recheck every claim after applying feedback.
+Offer a critique when the set is done.
 
 ## Review a set
 
 When the user asks for or accepts a critique, follow [`references/critic.md`](references/critic.md).
-Report findings without editing. Apply requested fixes separately after the review.
+Report findings without editing. Apply requested fixes separately after the review. For a
+hierarchy fix, re-export and check at thumbnail size that the promised detail now stands
+out with the context needed to interpret it. Preserve the supported headline and artwork.
 If you cannot export or open the PNGs, say so and limit the review to copy, slide order, and
 validation issues. Never infer visual quality from JSON.
 

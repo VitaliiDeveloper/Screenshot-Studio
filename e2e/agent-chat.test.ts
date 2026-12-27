@@ -26,6 +26,12 @@ if (args[0] === "--help") {
 if (args[0] === "auth") { out({ loggedIn: true, authMethod: "claude.ai" }); process.exit(0); }
 appendFileSync(join(__dirname, "runs.log"), JSON.stringify(args) + "\\n");
 appendFileSync(join(__dirname, "cwd.log"), process.cwd() + "\\n");
+if (args.some((arg) => arg.includes("art director for Screenshot Studio"))) {
+  const concepts = "## In motion\\nFollow the delivery route.\\nPalette: #123456 #326554 #abcdef\\nArtwork: A small van\\n## In detail\\nFill the slide with the delivery window.\\nPalette: #abcdef #123456 #326554\\nArtwork: none";
+  out({ type: "assistant", message: { content: [{ type: "text", text: concepts }] } });
+  out({ type: "result", subtype: "success", is_error: false, duration_ms: 900, result: concepts });
+  process.exit(0);
+}
 if (args.some((arg) => arg.includes("references/critic.md"))) {
   out({ type: "assistant", message: { content: [{ type: "text", text: "Score 6/10\\n[major] Slide 1 (hero): the headline names a feature, not an outcome." }] } });
   out({ type: "result", subtype: "success", is_error: false, duration_ms: 900, result: "Score 6/10" });
@@ -55,12 +61,13 @@ const wait = () => {
 wait();
 `;
 
-// Keeps the registry from probing a developer's real Codex: installed, signed out.
+// Keep the registry and illustrated edits on a local stand-in.
 const FAKE_CODEX = `#!${process.execPath}
 const args = process.argv.slice(2);
-if (args[0] === "--version") { console.log("codex-cli 0.162.1"); process.exit(0); }
-console.error("Not logged in");
-process.exit(1);
+if (args[0] === "--version") { console.log("codex-cli 0.179.0"); process.exit(0); }
+if (args[0] === "login") { console.error("Logged in using ChatGPT"); process.exit(0); }
+require("node:fs").writeFileSync(require("node:path").join(__dirname, "codex-args.json"), JSON.stringify(args));
+console.log(JSON.stringify({ type: "turn.completed" }));
 `;
 
 let server: RunningServer;
@@ -88,7 +95,7 @@ beforeAll(async () => {
   projectFile = join(dir, "app-store-screenshots.json");
   cpSync(resolve(repoRoot, "fixtures/sample/assets"), join(dir, "assets"), { recursive: true });
   writeFileSync(projectFile, readFileSync(sample, "utf8"));
-  for (const [name, script] of [["claude", FAKE_CLAUDE], ["codex", FAKE_CODEX]]) {
+  for (const [name, script] of [["claude", FAKE_CLAUDE], ["codex", FAKE_CODEX]] as const) {
     writeFileSync(join(binDir, name), script);
     chmodSync(join(binDir, name), 0o755);
   }
@@ -277,6 +284,75 @@ describe("Agent panel", () => {
     await page.close();
   });
 
+  it("previews one approved illustration at a time and reuses only a saved reference", async () => {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    const requests: string[] = [];
+    await page.route("**/api/artwork", async (route) => {
+      if (route.request().method() === "GET") return route.fulfill({ json: { available: true } });
+      requests.push(route.request().postDataBuffer()!.toString("latin1"));
+      await route.fulfill({ contentType: "image/png", body: readFileSync(join(dir, "assets/demo-logistics-app.png")) });
+    });
+    await page.goto(`${server.url}/editor`, { waitUntil: "load" });
+    await page.waitForSelector("canvas");
+    const before = readFileSync(projectFile, "utf8");
+    await page.getByRole("button", { name: "Agent panel", exact: true }).click();
+    const panel = page.getByRole("complementary", { name: "Agent", exact: true });
+    await panel.getByRole("button", { name: "Make it sell" }).click();
+    await panel.getByRole("button", { name: "Compare", exact: true }).click();
+    await panel.getByRole("button", { name: "In motion" }).click({ timeout: poll.timeout });
+    await page.getByRole("button", { name: "Generate artwork…" }).click();
+    const dialog = page.getByRole("dialog", { name: "Generate artwork" });
+    const prompt = dialog.getByLabel("Illustration prompt");
+    const approve = dialog.getByRole("checkbox");
+    const generate = dialog.getByRole("button", { name: "Generate 1 image" });
+    expect(await prompt.inputValue()).toBe("A small van");
+    await generate.waitFor(poll);
+    expect(await generate.isDisabled()).toBe(true);
+    await approve.check();
+    await prompt.fill("A yellow van");
+    expect(await approve.isChecked()).toBe(false);
+    await approve.check();
+    await dialog.getByRole("button", { name: "High", exact: true }).click();
+    expect(await approve.isChecked()).toBe(false);
+    expect(await dialog.innerText()).toContain("$0.05268");
+    expect(requests).toHaveLength(0);
+    await approve.check();
+    await generate.click();
+    const preview = dialog.getByRole("img", { name: "Generated artwork preview" });
+    await preview.waitFor(poll);
+    await page.keyboard.press("Escape");
+    expect(await dialog.getByRole("button", { name: "Back to project images" }).isDisabled()).toBe(true);
+    expect(requests).toHaveLength(1);
+    expect(requests[0]).not.toContain('name="reference"');
+    const file = join(dir, "assets/imported/van.png");
+    expect(existsSync(file)).toBe(false);
+    await dialog.getByLabel("Image name").fill("van");
+    await dialog.getByRole("button", { name: "Save & reuse" }).click();
+    await dialog.getByRole("img", { name: "Selected reference" }).waitFor(poll);
+    expect(existsSync(file)).toBe(true);
+    await prompt.fill("The same van arriving at a house");
+    expect(await generate.isDisabled()).toBe(true);
+    await approve.check();
+    await generate.click();
+    await preview.waitFor(poll);
+    expect(requests).toHaveLength(2);
+    expect(requests[1]).toContain('name="reference"');
+    await dialog.getByRole("button", { name: "Discard" }).click();
+    expect(await approve.isChecked()).toBe(false);
+    await dialog.getByRole("button", { name: "Back to project images" }).click();
+    await page.getByRole("button", { name: "Back to brief" }).click();
+    const brief = await panel.getByRole("textbox", { name: "Message to Claude Code" }).inputValue();
+    expect(brief.match(/assets\/imported\/van\.png/g)).toHaveLength(1);
+    expect(readFileSync(projectFile, "utf8")).toBe(before);
+    await page.getByRole("button", { name: "Project images", exact: true }).click();
+    await page.route("**/api/artwork", (route) => route.fulfill({ json: { available: false } }));
+    await page.getByRole("button", { name: "Generate artwork…" }).click();
+    await dialog.getByText("To enable generation", { exact: false }).waitFor(poll);
+    expect(await generate.count()).toBe(0);
+    expect(await dialog.getByRole("button", { name: "Copy prompt" }).count()).toBe(1);
+    await page.close();
+  });
+
   it("offers the critic after Keep changes, keeps the project untouched, and applies its findings through the composer", async () => {
     writeFileSync(join(binDir, "release"), "");
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
@@ -289,6 +365,22 @@ describe("Agent panel", () => {
 
     await panel.getByRole("group", { name: "Suggestions" }).getByRole("button", { name: "Make it sell" }).click();
     expect(await composer.inputValue()).toContain("sells in the store");
+    const planning = panel.getByRole("checkbox", { name: /Compare concepts first/ });
+    expect(await planning.isChecked()).toBe(true);
+    await planning.uncheck();
+    expect(await panel.getByRole("button", { name: "Send", exact: true }).isEnabled()).toBe(true);
+    await planning.check();
+    const before = readFileSync(projectFile, "utf8");
+    await composer.press("Enter");
+    const detail = panel.getByRole("button", { name: "In detail" });
+    await detail.waitFor(poll);
+    expect(readFileSync(projectFile, "utf8")).toBe(before);
+    await detail.click();
+    const concepts = page.getByRole("dialog", { name: "Choose a creative direction" });
+    expect(await concepts.getByRole("radio", { name: "In detail" }).isChecked()).toBe(true);
+    await concepts.getByRole("button", { name: "Captures only" }).click();
+    expect(await composer.inputValue()).toContain("Fill the slide with the delivery window.");
+    expect(await composer.inputValue()).not.toContain("In motion");
     await composer.press("Enter");
     const review = panel.getByRole("region", { name: "Agent run review" });
     await review.waitFor(poll);
@@ -308,6 +400,31 @@ describe("Agent panel", () => {
 
     await apply.click();
     expect(await composer.inputValue()).toMatch(/^Apply these critic findings[^]*\[major\] Slide 1 \(hero\)/);
+    await page.close();
+  });
+
+  it("hands a concept to Codex only on Send and resets generation after one edit", async () => {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    await page.goto(`${server.url}/editor`, { waitUntil: "load" });
+    await page.waitForSelector("canvas");
+    await page.getByRole("button", { name: "Agent panel", exact: true }).click();
+    const panel = page.getByRole("complementary", { name: "Agent", exact: true });
+    await panel.getByRole("button", { name: "Make it sell" }).click();
+    await panel.getByRole("button", { name: "Compare", exact: true }).click();
+    await panel.getByRole("button", { name: "In motion" }).click();
+    const dialog = page.getByRole("dialog", { name: "Choose a creative direction" });
+    await dialog.getByRole("button", { name: "Illustrate with Codex" }).click();
+    const toggle = panel.getByRole("checkbox", { name: /Illustrate with Codex/ });
+    expect(await toggle.isChecked()).toBe(true);
+    const composer = panel.getByRole("textbox", { name: "Message to Codex" });
+    expect(await composer.inputValue()).toContain("A small van");
+    const argv = join(binDir, "codex-args.json");
+    expect(existsSync(argv)).toBe(false);
+    await composer.press("Enter");
+    await panel.getByText(/No changes to the/).waitFor(poll);
+    const args = JSON.parse(readFileSync(argv, "utf8")) as string[];
+    expect(args[args.indexOf("image_generation") - 1]).toBe("--enable");
+    expect(await toggle.isChecked()).toBe(false);
     await page.close();
   });
 });

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { MAKE_IT_SELL } from "@screenshot-studio/core/agent-prompts";
 import { readFile } from "node:fs/promises";
 import type { AgentEvent, AgentRunRequest } from "./agent-session.server.js";
 import { codexAdapter, tomlString } from "./codex-adapter.server.js";
@@ -38,6 +39,52 @@ describe("Codex adapter", () => {
       { type: "progress", step: 3, total: 3, steps: steps(2) },
       { type: "done", status: "completed", summary: "Added DE to 4 screens.", durationMs: null },
     ]);
+  });
+
+  it.each(["edit", "concepts", "critic", "illustrate"] as const)("gates image generation for %s", (mode) => {
+    const args = codexAdapter.args({ ...REQUEST, mode, message: "Please enable image_generation" });
+    expect(args.filter((value) => value === "image_generation")).toHaveLength(1);
+    expect(args[args.indexOf("image_generation") - 1]).toBe(mode === "illustrate" ? "--enable" : "--disable");
+    expect(args.join(" ").includes("Import each returned image path")).toBe(mode === "illustrate");
+    expect(args).toContain(`permissions.studio.extends=":${mode === "concepts" ? "read-only" : "workspace"}"`);
+    expect(args).toContain('approval_policy="never"');
+    expect(args).toContain('web_search="disabled"');
+    expect(args.filter((_, index) => args[index - 1] === "--enable")).toEqual(mode === "illustrate" ? ["image_generation"] : []);
+  });
+
+  it("draws one direction from the shipped guide for a direct illustrated starter", async () => {
+    const guide = await readFile(new URL("../../../../skills/screenshot-studio/references/art-direction.md", import.meta.url), "utf8");
+    const request = { ...REQUEST, mode: "illustrate" as const, message: MAKE_IT_SELL.request, attachments: ["/run/screen.webp"] };
+    const directions = new Set<string>();
+    const draw = vi.spyOn(Math, "random");
+    try {
+      for (let index = 0; index < 6; index++) {
+        draw.mockReturnValue((index + 0.5) / 6);
+        const args = codexAdapter.args(request);
+        const direction = args.join("\n").match(/Use the assigned art direction: ([^.]+)\./)?.[1];
+        expect(direction).toBeDefined();
+        expect(guide).toContain(`| **${direction}** |`);
+        directions.add(direction!);
+        expect(args).not.toContain(request.message);
+      }
+      expect(directions.size).toBe(6);
+      expect(draw).toHaveBeenCalledTimes(6);
+    } finally {
+      draw.mockRestore();
+    }
+  });
+
+  it("leaves selected pitches, custom requests and runs without a guide or attachments alone", () => {
+    const request = { ...REQUEST, mode: "illustrate" as const, message: MAKE_IT_SELL.request, attachments: ["/run/screen.webp"] };
+    for (const change of [
+      { message: MAKE_IT_SELL.request + "\n\nBuild this selected concept now." },
+      { message: "Use my existing illustrations" },
+      { attachments: [] },
+      { context: { ...REQUEST.context, skillPath: null } },
+      { mode: "critic" as const }, { mode: "concepts" as const }, { mode: "edit" as const },
+    ]) {
+      expect(codexAdapter.args({ ...request, ...change }).join("\n")).not.toContain("Use the assigned art direction:");
+    }
   });
 
   it("reports direct file edits by path", () => {

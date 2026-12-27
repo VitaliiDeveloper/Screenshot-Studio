@@ -30,8 +30,13 @@ export type MediaAssetTarget = {
   elementType: "screenshot" | "image";
 };
 
+export interface ArtworkRequest {
+  prompt: string;
+  onSaved: (path: string) => void;
+}
+
 export type ResourceDialogState =
-  | { kind: ResourceDialog }
+  | { kind: ResourceDialog; artwork?: ArtworkRequest }
   | { kind: "replace-device-frame-asset"; target: { elementId: string; screenId: string } }
   | { kind: "replace-media-asset"; target: MediaAssetTarget };
 

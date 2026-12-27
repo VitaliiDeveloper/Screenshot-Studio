@@ -625,10 +625,12 @@ Built-in identities resolve to local renderer-owned bytes in both editor and CLI
 system fallbacks remain rejected because they make output depend on a machine. Google-font requests
 may occur only at add time; later editor rendering and CLI export use local bytes.
 
-The catalog holds two families. Studio Sans (Noto Sans, Latin and Latin-1, weight 400) stays the
+The catalog holds five families. Studio Sans (Noto Sans, Latin and Latin-1, weight 400) stays the
 default text font, so existing documents and new text keep their metrics. Studio Display (static
 Inter Display 4.1 at 400, 600, and 800, covering Latin Extended-A, Cyrillic, and Greek) gives built-in
-Design Packs and screen packs headline weights and those scripts. Built-in packs and templates cannot
+Design Packs and screen packs headline weights and those scripts. Studio Serif (Fraunces),
+Studio Condensed (Barlow Condensed) and Studio Rounded (Nunito) each ship Latin and Latin Extended
+cuts at 800 and reuse Inter Display 800 for Cyrillic and Greek. Built-in packs and templates cannot
 carry font files, and registering a font at apply time would need the network and copy files into the
 project, so the renderer ships these bytes instead. Each built-in identity is a composite family:
 `built-in-fonts.css` adds Noto Sans Arabic and Noto Sans Hebrew faces of the same weight under the
@@ -901,8 +903,9 @@ flowchart LR
 Dashed arrows are refused paths. The marker is an accident guard, not a security boundary, and the
 key store never sits inside the project folder or its archive.
 
-Codex runs as `codex exec --json` in a permission profile that extends the built-in `:workspace` one
-(writes only to the project folder and temp directories, no network) with approvals set to `never`.
+Codex runs as `codex exec --json` with approvals set to `never`. Its permission profile extends
+`:read-only` for concepts or `:workspace` for edits and reviews (writes only to the project folder
+and temp directories, no network).
 `--sandbox` would override the profile, so the adapter does not pass it, and Codex below the version
 floor reports `unsupported-version`, because the profile was only verified from that version on. It ignores `$CODEX_HOME/config.toml`
 and the execpolicy rules, whose `allow` decisions bypass the sandbox. Web search and the connector,
@@ -971,8 +974,14 @@ rejected verdict, Undo run, nor Stop restores these files; the pending outcome k
 review. A run cancelled before launch never touched the project and ends with `done: cancelled` alone. Undo is per run, not
 per change; snapshots live in server memory, so a restart drops a pending undo.
 
-A session request may set `mode: "critic"` (default `edit`; any other value is `400`). The critic
-gets the same agent, sandbox, and tool restrictions, but its instructions point at the skill's
+A session request accepts `edit` (default), `illustrate`, `concepts` and `critic`. Other modes return `400`.
+The concepts run uses Claude Code's read tools or Codex's read-only profile with the same denied
+directories. The verdict restores any project document change and preserves the previous undo
+snapshot as it does for the critic. The client parses two or three titled paragraphs with palette
+and artwork lines into choices. Selecting one prepares an editable draft with the original files.
+The concept text cannot trigger an edit or a paid image request by itself.
+
+The critic uses the same agent, sandbox and tool restrictions as an edit. Its instructions point at the skill's
 read-only `references/critic.md` instead of `references/art-direction.md`, and the run is refused
 with `409 critic-unavailable` when that file is missing. The server looks for the skill beside the
 store specs, so the packed CLI ships the skill under `runtime/skills/screenshot-studio/` (a
@@ -982,6 +991,22 @@ the sandbox, because the critic must export to see the set: a critic run that ch
 `app-store-screenshots.json` is restored from its snapshot as `result: rejected`. A critic run never
 drops or replaces the pending outcome of the run it reviews; after such a restore that outcome's
 revision follows the rewritten file, so Undo run still works. Its exports are listed in `otherFiles`.
+
+Only a Codex `illustrate` run enables `image_generation`. Other adapters reject this mode.
+The same sandbox, credential exclusions, rendering broker, validation and undo apply as for
+an ordinary edit. The agent imports its own generated files through the CLI. The server never
+opens a local file named by a model response. Image count and art direction are prompt instructions.
+Choosing a pitch only prepares a draft. Sending the draft authorizes generation for one run.
+
+The optional OpenAI Images API preview is separate from agents. `GET /api/artwork` reports a boolean for
+the current editor server's `SCREENSHOT_STUDIO_OPENAI_API_KEY`. The key stays out of project files,
+agent environments and client responses. `POST /api/artwork` checks origin, project, revision and
+agent activity before releasing the mutation gate. It accepts a bounded, explicitly approved prompt,
+quality and at most one reference. The server decodes the reference into a new PNG without its
+original metadata or filename. It makes one OpenAI Images request with fixed model, size, format
+and count, with redirects and retries disabled. The response is a validated, non-cacheable PNG
+preview. Saving uses the existing conditional `POST /api/assets` import. No provider settings,
+prompts or reference relationships are added to the project schema or renderer.
 
 Agent sandboxes cannot render: `listen` is denied, and with local binding allowed Chromium still dies on a
 denied Mach port. So the editor renders for its run, outside the sandbox, through one inbox folder per

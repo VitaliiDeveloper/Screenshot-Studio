@@ -217,7 +217,7 @@ export function useEditorAgentChat(
       }
       launched = true;
       // The server drops the previous run's snapshot once an edit run starts; a critic run keeps it.
-      if (mode === "edit") setOutcome(null);
+      if (mode === "edit" || mode === "illustrate") setOutcome(null);
       const parse = createAgentEventParser();
       const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
       for (let next = await reader.read(); !next.done; next = await reader.read()) {

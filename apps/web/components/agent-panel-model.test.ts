@@ -116,8 +116,10 @@ describe("turn outcome (mockup 7c)", () => {
 
     const reviewed = critic({ type: "text", text: "Exporting the set." }, report, accepted([]), done());
     expect(turnOutcome(reviewed)).toEqual({ kind: "critique" });
-    expect(criticFixDraft(reviewed)).toMatch(/^Apply these critic findings[^]*\n\nScore 6\/10\n\[major\] Slide 1/);
-    expect(criticFixDraft(reviewed)).not.toContain("Exporting the set.");
+    const draft = criticFixDraft(reviewed);
+    expect(draft).toMatch(/^Apply these critic findings[^]*supported headline[^]*Re-export and check the contact sheet/);
+    expect(draft.endsWith(`\n\n${report.text}`)).toBe(true);
+    expect(draft).not.toContain("Exporting the set.");
 
     const rejected: AgentEvent = { type: "result", status: "rejected", reason: "read-only", changed: false, changedScreens: [], revision: "r1",
       otherFiles: { files: [], count: 0 } };

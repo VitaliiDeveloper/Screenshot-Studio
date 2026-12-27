@@ -45,12 +45,42 @@ const FONT_FILES = [
     format: "woff2",
     sha256: "97eeee5a6f4f22fef1f607cf8836104d65968f03e59bc068a7586bf18364a8a7",
   },
+  {
+    family: "Screenshot Studio Serif",
+    weight: 800,
+    filename: "screenshot-studio-serif-extrabold-v1.woff2",
+    format: "woff2",
+    sha256: "6f4fbca8024bf97611608ee79749c79bf65c107e0510287b10be87de2427b01e",
+    upstream: "Fraunces",
+    license: "OFL-Fraunces.txt",
+  },
+  {
+    family: "Screenshot Studio Condensed",
+    weight: 800,
+    filename: "screenshot-studio-condensed-extrabold-v1.woff2",
+    format: "woff2",
+    sha256: "9ed3c73ccd2e89475e331eb044c3ce83d9c7894d4cb7e73f04e74bf89a135480",
+    upstream: "Barlow Condensed ExtraBold",
+    license: "OFL-BarlowCondensed.txt",
+  },
+  {
+    family: "Screenshot Studio Rounded",
+    weight: 800,
+    filename: "screenshot-studio-rounded-extrabold-v1.woff2",
+    format: "woff2",
+    sha256: "c67319f41da50e4100b40203c31b289223758c4ba524b480c733186a83dfaac5",
+    upstream: "Nunito ExtraLight",
+    license: "OFL-Nunito.txt",
+  },
 ] as const;
 
 const DISPLAY_FILES = FONT_FILES.filter(({ family }) => family === "Screenshot Studio Display");
 
-/** Noto Sans Arabic, Hebrew, Latin Extended, Cyrillic, and Greek script faces; see packages/core/assets/fonts/README.md for provenance. */
+/** Bundled script faces; see packages/core/assets/fonts/README.md for provenance. */
 const SCRIPT_FILES = [
+  { filename: "screenshot-studio-serif-latin-ext-extrabold-v1.woff2", family: "Fraunces", weight: 800, sha256: "a66bc1928a0813a33f2d0a3c7720a836c8b5b5d39b871bceedc8d873157c9f63" },
+  { filename: "screenshot-studio-condensed-latin-ext-extrabold-v1.woff2", family: "Barlow Condensed ExtraBold", weight: 800, sha256: "3911a313c2db7b69b20c9a6135cc0008086e9d877693efcda5be2dc4da46f1eb" },
+  { filename: "screenshot-studio-rounded-latin-ext-extrabold-v1.woff2", family: "Nunito ExtraLight", weight: 800, sha256: "24791c3e38d1f962eee873044074bfcfced1407a119fad6d817410d314b7d811" },
   { filename: "screenshot-studio-arabic-regular-v1.woff2", family: "Noto Sans Arabic", weight: 400, sha256: "4e2ca0745c908761dc5c5db951662873887c59366fa1a5693ad22c0864abf1bd" },
   { filename: "screenshot-studio-arabic-semibold-v1.woff2", family: "Noto Sans Arabic", weight: 600, sha256: "52a2cd4b0ff37ac84ef9af585af2eca0a300d49ea4934cf023827de54fdc354f" },
   { filename: "screenshot-studio-arabic-extrabold-v1.woff2", family: "Noto Sans Arabic", weight: 800, sha256: "5920e36f0f5b480d673d8136ef4ebe420ffaca08219074d8d37ee90c9160eb1f" },
@@ -89,7 +119,7 @@ describe("built-in renderer font assets", () => {
     expect(BUILT_IN_FONT_FACES.filter((face) => !face.script).map(({ family, weight, file, format }) => ({ family, weight, file, format })))
       .toEqual(FONT_FILES.map(({ family, weight, filename, format }) => ({ family, weight, file: filename, format })));
     expect(new Set(BUILT_IN_FONT_FACES.filter((face) => face.script).map((face) => face.file)))
-      .toEqual(new Set(SCRIPT_FILES.map((file) => file.filename)));
+      .toEqual(new Set([...SCRIPT_FILES.map((file) => file.filename), "screenshot-studio-display-extrabold-v1.woff2"]));
     // Declaration order matters: the browser checks later faces of a family first.
     expect(faces).toHaveLength(BUILT_IN_FONT_FACES.length);
     BUILT_IN_FONT_FACES.forEach((face, index) => {
@@ -111,7 +141,9 @@ describe("built-in renderer font assets", () => {
         .map((face) => face.script ?? "primary");
       expect(scripts, `${identity.family} ${identity.weight}`).toEqual(identity.family === "Screenshot Studio Sans"
         ? ["primary", "arabic", "hebrew", "latin-ext", "cyrillic", "cyrillic-ext", "greek", "greek-ext"]
-        : ["primary", "arabic", "hebrew"]);
+        : identity.family === "Screenshot Studio Display"
+          ? ["primary", "arabic", "hebrew"]
+          : ["primary", "arabic", "hebrew", "latin-ext", "greek-cyrillic"]);
     }
     expect(css).not.toContain("node_modules");
     expect(globals).toContain('@import "../../../packages/core/src/fonts/built-in-fonts.css";');
@@ -141,6 +173,12 @@ describe("built-in renderer font assets", () => {
       // No Reserved Font Name in the header, so the renderer may expose the faces under its own names.
       expect(firstLine(text)).not.toMatch(/Reserved Font Name/i);
     }
+  });
+
+  it.each(FONT_FILES.filter((file) => "upstream" in file))("$filename ships a licensed static headline cut", async ({ filename, upstream, license }) => {
+    const [metadata] = readFontkitMetadata(await readFile(resolve(fontRoot, filename)), filename);
+    expect(metadata).toMatchObject({ family: upstream, weight: 800, italic: false, variable: false, collection: false, restrictedEmbedding: false });
+    expect(await readFile(resolve(fontRoot, license), "utf8")).toContain("SIL OPEN FONT LICENSE Version 1.1");
   });
 
   it.each(SCRIPT_FILES)("$filename is a static, embeddable $weight script face", async ({ filename, family, weight }) => {
