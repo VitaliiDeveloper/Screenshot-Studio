@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 // Regenerates docs/graph/graph-data.js. The areas live in scripts/architecture-graph/areas.mjs,
 // the import scan in build-graph.mjs, and the committed file format in graph-data.mjs.
 import console from "node:console";

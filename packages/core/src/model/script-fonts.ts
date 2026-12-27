@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { isBuiltInFontIdentity } from "./built-in-fonts.js";
 import { elementLeaves, mapElementLeaves } from "./element-tree.js";
 import type { Element, FontAsset, Project } from "./schema.js";

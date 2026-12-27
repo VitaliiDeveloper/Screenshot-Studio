@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 export { renderScreen } from "./render.js";
 export { backgroundToNodeConfig, elementToNodeConfig } from "./node-config.js";
 export type { NodeConfig, ImageCache } from "./node-types.js";

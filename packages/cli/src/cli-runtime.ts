@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import type { RunningServer } from "./server.js";
 
 export function failWhenServerExits<T>(server: RunningServer, operation: Promise<T>): Promise<T> {

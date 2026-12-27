@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 
 /** RFC 4180 writer: CRLF record separators, quotes only where a field needs them. */
 export function formatCsv(records: readonly (readonly string[])[]): string {

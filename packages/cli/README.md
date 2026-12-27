@@ -4,6 +4,11 @@ Create, localize and export product marketing screenshots for the App Store, Goo
 Microsoft Store and the web. Run the CLI directly or connect an agent to the [MCP server](#mcp-server).
 Both edit the same project as the visual editor and use its renderer for exact-size PNGs.
 
+The Screenshot Studio Community License 1.0 in `LICENSE` allows individuals to use the CLI
+for their own projects for free, including paid apps. Organizations, teams and client work
+require a paid business license. For a quote or separate rights to embed or redistribute the
+software, email [lavreniuk.vitalii@gmail.com](mailto:lavreniuk.vitalii@gmail.com).
+
 For terminal, CI, or [your own agent](#agent-skill), run
 `npm install --global @screenshot-studio/cli` with Node.js 22.13+. The CLI also includes an
 [MCP server](#mcp-server).
@@ -685,7 +690,7 @@ See [agent setup](https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/mai
 for explicit invocations, project-only installs, local copies, updates and removal.
 
 Node.js 22.13 or newer is required. The package is local-first and does not include an AI provider.
-The package carries its Apache-2.0 `LICENSE`, `NOTICE`, and generated third-party notices. Upgrade
+The package carries its `LICENSE`, `NOTICE`, and generated third-party notices. Upgrade
 with `npm install --global @screenshot-studio/cli@latest @screenshot-studio/editor@latest` and remove
 them with `npm uninstall --global @screenshot-studio/cli @screenshot-studio/editor`; projects,
 exports, and the shared Chromium cache stay. See

@@ -14,7 +14,7 @@ The comparison below focuses on store listings, where upload and localization ma
 | Where the project lives | One JSON file in your folder or repository | Config and images in your repository | The design tool's cloud | The vendor's account | Depends on the generator |
 | Needs an account | No | No | Yes | Usually | Usually a model provider |
 | Runs offline | Yes, after the one-time Chromium download or with an installed Chrome or Edge | Yes | No | No | Depends on the generator |
-| Open source | Yes (Apache-2.0) | Yes (MIT) | No | Usually not | Varies |
+| Open source | No. [Source available](../README.md#license), free for individual use on your own projects, paid for business use | Yes (MIT) | No | Usually not | Varies |
 | Screen capture | One screen at a time from a booted iOS Simulator or Android device | `snapshot` and `screengrab` run your UI tests | No | Usually not; you upload images | Depends on the generator |
 | Localized copy | Per-locale job files with fit checks, no service needed | Per-language `.strings` title files | By hand or with plugins | Varies | Depends on the model |
 | Direct store upload | App Store Connect, Google Play, and Microsoft Store | App Store Connect and Google Play (`deliver`, `supply`) | Not built in | Varies | Depends on the generator |

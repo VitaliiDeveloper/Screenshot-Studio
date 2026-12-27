@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { collectImageUrls } from "@screenshot-studio/core/assets";
 import {
   isProjectRelativePath,

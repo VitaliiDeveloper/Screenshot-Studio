@@ -1,4 +1,5 @@
 <!-- Target `dev`. Only the integration or release PR targets `main`. -->
+<!-- Review LICENSE section 6 before submitting. You must have the right to allow commercial sublicensing of your contribution. -->
 
 ## Scope
 

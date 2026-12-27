@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { replaceLayout, type Background, type Element, type LayoutDirection } from "@screenshot-studio/core/model";
 import { recordProjectChange } from "./editor-history.js";
 import { applyScopeScreens, type ApplyScope } from "./editor-apply-scope.js";

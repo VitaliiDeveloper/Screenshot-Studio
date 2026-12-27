@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import type { BundleEntry } from "@screenshot-studio/core/export";
 import { createStoreLocaleMapper } from "./store-locales.js";
 import {

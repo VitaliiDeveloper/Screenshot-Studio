@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 export const MIN_ZOOM = 0.05;
 export const MAX_ZOOM = 4;
 export const CANVAS_PADDING = 80;

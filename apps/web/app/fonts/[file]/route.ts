@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { builtInFontResponse } from "@screenshot-studio/core/fonts/files";
 import { BUILT_IN_FONT_FILES } from "@screenshot-studio/core/model";
 

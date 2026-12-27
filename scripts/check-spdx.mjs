@@ -1,11 +1,11 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import console from "node:console";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, extname, join, relative, resolve } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-const HEADER = "// SPDX-License-Identifier: Apache-2.0";
+const HEADER = "// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0";
 const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".mjs"]);
 const SKIPPED_DIRECTORY_NAMES = new Set([
   ".git",
@@ -71,9 +71,10 @@ export async function checkSpdx({ root, write = false }) {
 
   for (const path of files) {
     const source = await readFile(path, "utf8");
-    if (source.split("\n").slice(0, 3).includes(HEADER)) continue;
+    const identifiers = source.split("\n", 3).filter((line) => line.startsWith("// SPDX-License-Identifier:"));
+    if (identifiers.length === 1 && identifiers[0] === HEADER) continue;
     const relativePath = normalizedRelative(absoluteRoot, path);
-    if (write) {
+    if (write && identifiers.length === 0) {
       await writeFile(path, addHeader(source));
       updated.push(relativePath);
     } else {
@@ -94,7 +95,7 @@ async function main() {
 
   if (result.missing.length > 0) {
     console.error(
-      `Missing SPDX header in ${result.missing.length} source file(s):\n${result.missing.join("\n")}`,
+      `Missing or conflicting SPDX header in ${result.missing.length} source file(s):\n${result.missing.join("\n")}`,
     );
     process.exitCode = 1;
   } else {

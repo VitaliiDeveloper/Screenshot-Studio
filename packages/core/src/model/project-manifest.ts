@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 /** Slug suitable for screen ids (lowercase, hyphenated, non-empty). */
 export function slugify(value: string): string {
   return (

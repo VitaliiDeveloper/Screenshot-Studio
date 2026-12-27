@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { createHash } from "node:crypto";
 
 export function digest(bytes: Uint8Array): string {

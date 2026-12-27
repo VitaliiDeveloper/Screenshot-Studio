@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import type Konva from "konva";
 import { rotatedElementBounds } from "@screenshot-studio/core/model";
 import { boundsIntersect, toggleSelection, type SelectionRef } from "@web/lib/editor/editor-selection.js";

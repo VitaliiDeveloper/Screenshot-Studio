@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 "use client";
 
 import { useCallback, useLayoutEffect, useRef, type Key, type ReactElement } from "react";

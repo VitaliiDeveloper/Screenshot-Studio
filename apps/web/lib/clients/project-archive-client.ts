@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { isStrongQuotedETag } from "@web/lib/http-etag.js";
 import { readJsonResponse } from "@web/lib/json-response.js";
 

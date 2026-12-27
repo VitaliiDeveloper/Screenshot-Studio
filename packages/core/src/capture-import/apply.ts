@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { Project, type Project as ProjectModel } from "@screenshot-studio/core/model";
 import { baseProjectFingerprint, planFingerprint } from "./plan-fingerprint.js";
 import type { CaptureImportPlan, CaptureImportPlannedResource } from "./types.js";

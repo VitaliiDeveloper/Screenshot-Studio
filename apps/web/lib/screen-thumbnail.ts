@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { getLayout, projectScreenGroup, type Project } from "@screenshot-studio/core/model";
 import type { ImageCache } from "@screenshot-studio/core/assets";
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { CaptureImportClientError } from "@web/lib/clients/capture-import-client.js";

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { readFile } from "node:fs/promises";
 import { Project, type Project as ProjectModel } from "@screenshot-studio/core/model";
 import type { CaptureImportInputFile } from "./index.js";

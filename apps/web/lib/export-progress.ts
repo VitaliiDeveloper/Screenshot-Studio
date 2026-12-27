@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 
 export const EXPORT_OPERATION_ID_PATTERN = /^export_[a-f0-9]{32}$/u;
 

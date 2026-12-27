@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { exportPixelRatio } from "./pixel-ratio.js";
 import { listStoreTargets, type StoreSize, type StoreSpecs } from "./specs.js";
 import type { Screen } from "@screenshot-studio/core/model";

@@ -4,6 +4,10 @@ Screenshot Studio needs Node.js 22.13+ on macOS, Linux, or Windows. The
 [quick start](../README.md#quick-start) installs the CLI and the editor with npm; this page covers
 the other ways to install, what runs on each system, and how to upgrade or remove it.
 
+Check the license shipped with the version you install. Under the [Community License](../LICENSE),
+individuals can work on their own projects for free. Organizations, teams and anyone doing
+client work need a [paid business license](../README.md#license) before use.
+
 ```bash
 npm install --global @screenshot-studio/cli @screenshot-studio/editor
 ss-studio

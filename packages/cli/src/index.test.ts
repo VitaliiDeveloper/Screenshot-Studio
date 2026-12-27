@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { assertProjectFontsResolved } from "@screenshot-studio/core/model";
 import { COMMAND_FLAG_SPECS, parseCommandFlags } from "./command-flags.js";

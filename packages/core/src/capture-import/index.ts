@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 export * from "./types.js";
 export * from "./errors.js";
 export { captureImportKey } from "./capture-key.js";

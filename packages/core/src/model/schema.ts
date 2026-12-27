@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { z } from "zod";
 import { ProjectRelativePath } from "./project-resource-path.js";
 import { FontWeight } from "./schema-primitives.js";

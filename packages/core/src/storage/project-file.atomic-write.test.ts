@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { constants } from "node:fs";
 import { open, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { join, sep } from "node:path";

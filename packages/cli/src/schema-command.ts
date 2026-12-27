@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { projectJsonSchema } from "@screenshot-studio/core/model";
 
 const USAGE = "Usage: screenshots schema [--help]";

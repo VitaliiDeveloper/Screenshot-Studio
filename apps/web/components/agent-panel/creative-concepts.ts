@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import type { AgentTurn } from "@web/components/agent-panel-model";
 
 export interface CreativeConcept {

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import type { Screen } from "@screenshot-studio/core/model";
 import { exportPixelRatio, type StoreSize } from "@screenshot-studio/core/export";
 import sharp from "sharp";

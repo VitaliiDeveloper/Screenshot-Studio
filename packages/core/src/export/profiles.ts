@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 
 /** Export behavior is intentionally independent from screen platform identity. */
 export const EXPORT_PROFILES = ["store-bundle", "web-share"] as const;

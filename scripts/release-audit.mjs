@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { execFile as execFileCallback } from "node:child_process";
 import { createRequire } from "node:module";
 import { mkdtemp, readFile, readdir, realpath, rm, stat, writeFile } from "node:fs/promises";
@@ -196,10 +196,10 @@ export async function licenseTexts(packageRoot, manifest) {
     assert(manifest.author === BROTLI_1_3_3_AUTHOR, "brotli@1.3.3 package author metadata drifted");
     const decoderSource = await readFile(join(packageRoot, "dec", "decode.js"), "utf8");
     assert(decoderSource.startsWith(BROTLI_APACHE_NOTICE), "brotli@1.3.3 Apache source notice drifted");
-    const apacheLicense = await readFile(join(repoRoot, "LICENSE"), "utf8");
+    const apacheLicense = await readFile(join(repoRoot, "LICENSES", "Apache-2.0.txt"), "utf8");
     assert(
       apacheLicense.includes("Apache License") && apacheLicense.includes("Version 2.0, January 2004"),
-      "Repository Apache-2.0 license text drifted",
+      "Apache-2.0 license text for brotli drifted",
     );
     return [
       `${readmeName} license declaration: MIT\n\nMIT License\n\nCopyright (c) ${BROTLI_1_3_3_AUTHOR}\n\n${MIT_PERMISSION_TERMS}`,

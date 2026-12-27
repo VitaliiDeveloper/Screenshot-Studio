@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import type { ChildProcess } from "node:child_process";
 import { errorText } from "@screenshot-studio/core/storage";
 import {

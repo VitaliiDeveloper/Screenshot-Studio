@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { describe, expect, it } from "vitest";
 import { buildBundleEntries, DEFAULT_STORE_SPECS } from "@screenshot-studio/core/export";
 import type { CanvasMode, Project, Screen } from "@screenshot-studio/core/model";

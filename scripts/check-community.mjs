@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import console from "node:console";
 import { readdir, readFile, stat } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
@@ -15,6 +15,7 @@ const exampleProjects = [
 ];
 const requiredFiles = [
   "LICENSE",
+  "LICENSES/Apache-2.0.txt",
   "NOTICE",
   "CONTRIBUTING.md",
   "SECURITY.md",
@@ -282,7 +283,7 @@ async function main() {
 
   const readme = await readFile(join(repoRoot, "README.md"), "utf8");
   assertIncludes(readme, "npm install --global @screenshot-studio/cli", "README npm install");
-  assertIncludes(readme, "open-source editor", "README product positioning");
+  assertIncludes(readme, "source-available editor", "README product positioning");
   assertIncludes(readme, "product marketing screenshots", "README product category");
   assertIncludes(readme, "docs/agents.md#make-a-landing-page-image", "README Web example");
   assertIncludes(readme, "Microsoft Store", "README Microsoft Store support");
@@ -383,7 +384,19 @@ async function main() {
 
   const notice = await readFile(join(repoRoot, "NOTICE"), "utf8");
   assertIncludes(notice, "Copyright 2026 Vitalii Lavreniuk", "NOTICE copyright");
-  assertIncludes(notice, "Apache License, Version 2.0", "NOTICE license");
+  const license = await readFile(join(repoRoot, "LICENSE"), "utf8");
+  const editorReadme = await readFile(join(repoRoot, "packages/editor/README.md"), "utf8");
+  for (const [path, content] of [
+    ["LICENSE", license],
+    ["NOTICE", notice],
+    ["README.md", readme],
+    ["CLI README", cliReadme],
+    ["Editor README", editorReadme],
+    ["CONTRIBUTING.md", contributing],
+    ["SKILL.md", skill],
+  ]) {
+    assertIncludes(content, "Screenshot Studio Community License 1.0", `${path} license`);
+  }
 
   for (const path of exampleProjects) {
     const project = JSON.parse(await readFile(join(repoRoot, path), "utf8"));

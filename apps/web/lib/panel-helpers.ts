@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import type { Element, Screen } from "@screenshot-studio/core/model";
 import { listOutputFamilies, listStoreTargets, type StoreSpecs } from "@screenshot-studio/core/export";
 import { compactStoreSizeLabel, outputFamilyEditorLabel } from "@web/lib/editor/store-target-labels";

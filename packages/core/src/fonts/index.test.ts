@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { FontAsset } from "@screenshot-studio/core/model";
 import {

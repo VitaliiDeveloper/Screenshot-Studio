@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 
 /** The string `code` of a Node.js system error such as `ENOENT`, if the value carries one. */
 export function errorCode(error: unknown): string | undefined {

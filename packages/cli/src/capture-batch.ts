@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { lstat } from "node:fs/promises";
 import { join } from "node:path";
 import { captureImportKey } from "@screenshot-studio/core/capture-import";

@@ -5,6 +5,11 @@ Turn product screenshots into marketing visuals for app stores and the web in th
 Ask an agent to draft a set or start on the canvas. You can adjust each headline, image
 and device frame before exporting the PNGs.
 
+The Screenshot Studio Community License 1.0 in `LICENSE` allows individuals to use the editor
+for their own projects for free, including paid apps. Organizations, teams and client work
+require a paid business license. For a quote or separate rights to embed or redistribute the
+software, email [lavreniuk.vitalii@gmail.com](mailto:lavreniuk.vitalii@gmail.com).
+
 It has no command of its own: `screenshots` (or `ss-studio`) from `@screenshot-studio/cli` starts it.
 Install both at the same version, with Node.js 22.13+:
 

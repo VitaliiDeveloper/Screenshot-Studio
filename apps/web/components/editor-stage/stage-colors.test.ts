@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { describe, expect, it } from "vitest";
 import { readTokensCss, tokenBlock } from "@web/components/editor-ui/token-css-test-helpers";
 import { DEFAULT_STAGE_COLORS, readStageColors, STAGE_COLOR_TOKENS, type StageColors } from "./stage-colors.js";

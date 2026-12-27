@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { responseError } from "@web/lib/json-response.js";
 import { hasExactKeys, isRecord } from "@web/lib/json-guards.js";
 import { ACTIVE_PROJECT_ID_PATTERN, RECENT_PROJECT_ID_PATTERN } from "@web/lib/project-ids.js";
