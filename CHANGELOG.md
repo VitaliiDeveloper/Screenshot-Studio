@@ -11,6 +11,12 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Studio Serif, Condensed and Rounded bring three offline headline styles to the editor and CLI.
   The art direction guide pairs type and illustration techniques with the benefit shown in the captures.
 
+### Changed
+
+- **Run critic** now checks which part of the interface stands out first on each thumbnail.
+  **Apply findings** asks the agent to bring the evidence for the headline into focus and review
+  the new export. [Try three editable examples](docs/agents.md#from-app-screens-to-store-screenshots).
+
 ## [0.3.1] - 2026-12-24
 
 ### Added

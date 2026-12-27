@@ -162,24 +162,69 @@ outcome per slide, a short headline and a capture that proves it. The agent shou
 proof and inspect each export. A character can carry the story while the real interface shows how
 the app works.
 
-![A typical self-made iPhone set, the same captures after Make it sell with Claude Code, and the Google Play set from the same run](images/readme/agent-make-it-sell.png)
+### From app screens to store screenshots
 
-A demo project for a fictional parcel tracker, with four iPhone captures, the same four screens
-from its Android app, and a short brief. The top row is how many apps ship their first set: the
-same framed phone on every slide, a caption that names the feature, and a stock gradient. The
-other two rows come from one **Make it sell** run with Claude Code on Opus 5.5 in the editor,
-followed by two critic passes whose findings it applied and three short follow-ups (7 December 2026): the App
-Store set at iPhone 6.3", and the Google Play set built from the Android captures. It wrote
-headlines that say what changes for the user and highlighted the outcome in each one, using a mint
-taken from the app's own Delivered status. It also enlarged the arrival date that slide 2 promises.
-Both sets show each whole screen in its own platform's phone frame.
+Each example pairs three original captures on the left with the same screens in the same order
+on the right. We picked one complete set per fictional app from three independent runs. Each run
+started with [just the screenshots](#start-with-just-screenshots), the default **Make it sell**
+request, **Compare concepts first** off and **Illustrate with Codex** on. We applied one round of
+critique without editing the request, the artwork or the exported designs by hand.
 
-After a run, **Run critic** starts a read-only review against the
-[critic rubric](../skills/screenshot-studio/references/critic.md). It flags headlines that only name a
-feature or that their capture does not prove. It checks what a shopper will remember, whether the
-set could belong to a competitor, and how the artwork supports the story. It reads the
-headlines alone in order to check that they make one argument, and names the one change most worth
-testing in the store. Nothing changes until you choose which findings to apply.
+**Try a set yourself.** Download a project ZIP below. In the [editor](../README.md#with-the-editor),
+choose **Import**, select the ZIP and choose **Import managed copy**. Change a headline or move
+a crop, then export. The artwork is included, so you can edit without an agent. For the same fonts
+and rendering as these examples, use the [editor from this checkout](../CONTRIBUTING.md#run-from-source).
+
+#### Cove · Wind down before bed
+
+The same person winds down, slows her breathing and falls asleep. The session card, breathing cue
+and sound controls show exactly what someone can use tonight.
+
+![Cove's sleep session, breathing exercise and sound mixer paired with three illustrated bedtime scenes using those controls.](images/readme/cove.webp)
+
+[Download the editable Cove project (ZIP, 5.8 MB)](https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/3e0b4ff880ff6f02a769be7869ef001ad7404d3c/examples/cove.zip)
+
+#### Paceway · Stay on pace
+
+A runner can see whether they're on target, when to ease off and which kilometre was fastest.
+The pace and target, recovery interval and highlighted split all come from the original screens.
+
+![Paceway's live interval, workout plan and kilometre splits paired with a waterfront run that highlights the relevant numbers.](images/readme/paceway.webp)
+
+[Download the editable Paceway project (ZIP, 6.0 MB)](https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/3e0b4ff880ff6f02a769be7869ef001ad7404d3c/examples/paceway.zip)
+
+#### Folio · Know what’s next
+
+Follow one task from the morning list to a time slot and a focus session. A paper city connects
+the three slides while the task name stays visible in the app.
+
+![Folio's task list, calendar and focus timer paired with a paper city, a train and a quiet room for focused work.](images/readme/folio.webp)
+
+[Download the editable Folio project (ZIP, 6.8 MB)](https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/3e0b4ff880ff6f02a769be7869ef001ad7404d3c/examples/folio.zip)
+
+<details>
+<summary>See a parcel tracker on both the App Store and Google Play</summary>
+
+![Four self-made iPhone screenshots, then the same four captures after review and their Android counterparts for Google Play.](images/readme/agent-make-it-sell.png)
+
+The first two rows use the same four iPhone captures. The last row uses the corresponding Android
+screens. Here the agent kept the full phones and enlarged the arrival date promised on slide two.
+This separate example used a brief, one **Make it sell** run with Claude Code, two critic passes
+and three follow-ups.
+
+</details>
+
+### Review the set at thumbnail size
+
+After **Keep changes**, choose **Run critic**. The [critic](../skills/screenshot-studio/references/critic.md)
+checks which part of the interface stands out first on each thumbnail, then checks the label,
+unit or comparison in the full export. In [another Paceway draft](../README.md#make-screenshots-that-sell),
+the countdown drew attention away from the runner's pace. Reframing the original capture kept
+both the pace and its target legible without rewriting the headline.
+
+The review is read-only. Choose **Apply findings**, remove any suggestions you want to skip and
+send the request. Check the revised thumbnails before keeping the edit. If a promised result
+is missing from the capture, supply a screen that shows it or narrow the claim.
 
 A new set is still a guess until store traffic confirms it. The agent never starts a store test: it
 hands you a plan for App Store product page optimization or a Google Play store listing experiment,

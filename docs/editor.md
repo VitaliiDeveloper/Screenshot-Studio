@@ -575,8 +575,9 @@ sending. The image tool uses your Codex allowance for that edit and is off again
 
 After **Keep changes**, the chat asks once whether to get a second opinion.
 **Run critic** starts a critic run and **Not now** dismisses the offer; sending anything else, Undo
-run, or New chat drops it. A critic run uses the selected agent under read-only rules: it exports the
-set, reviews the PNGs, and reports findings in its message. Its message ends with **Apply findings**,
+run, or New chat drops it. The selected agent exports the set for a read-only review. It checks
+[what stands out on each thumbnail](agents.md#review-the-set-at-thumbnail-size) against the headline
+and verifies details in the full PNGs. Its message ends with **Apply findings**,
 which prefills the composer with the report as an ordinary edit request, so the user deletes the
 findings to skip before sending. A critic that changed the project is rolled back and its message
 says so with **Retry**.

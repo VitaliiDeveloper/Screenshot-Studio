@@ -1,18 +1,17 @@
 # Screenshot Studio
 
-A code-first, open-source editor for creating App Store, Google Play, and Microsoft Store marketing
-screenshots visually, from the CLI, or together with an AI coding agent.
+A code-first, open-source editor for App Store, Google Play, and Microsoft Store screenshots.
+Turn real app screens into an editable campaign you can reuse every release.
 
-![Import a project, change a headline in the editor, and export five PNGs at exact store sizes](docs/images/readme/demo.gif)
+![The original sleep, running and planning screens beside their store covers. The covers highlight a bedtime session, a runner's pace and the next task.](docs/images/readme/before-after.webp)
 
-**For app developers and small teams** who want store screenshots they can keep in git, re-export at
-exact store sizes after every release, and edit by hand, by script, or with a coding agent.
+[Open these three example projects](docs/agents.md#from-app-screens-to-store-screenshots) ·
+[Start in the editor](#with-the-editor) · [Use the CLI](#cli-only)
 
-- Design in a visual editor; the PNG you export is the image you saw in the preview.
-- Keep the whole campaign (layouts, locales, sizes, copy) in one JSON file you can review in a pull
-  request.
-- Export every size and language the project defines in one command, locally or in CI.
-- No account, cloud service, or AI provider required.
+**For app developers and small teams** who want to ship the next update without rebuilding every
+image. Swap in new captures, keep the artwork and headlines, and review the JSON diff in Git.
+One CLI command exports every configured size and language, locally or in CI. The editor and CLI
+share one renderer and work without an account or AI provider.
 
 Ask questions and share ideas in
 [Discussions](https://github.com/VitaliiDeveloper/Screenshot-Studio/discussions); report bugs in
@@ -42,12 +41,13 @@ npm install --global @screenshot-studio/cli @screenshot-studio/editor
 ss-studio
 ```
 
-1. `ss-studio` starts the editor at `http://localhost:4747` and opens it in your browser. Nothing is
-   uploaded anywhere.
+1. `ss-studio` starts the editor at `http://localhost:4747` and opens it in your browser.
 2. Choose **New project** and pick a starter, or **Import** a project you already have.
 3. Put your app's screenshots into the device frames and edit the text on the canvas.
 4. Choose **Export**. You get a ZIP with one PNG per screen, size, and language, at the exact store
    size.
+
+![Import a project, change a headline in the editor, and export five PNGs at exact store sizes](docs/images/readme/demo.gif)
 
 PNGs are drawn by a pinned Chromium (about 300 MB, downloaded once), so every machine gets the same
 pixels. `ss-studio` offers the download when it is missing. You can edit without it, but you can't
@@ -56,8 +56,6 @@ export.
 New projects live in the editor's library. To keep a project in your app's repository instead, run
 `ss-studio .` there: it offers to create the project in a `screenshot-studio` folder. Stop the
 editor with Ctrl+C in its terminal.
-
-![Screenshot Studio connected multi-artboard editor](docs/images/readme/editor-overview.png)
 
 ### With your own agent
 
@@ -144,6 +142,10 @@ Return to recent projects without moving or rewriting their source files.
 
 ![Screenshot Studio recent projects](docs/images/readme/recent-projects.png)
 
+Edit a connected campaign across several screens on the same canvas.
+
+![Screenshot Studio connected multi-artboard editor](docs/images/readme/editor-overview.png)
+
 Select a device frame to adjust its transform, screenshot content, and frame preset.
 
 ![Screenshot Studio device frame inspector](docs/images/readme/device-frame-inspector.png)
@@ -161,16 +163,15 @@ Export the checked destinations, sizes, and locales as one store bundle, with a 
 
 ## Make screenshots that sell
 
-Choose **Make it sell** in the editor's Agent panel, or ask your own agent. The agent writes an art
-brief from your app's icon, captures, and brief, then gives each slide one headline that says what
-changes for the user and shows that promise in a capture, or asks you for the missing one. **Run critic** reviews the set, and nothing
-changes until you choose which findings to apply.
+If a screenshot says **Stay on pace**, can a runner tell at a glance whether they're on target?
+In this draft, the biggest number is the time left in the interval. The review brought the actual
+pace **4:52/km** and its target range **4:45–5:00/km** into focus.
 
-![A typical self-made iPhone set, the same captures after Make it sell with Claude Code, and the Google Play set from the same run](docs/images/readme/agent-make-it-sell.png)
+![Paceway's original screen, a draft dominated by the 1:15 countdown, and a revised cover showing pace and target with the same headline and shoe illustration.](docs/images/readme/critic-paceway.webp)
 
-Top row: a typical self-made iPhone set. Below it: one **Make it sell** run with Claude Code on
-Opus 5.5, two critic passes, and three short follow-ups, for the App Store and Google Play.
-[How it works and what the critic checks](docs/agents.md#make-screenshots-that-sell).
+Start with your captures in the Agent panel and choose **Make it sell**. After **Keep changes**,
+choose **Run critic** for a read-only review. **Apply findings** lets you edit the proposed fixes
+before you send them. [See the complete sets and how to make your own](docs/agents.md#make-screenshots-that-sell).
 
 ## How it works
 
