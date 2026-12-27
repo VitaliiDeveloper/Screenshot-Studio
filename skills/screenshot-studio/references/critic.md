@@ -37,8 +37,9 @@ owe it no defence.
   cannot establish a tap count, a single example cannot establish "every", and a historical
   comparison cannot promise a future saving. Preserve the comparison period and direction.
   Never recommend removing user-requested artwork. Give an alternative placement or scale.
-- Read the proposed revision as a shopper. If the strongest fact is buried under a generic
-  headline, promote it. If a smaller illustration would turn the lead character into a badge,
+- Read each proposed replacement on its own. It must say what the shopper gains. If the
+  benefit appears only in your rationale, revise the replacement before reporting it.
+  If a smaller illustration would turn the lead character into a badge,
   reclaim space from the decoration or shorten the copy first. Check that the revised headline
   sounds natural without a second line explaining it.
 - Run each listing or inspection command separately. The editor may refuse shell loops.
@@ -55,21 +56,19 @@ Check in this order; the first items cost the most installs.
    their neighbours and still visible at thumbnail size (white on a bright green, yellow, or orange
    usually fails); no text over busy UI without a panel or shadow; nothing clipped by the artboard,
    a bezel, or another layer.
-3. **One idea per slide.** Headline is an outcome or verb, 2–6 words; subline adds proof and does not
-   repeat it. A headline that only names a feature ("Cloud sync", "Dark mode") reads as release
-   notes; flag it unless the audience searches for that capability by name and the subline gives the
-   outcome. In the pain-first order, slide 1's headline names the pain; that is not a finding. An
+3. **One idea per slide.** Read the 2–6 word headline without the subline or UI. What
+   can the shopper now finish, decide or have ready? Flag a feature label, an instruction
+   or a sequence of settings when the benefit is missing, even if every number is correct.
+   In the pain-first order, slide 1 can name the pain. An
    accent word marks the outcome; one on a filler word, one barely distinct from the headline colour,
    or two in one headline, is a finding; so is an accent that marks an outcome on one slide and a
    whole line on the next. A headline without one is not. A word the capture or brief does not
-   support ("live", "exactly", "instantly") is a finding. Read the headline without the UI.
-   Cover the strongest detail in this capture. Could the same line sell a basic rival
-   without that detail? In a copy finding, name the lost distinction and carry it into
-   the actual replacement. Reject a rewrite that only adds a category keyword or drops
-   the useful quantity, method or comparison you just identified. Repeating a detail
-   that's unreadable at thumbnail size can be the right choice. If the evidence is ordinary,
-   avoid inventing a difference. Give any comparison its period and make clear when a number
-   describes the example on screen.
+   support ("live", "exactly", "instantly") is a finding.
+   If a basic rival could say the same thing, find the more specific goal in the full
+   capture. Recommend a crop that shows its evidence. Put the method or figures in the
+   UI or a short supporting line unless they define the goal itself. Preserve the period
+   of a comparison and distinguish a sample result from a promise. When only preparation
+   is shown, sell readiness or the next decision. Never infer success from a plan.
 4. **Proof.** Every slide shows real in-app UI, and its capture visibly shows what its headline
    promises: the feature's own screen or its result, not a tab, button, or icon that leads to it. A
    headline or subline about a feature or action the capture does not show is a major finding; the fix is a
@@ -135,9 +134,9 @@ Start with a one-line verdict and a score out of 10 for the set. Then list findi
 first, at most ten:
 
 ```text
-[blocker|major|minor] Slide 2 (screen-id): Headline "Powerful sync engine" names a feature, not an outcome.
-  Why: shoppers decide in a second; feature names don't say what they get.
-  Fix: "Your notes on every device"; keep the subline.
+[blocker|major|minor] Slide 2 (screen-id) — “Set two price alerts” describes setup.
+  Why — Shoppers want to know when a fare drops.
+  Fix — Use “Know when fares drop”. Keep the alert showing the old and new fares visible.
 ```
 
 End with what already works (one or two lines) so the designer does not break it. Then, if any

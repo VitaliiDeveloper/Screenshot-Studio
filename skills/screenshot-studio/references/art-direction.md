@@ -56,9 +56,10 @@ the app's own cues change the choice. On a direct edit, choose without asking th
 
 ### Choose the palette and composition together
 
-Find the strongest reason to choose this app over a basic alternative in the same category.
-Point to the visible detail that makes the difference. If the same item appears in several
-states, follow what the shopper can do with it. Never imply automatic steps between captures.
+Read the full captures before choosing crops. What did this person come to accomplish?
+Find the screen that brings them closest to that goal. Lead with the reason to choose this
+app and keep the evidence in frame, even when a control elsewhere is more striking.
+If the same item appears in several states, follow it without implying automatic steps.
 
 Before generating art, privately compare two **whole strips** for that promise. Build one
 around the result and one around how the shopper reaches it. Change the dominant shapes,
@@ -137,9 +138,9 @@ brief in your reply, every answer drawn from them:
    UI's selected state. Name the type character and, when illustrated, the technique.
 4. **Tone:** two or three words, each tied to a choice ("calm": muted gradient, wide margins;
    "quick": heavy type, tight crops).
-5. **Proof inventory.** Pair each proposed headline with its capture region and the
-   concrete detail the shopper should remember. If you have to explain that detail in
-   the brief because the headline omits it and the preview buries it, rewrite the line.
+5. **Proof inventory.** For each headline, name the result the shopper wants and the
+   exact region that supports it. If the result appears only in your explanation and the
+   headline just tells the shopper how to operate the app, put the result in the headline.
 6. **Look.** Choose how to present the evidence using "Looks" below.
 7. **The set's idea.** Name a visual link specific to this app, such as a parcel route that
    crosses the set or an illustrated guide reacting to each result. A repeated phone, character
@@ -211,24 +212,24 @@ aspect ratio and open space each illustration needs only after the sequence work
 
 ## Copy rules
 
-- Headline: 2–6 words, one idea, a verb or an outcome, readable at thumbnail size.
-- Subline: optional, at most about ten words of proof or context, never repeating the headline.
-- Write the specific version first. Extract a useful constraint, comparison, method or
-  change of state from the screen. What can the shopper decide or do because of it?
-  Lead with that payoff. A question needs a visible answer.
-- **Same-category test.** Hide the detail you picked. Would the headline still work on
-  a simpler rival's screen without it? If so, recover the missing distinction in the line.
-  “Plan your journey” and “Track train times” both miss the value of a last departure
-  marked on a timetable. “Catch the last train” needs that exact evidence.
-- Keep a meaningful quantity with its purpose when it changes the choice. “Pack for
-  seven days” explains why a week-long packing list matters. A sample count of items
-  alone rarely does. A small UI label is worth repeating when it carries the selling point.
-  If no distinct advantage is visible, use the clearest supported action. Never claim exclusivity.
+- Write the headline in 2–6 words for the person who wants the result. Privately finish
+  “I use this so I can …”. If the answer is another step in the app, ask what that step
+  lets them finish, decide or have ready. Put the strongest supported answer in the headline.
+- Read the words without the screenshot. Would the shopper still want what they describe
+  if they used a different tool? A list of settings, a sequence of instructions or a
+  feature with a verb in front usually fails. A question needs a visible answer.
+- **Keep the goal specific.** “Compare departure times” describes the work. “Travel
+  smarter” loses the reason to choose this app. A timetable marking the last connection
+  can support “Find the last train home” when the destination is home.
+- Let the capture explain how. Use an optional subline of up to ten words for proof
+  that's hard to read at thumbnail size. A method, search term or number earns headline
+  space when it defines the desired result. Keep settings, sample counts and step lengths
+  secondary. When space is tight, preserve the payoff.
+- Match the promise to the evidence. A plan can help someone prepare for a goal without
+  proving they reached it. If the larger outcome depends on unseen steps, name the nearest
+  useful decision or capability the screen supports. Never claim exclusivity or guarantee results.
 - Read the headlines alone in order. Let each add a distinct payoff. When the same item
   connects screens, carry its purpose through the story. Keep one voice.
-- Sell the change, not the feature: "Cloud sync" → "Your notes on every device". Say "so you can …"
-  after the feature; the end of that sentence is the headline. When the audience searches for a
-  capability by name ("RAW editing", "2FA codes"), keep the name and put the outcome in the subline.
 - One idea per slide; a slide that needs "and" is two slides.
 - Every word is true of the brief, and every feature or action it names is visible in that slide's
   capture: no "live", "exactly", "instantly", or "all" the app does not show.
@@ -236,10 +237,9 @@ aspect ratio and open space each illustration needs only after the sequence work
   count. One timer cannot prove every step is timed. Describe a past difference as a comparison
   with its period, never as guaranteed savings. Drop an unsupported subline.
 - Break headline lines evenly; never leave one word alone on the last line.
-- Numbers beat adjectives when the brief supports the number. One voice and typographic quotes and
-  apostrophes (’ “ ”) across the deck.
-- Accent word: at most one per headline, on the outcome phrase or figure ("Fall asleep in
-  [10 minutes]"), never a filler word, the same kind of phrase on every slide.
+- Use typographic quotes and apostrophes (’ “ ”) across the deck.
+- Accent at most one outcome phrase or figure ("Find the [last train] home").
+  Emphasize the same kind of phrase on every slide.
 
 ## Looks
 
@@ -373,8 +373,9 @@ re-export until:
   unrelated category, revisit the typography, contrast or composition before adding decoration.
   Restore the complete view and check that the app's own details still lead;
 - read the headlines alone as one argument. After feedback, check each replacement against
-  the original proof inventory. Keep the more specific supported line if a suggested edit
-  reduces the promise to a category or feature name. Explain any skipped recommendation.
+  the original proof inventory. If a proposed edit replaces the payoff with operating
+  instructions, keep the payoff and move useful details into visible proof. Explain any
+  skipped recommendation.
 
 Export one screen at a time while iterating. After the last edit, export the full locale again.
 A single-screen export leaves the previous bundle unchanged. In your final reply, list
