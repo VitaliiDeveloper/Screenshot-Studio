@@ -149,6 +149,26 @@ h1 {
   max-width: 34em;
 }
 
+.hero-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem 1.5rem;
+  font-weight: 600;
+}
+
+.hero-actions a:first-child {
+  background: var(--accent);
+  color: var(--accent-ink);
+  text-decoration: none;
+  padding: 0.75rem 1.1rem;
+  border-radius: 9px;
+}
+
+.hero-actions a:first-child:hover {
+  background: #1938ce;
+}
+
 .command {
   display: flex;
   align-items: stretch;
@@ -156,7 +176,7 @@ h1 {
   color: #f1f4fa;
   border-radius: 10px;
   overflow: hidden;
-  margin-top: 0.5rem;
+  margin-top: auto;
 }
 
 .command code {
@@ -165,17 +185,7 @@ h1 {
   padding: 0.95rem 1rem;
   font-size: 0.875rem;
   line-height: 1.5;
-  overflow-wrap: break-word;
-}
-
-.command code::before {
-  content: "$ ";
-  color: #8d98b3;
-}
-
-.nb,
-.hero .fine code {
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .copy {
@@ -365,7 +375,6 @@ h1 {
     display: contents;
   }
 
-  .hero-copy .command,
   .hero-copy .fine {
     order: 1;
   }
@@ -380,7 +389,7 @@ h1 {
 
 /* Sections */
 
-main > section + section {
+main > section:not(.hero) {
   padding-block: clamp(2.5rem, 6vw, 5rem);
   border-top: 1px solid var(--line);
 }
@@ -406,7 +415,7 @@ h3 {
 
 .section-head p,
 .loop p,
-.agent-copy p {
+.agent-intro p {
   color: var(--muted);
 }
 
@@ -613,7 +622,7 @@ pre .c {
 }
 
 .loop > div,
-.way > div {
+.way > div:first-child {
   display: grid;
   gap: 0.6rem;
   max-width: 34rem;
@@ -631,6 +640,18 @@ pre .c {
 
 .way p {
   color: var(--muted);
+}
+
+.agent-start {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.agent-start p {
+  padding: 0.9rem 1rem;
+  color: inherit;
+  font-size: 0.9375rem;
 }
 
 .way pre {
@@ -690,39 +711,102 @@ pre .c {
 
 /* Agent */
 
-.agent {
-  display: grid;
-  gap: clamp(1.75rem, 3vw, 2.5rem);
+.agent-intro,
+.examples figcaption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
 }
 
-.agent-copy {
-  display: grid;
-  gap: 1rem;
+.agent-intro {
+  align-items: end;
+  margin-bottom: 1.5rem;
+}
+
+.agent-intro div {
   max-width: 46rem;
 }
 
-.agent-copy strong {
+.agent-intro p {
+  margin-top: 0.75rem;
+}
+
+.agent a {
+  font-weight: 600;
+}
+
+.agent strong {
   color: var(--ink);
 }
 
-.agent-figure {
-  margin: 0;
-  display: grid;
-  gap: 0.75rem;
-  max-width: 1000px;
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 0.5rem;
 }
 
-.agent-figure img {
-  display: block;
+.examples label {
+  cursor: pointer;
+  padding: 0.65rem 1rem;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.examples label:hover {
+  border-color: var(--accent);
+}
+
+.examples input {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+.examples label:has(:checked) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.examples label:has(:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.examples figure {
+  order: 1;
   width: 100%;
-  height: auto;
+  margin: 0;
+}
+
+.examples label:has(input:not(:checked)) + figure {
+  display: none;
+}
+
+.examples .artboard img {
   border-radius: 7px;
 }
 
-.agent-figure figcaption {
-  max-width: 46rem;
-  font-size: 0.9375rem;
-  color: var(--muted);
+.examples figcaption {
+  margin: 1.25rem 0 0.5rem;
+  font-weight: 500;
+}
+
+@media (max-width: 580px) {
+  .examples label {
+    flex: 1;
+    text-align: center;
+    padding-inline: 0.4rem;
+  }
+
+  .examples label span {
+    display: none;
+  }
 }
 
 /* Check */

@@ -84,7 +84,18 @@ miss a guide nested in a subfolder. Reuse an existing project without running `i
 [Watch the 40-second demo](../site/assets/demo.mp4). Unzip the
 [editable draft](https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/4850ce3e8f3e1c57cda71dc524436adf45a51986/examples/paceway-draft.zip)
 into a folder named `Paceway`. The two English layouts already contain the screenshot and artwork.
-[Install the CLI and editor](install.md) and run `screenshots setup` once for rendered checks.
+The 0.3.1 packages on npm lack the Condensed and Serif fonts used in Paceway and Cove.
+For these examples, use Node.js 22.13+ and pnpm 12.10.1 to prepare a fresh checkout of `dev`.
+
+```bash
+git clone --branch dev https://github.com/VitaliiDeveloper/Screenshot-Studio.git
+cd Screenshot-Studio
+pnpm install --frozen-lockfile
+```
+
+[Build and install both packages](../CONTRIBUTING.md#build-local-packages) from that checkout.
+Run `screenshots setup` once for rendered checks. Open a terminal in the folder containing
+the extracted `Paceway` directory.
 
 ```bash
 cd Paceway
@@ -99,10 +110,11 @@ Ask it to change “Your” to “Hold your” on desktop and mobile. Review bot
 The demo switches to Codex to show a second way to edit the same folder. You can also stay in
 the panel and request the translation there. Neither path requires MCP.
 
-To try the skill, open another terminal in `Paceway`. Install it for the project if needed.
+To try the skill, open another terminal in `Paceway`. The shortcut in the video installs
+from the default branch. For the matching `dev` skill, use this project-local command instead.
 
 ```bash
-npx skills add VitaliiDeveloper/Screenshot-Studio --skill screenshot-studio -a codex -p
+npx skills add https://github.com/VitaliiDeveloper/Screenshot-Studio/tree/dev/skills/screenshot-studio --skill screenshot-studio -a codex -p
 ```
 
 Start a fresh Codex session in that folder and send this request.
@@ -230,7 +242,7 @@ critique without editing the request, the artwork or the exported designs by han
 **Try a set yourself.** Download a project ZIP below. In the [editor](../README.md#with-the-editor),
 choose **Import**, select the ZIP and choose **Import managed copy**. Change a headline or move
 a crop, then export. The artwork is included, so you can edit without an agent. For the same fonts
-and rendering as these examples, use the [editor from this checkout](../CONTRIBUTING.md#run-from-source).
+and rendering as these examples, use the [same build as the Paceway demo](#follow-the-paceway-demo).
 
 #### Cove · Wind down before bed
 

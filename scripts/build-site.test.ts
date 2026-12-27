@@ -18,15 +18,22 @@ afterEach(() => {
 });
 
 describe("site build", () => {
-  it("copies the page with its images, the README image, and the font, and links nothing from the site root", () => {
+  it("copies the page with its images, the responsive agent examples, and the font, and links nothing from the site root", () => {
     const { outDir } = buildSite({ outDir: join(temp(), "site") });
     const html = readFileSync(join(outDir, "index.html"), "utf8");
 
     for (const asset of [
       "demo.mp4", "demo.webm", "demo.vtt", "demo-poster.webp",
-      "set/en-01.webp", "set/ar-03.webp", "set/en-web.webp", "agent-make-it-sell.png",
+      "set/en-01.webp", "set/ar-03.webp", "set/en-web.webp",
     ]) {
       expect(existsSync(join(outDir, "assets", asset))).toBe(true);
+    }
+    for (const project of ["cove", "folio", "paceway"]) {
+      for (const suffix of [".webp", "-mobile.webp"]) {
+        const image = `assets/${project}${suffix}`;
+        expect(html).toContain(`"${image}"`);
+        expect(existsSync(join(outDir, image))).toBe(true);
+      }
     }
     expect(existsSync(join(outDir, "fonts/screenshot-studio-display-extrabold-v1.woff2"))).toBe(true);
     expect(html).not.toMatch(/(?:src|href)="\/(?!\/)/u);

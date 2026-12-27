@@ -2,9 +2,10 @@
 
 **From product screenshots to marketing visuals.**
 
-Screenshot Studio is an open-source editor for product marketing screenshots on app stores and
-the web. Ask your AI agent to draft a set from your captures, or start on the canvas. Adjust
-headlines, images and frames individually, then export exact-size PNGs locally.
+Ask your AI agent to turn app captures into product marketing screenshots for store listings
+or the web. It drafts headlines and layouts in Screenshot Studio, an open-source editor.
+Refine the same project on the canvas and export exact-size PNGs locally. You can also start
+in the editor without an agent.
 
 [Start with your agent](#with-your-own-agent) · [Open the editor](#with-the-editor) · [Automate with the CLI](#cli-only)
 
@@ -22,6 +23,9 @@ headlines, images and frames individually, then export exact-size PNGs locally.
 
 [Follow the CLI and chat steps](docs/agents.md#follow-the-paceway-demo) ·
 [Install the agent skill](docs/agents.md#install-the-agent-skill-optional)
+
+The demo uses a font missing from the 0.3.1 npm packages. For that version, follow the
+[build and skill instructions for the demo](docs/agents.md#follow-the-paceway-demo).
 
 ## For a web page
 
