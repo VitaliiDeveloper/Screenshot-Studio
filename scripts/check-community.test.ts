@@ -158,6 +158,7 @@ describe("markdown links", () => {
     const markdown = [
       "[CLI](packages/cli/README.md#saved-store-keys) and [site](https://example.com) and `[x](no.md)`",
       '<img src="docs/a.png" alt="a"> ![b](docs/b.png) [top](#top)',
+      '<source media="(max-width: 640px)" srcset="docs/mobile.webp">',
       fence,
       "[ignored](missing.md)",
       fence,
@@ -167,6 +168,7 @@ describe("markdown links", () => {
       "docs/b.png",
       "#top",
       "docs/a.png",
+      "docs/mobile.webp",
     ]);
   });
 
