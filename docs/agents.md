@@ -84,16 +84,31 @@ miss a guide nested in a subfolder. Reuse an existing project without running `i
 [Watch the 40-second demo](../site/assets/demo.mp4). Unzip the
 [editable draft](https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/4850ce3e8f3e1c57cda71dc524436adf45a51986/examples/paceway-draft.zip)
 into a folder named `Paceway`. The two English layouts already contain the screenshot and artwork.
-The 0.3.1 packages on npm lack the Condensed and Serif fonts used in Paceway and Cove.
-For these examples, use Node.js 22.13+ and pnpm 12.10.1 to prepare a fresh checkout of `dev`.
+Use matching versions of the CLI and editor, **0.4.0 or later**. The Paceway and Cove projects
+need the bundled Condensed and Serif fonts. Check the version available on npm before installing.
 
 ```bash
-git clone --branch dev https://github.com/VitaliiDeveloper/Screenshot-Studio.git
-cd Screenshot-Studio
-pnpm install --frozen-lockfile
+npm view @screenshot-studio/cli version
+npm view @screenshot-studio/editor version
 ```
 
-[Build and install both packages](../CONTRIBUTING.md#build-local-packages) from that checkout.
+If both packages are available at the same supported version, [install the CLI and editor](install.md).
+Run `screenshots --version` to confirm which CLI your terminal uses.
+
+<details>
+<summary>Testing a build before it reaches npm?</summary>
+
+Use Node.js 22.13+ and pnpm 12.10.1 in the checkout you want to test. Run
+`pnpm install --frozen-lockfile`, then [build and install both packages](../CONTRIBUTING.md#build-local-packages).
+For the Codex step below, install the skill from the same checkout instead of GitHub.
+Run this from the extracted `Paceway` folder, replacing the example path with your checkout.
+
+```bash
+npx skills add /path/to/Screenshot-Studio/skills/screenshot-studio -a codex -p
+```
+
+</details>
+
 Run `screenshots setup` once for rendered checks. Open a terminal in the folder containing
 the extracted `Paceway` directory.
 
@@ -110,11 +125,11 @@ Ask it to change “Your” to “Hold your” on desktop and mobile. Review bot
 The demo switches to Codex to show a second way to edit the same folder. You can also stay in
 the panel and request the translation there. Neither path requires MCP.
 
-To try the skill, open another terminal in `Paceway`. The shortcut in the video installs
-from the default branch. For the matching `dev` skill, use this project-local command instead.
+To use Codex as shown in the video, open a second terminal in `Paceway`. If you have not
+already installed the skill, add it to this project from the default GitHub branch.
 
 ```bash
-npx skills add https://github.com/VitaliiDeveloper/Screenshot-Studio/tree/dev/skills/screenshot-studio --skill screenshot-studio -a codex -p
+npx skills add VitaliiDeveloper/Screenshot-Studio --skill screenshot-studio -a codex -p
 ```
 
 Start a fresh Codex session in that folder and send this request.

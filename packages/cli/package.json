@@ -1,6 +1,6 @@
 {
   "name": "@screenshot-studio/cli",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "private": true,
   "description": "CLI and MCP server to design, localize and export product marketing screenshots for the App Store, Google Play, Microsoft Store and the web",
   "license": "Apache-2.0",

@@ -1,6 +1,6 @@
 {
   "name": "@screenshot-studio/editor",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "private": true,
   "description": "Design marketing screenshots for app stores and the web in a local visual editor, by hand or with an AI agent. Requires @screenshot-studio/cli.",
   "license": "Apache-2.0",

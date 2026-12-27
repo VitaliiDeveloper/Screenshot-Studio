@@ -51,8 +51,8 @@
     <section id="walkthrough" aria-labelledby="guide-title">
       <div class="section-head">
         <h2 id="guide-title">Build the Paceway campaign</h2>
-        <p>Unzip the draft into <code>Paceway</code>. Run <code>ss-studio .</code> in that folder. Use editor chat or the <a href="#ways">skill with your coding agent</a>.</p>
-        <p id="demo-setup"><a href="https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/dev/docs/agents.md#follow-the-paceway-demo">Set up the CLI, editor and skill from dev</a> for these examples. The 0.3.1 npm packages lack two of the fonts.</p>
+        <p id="demo-setup">Use the <a href="#editor">CLI and editor</a> at version 0.4.0 or later for the bundled fonts. Unzip the draft into <code>Paceway</code> and run <code>ss-studio .</code> in that folder.</p>
+        <p>Ask for a headline change in the Agent panel or use the <a href="#ways">skill with your coding agent</a>. <a href="https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/agents.md#follow-the-paceway-demo">Follow the walkthrough</a>.</p>
         <div class="downloads">
           <a href="https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/4850ce3e8f3e1c57cda71dc524436adf45a51986/examples/paceway-inputs.zip">Source images</a>
           <a href="https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/4850ce3e8f3e1c57cda71dc524436adf45a51986/examples/paceway-draft.zip">Editable draft</a>
@@ -90,7 +90,7 @@
           <h2 id="agent-title">Ask an agent to make it sell</h2>
           <p>Attach your screenshots in the Agent panel and choose <strong>Make it sell</strong>. The agent pairs each headline with a detail from your app. Use <strong>Run critic</strong> to review the set, then pick the edits to apply.</p>
         </div>
-        <a href="https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/dev/docs/agents.md#make-screenshots-that-sell">How to brief your agent</a>
+        <a href="https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/agents.md#make-screenshots-that-sell">How to brief your agent</a>
       </div>
       <div class="examples" role="group" aria-label="Compare agent examples">
         <label><input type="radio" name="example" value="cove" checked>Cove<span> · Sleep</span></label>
@@ -127,7 +127,7 @@
           </figcaption>
         </figure>
       </div>
-      <p class="fine">We chose one of three runs per app. Each used <strong>Illustrate with Codex</strong> and one round of critique. Import the ZIP in the <a href="#demo-setup">dev editor</a> to edit the set with its artwork and fonts.</p>
+      <p class="fine">We chose one of three runs per app. Each used <strong>Illustrate with Codex</strong> and one round of critique. Open the ZIP in <a href="#demo-setup">Screenshot Studio 0.4.0 or later</a> to edit the set with its artwork and fonts.</p>
     </section>
 
     <section class="multiply" aria-labelledby="multiply-title">
@@ -183,7 +183,7 @@
       <p class="equation" aria-label="3 languages times, 3 slides times 3 iPhone sizes plus 1 Google Play screen plus 1 web screen, equals 33 PNG files">
         <span>3 languages</span> × (<span>3 slides</span> × <span>3 iPhone sizes</span> + <span>Google Play</span> + <span>web</span>) = <strong>33 PNGs</strong>
       </p>
-      <p class="fine"><a href="https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/349ded571db5a293ab86824880d4d17dfb023edc/examples/paceway-campaign.zip">Download the full campaign (ZIP, 6.7 MB)</a> and run <code>screenshots export</code> with the <a href="#demo-setup">CLI from dev</a> in the extracted folder to render all 33 PNGs. The images above are scaled down.</p>
+      <p class="fine"><a href="https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/349ded571db5a293ab86824880d4d17dfb023edc/examples/paceway-campaign.zip">Download the full campaign (ZIP, 6.7 MB)</a> and run <code>screenshots export</code> in the extracted folder with the <a href="#demo-setup">matching CLI</a> to render all 33 PNGs. The images above are scaled down.</p>
 
       <div class="loop">
         <div>
@@ -208,8 +208,8 @@ screenshots export</code></pre>
       <div class="way way-main">
         <div>
           <h3>Your own coding agent</h3>
-          <p>For your own captures, install the CLI and skill with Node.js 22.13 or later. For these examples, use the <a href="#demo-setup">dev setup</a>. Start a fresh session in your project folder. In Codex, invoke <code>$screenshot-studio</code>. In Claude Code, use <code>/screenshot-studio</code>.</p>
-          <a href="https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/dev/docs/agents.md#work-with-your-own-agent">Set up your agent</a>
+          <p>Install the CLI and skill with Node.js 22.13 or later. Start a fresh session in your project folder. In Codex, invoke <code>$screenshot-studio</code>. In Claude Code, use <code>/screenshot-studio</code>.</p>
+          <a href="https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/agents.md#work-with-your-own-agent">Set up your agent</a>
         </div>
         <div class="agent-start">
           <pre><code>npm install --global @screenshot-studio/cli
@@ -225,7 +225,7 @@ screenshots setup</code></pre>
       <ul class="way-grid">
         <li id="editor">
           <h3>The editor</h3>
-          <p>Try the editor at <code>localhost:4747</code> with Node.js 22.13 or later. To run the CLI alongside it, <a href="https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/dev/docs/install.md">install the CLI and editor</a>.</p>
+          <p>Try the editor at <code>localhost:4747</code> with Node.js 22.13 or later. To run the CLI alongside it, <a href="https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/install.md">install the CLI and editor</a>.</p>
           <div class="command" role="group" aria-label="Start the editor">
             <code id="start-command">npx -p @screenshot-studio/cli -p @screenshot-studio/editor screenshots</code>
             <button type="button" class="copy" data-copy="start-command">Copy</button>
@@ -244,7 +244,7 @@ screenshots setup</code></pre>
         <li>
           <h3>The Agent panel in the editor</h3>
           <p>Use a signed-in Claude Code or Codex CLI. The panel loads the guides automatically. Review edits before keeping them. On Windows, use Codex.</p>
-          <a href="https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/dev/docs/agents.md#use-an-agent-in-the-editor">Agent panel</a>
+          <a href="https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/agents.md#use-an-agent-in-the-editor">Agent panel</a>
         </li>
         <li>
           <h3>CI with the GitHub Action</h3>
