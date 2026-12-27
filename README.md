@@ -119,7 +119,7 @@ Homebrew, `npx`, export-only installs, and what runs on each system are in
 | **Device frames** | Brand-neutral phone, tablet, and browser frames, or your own bezel artwork. | [Device frames](docs/device-frames.md) |
 | **Capture** | Screenshots straight from an iOS Simulator (macOS) or an Android device, re-captured in place later. | [Capture](docs/capture.md) |
 | **Languages** | Per-locale screens, right-to-left layouts, and translation jobs that report text that does not fit. | [Localization](docs/localization.md) |
-| **Scripts and fonts** | Built-in fonts for Latin, Cyrillic, Greek, Arabic, and Hebrew; a Chinese, Japanese, or Korean locale registers a Noto font once. | [Typography](docs/typography.md) |
+| **Scripts and fonts** | Five offline families, with serif, condensed and rounded Latin headlines. Bundled Cyrillic, Greek, Arabic and Hebrew coverage. Register a Noto font once for CJK. | [Typography](docs/typography.md) |
 | **Packs** | Design packs that restyle screens and screen packs that add finished ones, including panoramas. | [Design packs and screen packs](docs/packs.md) |
 | **Agents** | Your own coding agent through the CLI, any MCP client, or Claude Code and Codex in the editor's Agent panel. | [Agents](docs/agents.md), [MCP server](docs/mcp.md) |
 | **Store upload** | Human-only uploads to App Store Connect, Google Play, and the Microsoft Store, or a fastlane-ready export. | [Upload to a store](docs/upload.md) |

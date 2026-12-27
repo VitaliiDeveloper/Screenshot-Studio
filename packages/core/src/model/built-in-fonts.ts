@@ -10,6 +10,9 @@ export const BUILT_IN_FONT_IDENTITIES = [
   { family: "Screenshot Studio Display", weight: 400, label: "Studio Display · Regular" },
   { family: "Screenshot Studio Display", weight: 600, label: "Studio Display · SemiBold" },
   { family: "Screenshot Studio Display", weight: 800, label: "Studio Display · ExtraBold" },
+  { family: "Screenshot Studio Serif", weight: 800, label: "Studio Serif · ExtraBold" },
+  { family: "Screenshot Studio Condensed", weight: 800, label: "Studio Condensed · ExtraBold" },
+  { family: "Screenshot Studio Rounded", weight: 800, label: "Studio Rounded · ExtraBold" },
 ] as const satisfies readonly (FontIdentity & { label: string })[];
 
 export const DEFAULT_TEXT_FONT: FontIdentity = BUILT_IN_FONT_IDENTITIES[0];
@@ -29,13 +32,13 @@ export function builtInWeightsHint(family: string): string {
  * Latin Extended, Cyrillic, and Greek keys name the Google Fonts subsets of the same name, one file
  * each.
  */
-export type BuiltInFallbackScript = "arabic" | "hebrew" | "latin-ext" | "cyrillic" | "cyrillic-ext" | "greek" | "greek-ext";
+export type BuiltInFallbackScript = "arabic" | "hebrew" | "latin-ext" | "cyrillic" | "cyrillic-ext" | "greek" | "greek-ext" | "greek-cyrillic";
 
 /**
  * CSS `unicode-range` of each bundled script face. The ranges stop at the script's own blocks (plus
  * the Arabic joiners, and the stress accent, numero sign, and hryvnia sign Cyrillic copy uses), so
- * no character a primary face already draws moves to a script face: Latin and Latin-1 text, and
- * Studio Display's own Cyrillic and Greek, keep their exact pixels.
+ * existing Latin and Latin-1 text and Studio Display's own Cyrillic and Greek keep their pixels.
+ * The headline cuts share the combining acute with the Greek and Cyrillic face.
  *
  * Latin Extended is the upstream subset's range less U+0131 and U+0152-0153, which Studio Sans's
  * primary face draws; less the combining macron, diaeresis, and vertical line below (U+0304,
@@ -59,6 +62,7 @@ export const BUILT_IN_SCRIPT_UNICODE_RANGES: Readonly<Record<BuiltInFallbackScri
   "cyrillic-ext": "U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F",
   greek: "U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF",
   "greek-ext": "U+1F00-1FFF",
+  "greek-cyrillic": "U+0301, U+0370-052F, U+1C80-1C8A, U+1F00-1FFF, U+20B4, U+2116, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F",
 };
 
 export interface BuiltInFontFace {
@@ -97,18 +101,25 @@ const STUDIO_SANS_SCRIPT_FILES: Readonly<Record<"latin-ext" | "cyrillic" | "cyri
   "greek-ext": "screenshot-studio-sans-greek-ext-regular-v1.woff2",
 };
 
+const HEADLINE_FONTS = [
+  { family: "Screenshot Studio Serif", slug: "serif" },
+  { family: "Screenshot Studio Condensed", slug: "condensed" },
+  { family: "Screenshot Studio Rounded", slug: "rounded" },
+] as const;
+
 const PRIMARY_FILES: readonly Omit<BuiltInFontFace, "script">[] = [
   { family: "Screenshot Studio Sans", weight: 400, file: "screenshot-studio-sans-regular-v1.ttf", format: "truetype" },
   { family: "Screenshot Studio Display", weight: 400, file: "screenshot-studio-display-regular-v1.woff2", format: "woff2" },
   { family: "Screenshot Studio Display", weight: 600, file: "screenshot-studio-display-semibold-v1.woff2", format: "woff2" },
   { family: "Screenshot Studio Display", weight: 800, file: "screenshot-studio-display-extrabold-v1.woff2", format: "woff2" },
+  ...HEADLINE_FONTS.map(({ family, slug }): BuiltInFontFace => ({
+    family, weight: 800, file: `screenshot-studio-${slug}-extrabold-v1.woff2`, format: "woff2",
+  })),
 ];
 
 /**
- * Every @font-face rule `built-in-fonts.css` declares, in declaration order. Each built-in identity
- * is one primary face plus one Arabic and one Hebrew face of the same weight, and Studio Sans also
- * takes the Latin Extended, Cyrillic, and Greek faces; the script faces come last so the browser checks them first
- * for the characters in their range.
+ * Mirrors built-in-fonts.css in declaration order. Script faces come last so the browser checks
+ * them first for characters in range. The headline cuts share Inter Display for Cyrillic and Greek.
  */
 export const BUILT_IN_FONT_FACES: readonly BuiltInFontFace[] = [
   ...PRIMARY_FILES,
@@ -122,6 +133,10 @@ export const BUILT_IN_FONT_FACES: readonly BuiltInFontFace[] = [
   ...(Object.entries(STUDIO_SANS_SCRIPT_FILES) as [keyof typeof STUDIO_SANS_SCRIPT_FILES, string][]).map(
     ([script, file]): BuiltInFontFace => ({ family: "Screenshot Studio Sans", weight: 400, file, format: "woff2", script }),
   ),
+  ...HEADLINE_FONTS.flatMap(({ family, slug }): BuiltInFontFace[] => [
+    { family, weight: 800, file: `screenshot-studio-${slug}-latin-ext-extrabold-v1.woff2`, format: "woff2", script: "latin-ext" },
+    { family, weight: 800, file: "screenshot-studio-display-extrabold-v1.woff2", format: "woff2", script: "greek-cyrillic" },
+  ]),
 ];
 
 /** Every distinct font file the built-in faces load, in first-use order. */

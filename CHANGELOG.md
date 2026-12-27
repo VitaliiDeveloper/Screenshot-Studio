@@ -6,6 +6,11 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Studio Serif, Condensed and Rounded bring three offline headline styles to the editor and CLI.
+  The art direction guide pairs type and illustration techniques with the benefit shown in the captures.
+
 ## [0.3.1] - 2026-12-24
 
 ### Added

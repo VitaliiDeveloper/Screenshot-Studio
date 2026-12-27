@@ -54,9 +54,12 @@ here. `--project` takes this project's JSON or its folder.
 - Asset and font paths are project-relative. Do not embed remote URLs, machine-only absolute paths,
   or system-font fallbacks.
 - Every text `(fontFamily, weight)` must be a built-in font or match a registered file in `fonts`.
-  Built-ins need no `font add` and no `fonts` entry: `Screenshot Studio Sans` 400 only, and
-  `Screenshot Studio Display` 400, 600, or 800. For a bold headline, set `fontFamily` to
-  `Screenshot Studio Display` and `weight` to 800 together. Built-ins have no CJK glyphs: for Chinese,
+  Set `fontFamily` and `weight` together. Built-ins need no `font add` and no `fonts` entry.
+  Use `Screenshot Studio Sans` 400 for body copy or `Screenshot Studio Display` 400, 600, or 800
+  for clean type. Three more headline families ship offline at 800 only. Choose
+  `Screenshot Studio Serif` (Fraunces), `Screenshot Studio Condensed` (Barlow Condensed), or
+  `Screenshot Studio Rounded` (Nunito) for their Latin letterforms. All three use Inter Display
+  for Cyrillic and Greek. All five use Noto for Arabic and Hebrew. For Chinese,
   Japanese, or Korean copy, add the locale's Noto Sans family at each weight the text uses with
   `font add --google "<family>" --weight <weight>`, then run `font apply "<family>" --locale <locale>`.
   `font list` shows added fonts only, so it prints nothing on a new project. Add any other font before

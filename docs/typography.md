@@ -12,6 +12,14 @@ Cyrillic, and Greek reach the built-in families, and how a Chinese, Japanese, or
 | --- | --- | --- | --- |
 | Studio Sans · Regular (default text font) | Noto Sans, Latin and Latin-1 | Noto Sans Arabic 400, Noto Sans Hebrew 400, Noto Sans Latin Extended, Cyrillic, and Greek 400 | Vietnamese tone letters, CJK, other scripts, emoji |
 | Studio Display · Regular, SemiBold, ExtraBold (styled packs) | Inter Display 4.1: Latin, Latin Extended-A, Cyrillic (including Ukrainian), Greek | Noto Sans Arabic and Noto Sans Hebrew at the same weight | CJK, other scripts, emoji |
+| Studio Serif · ExtraBold | Fraunces 800, Latin | Matching Latin Extended, Inter Display 800 for Cyrillic and Greek, Noto Sans Arabic and Hebrew 800 | Some Latin Extended characters, CJK, other scripts, emoji |
+| Studio Condensed · ExtraBold | Barlow Condensed 800, Latin | Matching Latin Extended, Inter Display 800 for Cyrillic and Greek, Noto Sans Arabic and Hebrew 800 | Some Latin Extended characters, CJK, other scripts, emoji |
+| Studio Rounded · ExtraBold | Nunito 800, Latin | Matching Latin Extended, Inter Display 800 for Cyrillic and Greek, Noto Sans Arabic and Hebrew 800 | Some Latin Extended characters, CJK, other scripts, emoji |
+
+For an offline headline, choose a built-in face in the editor or set `fontFamily` to
+`Screenshot Studio Serif`, `Screenshot Studio Condensed` or `Screenshot Studio Rounded` and
+`weight` to `800`. These faces need no installation. Preview localized line breaks because
+a script change can change the width and character of a headline.
 
 The exact code points of every identity are generated from the font files into
 `packages/core/src/model/built-in-font-cmaps.ts`. After changing a font file or a `unicode-range`,
@@ -42,8 +50,7 @@ Latin, Cyrillic, and Greek text keeps its exact pixels and existing golden refer
 The Arabic face keeps the zero-width joiners (`U+200C-200D`) so they shape with the letters around
 them.
 
-Nothing in a project changes: text still names `Screenshot Studio Sans` or `Screenshot Studio Display`,
-and the schema is unchanged. Arabic and Hebrew copy in a styled pack, a template, or a hand-made text
+Existing projects keep their family names and weights. Arabic and Hebrew copy in a styled pack, a template, or a hand-made text
 layer now renders from bundled bytes in the editor and in CLI export alike. The browser's own shaping
 engine joins Arabic letters and orders bidirectional runs; the screen's direction (`screenshots
 locale direction <locale> --to rtl`) mirrors the layout and right-aligns text as before.
@@ -83,7 +90,7 @@ covered while its base and mark sit in different faces (precomposed `ā` is cove
 pasted from a store listing is precomposed); and `₴` (U+20B4), which stays on the Cyrillic Extended
 face that drew it before. None of the ranges meets a character the Latin primary face draws, so Latin
 and Latin-1 text keeps its exact pixels; `built-in-font-cmaps.test.ts` checks that against the font
-files for every script face. Studio Display takes none of these faces, so its pixels do not change
+files for every Studio Sans script face. Studio Display takes none of these faces, so its pixels do not change
 either. Polish, Cyrillic, or Greek copy that is already set in Studio Sans now renders in Noto Sans
 instead of the machine's fallback font, which is the intended change. A word that mixes Latin-1 and
 Latin Extended-A letters, such as `Zażółć`, draws them from two cuts of the same design (Noto Sans
@@ -95,7 +102,7 @@ Studio Display, which draws it.
 
 ### Size impact
 
-The eleven script faces are Google Fonts subsets, already compressed as WOFF2:
+The script subsets and headline cuts ship as compressed WOFF2 files.
 
 | Files | Bytes |
 | --- | ---: |
@@ -105,16 +112,17 @@ The eleven script faces are Google Fonts subsets, already compressed as WOFF2:
 | Noto Sans 400 Cyrillic, Cyrillic Extended, Greek, Greek Extended | 7,096 + 22,220 + 7,888 + 4,872 = 42,076 |
 | Noto Sans 400 Latin Extended | 55,640 |
 | One OFL license file for Noto Sans | 4,394 |
-| Total added to the CLI package and the editor bundle | 288,034 (about 0.29 MB) |
+| Fraunces, Barlow Condensed and Nunito 800, Latin and Latin Extended | 33,388 + 35,228 + 30,872 = 99,488 |
+| Three headline OFL licenses | 13,150 |
+| Total for these files in each bundle before packing | 400,672 (about 0.40 MB) |
 
 The Cyrillic and Greek faces add 46,470 bytes, a quarter of what Arabic and Hebrew cost, because only
 Studio Sans needs them and only at one weight. The two base subsets alone (Russian, Ukrainian, and
 monotonic Greek) would be 14,984 bytes; the two extended subsets add 27,092 bytes so Kazakh, Kyrgyz,
 Mongolian, and polytonic Greek copy renders as fully in Studio Sans as in Studio Display. The Latin
 Extended face is the largest Studio Sans subset, 55,640 bytes, because Latin Extended-A, Extended-B,
-and Additional hold several hundred letters. The whole script-face set is under 8% of the CLI's 4 MB
-packed budget (`MAX_CLI_PACKED_BYTES` in
-`scripts/release-audit.mjs`). Provenance, checksums, and licenses are in
+and Additional hold several hundred letters. The release audit checks the complete CLI against its
+4 MB packed budget (`MAX_CLI_PACKED_BYTES` in `scripts/release-audit.mjs`). Provenance, checksums, and licenses are in
 `packages/core/assets/fonts/README.md` and the repository `NOTICE`.
 
 ## Chinese, Japanese, and Korean

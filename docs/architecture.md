@@ -625,10 +625,12 @@ Built-in identities resolve to local renderer-owned bytes in both editor and CLI
 system fallbacks remain rejected because they make output depend on a machine. Google-font requests
 may occur only at add time; later editor rendering and CLI export use local bytes.
 
-The catalog holds two families. Studio Sans (Noto Sans, Latin and Latin-1, weight 400) stays the
+The catalog holds five families. Studio Sans (Noto Sans, Latin and Latin-1, weight 400) stays the
 default text font, so existing documents and new text keep their metrics. Studio Display (static
 Inter Display 4.1 at 400, 600, and 800, covering Latin Extended-A, Cyrillic, and Greek) gives built-in
-Design Packs and screen packs headline weights and those scripts. Built-in packs and templates cannot
+Design Packs and screen packs headline weights and those scripts. Studio Serif (Fraunces),
+Studio Condensed (Barlow Condensed) and Studio Rounded (Nunito) each ship Latin and Latin Extended
+cuts at 800 and reuse Inter Display 800 for Cyrillic and Greek. Built-in packs and templates cannot
 carry font files, and registering a font at apply time would need the network and copy files into the
 project, so the renderer ships these bytes instead. Each built-in identity is a composite family:
 `built-in-fonts.css` adds Noto Sans Arabic and Noto Sans Hebrew faces of the same weight under the

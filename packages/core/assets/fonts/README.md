@@ -38,10 +38,30 @@ covered. The files are the unmodified `web/InterDisplay-*.woff2` files from the 
 | `screenshot-studio-display-semibold-v1.woff2` | `web/InterDisplay-SemiBold.woff2` | `d9f63a82b826fb0117c92715c3a52a2d2247bc321bc39341420bf52d91e8277a` |
 | `screenshot-studio-display-extrabold-v1.woff2` | `web/InterDisplay-ExtraBold.woff2` | `97eeee5a6f4f22fef1f607cf8836104d65968f03e59bc068a7586bf18364a8a7` |
 
+## Headline families
+
+These static weight 800 files are unmodified WOFF2 cuts from the `files/` directories of
+the following Fontsource packages. Each package's `LICENSE` travels with the files under
+the indicated name (SIL Open Font License 1.1). The CSS aliases keep project fonts distinct.
+The Latin Extended face matches the Latin design. Cyrillic and Greek reuse Inter Display 800.
+
+- Studio Serif uses [`@fontsource/fraunces@6.0.0`](https://www.npmjs.com/package/@fontsource/fraunces/v/6.0.0) ([OFL-Fraunces.txt](OFL-Fraunces.txt)).
+- Studio Condensed uses [`@fontsource/barlow-condensed@6.0.0`](https://www.npmjs.com/package/@fontsource/barlow-condensed/v/6.0.0) ([OFL-BarlowCondensed.txt](OFL-BarlowCondensed.txt)).
+- Studio Rounded uses [`@fontsource/nunito@6.0.0`](https://www.npmjs.com/package/@fontsource/nunito/v/6.0.0) ([OFL-Nunito.txt](OFL-Nunito.txt)).
+
+| File | Upstream file | SHA-256 |
+| --- | --- | --- |
+| `screenshot-studio-serif-extrabold-v1.woff2` | `fraunces-latin-800-normal.woff2` | `6f4fbca8024bf97611608ee79749c79bf65c107e0510287b10be87de2427b01e` |
+| `screenshot-studio-serif-latin-ext-extrabold-v1.woff2` | `fraunces-latin-ext-800-normal.woff2` | `a66bc1928a0813a33f2d0a3c7720a836c8b5b5d39b871bceedc8d873157c9f63` |
+| `screenshot-studio-condensed-extrabold-v1.woff2` | `barlow-condensed-latin-800-normal.woff2` | `9ed3c73ccd2e89475e331eb044c3ce83d9c7894d4cb7e73f04e74bf89a135480` |
+| `screenshot-studio-condensed-latin-ext-extrabold-v1.woff2` | `barlow-condensed-latin-ext-800-normal.woff2` | `3911a313c2db7b69b20c9a6135cc0008086e9d877693efcda5be2dc4da46f1eb` |
+| `screenshot-studio-rounded-extrabold-v1.woff2` | `nunito-latin-800-normal.woff2` | `c67319f41da50e4100b40203c31b289223758c4ba524b480c733186a83dfaac5` |
+| `screenshot-studio-rounded-latin-ext-extrabold-v1.woff2` | `nunito-latin-ext-800-normal.woff2` | `24791c3e38d1f962eee873044074bfcfced1407a119fad6d817410d314b7d811` |
+
 ## Arabic and Hebrew script faces
 
-Both built-in families draw Arabic and Hebrew from bundled Noto faces instead of a system fallback.
-`built-in-fonts.css` declares each file a second time under every built-in identity of the same
+All built-in families draw Arabic and Hebrew from bundled Noto faces instead of a system fallback.
+`built-in-fonts.css` declares each file under every built-in identity of the same
 weight, limited by `unicode-range` to the script's own blocks, so Latin, Cyrillic, and Greek glyphs
 never move to these faces. Studio Sans 400 and Studio Display 400 share the regular file.
 

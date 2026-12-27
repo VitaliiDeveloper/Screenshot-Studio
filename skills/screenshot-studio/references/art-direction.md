@@ -54,12 +54,40 @@ the app's own cues change the choice. On a direct edit, choose without asking th
 | Learn through play in education or creative tools | Challenges, creations, milestones | A cut-paper story with bold silhouettes, rounded titles and a recurring guide reacting to progress |
 | Get a task done in work or utility apps | Documents, tools, before and after states | A clean product demonstration with a neutral field, sharp type and close-ups of the result |
 
-Use the chosen direction to set the type character, background contrast, composition and art
-medium together. Check available fonts before committing. An illustrated set can use any of
-these directions. A small decorative icon inside the UI can suggest a motif without dictating the
-whole campaign. With generation approved, carry the medium, lighting, texture and role of the
-art into every image prompt. Keep all data, controls and lettering in the real capture or editable
-layers. Without new artwork, express the same direction through crop, type and colour.
+### Pair lettering with an illustration technique
+
+Try the lead promise in two type styles mentally. Pick one that suits its rhythm and leaves
+room for the proof. Keep the brand's own type when supplied. For offline headlines set
+`weight` to 800 and use the exact `fontFamily` below. These are renderer fonts, so an empty
+`font list` is expected. Check the project guide for script coverage before choosing.
+
+| Family | When it helps |
+|---|---|
+| `Screenshot Studio Serif` | Fraunces brings an editorial voice to a short invitation or sensory detail |
+| `Screenshot Studio Condensed` | Barlow Condensed gives a tall, tight silhouette to a punchy verb or a large figure |
+| `Screenshot Studio Rounded` | Nunito softens a question or reassurance with open, friendly curves |
+| `Screenshot Studio Display` | Inter Display keeps a precise comparison or a sober promise direct |
+
+Without new art, express the direction through crop, type and colour. With generation approved,
+consider **two different ways of making the same scene**. Choose the technique whose marks
+communicate the benefit at thumbnail size. A small UI icon can suggest a subject. Let the
+shopper’s need decide how to draw it. For example, a journey can sell atmosphere through a
+painted horizon or precision through a sharply folded paper route.
+
+| Visual job | Technique and visible marks |
+|---|---|
+| Convey flavour, light or a sense of place | Opaque gouache with loaded brush edges, broad overlapping colour and a few bright strokes |
+| Explain a split, sequence or comparison | Axonometric paper construction with straight folds, aligned planes and short directional shadows |
+| Make a quick action feel forceful | Two-ink screen print with hard silhouettes, offset overprints and coarse halftone shadows |
+| Give a quiet moment space | Translucent watercolour washes with pooled edges, soft depth and untouched negative space |
+| Make a repeated habit feel approachable | Hand-built clay with rounded volumes, thumbprints and soft contact shadows |
+| Reveal how a tool or part works | Technical pen drawing with tapered contours, sparse hatching and an exploded view |
+
+In the brief, name the technique, two marks that distinguish it and the reason it fits.
+Carry those marks, scale, light and palette into every image prompt. Vary the action and
+silhouette across the set. Specify where the art meets the capture and where to leave space.
+Avoid default sticker outlines, generic grain and unrelated decoration. Keep numbers, controls,
+lettering and factual comparisons in the real capture or editable layers.
 
 ## Art brief for this app
 
@@ -279,6 +307,9 @@ re-export until:
   blocks, change the hierarchy on the slide whose evidence would benefit most. Moving everything
   a few pixels or swapping the background colour adds no useful variation. Use `element get` to
   check intended alignments, margins and frame styles;
+- inspect the actual art at thumbnail size. Can you identify the technique from its edges,
+  tone and depth without reading the prompt? If the marks disappear, simplify the surrounding
+  composition and give the strongest silhouette more room. Keep approval and generation limits;
 - mentally hide the phone and swap the pictured objects. If the same campaign could sell an
   unrelated category, revisit the typography, contrast or composition before adding decoration.
   Restore the complete view and check that the app's own details still lead;
