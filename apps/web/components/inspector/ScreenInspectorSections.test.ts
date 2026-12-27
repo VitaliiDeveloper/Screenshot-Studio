@@ -122,7 +122,7 @@ function renderInspector(
 }
 
 describe("ScreenInspectorSections Store Target artboard size", () => {
-  it("derives supported Store authoring scales and their exact dimensions", () => {
+  it("derives supported artboard scales and their exact dimensions", () => {
     expect(storeAuthoringScale(
       { width: 1206, height: 2622 },
       { width: 1206, height: 2622 },
@@ -152,7 +152,7 @@ describe("ScreenInspectorSections Store Target artboard size", () => {
     expect(markup).toContain('aria-label="Artboard size mode"');
     expect(markup).toContain(">Artboard</h3>");
     expect(markup).not.toContain("Editing size");
-    expect(markup).toContain("Store size");
+    expect(markup).toContain("Export size");
     expect(markup).toContain("1477 × 1799 px");
     expect(markup).toContain(
       "Exports at 422 × 514 px for Apple Watch Ultra 3.",
@@ -172,7 +172,7 @@ describe("ScreenInspectorSections Store Target artboard size", () => {
     );
     expect(markup).toContain(">Artboard</h3>");
     expect(markup).not.toContain("Editing size");
-    expect(markup).toContain("Store size");
+    expect(markup).toContain("Export size");
     expect(markup).toContain("1456 × 1736 px");
     expect(markup).toContain(
       "Exports at 416 × 496 px for Apple Watch Series 11.",
@@ -180,7 +180,7 @@ describe("ScreenInspectorSections Store Target artboard size", () => {
     expect(markup).not.toContain("Exact target");
   });
 
-  it("shows a persisted exact watchOS variant in Store size mode", () => {
+  it("shows a persisted exact watchOS variant in Export size mode", () => {
     const created = createWatchVariant();
     const screen = {
       ...created.variant,
@@ -189,17 +189,17 @@ describe("ScreenInspectorSections Store Target artboard size", () => {
     const markup = renderInspector(replaceScreen(created.project, screen), screen, watchSpecs);
 
     expect(markup).toContain(
-      'aria-label="Use Store size" aria-pressed="true"',
+      'aria-label="Use export size" aria-pressed="true"',
     );
     expect(markup).toContain("416 × 496 px");
     expect(markup).toContain(
       "Exports at 416 × 496 px for Apple Watch Series 11.",
     );
-    expect(markup).toContain('aria-label="Store authoring scale"');
+    expect(markup).toContain('aria-label="Artboard scale"');
     expect(markup).toContain('aria-label="Use 1× authoring scale" aria-pressed="true"');
   });
 
-  it("keeps a persisted 2× Store-derived artboard in Store size mode", () => {
+  it("keeps a persisted 2× artboard in Export size mode", () => {
     const created = createWatchVariant();
     const screen = {
       ...created.variant,
@@ -208,7 +208,7 @@ describe("ScreenInspectorSections Store Target artboard size", () => {
     const markup = renderInspector(replaceScreen(created.project, screen), screen, watchSpecs);
 
     expect(markup).toContain(
-      'aria-label="Use Store size" aria-pressed="true"',
+      'aria-label="Use export size" aria-pressed="true"',
     );
     expect(markup).toContain(
       'aria-label="Use 2× authoring scale" aria-pressed="true"',
@@ -223,10 +223,10 @@ describe("ScreenInspectorSections Store Target artboard size", () => {
     const result = createWatchVariant();
     const markup = renderInspector(result.project, result.variant, leadOnlyWatchSpecs);
 
-    expect(markup).toContain('aria-label="Use Store size"');
+    expect(markup).toContain('aria-label="Use export size"');
     expect(markup).toContain('aria-label="Use custom artboard size"');
     expect(markup).toContain(
-      'aria-label="Use Store size" aria-pressed="false" disabled=""',
+      'aria-label="Use export size" aria-pressed="false" disabled=""',
     );
     expect(markup).toContain(
       'aria-label="Use custom artboard size" aria-pressed="false" disabled=""',

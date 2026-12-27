@@ -1,8 +1,8 @@
 # Screenshot Studio CLI
 
-Built command-line distribution for Screenshot Studio. It manages strict Apple App Store, Google
-Play, Microsoft Store, and Web screenshot projects, opens the local editor, and exports exact output
-PNGs through the shared web renderer.
+Create, localize and export product marketing screenshots for the App Store, Google Play,
+Microsoft Store and the web. Run the CLI directly or connect an agent to the [MCP server](#mcp-server).
+Both edit the same project as the visual editor and use its renderer for exact-size PNGs.
 
 For terminal, CI, or [your own agent](#agent-skill), run
 `npm install --global @screenshot-studio/cli` with Node.js 22.13+. The CLI also includes an

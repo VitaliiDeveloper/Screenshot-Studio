@@ -671,5 +671,5 @@ pre .c {
 
 .section-head code,
 .install code {
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }

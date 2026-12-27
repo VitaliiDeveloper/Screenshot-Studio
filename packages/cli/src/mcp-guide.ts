@@ -38,7 +38,7 @@ export_screenshots returns file paths, not images. If you cannot open those PNGs
 export function registerMcpGuideTool(context: McpToolContext, readOnly: boolean): void {
   context.register("get_guide", {
     title: "Get guide",
-    description: "Return a Screenshot Studio task guide. art-direction: store marketing, headline copy, slide order, a livelier look, or restyling from a reference image. critic: a read-only review of the set, only when the user agrees. translation: localizing the copy.",
+    description: "Return a Screenshot Studio task guide. art-direction: product marketing for app stores and the web, headline copy, slide order, a livelier look, or restyling from a reference image. critic: a read-only review of the set, only when the user agrees. translation: localizing the copy.",
     annotations: READ_ONLY,
   }, { guide: z.enum(GUIDES) }, async (args) => ({
     content: [

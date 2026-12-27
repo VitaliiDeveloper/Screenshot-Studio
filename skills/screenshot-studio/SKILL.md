@@ -1,6 +1,6 @@
 ---
 name: screenshot-studio
-description: Create, design, critique, localize, and export marketing screenshots for the App Store, Google Play, and Microsoft Store. Use for store listing visuals, slide order, headlines, restyling from a reference, or work on a Screenshot Studio project (app-store-screenshots.json). Skip ordinary desktop captures and UI test snapshots.
+description: Design, critique, localize, and export product marketing screenshots for the App Store, Google Play, Microsoft Store, and the web. Use for store listings, landing page screenshots, SaaS feature showcases, launch visuals based on product captures, or work on a Screenshot Studio project (app-store-screenshots.json). Skip ordinary desktop captures and UI test snapshots.
 ---
 
 # Screenshot Studio
@@ -38,6 +38,13 @@ If rendering needs Chromium, tell the user to run `screenshots setup` once. If a
 blocks the local render host, run the browser-free `screenshots check` and ask the user to run
 `screenshots check --render` and `screenshots export` in the project folder. Use the resulting
 PNGs for review. A browser-free check cannot measure text overflow.
+
+## Choose the destination
+
+Use the brief and project to identify where the screenshots will appear. Check the available
+sizes before promising an export. For a landing page, use a Web starter such as
+`web-desktop-starter` or `web-mobile-starter`. Web Share packages a review gallery for any
+destination. Apply store rules only to the matching listing, including in mixed projects.
 
 ## Choose a style
 

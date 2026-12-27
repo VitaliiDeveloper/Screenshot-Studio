@@ -29,11 +29,11 @@ const ADDABLE_ELEMENT_TYPES = ["text", "shape", "screenshot", "image", "icon", "
 const jsonObject = (description: string) => z.record(z.string(), z.unknown()).describe(description);
 const direction = z.enum(["ltr", "rtl"]);
 const allSizes = z.boolean().optional()
-  .describe("Apply to the same element on every exact store size of the screen's slot.");
+  .describe("Apply to the same element on every export size of the screen's slot.");
 const source = z.enum(["project", "built-in", "pack"]).optional()
   .describe("Where the id comes from: a project file (default), a built-in, or a pack.");
 
-const sizeArg = z.string().min(1).describe("Store size id from store-specs.json, such as 6.9 for an iPhone.");
+const sizeArg = z.string().min(1).describe("Export size ID from store-specs.json, such as 6.9 for iPhone or desktop-1920 for Web desktop.");
 const layoutRef = z.string().min(1).describe("Layout id or name, as inspect_project lists it.");
 const layoutMode = z.enum(["isolated", "connected"]);
 
@@ -114,16 +114,16 @@ export function registerMcpEditTools(context: McpToolContext): void {
 
   register("add_screen", {
     title: "Add screen",
-    description: "Append a screen for a platform, device, and locale at the store's lead size (or `size`), like `screen add`.",
+    description: "Append a screen for a platform, device, and locale at the device's lead size (or `size`), like `screen add`.",
     annotations: EDIT,
   }, {
     platform: z.enum(PLATFORMS),
-    device: z.enum(DEVICES).describe("Must belong to the platform, such as iphone for apple or phone for android."),
+    device: z.enum(DEVICES).describe("Must belong to the platform, such as desktop for web, iphone for apple or phone for android."),
     locale: z.string().min(1),
     id: z.string().min(1).optional(),
     name: z.string().min(1).optional(),
     direction: direction.optional(),
-    size: z.string().min(1).optional().describe("Store size id from store-specs.json; defaults to the lead size."),
+    size: z.string().min(1).optional().describe("Export size ID from store-specs.json. Defaults to the device's lead size."),
     layout: layoutArg,
   }, async (args) => (
     runScreenCommand(projectPath(args), storeSpecsPath, ["add"], cliFlags({
@@ -272,7 +272,7 @@ export function registerMcpEditTools(context: McpToolContext): void {
 
   register("add_screen_size", {
     title: "Add screen size",
-    description: "Add an exact store size variant to a primary screen, like `screen add-size --size`. store-specs.json lists the size ids per platform and device; the lead size is the primary screen itself.",
+    description: "Add an export size variant to a primary screen, like `screen add-size --size`. store-specs.json lists the size ids per platform and device; the lead size is the primary screen itself.",
     annotations: EDIT,
   }, { screen: screenArg, size: sizeArg, layout: layoutArg }, async (args) => (
     runScreenCommand(projectPath(args), storeSpecsPath, ["add-size", args.screen], cliFlags({ size: args.size, layout: args.layout }))
@@ -280,7 +280,7 @@ export function registerMcpEditTools(context: McpToolContext): void {
 
   register("remove_screen_size", {
     title: "Remove screen size",
-    description: "Remove an exact store size variant from a screen's family, like `screen rm-size --size`. When the family's sizes are independent and other screens carry the size too, cascade removes it from all of them.",
+    description: "Remove an export size variant from a screen's family, like `screen rm-size --size`. When the family's sizes are independent and other screens carry the size too, cascade removes it from all of them.",
     annotations: REMOVAL,
   }, {
     screen: screenArg,

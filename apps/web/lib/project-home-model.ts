@@ -103,7 +103,7 @@ function buildActions(selection: ActiveProjectSelection, entryId?: string): Proj
     { id: "manage-locales", label: "Manage locales", description: "Open the existing locale manager in Workspace.", enabled: canEdit, href: canEdit ? editorIntentUrl("locales") : undefined },
     { id: "capture-import", label: "Capture import", description: "Preview a PNG capture folder, then add it to this project or a new managed project.", enabled: true },
     { id: "import-project", label: "Import another project", description: "Validate a Folder, project ZIP, or JSON into a separate managed copy.", enabled: true, href: "/?switch=1" },
-    { id: "store-image-export", label: "Export store images", description: "Render exact store-ready PNG bundles from the shared Workspace renderer.", enabled: true, href: editorIntentUrl("export") },
+    { id: "store-image-export", label: "Export screenshots", description: "Download a ZIP of PNGs at the selected sizes.", enabled: true, href: editorIntentUrl("export") },
     { id: "project-archive-export", label: "Export project archive", description: "Download a portable project backup for later project import.", enabled: selection.capabilities.exportProjectArchive },
     { id: "permanently-delete-project", label: "Permanently delete project", description: "Permanently delete this project and all its screenshots, fonts, and assets.", enabled: selection.capabilities.deleteProjectPermanently },
   ];

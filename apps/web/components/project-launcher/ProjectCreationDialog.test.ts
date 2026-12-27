@@ -63,7 +63,7 @@ describe("ProjectCreationDialog starters", () => {
 
     const web = render("web");
     expect(web).toContain("Web desktop");
-    expect(web).not.toContain("Responsive mobile composition");
+    expect(web).not.toContain("Web mobile");
     expect(web).not.toContain("Play Feature Graphic");
     expect(web).toContain("Feature focus");
   });

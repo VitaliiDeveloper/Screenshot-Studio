@@ -1,17 +1,34 @@
 # Screenshot Studio
+
+**From product screenshots to marketing visuals.**
+
+Screenshot Studio is an open-source editor for product marketing screenshots on app stores and
+the web. Ask your AI agent to draft a set from your captures, or start on the canvas. Adjust
+headlines, images and frames individually, then export exact-size PNGs locally.
+
+[Start with your agent](#with-your-own-agent) · [Open the editor](#with-the-editor) · [Automate with the CLI](#cli-only)
+
 <picture>
   <source media="(max-width: 640px)" srcset="docs/images/readme/before-after-mobile.webp">
   <img src="docs/images/readme/before-after.webp" alt="The original sleep, running and planning screens beside their store covers. The covers highlight a bedtime session, a runner's pace and the next task.">
 </picture>
 
-Edit the headline, artwork, and app screen separately.
 [Try Cove, Paceway, or Folio](docs/agents.md#from-app-screens-to-store-screenshots) ·
 [See why the pace screen changed](#make-screenshots-that-sell)
 
-**Turn app captures into store-ready screenshots.** Design your set in a local editor, keep it
-in Git, and export every size and language in your project with one command.
+## For a web page
 
-[Explore three examples](examples/README.md) · [Create your first set](#quick-start)
+Show one feature in use. For this landing page image, we put Screenshot Studio's own Overview
+inside a browser frame so you can see three screens side by side.
+
+![“See every screen at once” above three connected screenshots in a browser frame.](docs/images/readme/web-overview.webp)
+
+[Download the editable project (ZIP, 0.5 MB)](https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/29df18ea086436ba3b979c4366980810e3dba1e3/examples/web-overview.zip) ·
+[Make it with your own capture](docs/agents.md#make-a-landing-page-image)
+
+## For an app store listing
+
+Use a sequence to show what someone can do with your app. [Explore three editable examples](examples/README.md).
 
 <picture>
   <source media="(max-width: 640px)" srcset="docs/images/readme/pasta-night-mobile.webp">
@@ -57,10 +74,10 @@ to adjust the enlarged alert, delivery window, and prices. Each is a crop of the
 
 </details>
 
-**For app developers and small teams** shipping to the App Store, Google Play, or Microsoft Store,
-the [next release](examples/README.md#try-a-release-update) starts with the same project.
-Update your captures, review the copy in a pull request, and regenerate the PNGs locally or in CI.
-No account, cloud service, or AI provider required.
+**Reuse the project for the [next release](examples/README.md#try-a-release-update).**
+A marketer can brief an agent, a designer can fine-tune the layout, and a developer can export
+every configured size and language in CI. Keep the JSON file and assets together in Git to
+review changes and restore earlier versions. The editor and CLI also work without an AI provider.
 
 ## Quick start
 
@@ -75,9 +92,36 @@ Choose how to work. All three use the same project folder.
 
 | Start here | Install | How you work |
 |---|---|---|
-| [Visual editor](#with-the-editor) | CLI + Editor | Design on the canvas or use the built-in Agent panel with Codex or Claude Code. |
 | [Your AI agent](#with-your-own-agent) | CLI + optional skill | Use Codex, Claude Code, Antigravity, or Grok Build to design, review, and translate screenshots. |
+| [Visual editor](#with-the-editor) | CLI + Editor | Design on the canvas or use the built-in Agent panel with Codex or Claude Code. |
 | [CLI and automation](#cli-only) | CLI | Run commands locally or in CI. PNGs go to the project's `export/` folder. |
+
+### With your own agent
+
+Install the CLI and add the Screenshot Studio skill to your agent. Skip the first command
+if you already installed the CLI through npm or Homebrew.
+
+```bash
+npm install --global @screenshot-studio/cli
+npx skills add VitaliiDeveloper/Screenshot-Studio --skill screenshot-studio -g
+```
+
+Run `screenshots setup` once for rendered checks and PNGs. Open your agent in the folder with
+your captures. Tell it who the image is for and what the viewer should see.
+
+> Use Screenshot Studio to create a Web desktop image in ./screenshot-studio for our project
+> management landing page. Use the board screenshot to show which tasks are overdue.
+> Keep the headline editable. Export the PNG and check that the due dates are readable.
+
+For a store listing, try [this five-screen brief](docs/agents.md#try-a-first-request).
+
+Prefer to work in the [visual editor](#with-the-editor)? The Agent panel already includes the
+guides. **Make it sell** lets you compare two or three creative directions before editing.
+Have only screenshots? Select **Illustrate with Codex** to generate original art and build the set
+in one edit using your signed-in Codex CLI. You can also use captures alone, supply illustrations
+or [preview one image through the optional API](docs/agents.md#optional-artwork).
+
+[Agent setup and examples](docs/agents.md) · [Connect an MCP client instead](docs/mcp.md)
 
 ### With the editor
 
@@ -88,13 +132,12 @@ ss-studio
 
 1. `ss-studio` starts the editor at `http://localhost:4747` and opens it in your browser.
 2. Choose **New project** and pick a starter, or **Import** a project you already have.
-3. Put your app's screenshots into the device frames and edit the text on the canvas.
-4. Choose **Export**. You get a ZIP with one PNG per screen, size, and language, at the exact store
-   size.
+3. Drop your captures into the device or browser frames and edit the text on the canvas.
+4. Choose **Export** and select **PNG bundle**. The ZIP contains one PNG per selected screen,
+   size and language. **Web Share** adds a static review gallery to the same images.
 
-PNGs are drawn by a pinned Chromium (about 300 MB, downloaded once), so every machine gets the same
-pixels. `ss-studio` offers the download when it is missing. You can edit without it, but you can't
-export.
+The editor exports PNGs with a pinned Chromium build (about 300 MB). `ss-studio` offers the
+download when needed. You can edit before installing Chromium.
 
 New projects live in the editor's library. To keep a project in your app's repository instead, run
 `ss-studio .` there: it offers to create the project in a `screenshot-studio` folder. Stop the
@@ -108,27 +151,6 @@ editor with Ctrl+C in its terminal.
 ![Import the connected launch project, edit its headline, and export five PNGs](docs/images/readme/demo.gif)
 
 </details>
-
-### With your own agent
-
-Install the CLI once. If you already installed the editor and CLI through npm or Homebrew,
-skip the first line. The second line installs one skill for the agents you select.
-
-```bash
-npm install --global @screenshot-studio/cli
-npx skills add VitaliiDeveloper/Screenshot-Studio --skill screenshot-studio -g
-```
-
-Run `screenshots setup` once for rendered checks and PNGs. Open your agent in the folder with
-your app captures and try “Create an App Store screenshot set in ./screenshot-studio, export it
-and review the PNGs as a critic.” The editor's own Agent panel already has the guides.
-
-In the panel, **Make it sell** lets you compare two or three creative directions before editing.
-Have only screenshots? Select **Illustrate with Codex** to generate original art and build the set
-in one edit using your signed-in Codex CLI. You can also use captures alone, supply illustrations
-or [preview one image through the optional API](docs/agents.md#optional-artwork).
-
-[Agent setup and examples](docs/agents.md) · [Connect an MCP client instead](docs/mcp.md)
 
 ### CLI only
 
@@ -144,6 +166,8 @@ screenshots check                          # list problems; exits 1 on a blocker
 screenshots export                         # PNGs go to export/
 ```
 
+- **For Web:** replace `iphone-starter` with `web-desktop-starter` or `web-mobile-starter`
+  for a browser frame and an editable headline.
 - **What `init` makes:** `app-store-screenshots.json` holds the whole project as plain JSON you can
   commit. It also writes an `AGENTS.md`, so a coding agent opened in this folder knows how to work
   on the project ([Agents](docs/agents.md), [MCP server](docs/mcp.md)).
@@ -176,14 +200,15 @@ Open [http://localhost:3000](http://localhost:3000). For setup and update instru
 
 ## Features
 
-A code-first, open-source editor for the App Store, Google Play, and Microsoft Store. The visual
-editor, CLI, and optional coding agent all work on the same project file.
+Choose **App Store**, **Google Play**, **Microsoft Store** or **Web** as a destination.
+The visual editor, CLI and MCP tools work on the same local project. No Screenshot Studio
+account or cloud service is required.
 
 | | What you get | Read more |
 |---|---|---|
 | **Visual editor** | Focus and Overview modes, connected panorama canvases, groups, snapping, inline text, undo, and an **Issues** list with Go to and Fix. | [Screens below](#what-it-looks-like) |
-| **One project file** | `app-store-screenshots.json`, a strict schema v1 document, holds layouts, locales, screens, fonts, and the store sizes each screen exports to. | [Project format](docs/project-format.md) |
-| **Exact export** | Editor previews, CLI exports, and store bundles draw through one browser renderer, so each PNG matches the preview at the exact store size. | [CLI reference](packages/cli/README.md) |
+| **One project file** | `app-store-screenshots.json`, a strict schema v1 document, holds layouts, locales, screens, fonts, and the export sizes for each screen. | [Project format](docs/project-format.md) |
+| **Exact export** | The editor and CLI use one browser renderer to produce PNGs at the selected pixel dimensions. | [CLI reference](packages/cli/README.md) |
 | **Device frames** | Brand-neutral phone, tablet, and browser frames, or your own bezel artwork. | [Device frames](docs/device-frames.md) |
 | **Capture** | Screenshots straight from an iOS Simulator (macOS) or an Android device, re-captured in place later. | [Capture](docs/capture.md) |
 | **Languages** | Per-locale screens, right-to-left layouts, and translation jobs that report text that does not fit. | [Localization](docs/localization.md) |
@@ -218,12 +243,12 @@ Select a device frame to adjust its transform, screenshot content, and frame pre
 
 ![Screenshot Studio device frame inspector](docs/images/readme/device-frame-inspector.png)
 
-Add exact store sizes from the sizes bar, then select a screen to manage its synchronized structure
+Add export sizes from the sizes bar, then select a screen to manage its synchronized structure
 and background.
 
 ![Screenshot Studio screen and output variants](docs/images/readme/screen-variants.png)
 
-Export the checked destinations, sizes, and locales as one store bundle, with a preview of its paths.
+Export the checked destinations, sizes, and locales as one PNG bundle, with a preview of its paths.
 
 <img src="docs/images/readme/export-dialog.png" alt="Screenshot Studio export dialog" width="560">
 
@@ -258,7 +283,7 @@ flowchart LR
     R --> O["Exact store PNGs and bundles"]
 ```
 
-One JSON document holds the project, [`store-specs.json`](store-specs.json) holds the store sizes,
+One JSON document holds the project, [`store-specs.json`](store-specs.json) lists the export sizes,
 and the editor and the CLI draw through the same renderer. Destinations, device families, export
 sizes, and frames are separate concepts: [Project format](docs/project-format.md).
 

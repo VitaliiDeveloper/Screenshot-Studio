@@ -2,9 +2,9 @@
 
 `screenshots mcp` runs a [Model Context Protocol](https://modelcontextprotocol.io) server on stdio,
 so MCP clients such as Codex, Claude Code, Claude Desktop, Antigravity, and Grok Build can inspect,
-check, export, edit, and localize a Screenshot Studio project. It ships inside `@screenshot-studio/cli`: no
-extra install, account, or network service. You can use it without the editor or a separate
-[agent skill](agents.md#install-the-agent-skill-optional).
+check, export, edit, and localize an existing screenshot project for app stores or the web.
+The server ships with `@screenshot-studio/cli` and needs no separate account or hosted service.
+You can use it without the editor or an [agent skill](agents.md#install-the-agent-skill-optional).
 
 The server is a thin layer over the CLI. Each tool calls the same function its `screenshots`
 command calls, so:
@@ -152,6 +152,16 @@ Expect your project's path and **Screenshot critic**. This works without a brows
 editing and export without changing the project, look for `set_element_text` and
 `export_screenshots` in the client's tool list. Both are available by default and absent in
 read-only mode.
+
+To try an edit, point the server at a copy of the [editable Web example](agents.md#make-a-landing-page-image)
+and start a new session with editing enabled.
+
+> Inspect the Web desktop screen. Change “See every screen at once” to “Review all three screens”
+> with `set_element_text`. Keep the browser frame in place. Run a strict rendered check and export
+> the Web desktop PNG with `export_screenshots`.
+
+The example exports at 1920 × 1080. The tool returns file paths. The client needs access to
+the PNG to review the result.
 
 If you see a different project, check `--project` and the client's working directory. If tools are missing,
 check workspace trust, whether the server is enabled, and whether `--read-only` excludes them.

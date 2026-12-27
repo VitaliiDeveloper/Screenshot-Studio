@@ -97,7 +97,7 @@ describe("AppHomeShell", () => {
 
     expect(markup.match(/<h1/g)).toHaveLength(1);
     expect(markup).toContain("Screenshot Studio");
-    expect(markup).toContain("Turn product moments into store-ready stories.");
+    expect(markup).toContain("From product screenshots to marketing visuals.");
     expect(markup).toContain('aria-label="Project actions"');
     expect(markup).toContain("New project");
     expect(markup).toContain("Import");

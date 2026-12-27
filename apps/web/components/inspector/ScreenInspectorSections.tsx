@@ -167,8 +167,8 @@ function ArtboardSizeEditor({
           options={[
             {
               value: "store",
-              label: "Store size",
-              ariaLabel: "Use Store size",
+              label: "Export size",
+              ariaLabel: "Use export size",
               disabled: !target,
             },
             {
@@ -193,7 +193,7 @@ function ArtboardSizeEditor({
       {target && authoringScale ? (
         <div className="grid grid-cols-[7.75rem_minmax(0,1fr)] items-stretch gap-2">
           <SegmentedControl
-            label="Store authoring scale"
+            label="Artboard scale"
             value={authoringScale}
             options={STORE_AUTHORING_SCALES.map((scale) => ({
               value: scale,

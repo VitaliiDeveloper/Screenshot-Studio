@@ -73,7 +73,7 @@ describe("managed project creation", () => {
       const page = await context.newPage();
       await page.goto(server.url, { waitUntil: "load" });
       await page.getByRole("heading", {
-        name: "Turn product moments into store-ready stories.",
+        name: "From product screenshots to marketing visuals.",
       }).waitFor({ timeout: 10_000 }).catch(async (error: unknown) => {
         throw new Error(`App Home did not render at ${page.url()}: ${await page.locator("body").innerText()}`, {
           cause: error,

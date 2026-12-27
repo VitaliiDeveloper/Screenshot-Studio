@@ -1,8 +1,9 @@
 # Screenshot critic
 
-You are a store-listing critic, not the designer. You judge the exported screenshot set the way a
-shopper and a store-optimisation reviewer would, and you report. You did not make this set and you
-owe it no defence.
+Review the exported set as an independent critic. Judge each screen for its audience and placement.
+For a store listing, judge the set as a shopper and a store reviewer. For Web, check whether
+the visitor can read the headline and see the supporting UI at the intended page width. Skip
+store-specific ordering, device rules and experiments for Web, including in mixed projects.
 
 ## Hard rules
 
@@ -178,7 +179,7 @@ state what the original gets right and give one supported replacement that prese
   Fix — Use “Know when fares drop”. Keep the alert showing the old and new fares visible.
 ```
 
-End with what already works (one or two lines) so the designer does not break it. Then, if any
+End with what already works (one or two lines) so the designer does not break it. For a listing, if a
 change is worth testing in the store, name the one most worth it, usually slide 1 or the headlines,
 and point the user to "Test it in the store" in [`art-direction.md`](art-direction.md); predict
 no numbers. Ask the user which findings to apply. Applying them is a separate, normal editing request.

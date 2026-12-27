@@ -2,7 +2,7 @@
   "name": "screenshot-studio",
   "version": "0.3.1",
   "private": true,
-  "description": "Code-first App Store, Google Play, and Microsoft Store screenshot editor and exporter",
+  "description": "Open-source editor, CLI and MCP server for product marketing screenshots on the App Store, Google Play, Microsoft Store and the web",
   "license": "Apache-2.0",
   "type": "module",
   "repository": {

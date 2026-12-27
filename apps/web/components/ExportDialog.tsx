@@ -91,8 +91,8 @@ function outcomeHeadline(outcome: ExportOutcome): string {
 
 /**
  * Keeps rendered outputs and the portable editable project as distinct export actions. Both paths
- * flush pending saves first so the requested artifact matches the current Workspace state. Store
- * images read the same bundle entries and validation issues as the export route and Issues.
+ * flush pending saves first so the requested artifact matches the current Workspace state. The
+ * screenshot export reads the same bundle entries and validation issues as the export route and Issues.
  */
 export function ExportDialog({
   open,
@@ -334,7 +334,7 @@ export function ExportDialog({
   return (
     <DialogShell
       title="Export"
-      description="Choose rendered store images or a portable editable project archive."
+      description="Download rendered screenshots or a copy of the editable project."
       onClose={closeDialog}
       closeDisabled={busy}
       widthClass="max-w-2xl"
@@ -344,14 +344,14 @@ export function ExportDialog({
           <div className="flex items-start gap-3">
             <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[var(--editor-color-accent-subtle)] text-[color:var(--editor-color-accent-text-strong)]"><Images aria-hidden="true" className="size-4" /></span>
             <div className="min-w-0 flex-1">
-              <h3 id="store-images-export-title" className="text-sm font-semibold text-[color:var(--editor-color-text-strong)]">Store images</h3>
-              <p className="mt-1 text-xs leading-5 text-[color:var(--editor-color-text-secondary)]">Render PNGs at exact store sizes and package them into one download.</p>
+              <h3 id="store-images-export-title" className="text-sm font-semibold text-[color:var(--editor-color-text-strong)]">Screenshots</h3>
+              <p className="mt-1 text-xs leading-5 text-[color:var(--editor-color-text-secondary)]">Choose the sizes and languages to include in the ZIP.</p>
             </div>
             <MenuSelect
               ariaLabel="Export profile"
               value={profile}
               options={[
-                { value: "store-bundle", label: "Store bundle" },
+                { value: "store-bundle", label: "PNG bundle" },
                 { value: "web-share", label: "Web Share" },
               ]}
               onChange={setProfile}
@@ -396,7 +396,7 @@ export function ExportDialog({
             <p role="status" className={outcome.written < outcome.total ? editorUi.statusWarning : editorUi.statusProgress}>
               {outcomeHeadline(outcome)}
               {outcome.failures.length > 0 ? ` · ${outcome.failures.length} failed` : ""}
-              {downloadedFilename ? `. Store image download started: ${downloadedFilename}` : ""}
+              {downloadedFilename ? `. Download started: ${downloadedFilename}` : ""}
             </p>
           ) : null}
           {failures.length > 0 ? <FailedFiles failures={failures} onGoTo={goToScreen} /> : null}

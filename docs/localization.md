@@ -226,7 +226,7 @@ to start, the import exits 2 and the project is unchanged. A failure after the w
 measuring, is reported as a `not-measured` error (exit 1), because the translations are already in
 place.
 
-To fix an overflow, shorten the translation first. Store screenshots read best with short captions.
+To fix an overflow, shorten the translation first.
 If that is not enough, change the layer, either with the editor's **Fit text** or with:
 
 ```bash

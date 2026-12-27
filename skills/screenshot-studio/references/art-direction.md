@@ -1,4 +1,4 @@
-# Art direction for store screenshots
+# Art direction for product screenshots
 
 Use this when the user wants screenshots that sell: "make it pop", "less boring", "like top apps",
 or a restyle from a reference image. The project guide your run names (otherwise the project's
@@ -10,6 +10,11 @@ screenshots with crop, zoom, and corner radius, device frames, images, rect and 
 stroke, two-stop linear gradients, blur, opacity, rotation, icons, one-level groups, and text shadow.
 If a look needs perspective, masks, radial gradients, or a word in another weight, size, or font, say
 so and offer the closest build.
+
+For each screen, identify the placement before choosing the layout. For a web page, lead with
+the product action or result the visitor needs to see. Check the export at its intended display
+width. One image may be enough. Apply store ordering, search copy and experiments only to store
+listings, even when the project also contains Web screens.
 
 ## Creative directions
 
@@ -201,8 +206,8 @@ aspect ratio and open space each illustration needs only after the sequence work
 1. Outline one line per slide: the user outcome, the capture region that proves it, and the
    treatment, with each headline written first. If you cannot say what changes for the user in about
    eight words, the slide is not understood yet.
-2. Order for the store shelf. Search shows only the first slides (on the App Store one to three, and
-   an app preview video takes one place), so they carry the decision:
+2. For a store listing, lead with the strongest slides. App Store search shows one to three
+   slides and an app preview video takes one place.
    - Slide 1: the strongest reason to choose this product, in the user's words, with the real UI
      that proves it. A session length can describe the activity, never guarantee time to a result.
    - Slides 2–3: the next two reasons to install, or problem → solution.
@@ -225,7 +230,7 @@ aspect ratio and open space each illustration needs only after the sequence work
    show the app in use and overlays do not crowd it out. Google Play asks for real in-app UI, tagline
    text on at most about 20 % of the image, no "#1", "best", "top", "new", sale, discount, award, or
    call-to-action words, and recommends against device imagery.
-5. Captions are search text: use the words users search for, naturally, and translate per locale.
+5. Write store captions using natural search terms in each locale.
 
 ## Copy rules
 
@@ -366,8 +371,8 @@ not import the reference unless the user asks.
 ## Export and look before you finish
 
 Layout JSON is not evidence. After changing a slide, run `screenshots export --screen <screen-id>`
-and open the PNG it wrote at full size and as a store thumbnail (imagine it about 20 % wide). Fix and
-re-export until:
+and open the PNG at full size and at its intended display size (about 20 % wide for a store
+thumbnail). Fix and re-export until:
 
 - the headline reads at thumbnail size and nothing important is clipped or covered, by the
   artboard, the device's camera cutout, or another layer;
@@ -406,8 +411,8 @@ only after the user picks findings.
 
 ## Test it in the store
 
-Store tests are the user's to run; never set one up. For a material change (headlines, slide 1,
-order), hand over a plan: the live listing is the control, the new set the treatment (have the user
+Skip this step for Web. Only the user runs store tests. Never set one up. For a material change
+(headlines, slide 1, order), hand over a plan: the live listing is the control, the new set the treatment (have the user
 copy the current export first, since re-exports replace files); one change per test, slide 1 or the
 headlines first; the exported files; and where: App Store product page optimization (up to three
 treatments, 90 days, no new app version for screenshots, wait for 90 % confidence) or Google Play
