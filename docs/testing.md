@@ -385,5 +385,6 @@ every pull request from `dev` into `main`, and on pull requests into `dev` that 
 the workflow, or either the size check or visual review script. The export job also renders a changed baseline and verifies the before/after artifact.
 
 The landing page is hosted on Cloudflare Pages, whose Git integration runs `pnpm site:build` on every
-push to `main` and publishes `dist/site`. The build copies `site/`, the display font, and the README's
-Make it sell image into `dist/site`; `scripts/build-site.test.ts` covers that in the unit suite.
+push to `main` and publishes `dist/site`. The build copies `site/`, the display font, and the desktop and
+mobile Make it sell comparisons from `docs/images/readme` into `dist/site`. The unit test in
+`scripts/build-site.test.ts` checks the resulting files and references.

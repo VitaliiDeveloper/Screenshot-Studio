@@ -3,14 +3,9 @@ import { copyFileSync, cpSync, mkdirSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-/**
- * Builds the static landing page from `site/` into `dist/site` with the display font it uses and the
- * README's Make it sell image, so the page never keeps its own copy of that image.
- */
-
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const FONT_FILES = ["screenshot-studio-display-extrabold-v1.woff2", "OFL-Inter.txt"];
-const README_IMAGES = ["agent-make-it-sell.png"];
+const README_IMAGES = ["cove", "folio", "paceway"].flatMap((name) => [`${name}.webp`, `${name}-mobile.webp`]);
 
 export interface SiteBuildOptions {
   siteDir?: string;

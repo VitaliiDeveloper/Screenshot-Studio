@@ -32,29 +32,108 @@
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-copy">
         <h1 id="hero-title">From product screenshots to marketing visuals.</h1>
-        <p class="lede"><a href="https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/agents.md#work-with-your-own-agent">Ask your AI agent</a> to draft a set for app stores or the web. Fine-tune the headlines, images and frames on the canvas. Export every size and language in your project with one command.</p>
-        <div class="command" role="group" aria-label="Start command">
-          <code id="start-command">npx -p <span class="nb">@screenshot-studio/cli</span> -p <span class="nb">@screenshot-studio/editor</span> screenshots</code>
-          <button type="button" class="copy" data-copy="start-command">Copy</button>
+        <p class="lede">Give your AI agent a few screenshots. Ask it to write the headlines and lay out a set for app stores or the web. Refine the same project on the canvas and export exact-size PNGs.</p>
+        <div class="hero-actions">
+          <a href="#ways">Start with your agent</a>
+          <a href="#editor">Try the editor</a>
         </div>
-        <p class="fine">Opens the local editor at <code>localhost:4747</code>. Needs Node.js 22.13 or later on macOS, Linux, or Windows. No account or AI provider required. Open source under Apache-2.0.</p>
+        <p class="fine">Open source under Apache-2.0. Your project stays on disk. You can edit and export without an AI account.</p>
       </div>
       <figure class="demo">
-        <div class="artboard">
-          <video muted loop playsinline preload="metadata" poster="assets/demo-poster.webp" width="1280" height="800" aria-describedby="demo-caption">
-            <source src="assets/demo.mp4" type="video/mp4">
-            <source src="assets/demo.webm" type="video/webm">
-          </video>
-          <button type="button" class="pause" hidden>Play demo</button>
-        </div>
-        <figcaption id="demo-caption">Import a project, change a headline and export five PNGs. Recorded with version 0.2.0.</figcaption>
+        <a class="artboard" href="assets/demo.mp4" data-tour>
+          <img src="assets/demo-poster.webp" width="1600" height="1000" alt="The Paceway run screenshot beside desktop and mobile graphics in English and German.">
+          <span class="watch"><span aria-hidden="true">▶</span> Watch with sound <span>0:40</span></span>
+        </a>
+        <figcaption>One draft, two layouts and four PNGs. See the CLI, editor chat and Codex skill in action. <a href="#walkthrough">Chapters and project files</a></figcaption>
       </figure>
+    </section>
+
+    <section id="walkthrough" aria-labelledby="guide-title">
+      <div class="section-head">
+        <h2 id="guide-title">Build the Paceway campaign</h2>
+        <p>Unzip the draft into <code>Paceway</code>. Run <code>ss-studio .</code> in that folder. Use editor chat or the <a href="#ways">skill with your coding agent</a>.</p>
+        <p id="demo-setup"><a href="https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/dev/docs/agents.md#follow-the-paceway-demo">Set up the CLI, editor and skill from dev</a> for these examples. The 0.3.1 npm packages lack two of the fonts.</p>
+        <div class="downloads">
+          <a href="https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/4850ce3e8f3e1c57cda71dc524436adf45a51986/examples/paceway-inputs.zip">Source images</a>
+          <a href="https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/4850ce3e8f3e1c57cda71dc524436adf45a51986/examples/paceway-draft.zip">Editable draft</a>
+          <a href="https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/4850ce3e8f3e1c57cda71dc524436adf45a51986/examples/paceway-final.zip">Finished project</a>
+        </div>
+        <p class="fine">Each ZIP is about 345 KB. Music by Golden Palms, “Sweet Like Sugar” (feat. Brandi Rose).</p>
+      </div>
+      <nav class="chapters" aria-label="Video chapters">
+        <a data-tour href="assets/demo.mp4#t=2.4"><span>0:02</span> Open the draft with the CLI</a>
+        <a data-tour href="assets/demo.mp4#t=7.2"><span>0:07</span> Ask for a headline change in chat</a>
+        <a data-tour href="assets/demo.mp4#t=14.4"><span>0:14</span> Review and keep the edit</a>
+        <a data-tour href="assets/demo.mp4#t=16.8"><span>0:17</span> Zoom in on the live pace</a>
+        <a data-tour href="assets/demo.mp4#t=20.4"><span>0:20</span> Install and use the Codex skill</a>
+        <a data-tour href="assets/demo.mp4#t=27"><span>0:27</span> Compare the German layouts</a>
+        <a data-tour href="assets/demo.mp4#t=29.4"><span>0:29</span> Check and export four PNGs from the CLI</a>
+      </nav>
+    </section>
+
+    <dialog class="player" aria-label="Paceway walkthrough">
+      <div>
+        <strong>Paceway walkthrough</strong>
+        <button type="button" aria-label="Close walkthrough" autofocus>Close</button>
+      </div>
+      <video playsinline controls preload="none" width="1440" height="900" aria-label="Edit and export a Paceway campaign with the CLI, editor chat and Codex skill">
+        <source src="assets/demo.mp4" type="video/mp4">
+        <source src="assets/demo.webm" type="video/webm">
+        <track kind="descriptions" src="assets/demo.vtt" srclang="en" label="Instructions in English">
+      </video>
+      <p class="step-copy"></p>
+    </dialog>
+
+    <section class="agent" id="agent" aria-labelledby="agent-title">
+      <div class="agent-intro">
+        <div>
+          <h2 id="agent-title">Ask an agent to make it sell</h2>
+          <p>Attach your screenshots in the Agent panel and choose <strong>Make it sell</strong>. The agent pairs each headline with a detail from your app. Use <strong>Run critic</strong> to review the set, then pick the edits to apply.</p>
+        </div>
+        <a href="https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/dev/docs/agents.md#make-screenshots-that-sell">How to brief your agent</a>
+      </div>
+      <div class="examples" role="group" aria-label="Compare agent examples">
+        <label><input type="radio" name="example" value="cove" checked>Cove<span> · Sleep</span></label>
+        <figure>
+          <picture class="artboard">
+            <source media="(max-width: 700px)" srcset="assets/cove-mobile.webp" width="1104" height="1816">
+            <img src="assets/cove.webp" width="2320" height="924" alt="Cove’s original screens beside three illustrated slides. Each keeps the relevant meditation, breathing or sound controls visible." loading="lazy">
+          </picture>
+          <figcaption>
+            A meditation session, breathing timer and sound mixer become three scenes in a bedtime routine.
+            <a href="https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/3e0b4ff880ff6f02a769be7869ef001ad7404d3c/examples/cove.zip">Edit Cove (ZIP, 5.8 MB)</a>
+          </figcaption>
+        </figure>
+        <label><input type="radio" name="example" value="folio">Folio<span> · Planning</span></label>
+        <figure>
+          <picture class="artboard">
+            <source media="(max-width: 700px)" srcset="assets/folio-mobile.webp" width="1104" height="1816">
+            <img src="assets/folio.webp" width="2320" height="924" alt="Folio’s task list, calendar and focus timer beside a paper city, a train and a quiet room that connect the three slides." loading="lazy">
+          </picture>
+          <figcaption>
+            The same task moves from a morning list to the calendar and into a focus session.
+            <a href="https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/3e0b4ff880ff6f02a769be7869ef001ad7404d3c/examples/folio.zip">Edit Folio (ZIP, 6.8 MB)</a>
+          </figcaption>
+        </figure>
+        <label><input type="radio" name="example" value="paceway">Paceway<span> · Running</span></label>
+        <figure>
+          <picture class="artboard">
+            <source media="(max-width: 700px)" srcset="assets/paceway-mobile.webp" width="1104" height="1816">
+            <img src="assets/paceway.webp" width="2320" height="924" alt="Paceway’s live interval, workout plan and splits beside three running illustrations that highlight the relevant numbers." loading="lazy">
+          </picture>
+          <figcaption>
+            A runner can check their pace, see when to ease off and find their fastest kilometre.
+            <a href="https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/3e0b4ff880ff6f02a769be7869ef001ad7404d3c/examples/paceway.zip">Edit Paceway (ZIP, 6.0 MB)</a>
+          </figcaption>
+        </figure>
+      </div>
+      <p class="fine">We chose one of three runs per app. Each used <strong>Illustrate with Codex</strong> and one round of critique. Import the ZIP in the <a href="#demo-setup">dev editor</a> to edit the set with its artwork and fonts.</p>
     </section>
 
     <section class="multiply" aria-labelledby="multiply-title">
       <div class="section-head">
         <h2 id="multiply-title">One project. The whole set.</h2>
-        <p>Below is one project exported with a single <code>screenshots export</code>: three connected iPhone slides in three iPhone sizes and three languages, plus a Google Play phone screen and a web screen in each language. Arabic lays itself out right to left from the same project.</p>
+        <p>We exported Paceway in three iPhone sizes, plus a Google Play graphic and a desktop banner. The headlines are in English, German and Arabic. The app screenshots stay in English.</p>
       </div>
 
       <div class="set">
@@ -62,31 +141,31 @@
           <figure class="set-row">
             <figcaption><span class="locale">EN</span> English</figcaption>
             <div class="strip">
-              <img src="assets/set/en-01.webp" width="400" height="870" alt="Slide 1, English: Ship it. Fast, reliable shipping.">
-              <img src="assets/set/en-02.webp" width="400" height="870" alt="Slide 2, English: Save fast. Create shipments in seconds." loading="lazy">
-              <img src="assets/set/en-03.webp" width="400" height="870" alt="Slide 3, English: Stay organized. Every delivery in one place." loading="lazy">
+              <img src="assets/set/en-01.webp" width="400" height="870" alt="Paceway, English slide 1: Stay on pace">
+              <img src="assets/set/en-02.webp" width="400" height="870" alt="Paceway, English slide 2: Know when to ease off" loading="lazy">
+              <img src="assets/set/en-03.webp" width="400" height="870" alt="Paceway, English slide 3: Find your fastest km" loading="lazy">
             </div>
           </figure>
           <figure class="set-row">
             <figcaption><span class="locale">DE</span> German</figcaption>
             <div class="strip">
-              <img src="assets/set/de-01.webp" width="400" height="870" alt="Slide 1, German: Los geht's. Zuverlässig versenden." loading="lazy">
-              <img src="assets/set/de-02.webp" width="400" height="870" alt="Slide 2, German: Fix erledigt. Versand in Sekunden." loading="lazy">
-              <img src="assets/set/de-03.webp" width="400" height="870" alt="Slide 3, German: Alles im Blick. Jede Lieferung an einem Ort." loading="lazy">
+              <img src="assets/set/de-01.webp" width="400" height="870" alt="Paceway, German slide 1: Halte dein Tempo" loading="lazy">
+              <img src="assets/set/de-02.webp" width="400" height="870" alt="Paceway, German slide 2: Zeit für eine Pause" loading="lazy">
+              <img src="assets/set/de-03.webp" width="400" height="870" alt="Paceway, German slide 3: Dein bester Kilometer" loading="lazy">
             </div>
           </figure>
           <figure class="set-row">
             <figcaption><span class="locale">AR</span> Arabic, right to left</figcaption>
             <div class="strip" dir="rtl">
-              <img src="assets/set/ar-01.webp" width="400" height="870" alt="Slide 1, Arabic, laid out right to left." loading="lazy">
-              <img src="assets/set/ar-02.webp" width="400" height="870" alt="Slide 2, Arabic, laid out right to left." loading="lazy">
-              <img src="assets/set/ar-03.webp" width="400" height="870" alt="Slide 3, Arabic, laid out right to left." loading="lazy">
+              <img src="assets/set/ar-01.webp" width="400" height="870" alt="Paceway, Arabic slide 1: حافظ على وتيرتك" loading="lazy">
+              <img src="assets/set/ar-02.webp" width="400" height="870" alt="Paceway, Arabic slide 2: متى تخفف السرعة؟" loading="lazy">
+              <img src="assets/set/ar-03.webp" width="400" height="870" alt="Paceway, Arabic slide 3: أسرع كيلومتر لك" loading="lazy">
             </div>
           </figure>
         </div>
 
         <aside class="set-sizes" aria-label="Sizes in this export">
-          <h3>Each slide, at each size</h3>
+          <h3>Sizes in this campaign</h3>
           <ul class="sizes">
             <li><span class="size-name">iPhone 6.9″</span> <span class="measure"><span>1320 × 2868</span></span></li>
             <li><span class="size-name">iPhone 6.5″</span> <span class="measure"><span>1284 × 2778</span></span></li>
@@ -95,8 +174,8 @@
             <li><span class="size-name">Web desktop</span> <span class="measure"><span>1920 × 1080</span></span></li>
           </ul>
           <div class="extras">
-            <img src="assets/set/en-play.webp" width="400" height="711" alt="Google Play phone screen from the same project." loading="lazy">
-            <img src="assets/set/en-web.webp" width="960" height="540" alt="Web desktop screen from the same project." loading="lazy">
+            <img src="assets/set/en-play.webp" width="400" height="711" alt="Paceway Google Play graphic with the live pace below the runner." loading="lazy">
+            <img src="assets/set/en-web.webp" width="960" height="540" alt="Paceway desktop graphic with the live pace beside the runner." loading="lazy">
           </div>
         </aside>
       </div>
@@ -104,12 +183,12 @@
       <p class="equation" aria-label="3 languages times, 3 slides times 3 iPhone sizes plus 1 Google Play screen plus 1 web screen, equals 33 PNG files">
         <span>3 languages</span> × (<span>3 slides</span> × <span>3 iPhone sizes</span> + <span>Google Play</span> + <span>web</span>) = <strong>33 PNGs</strong>
       </p>
-      <p class="fine">A copy of the repository's <code>connected-launch</code> example. Two languages and two sizes were added with the CLI; the images are the exported PNGs, scaled down for this page.</p>
+      <p class="fine"><a href="https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/349ded571db5a293ab86824880d4d17dfb023edc/examples/paceway-campaign.zip">Download the full campaign (ZIP, 6.7 MB)</a> and run <code>screenshots export</code> with the <a href="#demo-setup">CLI from dev</a> in the extracted folder to render all 33 PNGs. The images above are scaled down.</p>
 
       <div class="loop">
         <div>
-          <h3>Next release, the same three commands</h3>
-          <p>Capture new app screens from a booted iOS Simulator or an Android device straight into the slides that use them, check, and export the whole set again. Nothing is laid out twice.</p>
+          <h3>Refresh a capture for the next release</h3>
+          <p>For a project with an iOS capture named <code>home</code>, refresh it from a running simulator. Then check the layouts and export the set again.</p>
         </div>
         <pre><code><span class="c"># swap new app pixels into the screens that already use them</span>
 screenshots capture ios --locale en --name home --refresh
@@ -129,18 +208,28 @@ screenshots export</code></pre>
       <div class="way way-main">
         <div>
           <h3>Your own coding agent</h3>
-          <p>Install the CLI and the Screenshot Studio skill. Give your agent a product capture, a destination and one benefit to show.</p>
-          <a href="https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/agents.md#work-with-your-own-agent">Set up your agent</a>
+          <p>For your own captures, install the CLI and skill with Node.js 22.13 or later. For these examples, use the <a href="#demo-setup">dev setup</a>. Start a fresh session in your project folder. In Codex, invoke <code>$screenshot-studio</code>. In Claude Code, use <code>/screenshot-studio</code>.</p>
+          <a href="https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/dev/docs/agents.md#work-with-your-own-agent">Set up your agent</a>
         </div>
-        <pre><code>npm install --global @screenshot-studio/cli
-npx skills add VitaliiDeveloper/Screenshot-Studio --skill screenshot-studio -g</code></pre>
+        <div class="agent-start">
+          <pre><code>npm install --global @screenshot-studio/cli
+npx skills add VitaliiDeveloper/Screenshot-Studio --skill screenshot-studio -g
+screenshots setup</code></pre>
+          <div class="command" role="group" aria-label="Example agent prompt">
+            <p id="agent-prompt">Turn my screenshots into a landing page graphic. Suggest two headlines, wait for me to choose, then build an editable layout and export a PNG.</p>
+            <button type="button" class="copy" data-copy="agent-prompt" aria-label="Copy example prompt">Copy</button>
+          </div>
+        </div>
       </div>
 
       <ul class="way-grid">
-        <li>
+        <li id="editor">
           <h3>The editor</h3>
-          <p>Lay out screens on the canvas, switch sizes and languages, and download the selected PNGs in a single ZIP.</p>
-          <a href="https://github.com/VitaliiDeveloper/Screenshot-Studio#with-the-editor">Open the editor</a>
+          <p>Try the editor at <code>localhost:4747</code> with Node.js 22.13 or later. To run the CLI alongside it, <a href="https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/dev/docs/install.md">install the CLI and editor</a>.</p>
+          <div class="command" role="group" aria-label="Start the editor">
+            <code id="start-command">npx -p @screenshot-studio/cli -p @screenshot-studio/editor screenshots</code>
+            <button type="button" class="copy" data-copy="start-command">Copy</button>
+          </div>
         </li>
         <li>
           <h3>Only the CLI</h3>
@@ -148,14 +237,14 @@ npx skills add VitaliiDeveloper/Screenshot-Studio --skill screenshot-studio -g</
           <pre><code>npx @screenshot-studio/cli export</code></pre>
         </li>
         <li>
-          <h3>An MCP client</h3>
-          <p>Claude Desktop, Cursor, VS Code, and other MCP clients get the same validated edits, checks, and exports as tools. It never uploads.</p>
+          <h3>Optional MCP connection</h3>
+          <p>Connect a client that uses MCP tools for an existing project. The CLI, agent skill and editor chat all work without this connection.</p>
           <pre><code>screenshots mcp --project ./my-app-screenshots</code></pre>
         </li>
         <li>
           <h3>The Agent panel in the editor</h3>
-          <p>Runs Claude Code or Codex with your own subscription, shows which screens a run changed, and undoes the whole run in one step. On Windows it runs Codex only.</p>
-          <a href="https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/agents.md#use-an-agent-in-the-editor">Agent panel</a>
+          <p>Use a signed-in Claude Code or Codex CLI. The panel loads the guides automatically. Review edits before keeping them. On Windows, use Codex.</p>
+          <a href="https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/dev/docs/agents.md#use-an-agent-in-the-editor">Agent panel</a>
         </li>
         <li>
           <h3>CI with the GitHub Action</h3>
@@ -172,46 +261,27 @@ npx skills add VitaliiDeveloper/Screenshot-Studio --skill screenshot-studio -g</
       <p class="install fine">Install with npm or <code>brew install vitaliideveloper/tap/screenshot-studio</code>, or try the editor with <code>npx</code>. Editing needs no browser download. Run <code>screenshots setup</code> once to install the pinned Chromium build for PNG export (about 300 MB). The CLI can also export with your installed Chrome or Edge (<code>--browser chrome</code> or <code>--browser msedge</code>).</p>
     </section>
 
-    <section class="agent" aria-labelledby="agent-title">
-      <div class="agent-copy">
-        <h2 id="agent-title">Ask an agent to make it sell</h2>
-        <p><strong>Make it sell</strong> writes an art brief from your app's icon, captures, and brief, then gives each slide one headline of 2–6 words that says what changes for the user and shows that promise in a capture, or asks you for the missing one. <strong>Run critic</strong> reviews the set, and nothing changes until you choose which findings to apply.</p>
-        <p>For a significant change to an App Store or Google Play listing, the agent can suggest a test against the live listing. You decide whether to run it.</p>
-        <a href="https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/agents.md#make-screenshots-that-sell">How Make it sell works</a>
-      </div>
-      <figure class="agent-figure">
-        <div class="artboard">
-          <img src="assets/agent-make-it-sell.png" width="1400" height="2216" alt="A typical self-made iPhone set, the same captures after Make it sell with Claude Code, and the Google Play set from the same run." loading="lazy">
-        </div>
-        <figcaption>Top row: a typical self-made iPhone set. Below it: one Make it sell run with Claude Code on Opus 5.5, two critic passes, and three short follow-ups, for the App Store and Google Play.</figcaption>
-      </figure>
-    </section>
-
     <section class="check" aria-labelledby="check-title">
       <div class="section-head">
-        <h2 id="check-title">Problems show up before the store sees them</h2>
-        <p><code>screenshots check --render</code> measures every text box with the renderer. While the set above was being built, the first German copy did not fit; the import and the check named the screen, size, and language before anything was exported. In CI the same check fails the pull request.</p>
+        <h2 id="check-title">Catch text that won’t fit</h2>
+        <p>We tried “Halte dein persönliches” on the first line of Paceway’s German web headline. It overflowed on desktop. Ask your agent to run <code>screenshots check --render --strict</code> before export. The check names the affected layer and exits with an error even for warnings.</p>
       </div>
-      <pre class="terminal"><code><span class="p">$</span> screenshots translate import de.json --render
-Written 23, skipped 0, unchanged 0
-<span class="warn">Fit [de]: 6 errors, 9 warnings (measured with the renderer)</span>
-
-<span class="p">$</span> screenshots check --render
+      <pre class="terminal"><code><span class="p">$</span> screenshots check --render --strict
 Layout default "Default"
-<span class="warn">warning  text-overflow</span>  Text overflows its layer box  [screen=a843a27e-… size=6.3 locale=de …]
-<span class="c">…</span>
+<span class="warn">warning  text-overflow</span>  Text overflows its layer box  [screen=c2d55710-… size=desktop-1920 locale=de element=d4539e14-…]
+1 warning
 
-<span class="c"># shorter German copy, then:</span>
-<span class="p">$</span> screenshots check --render
+<span class="c"># After shortening the first line to “Halte dein”</span>
+<span class="p">$</span> screenshots check --render --strict
 Layout default "Default"
 <span class="ok">No issues</span></code></pre>
-      <p class="fine">Output from building the example above, shortened where marked with …</p>
+      <p class="fine">Output from the Paceway web project. Screen and layer IDs are shortened.</p>
     </section>
 
     <section class="facts" aria-label="At a glance">
       <ul>
-        <li><strong>No account</strong> and no cloud service</li>
-        <li><strong>Runs offline</strong> after the one-time Chromium download</li>
+        <li><strong>No Studio account</strong> required. Sign in to your provider for AI features.</li>
+        <li><strong>Edit and export offline</strong> after the Chromium download</li>
         <li><strong>macOS, Linux, and Windows</strong> for the editor and the CLI</li>
         <li><strong>Open source</strong> under Apache-2.0</li>
       </ul>
