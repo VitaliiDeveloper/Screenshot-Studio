@@ -74,7 +74,8 @@ the shopper sees, even when two apps share a category.
 Choose a base, headline ink and one emphasis colour. Name the visible source of each.
 Give the largest colour area to what defines the experience. A garnish, tiny icon or status
 indicator rarely justifies the whole background. A light interface can sit on a light field
-when a frame or a visible change of tone separates the edges. Choose a colour rhythm from the content. Changing scenes can move between related fields.
+when a frame or a change of tone separates the edges. Let the content guide colour changes.
+Changing scenes can move between related fields.
 When the point is to compare states, keep the same reference colour so a decorative shift
 cannot imply a new data category. Check contrast on every ground.
 
@@ -93,22 +94,26 @@ room for the proof. Keep the brand's own type when supplied. For offline headlin
 | `Screenshot Studio Display` | Inter Display keeps a precise comparison or a sober promise direct |
 
 Without new art, express the direction through crop, type and colour. With generation approved,
-consider **two different ways of making the same scene**. Choose the technique whose marks
-communicate the benefit at thumbnail size. A small UI icon can suggest a subject. Let the
-shopper’s need decide how to draw it. For example, a journey can sell atmosphere through a
-painted horizon or precision through a sharply folded paper route.
+pick **one technique for this set** before choosing the illustrated objects. Start
+with the decision the captures help the shopper make. A place in a progress tracker and the
+same place in a travel journal can call for different materials. The first sells measurable
+progress, the second a sense of being there.
 
-| Visual job | Technique and visible marks |
-|---|---|
-| Convey flavour, light or a sense of place | Opaque gouache with loaded brush edges, broad overlapping colour and a few bright strokes |
-| Explain a split, sequence or comparison | Axonometric paper construction with straight folds, aligned planes and short directional shadows |
-| Make a quick action feel forceful | Two-ink screen print with hard silhouettes, offset overprints and coarse halftone shadows |
-| Give a quiet moment space | Translucent watercolour washes with pooled edges, soft depth and untouched negative space |
-| Make a repeated habit feel approachable | Hand-built clay with rounded volumes, thumbprints and soft contact shadows |
-| Reveal how a tool or part works | Technical pen drawing with tapered contours, sparse hatching and an exploded view |
+| Evidence across the set | How to make the pictures | What should survive at thumbnail size |
+|---|---|---|
+| Quantities, comparisons, thresholds or progress toward a target | Build the scene from folded paper or cut card. Use crisp planes with short cast shadows and clean edges. | A stepped silhouette, layered depth and hard folds |
+| Photography, food or crafted objects where texture is the appeal | Paint in opaque gouache with loaded brush edges and selective highlights. | Broad overlapping strokes and tactile surfaces |
+| Speed, beats or competitive action | Print in two inks with offset overprints and coarse halftones. | Directional silhouettes and hard shadows |
+| Quiet routines, light or atmosphere | Wash translucent watercolour into open paper. | Pooled edges and soft shifts of tone |
+| Learning through play or practising a habit | Model rounded clay forms with thumbprints and contact shadows. | Tactile volumes and expressive poses |
+| Assembly, precision or the way a tool works | Draw with a technical pen using tapered contours and sparse hatching. | Separated parts and clear construction lines |
 
-In the brief, name the technique, two marks that distinguish it and the reason it fits.
-Carry those marks, scale, light and palette into every image prompt. Vary the action and
+For a hybrid, follow the main promise across the set. Honour explicit direction and existing
+brand art. In the brief, tie the medium to two product cues and say why a plausible alternative
+would weaken the message. An incidental object or accent colour cannot decide the medium.
+In each image prompt, name the material, two visible marks and a
+conflicting treatment to exclude. For folded paper ask for sharp creases, block shadows and
+no painted gradients or brush texture. Keep the chosen palette and lighting. Vary the action and
 silhouette across the set. Specify where the art meets the capture and where to leave space.
 Avoid default sticker outlines, generic grain and unrelated decoration. Keep numbers, controls,
 lettering and factual comparisons in the real capture or editable layers.
@@ -148,13 +153,19 @@ different benefits? Choose an anchor from the shape and position of the evidence
 - When the full screen context matters, bring a framed phone up from the bottom. Let the
   caption and scene share the open area above, side by side if both stay readable.
 
-For three different benefits, use at least two of these capture placements. Give the opening
-and closing proof different anchors. If all three phones rise from the bottom, recompose the
-best self-contained detail before requesting art. Moving the headline or illustration alone
-leaves the product in the same position. Keep the grid and type consistent. Specify the pose,
-aspect ratio and negative space each illustration needs. Preserve matched geometry for direct
-comparisons or a user request. If another crop would hide proof or cut a control, retain the
-safe framing and explain which detail requires it.
+Before requesting art, read **each adjacent pair** in order, including across groups of three.
+For every slide name the position of the proof (top, middle or bottom), the dominant element
+and the top-to-bottom reading order. Give neighbours a different proof position and a different
+silhouette. For example, a headline above an enlarged detail with art underneath can bridge
+a bottom phone and a close-up at the top. Keep the opening and closing compositions distinct.
+
+If neighbours repeat, change the placement of the more self-contained result, then check both
+sides of that slide. A new picture, a different bezel, a colour swap or a small offset still
+leaves the same layout. Preserve readable UI, margins and a consistent type system. If moving
+the capture would cut a control or hide the proof, change the dominant area and reading order
+instead, for example by pairing the caption and illustration across a row. Explain any unavoidable
+repeat. Keep matched geometry for direct comparisons or explicit user requests. Plan the pose,
+aspect ratio and open space each illustration needs only after the sequence works.
 
 ## Story and proof
 
@@ -333,10 +344,10 @@ re-export until:
   thumbnail;
 - on the contact sheet, squint at the largest colour areas. Can you trace them to the product?
   Check that every UI edge still separates, including on lighter slides. Then ignore colour
-  and words. Compare the first and last captures as well as neighbours. Check the actual
-  frame and crop positions with `element get`. If all proof still sits below the artwork,
-  move the clearest self-contained region above it and re-export. Keep the safe framing
-  exceptions in "Block out the captures first";
+  and words. Compare slides 1–2, 2–3 and so on through the last slide, also after revisions.
+  Check the actual frame and crop positions with `element get`. If adjacent benefits repeat
+  a layout, recompose one using "Block out the captures first", re-export and recheck both
+  neighbours. Check the opening against the closer too;
 - inspect the actual art at thumbnail size. Can you identify the technique from its edges,
   tone and depth without reading the prompt? If the marks disappear, simplify the surrounding
   composition and give the strongest silhouette more room. Keep approval and generation limits;

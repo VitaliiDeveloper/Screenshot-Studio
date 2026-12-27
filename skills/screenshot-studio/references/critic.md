@@ -89,12 +89,14 @@ Check in this order; the first items cost the most installs.
    argument.
 7. **One system, made for this app.** Compare type, palette, grid, margins and device style with
    `element get`. Preserve deliberate changes in scale and placement that make each benefit easier
-   to see. Flag accidental drift or a repeated layout that buries different kinds of evidence.
-   Name the slide, the proof that should lead and how to bring it forward. For a weak headline,
-   first try shorter copy, a stronger line break or larger type in its current position. Before
-   recommending a move, check the whole strip. If that would leave three identical compositions,
-   propose a way to keep the visual change while fixing the issue. Respect matched layouts for
-   comparisons and explicit user requests.
+   to see. Inspect **every adjacent pair** (1–2, 2–3 and onward) with words and colours hidden
+   mentally. Compare where the proof sits, what dominates and the reading order. A repeated
+   composition across different benefits is a finding even when another slide breaks the pattern.
+   A changed illustration, frame or small offset alone cannot resolve it. Name both slides and
+   suggest a new position for the more self-contained detail or a change in hierarchy if moving
+   it would hide proof.
+   Check the proposed fix against both neighbours. Preserve deliberate matched comparisons
+   and explicit user requests. Try copy fixes in place before moving a strong composition.
    The palette and content come from the app (its icon, its UI, its real data); a set that would pass
    for another app's with the name covered is a finding. So is a set with no idea you can point at on
    each slide ("The set's idea" in `art-direction.md`); a shared palette or a recurring product alone
@@ -102,8 +104,10 @@ Check in this order; the first items cost the most installs.
    thing you notice, the feeling it creates and the cue that identifies this app. If swapping in
    another app's screens would leave the idea intact, propose a stronger focal point from the
    actual content. For an illustrated direction, test whether the approved character or motif
-   reads at a glance and advances the story. Enlarge or reposition tiny corner art before
-   recommending a different direction. An illustration repeated inside the UI can reinforce identity.
+   reads at a glance and advances the story. Judge the material from visible edges and shadows.
+   Does it reinforce the product's main benefit across the set? Flag a mismatch with a visible
+   example. Work with the approved art and generation limits. Enlarge or reposition tiny corner
+   art before recommending a different direction. Art repeated inside the UI can reinforce identity.
 8. **Search text.** Captions contain the words users would search for, written naturally, and each
    locale has captions in its own language.
 9. **Craft.** Alignment and margins consistent; rotations and bleeds look intentional; no awkward
