@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 
 export function isStrongQuotedETag(value: string): boolean {
   if (value.length < 3 || value[0] !== '"' || value.at(-1) !== '"') return false;

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { expect, it } from "vitest";

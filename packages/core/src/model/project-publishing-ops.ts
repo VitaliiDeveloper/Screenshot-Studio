@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { Project as ProjectSchema, Publishing, type Project } from "./schema.js";
 
 /** Per store: a value sets it, null clears it, an omitted key keeps it. */

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 
 import { useRef, type ReactNode } from "react";
 import { Plus, X } from "lucide-react";

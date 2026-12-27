@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { splitsSurrogatePair } from "./schema-project-rules.js";
 import { TEXT_FRAGMENTS_MAX, type TextElement, type TextFragment } from "./schema.js";
 

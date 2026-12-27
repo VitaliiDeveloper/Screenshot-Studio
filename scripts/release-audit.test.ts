@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -124,6 +124,7 @@ describe("release package audit", () => {
     expect(notice).toContain("Copyright (c) Devon Govett <devongovett@gmail.com>");
     expect(notice).toContain("Copyright 2013 Google Inc. All Rights Reserved.");
     expect(notice).toContain("Apache License\n                           Version 2.0");
+    expect(notice).not.toContain("Screenshot Studio Community License");
     await expect(licenseTexts(root, { ...manifest, author: "Unexpected author" }))
       .rejects.toThrow(/author metadata drifted/);
     await expect(licenseTexts(root, { ...manifest, license: "ISC" }))

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { copyFileSync, cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -25,9 +25,9 @@ export function buildSite(options: SiteBuildOptions = {}): { outDir: string } {
   cpSync(siteDir, outDir, { recursive: true });
   if (options.commitSha && /^[a-f0-9]{40}$/u.test(options.commitSha)) {
     const index = join(outDir, "index.html");
-    const docs = "https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/";
+    const blob = "https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/";
     const html = readFileSync(index, "utf8");
-    writeFileSync(index, html.replaceAll(`${docs}main/docs/`, `${docs}${options.commitSha}/docs/`));
+    writeFileSync(index, html.replaceAll(`${blob}main/`, `${blob}${options.commitSha}/`));
   }
   mkdirSync(join(outDir, "fonts"), { recursive: true });
   for (const font of FONT_FILES) copyFileSync(join(fontsDir, font), join(outDir, "fonts", font));

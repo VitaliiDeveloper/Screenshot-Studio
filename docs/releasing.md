@@ -90,7 +90,10 @@ For the exact commit and artifact proposed for publication:
    launch, and exact-export smoke. After publication, compare it with `npm view … dist.integrity`; do not treat
    a separate SHA-256 checksum as equivalent.
 6. Review `THIRD_PARTY_NOTICES.md`, runtime dependency licenses, current Apple, Google, and
-   Microsoft Store rules, `SECURITY.md`, and the limitations below.
+   Microsoft Store rules, `SECURITY.md`, and the limitations below. Confirm the rights to
+   distribute contributions under both the [community and paid terms](../LICENSE). Use a new
+   version for the first Community License release. The published 0.3.1 packages remain Apache-2.0.
+   Keep the Homebrew tap's license metadata in sync when updating its package pin.
 7. Confirm control of the `@screenshot-studio` npm scope, registry authentication, public access,
    release notes, rollback ownership, and announcement timing.
 

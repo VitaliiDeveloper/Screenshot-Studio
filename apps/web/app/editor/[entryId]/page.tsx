@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { EditorRouteBootstrap } from "@web/app/editor/editor-route-bootstrap";
 
 export default async function ProjectEditorPage({

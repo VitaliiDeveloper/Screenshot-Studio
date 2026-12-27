@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { mkdir, writeFile, access, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parseStoreSpecs, type StoreSpecs } from "@screenshot-studio/core/export";

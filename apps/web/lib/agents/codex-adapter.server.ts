@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { MAKE_IT_SELL } from "@screenshot-studio/core/agent-prompts";
 import { isRecord } from "@web/lib/json-guards.js";
 import {

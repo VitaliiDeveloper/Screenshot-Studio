@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { readdir, readFile, realpath, rm, stat } from "node:fs/promises";
 import { basename, join, relative } from "node:path";
 import { describe, expect, it } from "vitest";

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { dirname, join } from "node:path";
 import { isRecord } from "@web/lib/json-guards.js";
 import type {

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { spawn, type ChildProcess } from "node:child_process";
 import { mkdir, readdir, stat, symlink, utimes } from "node:fs/promises";
 import { join } from "node:path";

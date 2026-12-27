@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { ICON_IDS, type IconId } from "./schema.js";
 
 /** Trusted normalised SVG path data. Documents persist only these stable ids, never raw markup. */

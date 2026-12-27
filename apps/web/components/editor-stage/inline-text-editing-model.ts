@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import type { CSSProperties } from "react";
 import { remapFragments, type LayoutDirection, type TextElement, type TextFragment } from "@screenshot-studio/core/model";
 

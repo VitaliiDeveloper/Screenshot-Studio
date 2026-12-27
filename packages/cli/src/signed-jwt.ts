@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 
 function base64url(value: string | Buffer): string {
   return Buffer.from(value).toString("base64url");

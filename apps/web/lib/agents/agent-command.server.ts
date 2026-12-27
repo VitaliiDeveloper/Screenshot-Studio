@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { closeSync, openSync, readSync, statSync } from "node:fs";
 import { win32 } from "node:path";
 

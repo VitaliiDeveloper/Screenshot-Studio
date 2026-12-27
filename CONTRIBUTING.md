@@ -111,7 +111,7 @@ and CLI pixels on the shared browser renderer.
 
 1. Open an issue for behavior that changes the schema, renderer, export, or documented product contract.
 2. Keep the patch to one concern and add the smallest practical regression test.
-3. Add `SPDX-License-Identifier: Apache-2.0` to new authored `.ts`, `.tsx`, and `.mjs` source files.
+3. Add `SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0` to new authored `.ts`, `.tsx`, and `.mjs` source files.
    Do not add text headers to JSON, media, vendored/generated files, lockfiles, or third-party fonts.
 4. Start with the narrow package test that covers the changed behavior. Add or run an exact E2E
    file only when that behavior requires a real browser, render host, or packed consumer. Do not run
@@ -136,6 +136,11 @@ Commit subjects use `feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `build:`, `c
 
 ## License
 
-The project is licensed under Apache-2.0. Unless you explicitly state otherwise, a contribution
-intentionally submitted for inclusion is provided under that same license, as described in
-`LICENSE`. Preserve applicable notices and keep third-party license texts with their assets.
+Read section 6 of the [Screenshot Studio Community License 1.0](LICENSE) before submitting
+changes. Anyone can build, modify and test the project to contribute, including people at
+companies. That permission only covers contribution work.
+
+You keep ownership of your contribution. By submitting it for inclusion you grant Vitalii
+Lavreniuk the rights to modify, distribute, sublicense and sell it as part of Screenshot Studio
+and its derivatives, including under commercial terms. Make sure you have the right to grant
+these permissions, including any employer approval. Preserve third-party licenses and notices.

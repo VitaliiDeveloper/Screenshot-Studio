@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { migrateProjectFile } from "@screenshot-studio/cli/project-migration-service";
 import { withAgentRunFence } from "@web/lib/agents/agent-run-guard.server.js";
 import { isStrongQuotedETag } from "@web/lib/http-etag.js";

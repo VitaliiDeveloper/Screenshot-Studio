@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 
 // Project, library entry, and project deletion ids the editor mints and accepts. Client and server
 // code both import these, so the two sides always validate the same shapes.

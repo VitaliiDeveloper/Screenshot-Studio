@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { afterEach, describe, expect, it } from "vitest";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join, relative } from "node:path";
@@ -31,10 +31,22 @@ describe("SPDX source collection", () => {
       .toEqual(["nested/my-worktree-tools/kept.tsx", "src/authored.ts"]);
   });
 
+  it("reports conflicting licenses without adding a second grant in write mode", async () => {
+    const rootPath = await makeTempRoot("check-spdx-");
+    const previous = "// SPDX-License-Identifier: Apache-2.0\n";
+    await source(rootPath, "old.ts", previous);
+    await source(rootPath, "both.ts", `${previous}// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0\n`);
+
+    const result = await checkSpdx({ root: rootPath, write: true });
+    expect(result.missing).toEqual(["both.ts", "old.ts"]);
+    expect(result.updated).toEqual([]);
+    expect(await readFile(join(rootPath, "old.ts"), "utf8")).toBe(previous);
+  });
+
   it("checks relative paths and write mode preserves a shebang", async () => {
     const rootPath = await makeTempRoot("check-spdx-");
     await source(rootPath, "bin/tool.mjs", "#!/usr/bin/env node\nconsole.log('ok');\n");
-    await source(rootPath, "src/good.ts", "// SPDX-License-Identifier: Apache-2.0\nexport {};\n");
+    await source(rootPath, "src/good.ts", "// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0\nexport {};\n");
 
     const checked = await checkSpdx({ root: rootPath, write: false });
     expect(checked.missing).toEqual(["bin/tool.mjs"]);
@@ -43,7 +55,7 @@ describe("SPDX source collection", () => {
     expect(written.missing).toEqual([]);
     expect(written.updated).toEqual(["bin/tool.mjs"]);
     expect(await readFile(join(rootPath, "bin/tool.mjs"), "utf8")).toBe(
-      "#!/usr/bin/env node\n// SPDX-License-Identifier: Apache-2.0\nconsole.log('ok');\n",
+      "#!/usr/bin/env node\n// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0\nconsole.log('ok');\n",
     );
   });
 });

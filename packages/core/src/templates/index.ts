@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 export { ScreenTemplate, TemplatePack, parseTemplateJson } from "./schemas.js";
 export {
   BUILT_IN_PROJECT_STARTER_IDS,

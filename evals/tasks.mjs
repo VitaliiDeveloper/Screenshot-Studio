@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 const launch = "connected-launch";
 const delivery = "rtl-delivery";
 export const exportName = "export/web-desktop-desktop-1920-locale-en.frame-gallery-web.png";

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { vi } from "vitest";
 import { ManagedProjectNotFoundError } from "@web/lib/managed-projects/managed-project-repository.server.js";
 import type { LocalFileProjectSourceAdapter } from "./project-session.server.js";

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { Project } from "./schema.js";
 
 /** Raised when a project fails schema validation. Carries the human-readable validator report. */

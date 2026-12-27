@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { ARCHITECTURE_DOC as DOC } from "./locations.mjs";
 
 // apps/web areas. The contract every area follows is described beside AREAS in ./areas.mjs.

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import type { Project } from "@screenshot-studio/core/model";
 import { cancelRunsOnShutdown } from "./agent-run-shutdown.server.js";
 import type { AgentRunOutcome } from "./agent-session.server.js";

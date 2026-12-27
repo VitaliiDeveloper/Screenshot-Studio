@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import type { ActiveProjectSelection } from "@web/lib/clients/project-session.js";
 import { openProjectLibraryEntry } from "@web/lib/clients/project-library-client.js";
 import {

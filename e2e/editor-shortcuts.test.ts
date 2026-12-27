@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 // Status bar, Find, and keyboard shortcuts, and how typing and drags become undo steps.
 import { describe, it, expect } from "vitest";
 import { blurToBody } from "./support/editor-session.js";

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { elementLeaves, sameSizeRow, type DesignLayout, type Screen, type TextElement } from "@screenshot-studio/core/model";
 import { counterpartText, exchangeCell, layoutLocalesSplit } from "./copy-commands.js";
 import { boxLineCapacity, explicitLines, graphemeLength, lengthHint } from "./translate-fit.js";

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -66,7 +66,7 @@ function cmapSource(entries: { identities: [string, number][]; ranges: string }[
     `    ranges: "${entry.ranges}",`,
     "  },",
   ].join("\n")).join("\n");
-  return `// SPDX-License-Identifier: Apache-2.0
+  return `// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 // Generated from packages/core/assets/fonts by packages/cli/src/built-in-font-cmaps.test.ts; do not edit.
 // Regenerate with: UPDATE_BUILT_IN_FONT_CMAPS=1 pnpm vitest run packages/cli/src/built-in-font-cmaps.test.ts
 

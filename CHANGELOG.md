@@ -26,6 +26,10 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- New distributions use the [Screenshot Studio Community License 1.0](LICENSE).
+  Individual developers can work on their own apps for free, including paid apps.
+  Organizations, teams and client work require a paid business license. Earlier Apache-2.0
+  grants, including those for the published 0.3.1 packages, remain in effect.
 - The Screenshot Studio skill now covers landing pages and product launches alongside store
   listings. The setup guides explain when to use the skill, the editor’s Agent panel or MCP.
 - **Make it sell** pairs headlines with visible product details. **Run critic** checks what

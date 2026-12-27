@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 
 /**
  * Ready-made requests that start an agent from an empty chat. The editor's Agent panel suggestions

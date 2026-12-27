@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 
 /** Bound the stream before JSON or multipart parsing, even without a Content-Length header. */
 export async function boundedBody(source: Request | Response, limit: number): Promise<Uint8Array<ArrayBuffer> | null> {

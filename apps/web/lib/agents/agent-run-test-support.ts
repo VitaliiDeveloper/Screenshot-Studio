@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { realpath } from "node:fs/promises";
 
 /** Marks an agent run as active on a project folder, as a running editor agent does; returns its release. */

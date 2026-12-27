@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { dirname } from "node:path";
 import { jsonError } from "@web/lib/api-error-response.server.js";
 import { beginEditorWrite, cancelAgentRun } from "./agent-session.server.js";

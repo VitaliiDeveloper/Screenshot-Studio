@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { listBuiltInDesignPacks } from "@screenshot-studio/core/themes";
 import { rejectFlagsOutsideSubcommand } from "./command-flags.js";
 import {

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import type { DesignLayout, Element, Screen, ScreenSetMode } from "./schema.js";
 
 export type OutputFamilyRef = Pick<Screen, "platform" | "device" | "locale">;

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 // Usage: node scripts/check-export-sizes.mjs <export-dir> <project.json> <store-specs.json> <layout-id>
 // Asserts a default-profile export holds one PNG per layout screen, with the store target's pixel size.
 import { readdir, readFile } from "node:fs/promises";

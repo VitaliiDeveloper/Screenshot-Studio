@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { collectCheckReport, type CheckReport } from "./check-command.js";
 import { renderThroughEditor } from "./render-through-editor.js";
 

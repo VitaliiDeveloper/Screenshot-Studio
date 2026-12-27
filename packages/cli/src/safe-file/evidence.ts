@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { type BigIntStats } from "node:fs";
 import { errorText } from "@screenshot-studio/core/storage";
 import { SafeFileConflictError } from "./types.js";
