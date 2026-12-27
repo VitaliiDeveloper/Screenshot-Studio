@@ -159,6 +159,7 @@ export function ExportDialog({
 
   const built = layoutExportEntries(project, activeLayoutId, specs);
   const entries = "entries" in built ? built.entries : [];
+  const hasStoreDestination = entries.some(({ screen }) => specs.platforms[screen.platform].kind === "store");
   const all = allExportChecks(entries);
   const effectiveChecks: ExportChecks = {
     sizes: new Set([...all.sizes].filter((key) => !unchecked.sizes.has(key))),
@@ -418,7 +419,7 @@ export function ExportDialog({
                 </button>
               </>
             ) : null}
-            {outcome && !pending && profile === "store-bundle" && outcome.written > 0 ? (
+            {hasStoreDestination && outcome && !pending && profile === "store-bundle" && outcome.written > 0 ? (
               <button className={editorUi.buttonSecondary} onClick={() => setStep("upload")}>
                 <UploadCloud aria-hidden="true" className="size-3.5" />
                 Upload to store
