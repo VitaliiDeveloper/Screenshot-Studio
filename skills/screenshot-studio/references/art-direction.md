@@ -42,8 +42,32 @@ For a hybrid app, follow the benefit the brief leads with. A running coach and a
 app may share a category while selling energy and precision respectively. If the category is
 unclear, follow the strongest visible evidence. User direction and established brand art win.
 
-Consider two treatments before settling on one. Use the examples as starting points and let
-the app's own cues change the choice. On a direct edit, choose without asking the user.
+### Different stories for the same promise
+
+Before choosing a style, fix the shopper's desired outcome, a short lead headline and the
+exact detail in the capture that earns it. Keep those constant as you explore. For a fresh
+set, sketch three possibilities privately in words, without generating artwork.
+
+- Show the moment in someone's day when the outcome matters. Let a gesture or setting
+  reveal what changes for them.
+- Make the benefit tangible. Choose an object outside the app that changes state as the
+  story unfolds. Give each screen a different part of that transformation.
+- Start with a distinctive feature of the proof itself. Extend its rhythm, outline or
+  movement into an abstract scene around the real UI. Keep all data in the capture.
+
+Describe each opening without naming colours, fonts or materials. If two share a dominant
+subject or tell the same visual story, replace one. Change where the eye enters the frame
+and how it reaches the proof. Drop ideas that obscure the evidence, need unavailable assets
+or imply a different promise. Use the category examples below for styling once the idea works.
+
+For a fresh, open-ended set requested immediately, keep only the ideas that make the
+promise clear at thumbnail size. If several pass, choose once among them with a local
+draw before generating anything. Use `node -p "Math.floor(Math.random() * 3)"` for three
+ideas (indices 0–2) or replace 3 with 2 for two. If a draw is unavailable, choose the most
+distinctive readable opening. Build only the chosen idea without asking. Skip the draw
+when pitching options, following a chosen direction, matching existing work or applying
+feedback. Carry the chosen story through revisions. For another concept in the same
+conversation, exclude stories already shown before choosing.
 
 | What the shopper wants | Evidence in the app | A direction to explore |
 |---|---|---|
@@ -61,7 +85,7 @@ Find the screen that brings them closest to that goal. Lead with the reason to c
 app and keep the evidence in frame, even when a control elsewhere is more striking.
 If the same item appears in several states, follow it without implying automatic steps.
 
-Before generating art, privately compare two **whole strips** for that promise. Build one
+Within the chosen story, privately compare two **whole strips** for that promise. Build one
 around the result and one around how the shopper reaches it. Change the dominant shapes,
 alignment and path through the UI as well as the background lightness. Pick the one that
 makes the benefit recognizable fastest with the name covered. Honour a chosen direction or
@@ -100,8 +124,8 @@ room for the proof. Keep the brand's own type when supplied. For offline headlin
 | `Screenshot Studio Display` | Inter Display keeps a precise comparison or a sober promise direct |
 
 Without new art, express the direction through crop, type and colour. With generation approved,
-pick **one technique for this set** before choosing the illustrated objects. Start
-with the decision the captures help the shopper make. A place in a progress tracker and the
+pick **one technique for this set** that makes the chosen subject and its changes easy to
+recognize. Use the table as examples. A place in a progress tracker and the
 same place in a travel journal can call for different materials. The first sells measurable
 progress, the second a sense of being there.
 
@@ -142,9 +166,8 @@ brief in your reply, every answer drawn from them:
    exact region that supports it. If the result appears only in your explanation and the
    headline just tells the shopper how to operate the app, put the result in the headline.
 6. **Look.** Choose how to present the evidence using "Looks" below.
-7. **The set's idea.** Name a visual link specific to this app, such as a parcel route that
-   crosses the set or an illustrated guide reacting to each result. A repeated phone, character
-   or palette alone tells little. Give the subject a new job on each slide.
+7. **The set's idea.** Describe the chosen story, what changes from slide to slide and how
+   each change draws the eye to the proof. Carry that progression into each artwork prompt.
 8. **Composition.** Name the visual relationship in this UI that shaped the strip and why
    the other arrangement hid something important. Identify where the eye goes on each slide.
 
