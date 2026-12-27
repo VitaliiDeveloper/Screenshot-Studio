@@ -196,6 +196,11 @@ pitch, this selects Codex for the whole edit. For a direct run, pick Codex, atta
 in order, choose **Make it sell**, clear **Compare concepts first** and check **Illustrate with Codex**.
 Press **Send**. This uses the signed-in Codex CLI and its usage limits. No OpenAI API key is needed.
 
+With the unchanged **Make it sell** request and attached screenshots, the editor randomly picks
+one of six visual directions from the bundled guide for that illustrated edit. Each combines a
+story, illustration technique and opening layout. Independent runs can repeat a direction.
+Choose a pitch or write your own brief to control the direction. Feedback keeps the current idea.
+
 Codex sees your attachments and can use its built-in image tool. The editor asks it to create
 up to three related illustrations, import them with the CLI and keep your captures, text and
 artwork on separate layers. The count is guidance to the agent. Review the result as a set.

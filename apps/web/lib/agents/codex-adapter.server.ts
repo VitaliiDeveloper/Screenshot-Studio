@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import { MAKE_IT_SELL } from "@screenshot-studio/core/agent-prompts";
 import { isRecord } from "@web/lib/json-guards.js";
 import {
   failedRun,
@@ -9,7 +10,7 @@ import {
   text,
   type CliFailure,
 } from "./agent-adapter.server.js";
-import type { AgentAdapter, AgentEvent, AgentStep } from "./agent-session.server.js";
+import type { AgentAdapter, AgentEvent, AgentRunRequest, AgentStep } from "./agent-session.server.js";
 import { codexAuthStoreOverride } from "./codex-auth-store.server.js";
 
 // Wording from codex-rs: usage limits in protocol/src/error.rs, sign-in loss in
@@ -39,12 +40,24 @@ const DISABLED_FEATURES = [
 ];
 const PLANNING = "Plan the work as a short checklist with the update_plan tool and keep each step's status current.";
 const ILLUSTRATION_GUIDE = [
-  "The user authorizes the built-in image_generation tool for original illustrations in this edit only. Choose the illustrated direction yourself unless one was selected.",
+  "The user authorizes the built-in image_generation tool for original illustrations in this edit only. Choose the illustrated direction yourself unless one was selected or assigned.",
   "Inspect the captures first. Generate one coherent scene per benefit, up to three images total. Reuse the first image as visual reference for the others. Keep the same subject, palette and texture, varying action and silhouette.",
   "Generate art only, without type, product UI or devices. Compose it prominently beside the real evidence, allowing space for editable headlines and captures. Plan for the actual image background.",
   "Use only the built-in tool. Import each returned image path with `screenshots asset import <path> --project ./app-store-screenshots.json` and place it as a separate editable image layer. Use the original captures unchanged for UI.",
   "If generation fails or is unavailable, report it and stop. Never call an API, another agent, or a substitute generator.",
 ].join(" ");
+
+const DIRECTIONS = ["Lived moment", "Object metaphor", "Graphic rhythm", "Editorial close-up", "Miniature world", "First-person view"];
+
+function planningInstructions(request: AgentRunRequest): string {
+  if (request.mode !== "illustrate") return PLANNING;
+  const instructions = `${PLANNING}\n${ILLUSTRATION_GUIDE}`;
+  if (!request.context.skillPath || !request.attachments.length || request.message.trim() !== MAKE_IT_SELL.request) {
+    return instructions;
+  }
+  const direction = DIRECTIONS[Math.floor(Math.random() * DIRECTIONS.length)];
+  return `${instructions}\nUse the assigned art direction: ${direction}. Follow its row in the art-direction guide for the entire set. Keep the shopper's outcome and real evidence fixed. Respect existing brand art and explicit choices.`;
+}
 
 // Item types that start when the agent invokes a tool (exec_events.rs).
 const TOOL_ITEMS = new Set(["command_execution", "mcp_tool_call", "collab_tool_call", "web_search"]);
@@ -131,10 +144,7 @@ export const codexAdapter: AgentAdapter = {
       "-c", "tools.update_plan.enabled=true",
       request.mode === "illustrate" ? "--enable" : "--disable", "image_generation",
       ...DISABLED_FEATURES.flatMap((feature) => ["--disable", feature]),
-      "-c", `developer_instructions=${tomlString(projectInstructions(
-        request,
-        request.mode === "illustrate" ? `${PLANNING}\n${ILLUSTRATION_GUIDE}` : PLANNING,
-      ))}`,
+      "-c", `developer_instructions=${tomlString(projectInstructions(request, planningInstructions(request)))}`,
       "-",
     ];
   },

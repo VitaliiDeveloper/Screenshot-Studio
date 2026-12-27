@@ -44,39 +44,33 @@ unclear, follow the strongest visible evidence. User direction and established b
 
 ### Different stories for the same promise
 
-Before choosing a style, fix the shopper's desired outcome, a short lead headline and the
-exact detail in the capture that earns it. Keep those constant as you explore. For a fresh
-set, sketch three possibilities privately in words, without generating artwork.
+Fix the shopper's outcome, the opening line and the detail in the capture that proves it.
+Keep those three when exploring other ideas. Use the category to understand the situation.
+A category alone cannot choose the subject, medium or layout.
 
-- Show the moment in someone's day when the outcome matters. Let a gesture or setting
-  reveal what changes for them.
-- Make the benefit tangible. Choose an object outside the app that changes state as the
-  story unfolds. Give each screen a different part of that transformation.
-- Start with a distinctive feature of the proof itself. Extend its rhythm, outline or
-  movement into an abstract scene around the real UI. Keep all data in the capture.
+For a fresh set, use the assigned row from the editor when present. It sets the story,
+material and opening composition together. Adapt its subject to two details from the
+screens. Preserve a specific user direction or existing brand art first. When applying
+feedback, continue the existing story and improve the proof without choosing again.
 
-Describe each opening without naming colours, fonts or materials. If two share a dominant
-subject or tell the same visual story, replace one. Change where the eye enters the frame
-and how it reaches the proof. Drop ideas that obscure the evidence, need unavailable assets
-or imply a different promise. Use the category examples below for styling once the idea works.
-
-For a fresh, open-ended set requested immediately, keep only the ideas that make the
-promise clear at thumbnail size. If several pass, choose once among them with a local
-draw before generating anything. Use `node -p "Math.floor(Math.random() * 3)"` for three
-ideas (indices 0–2) or replace 3 with 2 for two. If a draw is unavailable, choose the most
-distinctive readable opening. Build only the chosen idea without asking. Skip the draw
-when pitching options, following a chosen direction, matching existing work or applying
-feedback. Carry the chosen story through revisions. For another concept in the same
-conversation, exclude stories already shown before choosing.
-
-| What the shopper wants | Evidence in the app | A direction to explore |
+| Direction | What changes across the set | How to compose the opening |
 |---|---|---|
-| Imagine the experience in food, travel or culture | Rich photography, place names, detailed stories | An editorial spread with expressive serif titles, generous image crops and tactile print illustrations in the margins |
-| Make a confident decision in finance, analytics or planning | Amounts, comparisons, dates, progress | A precise report with strong light–dark contrast, aligned figures, restrained sans type and crisp geometric spot art framing the data |
-| Feel momentum in sport, music or live events | Splits, beats, schedules, live activity | A poster with condensed display type, tight crops, directional shapes and a vivid accent |
-| Find calm in wellness or sleep | Guided sessions, soundscapes, quiet routines | An airy landscape with soft tonal depth, open space, gentle lettering and a low horizon |
-| Learn through play in education or creative tools | Challenges, creations, milestones | A cut-paper story with bold silhouettes, rounded titles and a recurring guide reacting to progress |
-| Get a task done in work or utility apps | Documents, tools, before and after states | A clean product demonstration with a neutral field, sharp type and close-ups of the result |
+| **Lived moment** | Show a person in a specific setting, moving from a moment of tension to the desired result. Paint a cinematic scene in broad gouache shapes with directional light. | Open on the scene. Place the headline in its negative space, then cut to the relevant UI at the edge of the scene. |
+| **Object metaphor** | Transform one inanimate object as the shopper progresses. Use sculpted clay, visible texture and cast shadows. Avoid characters and scenery. | Pair the oversized object with a short headline across one row. Give a close crop of the proof the rest of the space. |
+| **Graphic rhythm** | Translate a movement or proportion in the UI into abstract ribbons, curves or planes. Vary their rhythm with each outcome. Use flat screen-printed shapes with overprints. No figures, landscapes or invented data. | Start with the real control or result at large scale. Let abstract forms frame its edges and point to a headline below it. |
+| **Editorial close-up** | Tell the story through real details from the captures. Draw supporting still-life studies of related objects in technical pen with fine hatching. Keep data and labels in the UI. | Lead with the proof at full width. Align a bold left-hand headline with its key detail and place the drawing in the open lower corner. |
+| **Miniature world** | Turn the product's structure into a physical place seen from above. Move through different parts of a layered paper model with crisp folds and short shadows. Use the place itself as the subject. | Let the miniature fill the opening field around an inset of real UI. Anchor a compact caption to an open edge. |
+| **First-person view** | Put the shopper inside the moment. Show what they see within arm's reach as their situation changes. Use a tightly cropped pastel drawing with textured strokes and soft light. Keep faces, mascots and devices out of the art. | Start with an off-centre headline next to the proof. Let a large foreground detail enter from below and lead back to the UI. |
+
+For a comparison, offer distinct rows and include the captures-only option. When choosing
+independently, compare viable rows in words and build just one for a direct edit. If another
+version is visible, change the story, medium and reading order together. A different pose,
+species or prop doing the same job counts as the same concept.
+
+Before generating, name the direction in the brief and check the thumbnail without colour
+or lettering. Can the viewer still tell what carries the story? Put the medium, focal subject
+and reserved space from the chosen row into every image prompt. Never shrink or obscure the
+evidence to force the composition.
 
 ### Choose the palette and composition together
 
@@ -124,8 +118,8 @@ room for the proof. Keep the brand's own type when supplied. For offline headlin
 | `Screenshot Studio Display` | Inter Display keeps a precise comparison or a sober promise direct |
 
 Without new art, express the direction through crop, type and colour. With generation approved,
-pick **one technique for this set** that makes the chosen subject and its changes easy to
-recognize. Use the table as examples. A place in a progress tracker and the
+keep the medium from the chosen direction. Use the examples below only when the medium
+is open. A place in a progress tracker and the
 same place in a travel journal can call for different materials. The first sells measurable
 progress, the second a sense of being there.
 
