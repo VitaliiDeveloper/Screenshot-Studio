@@ -302,6 +302,14 @@ describe("AgentPanel", () => {
     expect(banner).toContain('aria-label="Stop Claude Code"');
   });
 
+  it("does not promise a restore when stopping a concepts run", () => {
+    const turns = [createAgentTurn(1, "Claude Code", "Sell it", [], "concepts")];
+    const markup = render(chat({ phase: "running", locked: true, turns }));
+
+    expect(markup).toContain("Stop ends the comparison. It does not edit the project.");
+    expect(markup).not.toContain("Stop restores");
+  });
+
   it("reviews an accepted run with Go to, checks, and Keep / Undo run (7b)", () => {
     const markup = render(chat({
       outcome: {

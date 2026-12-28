@@ -149,7 +149,6 @@ export function turnOutcome(turn: AgentTurn): TurnOutcome | null {
   const { error, result } = turn;
   if (error?.code === "usage-limit") return { kind: "limit", resets: error.resets, unchanged: result?.changed === false };
   if (result?.status === "rejected") {
-    if (turn.mode === "concepts") return { kind: "error", message: "The concept run changed the project file. The editor restored the previous version." };
     return turn.mode === "critic"
       ? { kind: "error", message: "The critic changed the project, which it must not do. The project is back to its state before the review." }
       : { kind: "rejected", reason: result.reason ?? "The project failed schema validation." };

@@ -200,7 +200,11 @@ export function TurnView({
             <button type="button" className={editorUi.buttonSecondary} disabled={turn.stopped} onClick={onStop}>
               {turn.stopped ? "Stopping…" : "Stop"}
             </button>
-            <span className={hint}>Stop restores the project file to its state before this run.</span>
+            <span className={hint}>
+              {turn.mode === "concepts"
+                ? "Stop ends the comparison. It does not edit the project."
+                : "Stop restores the project file to its state before this run."}
+            </span>
           </div>
         ) : concepts.length ? (
           <>

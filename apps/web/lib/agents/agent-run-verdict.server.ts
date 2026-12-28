@@ -112,9 +112,9 @@ async function otherFileChanges(projectDir: string, before: FolderManifest | nul
 /**
  * The verdict on the project file after the agent exited: a document the strict schema rejects
  * (or a missing one) is rolled back to the pre-run snapshot; a valid one becomes the pending outcome
- * the chat can keep or undo. A read-only run that changed the project is rolled back too, and it never
- * replaces the pending outcome of the run it reviewed. Either way the result lists the other files
- * the run left changed.
+ * the chat can keep or undo. A critic run that changed the project is rolled back too, and it never
+ * replaces the pending outcome of the run it reviewed. A concepts run cannot write, so its verdict
+ * leaves the project file alone. Either way the result lists the other files changed during the run.
  */
 export async function settleRun(
   projectDir: string,
@@ -125,6 +125,15 @@ export async function settleRun(
 ): Promise<SettledRun> {
   const projectFile = join(projectDir, PROJECT_FILE_NAME);
   const otherFiles = await otherFileChanges(projectDir, folderBefore);
+  // A concepts agent has no write access: whatever the project holds now is someone else's work.
+  if (mode === "concepts") {
+    return {
+      result: {
+        type: "result", status: "accepted", reason: null, changed: false, changedScreens: [], revision: snapshot.revision, otherFiles,
+      },
+      status,
+    };
+  }
   const rejected = (reason: string, restored: ProjectSnapshot): SettledRun => {
     const pending = pendingOutcomes().get(projectDir);
     if (mode === "edit") pendingOutcomes().delete(projectDir);
@@ -149,8 +158,8 @@ export async function settleRun(
   const verdict = await withProjectMutation(projectFile, async () => {
     try {
       const current = await readProjectSnapshot(projectFile);
-      if (mode !== "edit" && current.revision !== snapshot.revision) {
-        return { valid: false as const, reason: `The project changed during a read-only ${mode} run`, restored: await writeProjectAtomic(projectFile, snapshot.project) };
+      if (mode === "critic" && current.revision !== snapshot.revision) {
+        return { valid: false as const, reason: "The critic changed the project, but a critic run is read-only", restored: await writeProjectAtomic(projectFile, snapshot.project) };
       }
       return { valid: true as const, current };
     } catch (error) {

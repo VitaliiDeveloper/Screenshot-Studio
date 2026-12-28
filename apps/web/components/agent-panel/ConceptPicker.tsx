@@ -24,7 +24,7 @@ export function ConceptPicker({ concepts, disabled, onChoose, canIllustrate }: {
 
   return (
     <div className="flex flex-col gap-2">
-      <p className={hint} role="status">{concepts.length} concepts ready. The project is unchanged.</p>
+      <p className={hint} role="status">{concepts.length} concepts ready. Comparing did not edit the project.</p>
       {concepts.map((item, index) => (
         <button
           key={index}

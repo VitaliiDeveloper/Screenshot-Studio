@@ -570,7 +570,8 @@ and **Translate** prefill the composer with an editable request and never send i
 `screenshots mcp` prompts send the same requests.
 
 **Make it sell** checks **Compare concepts first** by default. **Compare** asks for two or three
-written pitches in a read-only run. Select a pitch to compare palettes and compositions. Choosing
+written pitches in a read-only run, which never writes the project file: changes that the CLI or your
+own agent make meanwhile are kept. Select a pitch to compare palettes and compositions. Choosing
 an image source prepares an editable brief with the original attachments. **Send** starts the edit.
 Clear the checkbox to edit directly. A reply without recognizable options stays visible as text.
 Once a reload has dropped attachments, start a new comparison with the originals.

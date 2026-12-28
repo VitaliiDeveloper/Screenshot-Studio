@@ -979,8 +979,9 @@ per change; snapshots live in server memory, so a restart drops a pending undo.
 
 A session request accepts `edit` (default), `illustrate`, `concepts` and `critic`. Other modes return `400`.
 The concepts run uses Claude Code's read tools or Codex's read-only profile with the same denied
-directories. The verdict restores any project document change and preserves the previous undo
-snapshot as it does for the critic. The client parses two or three titled paragraphs with palette
+directories. It has no write access, so its verdict never reads or writes the project document: a
+change made during the run, such as by the CLI or the user's own agent, stays. The result reports
+`changed: false`, and the previous undo snapshot is left alone. The client parses two or three titled paragraphs with palette
 and artwork lines into choices. Selecting one prepares an editable draft with the original files.
 The concept text cannot trigger an edit or a paid image request by itself.
 
