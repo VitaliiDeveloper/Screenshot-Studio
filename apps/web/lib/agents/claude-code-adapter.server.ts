@@ -124,6 +124,8 @@ export const claudeCodeAdapter: AgentAdapter = {
       // Never `--bare`: it ignores the subscription login. `--restricted` drops user/project
       // settings, hooks and MCP, and keeps shell and web tools off unless named in `--tools`.
       "--restricted",
+      // `--restricted` is not documented to skip every MCP server; in a comparison this does.
+      ...(request.mode === "concepts" ? ["--strict-mcp-config"] : []),
       "--tools", [...(request.mode === "concepts" ? [] : ["Bash"]), "Read", "Glob", "Grep", ...PLAN_TOOLS].join(","),
       "--allowedTools", ...(request.mode === "concepts" ? [] : ["Bash(screenshots *)"]), "Read", "Glob", "Grep", ...PLAN_TOOLS,
       "--disallowedTools", "Bash(screenshots dev *)", "WebSearch", "WebFetch", "mcp__*",

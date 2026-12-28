@@ -22,6 +22,7 @@ import {
   type AgentDefinition,
 } from "./agents.server.js";
 import { skillReference } from "./agent-adapter.server.js";
+import { claudeManagedComponent, codexManagedComponent, type ClaudeManagedPaths } from "./agent-managed-config.server.js";
 import { agentAdapter } from "./agent-adapters.server.js";
 import type { AgentAttachment } from "./agent-attachments.js";
 import { createRunFolder, removeRunFolder } from "./agent-attachment-store.server.js";
@@ -146,6 +147,8 @@ export interface AgentRunOptions {
   definitions?: readonly AgentDefinition[];
   /** Where `at-own-risk` consent is stored; the app's own store when omitted. */
   consent?: AgentConsentStore;
+  /** Where Claude Code's administrator settings are read; the system locations when omitted. */
+  claudeManagedPaths?: ClaudeManagedPaths;
   /** Lets `screenshots export` and `check --render` render through this editor from inside the sandbox. */
   renderHost?: RenderHost;
 }
@@ -331,6 +334,19 @@ export async function startAgentRun(options: AgentRunOptions): Promise<AgentRun>
     const status = await detectAgent(definition, { env: options.env, codexAuthStore });
     if (!cancelledBeforeLaunch && status.state !== "ready") {
       throw new AgentRunError(409, status.state, `${definition.name} is not ready (${status.state})`);
+    }
+    if (!cancelledBeforeLaunch && mode === "concepts") {
+      const env = agentEnv(options.env);
+      const found = definition.id === "claude-code"
+        ? await claudeManagedComponent(env, options.claudeManagedPaths)
+        : await codexManagedComponent(
+          adapter.args({ message: "", mode, model: null, effort: null, context: await runContext(codexAuthStore), attachments: [] }),
+          { binary: definition.binary, env, cwd: projectDir },
+        );
+      // Stop can arrive while the check runs; then the run ends as cancelled below instead.
+      if (found && !cancelledBeforeLaunch) {
+        throw new AgentRunError(409, "managed-config", `Comparing concepts needs a read-only run, and ${definition.name} on this computer has ${found}. Clear "Compare concepts first" to send the edit directly.`);
+      }
     }
     const drainDeadline = Date.now() + (options.drainTimeoutMs ?? DEFAULT_DRAIN_TIMEOUT_MS);
     while (!cancelledBeforeLaunch && (editorWrites().get(projectDir) ?? 0) > 0) {

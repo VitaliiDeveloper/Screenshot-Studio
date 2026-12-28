@@ -186,6 +186,8 @@ export interface AgentSpawnOptions {
   cwd?: string;
   /** Written to stdin, so user text never becomes an argv token the CLI could parse as a flag. */
   input?: string;
+  /** Leaves stdin open after `input`, for a server that exits when it closes. */
+  keepInput?: boolean;
   /** Defaults to the server's platform; tests pass another one. */
   platform?: NodeJS.Platform;
   /** File access for Windows command resolution; tests model a Windows disk with it. */
@@ -215,7 +217,9 @@ export function spawnAgentProcess(
     windowsHide: true,
   });
   // A CLI that exits before reading stdin raises EPIPE here; its exit is reported by the child.
-  child.stdin?.on("error", () => undefined).end(options.input);
+  child.stdin?.on("error", () => undefined);
+  if (options.keepInput) child.stdin?.write(options.input ?? "");
+  else child.stdin?.end(options.input);
   return child;
 }
 
