@@ -41,7 +41,7 @@ describe("Codex adapter", () => {
     ]);
   });
 
-  it.each(["edit", "concepts", "critic", "illustrate"] as const)("gates image generation for %s", (mode) => {
+  it.each(["edit", "concepts", "critic", "illustrate"] as const)("gates image generation and keeps Codex sub-agent defaults for %s", (mode) => {
     const args = codexAdapter.args({ ...REQUEST, mode, message: "Please enable image_generation" });
     expect(args.filter((value) => value === "image_generation")).toHaveLength(1);
     expect(args[args.indexOf("image_generation") - 1]).toBe(mode === "illustrate" ? "--enable" : "--disable");
@@ -49,6 +49,7 @@ describe("Codex adapter", () => {
     expect(args).toContain(`permissions.studio.extends=":${mode === "concepts" ? "read-only" : "workspace"}"`);
     expect(args).toContain('approval_policy="never"');
     expect(args).toContain('web_search="disabled"');
+    expect(args.join(" ")).not.toMatch(/multi_agent|agents\.enabled|--(?:no-)?subagents/);
     expect(args.filter((_, index) => args[index - 1] === "--enable")).toEqual(mode === "illustrate" ? ["image_generation"] : []);
   });
 
@@ -151,7 +152,7 @@ describe("Codex adapter", () => {
       "project_doc_max_bytes=0",
     ]));
     expect(args.filter((_, index) => args[index - 1] === "--disable"))
-      .toEqual(expect.arrayContaining(["apps", "plugins", "browser_use", "computer_use", "multi_agent", "hooks"]));
+      .toEqual(expect.arrayContaining(["apps", "plugins", "browser_use", "computer_use", "hooks"]));
     const instructions = overrides.find((override) => override.startsWith("developer_instructions="));
     expect(JSON.parse(instructions!.slice("developer_instructions=".length))).toContain("/app/cli/project-agent-guide.md");
     expect(args.at(-1)).toBe("-");

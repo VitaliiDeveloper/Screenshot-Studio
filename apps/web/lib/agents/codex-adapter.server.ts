@@ -32,10 +32,10 @@ const FAILURE: CliFailure = {
 };
 
 // Default-on features whose tools reach past the shell, patch and plan tools: connectors, plugins,
-// browsers, computer use, memories, sub-agents and tool installs.
+// browsers, computer use, memories and tool installs.
 const DISABLED_FEATURES = [
   "apps", "plugins", "remote_plugin", "browser_use", "browser_use_external", "in_app_browser",
-  "computer_use", "memories", "multi_agent", "tool_suggest", "hooks",
+  "computer_use", "memories", "tool_suggest", "hooks",
   "skill_mcp_dependency_install",
 ];
 const PLANNING = "Plan the work as a short checklist with the update_plan tool and keep each step's status current.";
