@@ -912,7 +912,17 @@ and temp directories, no network).
 `--sandbox` would override the profile, so the adapter does not pass it, and Codex below the version
 floor reports `unsupported-version`, because the profile was only verified from that version on. It ignores `$CODEX_HOME/config.toml`
 and the execpolicy rules, whose `allow` decisions bypass the sandbox. Web search and the connector,
-plugin, browser, computer-use, memory, hook, and sub-agent features are off. The server reads only
+plugin, browser, computer-use, memory, hook, and sub-agent features are off; sub-agents also need
+`agents.enabled=false`, because a model can select their tools despite `--disable multi_agent`.
+
+**Check after upgrading Codex CLI.** An upgrade or a new default model can bring back tools that a
+setting used to remove, and `codex features list` does not show it. Run `codex exec` with the
+adapter's arguments and an empty `CODEX_HOME` against a local fake Responses API (a custom
+`model_providers` entry), then read the tool names in the request body: both `tools` and any
+`additional_tools` input item. `features.multi_agent_v2`, off by default, overrides
+`agents.enabled=false`.
+
+The server reads only
 `cli_auth_credentials_store` from that file (`file` when absent) and passes it to both the readiness
 probe and the run; an `ephemeral` store reports `ephemeral-sign-in`, since another `codex login` would not help. Unlike Claude Code's restricted tools,
 Codex has no command allowlist and can read the whole disk except the `store-credentials/` folders of the

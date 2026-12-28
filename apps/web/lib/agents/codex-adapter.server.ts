@@ -32,7 +32,8 @@ const FAILURE: CliFailure = {
 };
 
 // Default-on features whose tools reach past the shell, patch and plan tools: connectors, plugins,
-// browsers, computer use, memories, sub-agents and tool installs.
+// browsers, computer use, memories, sub-agents and tool installs. A model can select sub-agent tools despite
+// `multi_agent`, so `args` also sets `agents.enabled=false`.
 const DISABLED_FEATURES = [
   "apps", "plugins", "remote_plugin", "browser_use", "browser_use_external", "in_app_browser",
   "computer_use", "memories", "multi_agent", "tool_suggest", "hooks",
@@ -138,6 +139,7 @@ export const codexAdapter: AgentAdapter = {
       ...windowsSandboxOverride(platform),
       "-c", 'approval_policy="never"',
       "-c", 'web_search="disabled"',
+      "-c", "agents.enabled=false",
       // No budget for the project's AGENTS.md, which an imported project may ship as instructions.
       "-c", "project_doc_max_bytes=0",
       ...codexAuthStoreOverride(request.context.codexAuthStore ?? "file"),

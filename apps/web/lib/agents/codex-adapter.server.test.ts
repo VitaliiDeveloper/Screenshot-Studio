@@ -49,6 +49,7 @@ describe("Codex adapter", () => {
     expect(args).toContain(`permissions.studio.extends=":${mode === "concepts" ? "read-only" : "workspace"}"`);
     expect(args).toContain('approval_policy="never"');
     expect(args).toContain('web_search="disabled"');
+    expect(args[args.indexOf("agents.enabled=false") - 1]).toBe("-c");
     expect(args.filter((_, index) => args[index - 1] === "--enable")).toEqual(mode === "illustrate" ? ["image_generation"] : []);
   });
 
