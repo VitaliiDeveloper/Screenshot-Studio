@@ -193,8 +193,11 @@ box's top-left at exactly its source size, clipped to the box and never resample
 centre but keeps its box and insets.
 
 Screen-slot behavior is a layout-local output-family policy keyed by persisted platform, device, and locale.
-New project scaffolds and newly created output families persist `synchronized`; an omitted policy
-still means `independent` for backward compatibility with existing v1 documents. A primary-size screen has no
+New project scaffolds and the first primary screen for a platform/device normally persist `synchronized`.
+When adding or importing the first primary screen for a new locale, it inherits `synchronized` only if all
+existing locales for that platform/device use it. Standalone exact-size templates and promotion targets
+keep their separate policy. An omitted policy means `independent` for backward compatibility with existing
+v1 documents. A primary-size screen has no
 `storeTargetId`; an exact-size screen has one. In independent mode an exact-size screen may use
 `variantOf` to pair with a compatible primary slot, or remain standalone when that size has more
 screens. Removing a primary slot in independent mode preserves its exact-size composition by

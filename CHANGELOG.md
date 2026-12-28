@@ -30,8 +30,6 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Individuals and companies of up to 3 people can work on their own apps for free, including paid
   apps. Larger companies and client work require a paid business license. Earlier Apache-2.0
   grants, including those for the published 0.3.1 packages, remain in effect.
-- The editor asks for consent before it runs Codex for the first time. Using Codex directly
-  with the CLI or project skill is unchanged.
 - The Screenshot Studio skill now covers landing pages and product launches alongside store
   listings. The setup guides explain when to use the skill, the editor’s Agent panel or MCP.
 - **Make it sell** pairs headlines with visible product details. **Run critic** checks what
@@ -43,6 +41,8 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   exports with no files. After an external project change, export a fresh PNG bundle.
   Mixed layouts still offer review for the whole layout, even with only Web files selected.
 - The editor clears stale selections when elements are removed.
+- New platform and device families now default to **Sync sizes**. When adding a locale,
+  the new screens use **Separate** if any existing locale in that family uses it.
 
 ## [0.3.1] - 2026-12-24
 

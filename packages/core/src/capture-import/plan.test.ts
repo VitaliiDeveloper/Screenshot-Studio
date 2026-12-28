@@ -36,6 +36,22 @@ describe("planCaptureImport", () => {
     expect(plan.project.layouts[0]!.screens.at(-1)!.name).toBe("Custom Store · Custom Phone · fr · 02");
   });
 
+  it("inherits Sync sizes for a new locale only when its sibling locales use it", () => {
+    const source = sampleProject();
+    const synchronized = setOutputFamilyScreenSetMode(
+      source, "default", source.layouts[0]!.screens[0]!.id, "synchronized",
+    );
+    const discovery = discoverCaptureImport({ files: [file("apple/iphone/fr/01.png")] });
+    const plan = (project: typeof source) => planCaptureImport({
+      project, layoutId: "default", destinationKind: "current-project", discovery,
+    });
+
+    expect(plan(synchronized).project.layouts[0]!.screenSetPolicies).toContainEqual({
+      platform: "apple", device: "iphone", locale: "fr", mode: "synchronized",
+    });
+    expect(plan(source).project.layouts[0]!.screenSetPolicies).toBeUndefined();
+  });
+
   it("accepts only the exact server-planned confirmation fingerprint", () => {
     const plan = planCaptureImport({
       project: sampleProject(),

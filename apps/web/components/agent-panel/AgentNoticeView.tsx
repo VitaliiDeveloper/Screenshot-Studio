@@ -99,7 +99,7 @@ export function AgentNoticeView({ notice, chat }: { notice: AgentNotice; chat: E
               <AgentDot ready={false} />
               <span className="flex-1">{agent.name}</span>
               {agent.state === "unavailable" || agent.state === "no-adapter"
-                ? <span className={hint} title={agent.policy.reason}>{agentStateLabel(agent)}</span>
+                ? <span className={hint} title={agent.state === "unavailable" ? agent.policy.reason : undefined}>{agentStateLabel(agent)}</span>
                 : agent.state === "unsupported-platform"
                   ? <span className={hint} title={agent.platformReason ?? undefined}>{agentStateLabel(agent)}</span>
                   : <SetupLink agent={agent} />}
@@ -197,8 +197,7 @@ export function AgentNoticeView({ notice, chat }: { notice: AgentNotice; chat: E
     case "no-adapter":
       return (
         <NoticeCard label="Not supported in the editor yet">
-          <p className={text}>{agent.name} is listed with its policy, but the editor cannot run it yet. {agent.policy.reason}</p>
-          <SourceLink agent={agent} />
+          <p className={text}>Screenshot Studio cannot start {agent.name} from the editor yet.</p>
         </NoticeCard>
       );
     case "consent-required":

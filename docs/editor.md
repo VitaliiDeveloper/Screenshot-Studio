@@ -270,9 +270,11 @@ the interface must preserve scope: an action explains which layout, locale, outp
 it affects and must not silently mutate a sibling scope.
 The Layers panel keeps the same `Add screen` action available in every exact-size editing scope. Moving
 between master and variant sizes uses the sizes bar instead of a second navigation
-control in the Screens header. New projects and newly created output families explicitly default to
-**Sync sizes**. Existing documents without a persisted policy retain **Separate** behavior for
-backward compatibility: adding, deleting, or reordering in an exact size changes only that size. A
+control in the Screens header. New projects and new platform/device families normally start in
+**Sync sizes**. When adding or importing the first screen in a new locale for that platform and device,
+it starts in **Sync sizes** if all existing locales use it. If any existing locale uses **Separate**, so
+does the new locale. Existing documents without a persisted policy retain **Separate** behavior:
+adding, deleting, or reordering in an exact size changes only that size. A
 new exact-size screen pairs with the next compatible unoccupied master slot when one exists; after
 those slots are occupied it remains a
 standalone exact-size screen and never creates a hidden master screen. Removing a master screen
@@ -505,11 +507,10 @@ editor works without an agent), **Not signed in** or **Signed in with an API key
 own Terminal sign-in command, **Update needed** below the verified version, **Could not be checked** when
 the CLI did not start or answer in time (**Check again** probes it anew), **Sign-in is not saved** when
 Codex keeps its sign-in only in memory, with the setting to change, and **Unavailable**
-with the policy reason. Every agent carries a policy badge (**Supported**, **At your own risk**,
-**Unavailable**). An agent at your own risk that the editor can run shows a warning card: the policy
-reason and consequences, **Read the terms** with the date the policy was checked, and **I understand,
-enable {agent}**; Send stays off until you consent, and **Revoke consent** under the picker takes it
-back. An agent the editor cannot run yet says **Not supported in the editor yet**. **Check again**
+with the reason. The picker shows each agent's readiness. If an agent can run but requires consent,
+the panel shows the policy reason and consequences, **Read the terms** with the date the policy was
+checked, and **I understand, enable {agent}**. Send stays off until you consent. **Revoke consent**
+under the picker withdraws consent. An agent the editor cannot run yet says **Not supported in the editor yet**. **Check again**
 reads the registry again. Agent purple marks only what a run
 does; manual work keeps the blue accent.
 
