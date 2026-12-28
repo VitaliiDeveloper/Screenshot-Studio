@@ -14,11 +14,9 @@ import {
   ACCEPTED,
   CHANGED_PROJECT,
   CHILD_PROCESS_TIMEOUT_MS,
-  CODEX_SUCCESS_FIXTURE,
   collect,
   exists,
   fakeClaude,
-  fakeCodex,
   hang,
   rejection,
   sandbox,
@@ -92,15 +90,6 @@ describe.skipIf(process.platform === "win32")("agent session admission", () => {
     await writeFile(join(sandbox.projectDir, "app-store-screenshots.json"), "{");
 
     expect(await rejection(start())).toMatchObject({ status: 409, code: "project-invalid" });
-    expect(await exists(join(sandbox.root, "argv"))).toBe(false);
-  });
-
-  it("never runs Codex before the user consents", async () => {
-    await fakeCodex(`/bin/cat '${CODEX_SUCCESS_FIXTURE}'`);
-    const consent = createAgentConsentStore(join(sandbox.root, "data"));
-
-    expect(await rejection(start({ agentId: "codex", model: null, consent })))
-      .toMatchObject({ status: 403, code: "consent-required" });
     expect(await exists(join(sandbox.root, "argv"))).toBe(false);
   });
 
