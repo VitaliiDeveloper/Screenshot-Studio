@@ -16,6 +16,10 @@ it("starts the Codex chapter at its cue when the static host ignores Range reque
     });
     await page.goto("https://studio.test/index.html");
     const video = page.locator("video");
+    await page.getByRole("link", { name: /Watch with sound/ }).click();
+    await page.waitForFunction(() => document.querySelector("video")!.currentTime > 0, null, { timeout: 5000 });
+    await page.getByRole("button", { name: "Close walkthrough" }).click();
+    await page.waitForFunction(() => document.querySelector("video")!.paused, null, { timeout: 5000 });
     await page.evaluate(() => {
       const element = document.querySelector("video")!;
       element.addEventListener("playing", () => {

@@ -30,7 +30,8 @@ if (video && typeof player.showModal === "function") {
   let request = 0;
   async function loadChapters() {
     const source = [...video.querySelectorAll("source")].find((item) => video.canPlayType(item.type));
-    const response = await globalThis.fetch(video.currentSrc || source.src);
+    // A paused native stream can hold the HTTP cache entry until its request times out.
+    const response = await globalThis.fetch(video.currentSrc || source.src, { cache: "no-store" });
     if (!response.ok) throw new Error("Could not load walkthrough");
     return globalThis.URL.createObjectURL(await response.blob());
   }
