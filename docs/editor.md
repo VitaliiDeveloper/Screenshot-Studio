@@ -270,9 +270,11 @@ the interface must preserve scope: an action explains which layout, locale, outp
 it affects and must not silently mutate a sibling scope.
 The Layers panel keeps the same `Add screen` action available in every exact-size editing scope. Moving
 between master and variant sizes uses the sizes bar instead of a second navigation
-control in the Screens header. New projects and newly created output families explicitly default to
-**Sync sizes**. Existing documents without a persisted policy retain **Separate** behavior for
-backward compatibility: adding, deleting, or reordering in an exact size changes only that size. A
+control in the Screens header. New projects and new platform/device families normally start in
+**Sync sizes**. When adding or importing the first screen in a new locale for that platform and device,
+it starts in **Sync sizes** if all existing locales use it. If any existing locale uses **Separate**, so
+does the new locale. Existing documents without a persisted policy retain **Separate** behavior:
+adding, deleting, or reordering in an exact size changes only that size. A
 new exact-size screen pairs with the next compatible unoccupied master slot when one exists; after
 those slots are occupied it remains a
 standalone exact-size screen and never creates a hidden master screen. Removing a master screen

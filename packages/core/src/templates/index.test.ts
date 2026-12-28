@@ -8,6 +8,7 @@ import {
   parseStoreSpecs,
   validateBundleArtboards,
 } from "@screenshot-studio/core/export";
+import { screenSetModeFor } from "@screenshot-studio/core/model";
 import {
   createScreenFromTemplate,
   listBuiltInProjectStarterMetadata,
@@ -183,6 +184,8 @@ describe("built-in templates", () => {
     expect(result.screen).toMatchObject({
       variantOf: expect.any(String), storeTargetId: targetId, artboard: { width, height },
     });
+    expect(screenSetModeFor(result.project.layouts[0]!, result.screen))
+      .toBe(id === "play-feature-graphic" ? "independent" : "synchronized");
     const entries = buildBundleEntries(result.project, "default", storeSpecs, {
       platform: result.screen.platform,
       device: result.screen.device,
@@ -232,5 +235,6 @@ describe("built-in templates", () => {
       artboard: { width: 1024, height: 500 },
     });
     expect(result.screen.variantOf).toBeUndefined();
+    expect(result.project.layouts[0]!.screenSetPolicies).toBeUndefined();
   });
 });
