@@ -31,7 +31,8 @@ npx skills add VitaliiDeveloper/Screenshot-Studio --skill screenshot-studio -g
 ```
 
 For just one repository, run it there with `-p` in place of `-g`. Review the generated files
-before committing. To target specific agents, append the flags below. Start a fresh session in
+before committing. The [license](../README.md#license) lets you commit an unmodified copy of the
+skill, including to a public repository. To target specific agents, append the flags below. Start a fresh session in
 a trusted workspace after installation.
 
 | Client | Install target | Invoke explicitly | Where to check |
@@ -206,6 +207,12 @@ native sandbox passes a check on your computer (Windows 11 24H2 build 26100.9278
 [Agent panel on Windows](agents-windows.md) explains why and how to read each panel state. On
 any system you can still use [your own agent](#work-with-your-own-agent) with the CLI.
 
+Codex runs at your own risk. OpenAI does not say whether a commercial app may run the Codex CLI on
+your ChatGPT plan. Before the first run, pick Codex in the panel, read the warning and choose
+**I understand, enable Codex**. Until then **Illustrate with Codex** stays hidden, and so does
+**Start with agent** if no other agent is ready. Using Codex on its own with the CLI or the skill
+does not need this step.
+
 <img src="images/readme/agent-new-project.png" alt="Screenshot Studio New project dialog with the Start with agent starting point" width="640">
 
 Describe the app, attach app screenshots or a logo, and pick the agent, model, and effort. The agent
@@ -326,7 +333,8 @@ through the [agent skill](#install-the-agent-skill-optional), and an MCP client 
 
 ### Start with just screenshots
 
-Use **Illustrate with Codex** on a pitch that proposes artwork. Even if Claude Code proposed the
+[Enable Codex](#use-an-agent-in-the-editor) once, then use **Illustrate with Codex** on a pitch that
+proposes artwork. Even if Claude Code proposed the
 pitch, this selects Codex for the whole edit. For a direct run, pick Codex, attach the screenshots
 in order, choose **Make it sell**, clear **Compare concepts first** and check **Illustrate with Codex**.
 Press **Send**. This uses the signed-in Codex CLI and its usage limits. No OpenAI API key is needed.

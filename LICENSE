@@ -13,7 +13,7 @@ terms apply to the copy you received with them. Anyone may view and study
 the public source. If you do not accept these terms, do not exercise rights
 under this license. No rights are granted except as expressly stated.
 
-2. Free individual use
+2. Free use
 
 If you are an individual working independently on your own projects, the
 Licensor grants you a free, worldwide, non-exclusive, non-transferable
@@ -27,12 +27,23 @@ and you must be acting for yourself, outside any organization, team,
 employment or client engagement. Having a job does not disqualify you from
 using this license for your independent projects.
 
+The same free license covers a company, organization or team of up to 3 people
+for its own projects, with no revenue limit. Its owners, employees and members
+may use the Software for those projects. Count everyone who currently owns,
+works for, contracts for or belongs to it, whether or not they use the
+Software. Include its affiliates, meaning entities that control it, are
+controlled by it or share its control. A team inside a larger organization
+counts as that whole organization. If the count goes above 3, a business
+license is required before any further use.
+
 3. Paid business use
 
-Use by or for a company (including a single-owner company), organization,
-team, employer or client requires a paid business license in advance. This
-includes internal use, unpaid work for a client and work by a freelancer or
-agency. An individual license cannot cover any of these uses.
+Use by or for a company, organization or team of more than 3 people, counted
+as in section 2, requires a paid business license in advance. This includes
+internal use. Work for a client also requires one, whatever the size of either
+side, including unpaid work and work by a freelancer or agency. The free
+license cannot cover any of these uses. On request, the Licensor may agree in
+writing to a free trial.
 
 To obtain a business license, contact the Licensor. A business license takes
 effect only when the Licensor and customer agree in writing on the customer,
@@ -56,9 +67,15 @@ generated guides and supporting files included in those outputs as part of
 the project or report. This does not grant rights to distribute the Software
 itself or to use third-party content without permission.
 
+As an exception, you may keep an unmodified copy of the Screenshot Studio agent
+skill (skills/screenshot-studio) in the repository of a project covered by your
+permitted use, including a public repository, with its license notices intact.
+Anyone who uses that copy needs their own rights under these terms.
+
 5. Restrictions
 
-Unless separately authorized in writing by the Licensor, you may not:
+Except as section 4 allows or the Licensor separately authorizes in writing,
+you may not:
 
 - sell, rent, sublicense, redistribute or make the Software or a modified
   version available to others, even for free or under another name
