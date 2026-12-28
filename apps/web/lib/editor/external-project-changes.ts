@@ -36,6 +36,28 @@ export async function projectChangedOnDisk(
 }
 
 /**
+ * Asked once after a run whose verdict never read the file. Unlike the poll, a missing or invalid
+ * file counts too; only the loaded revision, another project, or no answer keeps the editor's copy.
+ */
+export async function projectFileDiverged(
+  fetchProject: ProjectProbeFetch = fetchProjectProbe,
+): Promise<boolean> {
+  const identity = getProjectPersistenceIdentity();
+  if (!identity) return false;
+  try {
+    const response = await fetchProject({
+      cache: "no-store",
+      headers: { "if-none-match": identity.revision },
+    });
+    await response.body?.cancel();
+    if (response.status === 200 && response.headers.get("x-project-id") !== identity.projectId) return false;
+    return response.status !== 304;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Probe behind every dispatched save, so the editor's own write never reads as external. A buffered
  * or running save is left to finish; if it was rejected, the change is a conflict the user resolves.
  */

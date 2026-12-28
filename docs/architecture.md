@@ -979,11 +979,15 @@ per change; snapshots live in server memory, so a restart drops a pending undo.
 
 A session request accepts `edit` (default), `illustrate`, `concepts` and `critic`. Other modes return `400`.
 The concepts run uses Claude Code's read tools or Codex's read-only profile with the same denied
-directories. It has no write access, so its verdict never reads or writes the project document: a
-change made during the run, such as by the CLI or the user's own agent, stays. The result reports
-`changed: false`, and the previous undo snapshot is left alone. The client parses two or three titled paragraphs with palette
-and artwork lines into choices. Selecting one prepares an editable draft with the original files.
-The concept text cannot trigger an edit or a paid image request by itself.
+directories. Neither its file tools nor its shell can write there, so its verdict never reads or
+writes the project document: a change made during the run, such as by the CLI or the user's own
+agent, stays. An MCP server from system or managed configuration runs outside that sandbox, and
+nothing rolls its writes back. The result reports `changed: false`, and the previous undo snapshot
+is left alone. After the run the client reloads from disk when the file no longer holds the revision
+it loaded, so an outside change shows and a missing or invalid file opens the load error. The client
+parses two or three titled paragraphs with palette and artwork lines into choices. Selecting one
+prepares an editable draft with the original files. The concept text cannot trigger an edit or a
+paid image request by itself.
 
 The critic uses the same agent, sandbox and tool restrictions as an edit. Its instructions point at the skill's
 read-only `references/critic.md` instead of `references/art-direction.md`, and the run is refused

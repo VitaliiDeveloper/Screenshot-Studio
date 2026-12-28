@@ -43,13 +43,15 @@ function TurnOutcomeView({
   const actions = turn.droppedImages === 0;
   // Undo and the rollback restore only the project file; say so when other files changed too.
   const project = turn.result && hasOtherFiles(turn.result.otherFiles) ? "project file" : "project";
+  // A concepts run never checks the file, so it speaks only for itself.
+  const compared = turn.mode === "concepts" ? "The comparison did not edit the project." : null;
   switch (outcome.kind) {
     case "limit":
       return (
         <div className="flex flex-col gap-2">
           <StatusMessage tone="warning" role="alert">
             Your {turn.agentName} subscription limit {outcome.resets ? `resets ${outcome.resets}` : "is reached"}.
-            {outcome.unchanged ? ` Nothing in the ${project} was changed.` : ""}
+            {outcome.unchanged ? ` ${compared ?? `Nothing in the ${project} was changed.`}` : ""}
           </StatusMessage>
           {actions ? (
             <div className="flex gap-2">
@@ -79,9 +81,9 @@ function TurnOutcomeView({
     case "stopped":
       return (
         <p role="status" className={hint}>
-          {outcome.restored
-            ? `Stopped. The ${project} is back to its state before this run.`
-            : "Stopped. The run's changes are still in the project."}
+          Stopped. {compared ?? (outcome.restored
+            ? `The ${project} is back to its state before this run.`
+            : "The run's changes are still in the project.")}
         </p>
       );
     case "error":

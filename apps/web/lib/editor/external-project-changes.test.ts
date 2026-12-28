@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DEFAULT_STORE_SPECS } from "@screenshot-studio/core/export";
 import { parseProject, type Project } from "@screenshot-studio/core/model";
@@ -30,6 +30,7 @@ import { editorStore } from "./editor-store";
 import {
   checkExternalProjectChange,
   projectChangedOnDisk,
+  projectFileDiverged,
   shouldApplyExternalReload,
 } from "./external-project-changes";
 
@@ -248,5 +249,21 @@ describe("external project changes", () => {
     });
     expect(await projectChangedOnDisk(otherProject)).toBe(false);
     expect(await projectChangedOnDisk()).toBe(true);
+  });
+
+  it("counts a changed, invalid or removed file after a run, but not another project or no answer", async () => {
+    expect(await projectFileDiverged()).toBe(false);
+    await writeProjectAtomic(file, projectNamed("Agent rename"));
+    expect(await projectFileDiverged()).toBe(true);
+    writeFileSync(file, "{\"meta\":");
+    expect(await projectFileDiverged()).toBe(true);
+    rmSync(file);
+    expect(await projectFileDiverged()).toBe(true);
+    const otherProject = async () => new Response(null, {
+      status: 200,
+      headers: { etag: "\"other\"", "x-project-id": "other-project" },
+    });
+    expect(await projectFileDiverged(otherProject)).toBe(false);
+    expect(await projectFileDiverged(async () => { throw new TypeError("offline"); })).toBe(false);
   });
 });

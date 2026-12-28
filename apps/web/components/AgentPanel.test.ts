@@ -310,6 +310,25 @@ describe("AgentPanel", () => {
     expect(markup).not.toContain("Stop restores");
   });
 
+  it("does not claim a restored or unchanged project after a stopped or limited concepts run", () => {
+    const finish = (status: "cancelled" | "failed", ...before: AgentEvent[]) => {
+      const events: AgentEvent[] = [
+        ...before,
+        { type: "result", status: "accepted", reason: null, changed: false, changedScreens: [], revision: "r1", otherFiles: { files: [], count: 0 } },
+        { type: "done", status, summary: null, durationMs: 10 },
+      ];
+      return render(chat({ turns: [events.reduce(applyAgentEvent, createAgentTurn(1, "Claude Code", "Sell it", [], "concepts"))] }));
+    };
+
+    const stopped = finish("cancelled");
+    expect(stopped).toContain("Stopped. The comparison did not edit the project.");
+    expect(stopped).not.toContain("back to its state");
+
+    const limited = finish("failed", { type: "error", code: "usage-limit", message: "limit", resets: null });
+    expect(limited).toContain("subscription limit is reached. The comparison did not edit the project.");
+    expect(limited).not.toContain("was changed");
+  });
+
   it("reviews an accepted run with Go to, checks, and Keep / Undo run (7b)", () => {
     const markup = render(chat({
       outcome: {

@@ -28,9 +28,14 @@ appendFileSync(join(__dirname, "runs.log"), JSON.stringify(args) + "\\n");
 appendFileSync(join(__dirname, "cwd.log"), process.cwd() + "\\n");
 if (args.some((arg) => arg.includes("art director for Screenshot Studio"))) {
   const concepts = "## In motion\\nFollow the delivery route.\\nPalette: #123456 #326554 #abcdef\\nArtwork: A small van\\n## In detail\\nFill the slide with the delivery window.\\nPalette: #abcdef #123456 #326554\\nArtwork: none";
-  out({ type: "assistant", message: { content: [{ type: "text", text: concepts }] } });
-  out({ type: "result", subtype: "success", is_error: false, duration_ms: 900, result: concepts });
-  process.exit(0);
+  // A test holds the comparison open by creating this file, so it can touch the project meanwhile.
+  const finish = () => {
+    if (existsSync(join(__dirname, "hold-concepts"))) return setTimeout(finish, 50);
+    out({ type: "assistant", message: { content: [{ type: "text", text: concepts }] } });
+    out({ type: "result", subtype: "success", is_error: false, duration_ms: 900, result: concepts });
+    process.exit(0);
+  };
+  return finish();
 }
 if (args.some((arg) => arg.includes("references/critic.md"))) {
   out({ type: "assistant", message: { content: [{ type: "text", text: "Score 6/10\\n[major] Slide 1 (hero): the headline names a feature, not an outcome." }] } });
@@ -400,6 +405,30 @@ describe("Agent panel", () => {
 
     await apply.click();
     expect(await composer.inputValue()).toMatch(/^Apply these critic findings[^]*\[major\] Slide 1 \(hero\)/);
+    await page.close();
+  });
+
+  it("shows the load error when the project file breaks during a comparison", async () => {
+    writeFileSync(join(binDir, "hold-concepts"), "");
+    const good = readFileSync(projectFile, "utf8");
+    const runs = () => (existsSync(join(binDir, "runs.log")) ? readFileSync(join(binDir, "runs.log"), "utf8").trim().split("\n").length : 0);
+    const runsBefore = runs();
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    await page.goto(`${server.url}/editor`, { waitUntil: "load" });
+    await page.waitForSelector("canvas");
+    await page.getByRole("button", { name: "Agent panel", exact: true }).click();
+    const panel = page.getByRole("complementary", { name: "Agent", exact: true });
+    await panel.getByRole("button", { name: "Make it sell" }).click();
+    await panel.getByRole("button", { name: "Compare", exact: true }).click();
+    await expect.poll(runs, poll).toBe(runsBefore + 1);
+
+    writeFileSync(projectFile, "{");
+    rmSync(join(binDir, "hold-concepts"));
+    await page.getByText("Project file is not valid JSON", { exact: false }).waitFor(poll);
+
+    writeFileSync(projectFile, good);
+    await page.getByRole("button", { name: "Retry" }).click();
+    await page.waitForSelector("canvas");
     await page.close();
   });
 

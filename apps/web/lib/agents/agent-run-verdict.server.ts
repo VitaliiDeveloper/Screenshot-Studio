@@ -125,7 +125,7 @@ export async function settleRun(
 ): Promise<SettledRun> {
   const projectFile = join(projectDir, PROJECT_FILE_NAME);
   const otherFiles = await otherFileChanges(projectDir, folderBefore);
-  // A concepts agent has no write access: whatever the project holds now is someone else's work.
+  // A concepts agent's tools and shell cannot write, so what the project holds now is someone else's work.
   if (mode === "concepts") {
     return {
       result: {
