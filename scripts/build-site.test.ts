@@ -18,6 +18,17 @@ afterEach(() => {
 });
 
 describe("site build", () => {
+  it("links to the guides and license from the deployed commit without changing pinned downloads", () => {
+    const commitSha = "a".repeat(40);
+    const { outDir } = buildSite({ outDir: join(temp(), "site"), commitSha });
+    const html = readFileSync(join(outDir, "index.html"), "utf8");
+    expect(html).toContain(`/blob/${commitSha}/docs/agents.md#follow-the-paceway-demo`);
+    expect(html).toContain(`/blob/${commitSha}/docs/install.md`);
+    expect(html).toContain(`/blob/${commitSha}/LICENSE`);
+    expect(html).not.toMatch(/\/blob\/(?:dev|main)\/docs\//u);
+    expect(html).toMatch(/raw\.githubusercontent\.com\/VitaliiDeveloper\/Screenshot-Studio\/[a-f0-9]{40}\/examples\/paceway-draft\.zip/u);
+  });
+
   it("copies the page with its images, the responsive agent examples, and the font, and links nothing from the site root", () => {
     const { outDir } = buildSite({ outDir: join(temp(), "site") });
     const html = readFileSync(join(outDir, "index.html"), "utf8");
@@ -36,6 +47,7 @@ describe("site build", () => {
       }
     }
     expect(existsSync(join(outDir, "fonts/screenshot-studio-display-extrabold-v1.woff2"))).toBe(true);
+    expect(html).toContain("/blob/main/docs/agents.md#follow-the-paceway-demo");
     expect(html).not.toMatch(/(?:src|href)="\/(?!\/)/u);
   });
 });

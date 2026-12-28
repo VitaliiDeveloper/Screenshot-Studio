@@ -66,7 +66,7 @@ maintaining a second file list.
 | `test:e2e:browsers` | Chromium, Firefox, and WebKit author/persist/reload smoke | browser-sensitive code or release readiness |
 | `test:e2e:package` | packed CLI-only install and exact file surface, CLI management/export, capture and asset import, recovery, editor package start | packaging/runtime host, a bundled CLI module, or release readiness |
 | `test:e2e:skill` | copy the packaged skill, check the references, initialize with its wrapper, refuse to reinitialize, and fail without fetching if the CLI is missing | skill/package integration |
-| `test:e2e:examples` | current-schema example validation and exact export | examples, schema, renderer, release readiness |
+| `test:e2e:examples` | current-schema example validation, exact export and walkthrough chapter playback without byte ranges | examples, site player, schema, renderer, release readiness |
 
 ### Exact leaves for recent surfaces
 
@@ -386,5 +386,7 @@ the workflow, or either the size check or visual review script. The export job a
 
 The landing page is hosted on Cloudflare Pages, whose Git integration runs `pnpm site:build` on every
 push to `main` and publishes `dist/site`. The build copies `site/`, the display font, and the desktop and
-mobile Make it sell comparisons from `docs/images/readme` into `dist/site`. The unit test in
-`scripts/build-site.test.ts` checks the resulting files and references.
+mobile Make it sell comparisons from `docs/images/readme` into `dist/site`. Cloudflare builds
+pin guide links to `CF_PAGES_COMMIT_SHA` so previews and production use their own instructions.
+Local builds default to `main`. Project downloads stay pinned to their original commits.
+The unit tests in `scripts/build-site.test.ts` check the resulting files and references.

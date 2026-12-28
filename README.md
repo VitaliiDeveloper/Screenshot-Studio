@@ -27,8 +27,8 @@ paid apps. Larger companies and client work require a [paid business license](#l
 [Follow the CLI and chat steps](docs/agents.md#follow-the-paceway-demo) ·
 [Install the agent skill](docs/agents.md#install-the-agent-skill-optional)
 
-The demo uses a font missing from the 0.3.1 npm packages. For that version, follow the
-[build and skill instructions for the demo](docs/agents.md#follow-the-paceway-demo).
+The demo projects use fonts bundled with Screenshot Studio **0.4.0 or later**.
+[Check your installation or try a source build](docs/agents.md#follow-the-paceway-demo).
 
 ## For a web page
 

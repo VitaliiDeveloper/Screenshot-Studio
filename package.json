@@ -1,6 +1,6 @@
 {
   "name": "screenshot-studio",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "private": true,
   "description": "Source-available editor, CLI and MCP server for product marketing screenshots on the App Store, Google Play, Microsoft Store and the web",
   "license": "SEE LICENSE IN LICENSE",
@@ -51,7 +51,7 @@
     "test:e2e:browsers": "vitest run --config vitest.e2e.config.ts e2e/browser-smoke.test.ts",
     "test:e2e:package": "vitest run --config vitest.e2e.config.ts e2e/packaged-cli.test.ts",
     "test:e2e:skill": "vitest run --config vitest.e2e.config.ts e2e/skill-installer.test.ts",
-    "test:e2e:examples": "vitest run --config vitest.e2e.config.ts e2e/examples.test.ts",
+    "test:e2e:examples": "vitest run --config vitest.e2e.config.ts e2e/examples.test.ts e2e/site-walkthrough.test.ts",
     "test:e2e:release-surfaces": "pnpm test:e2e:browsers && pnpm test:e2e:package && pnpm test:e2e:skill && pnpm test:e2e:examples",
     "golden:check": "vitest run --config vitest.e2e.config.ts e2e/golden-gallery.test.ts",
     "golden:update": "GOLDEN_UPDATE=1 vitest run --config vitest.e2e.config.ts e2e/golden-gallery.test.ts",

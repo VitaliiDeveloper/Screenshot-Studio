@@ -6,10 +6,23 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-28
+
 ### Added
 
-- Studio Serif, Condensed and Rounded bring three offline headline styles to the editor and CLI.
-  The art direction guide pairs type and illustration techniques with the benefit shown in the captures.
+- **Compare concepts first** lets you review two or three creative directions in the Agent
+  panel before choosing a headline, palette and composition. The comparison leaves the project
+  unchanged. [Try it with your screenshots](docs/agents.md#make-screenshots-that-sell).
+- **Illustrate with Codex** can turn a brief and product captures into a set with separate
+  artwork, text and screenshot layers. You can also reuse project images or approve an
+  [optional paid artwork preview](docs/agents.md#preview-one-image-with-the-openai-api).
+- Studio Serif, Condensed and Rounded add three offline headline styles to the editor and CLI.
+- The CLI and MCP can rename projects and screens and change a locale’s direction in place.
+  Keep the original geometry or mirror the layout when switching direction.
+- The [Paceway walkthrough](docs/agents.md#follow-the-paceway-demo) follows a Web campaign
+  from an agent edit through manual cropping, German localization and four PNG exports.
+  [Cove, Folio and Paceway](docs/agents.md#from-app-screens-to-store-screenshots) include
+  editable projects and before-and-after comparisons.
 
 ### Changed
 
@@ -17,9 +30,19 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Individuals and companies of up to 3 people can work on their own apps for free, including paid
   apps. Larger companies and client work require a paid business license. Earlier Apache-2.0
   grants, including those for the published 0.3.1 packages, remain in effect.
-- **Run critic** now checks which part of the interface stands out first on each thumbnail.
-  **Apply findings** asks the agent to bring the evidence for the headline into focus and review
-  the new export. [Try three editable examples](docs/agents.md#from-app-screens-to-store-screenshots).
+- The Screenshot Studio skill now covers landing pages and product launches alongside store
+  listings. The setup guides explain when to use the skill, the editor’s Agent panel or MCP.
+- **Make it sell** pairs headlines with visible product details. **Run critic** checks what
+  stands out at thumbnail size. Choose which findings to apply and review the new export.
+
+### Fixed
+
+- **Upload to store** stays hidden after Web-only layout exports, Web Share exports and
+  exports with no files. After an external project change, export a fresh PNG bundle.
+  Mixed layouts still offer review for the whole layout, even with only Web files selected.
+- The editor clears stale selections when elements are removed.
+- New platform and device families now default to **Sync sizes**. When adding a locale,
+  the new screens use **Separate** if any existing locale in that family uses it.
 
 ## [0.3.1] - 2026-12-24
 
@@ -309,7 +332,8 @@ First public release: the Screenshot Studio editor and CLI in one npm package.
   automatic network calls are the Chromium download you approve and an optional daily update
   check that `SCREENSHOTS_NO_UPDATE_CHECK=1` turns off.
 
-[Unreleased]: https://github.com/VitaliiDeveloper/Screenshot-Studio/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/VitaliiDeveloper/Screenshot-Studio/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/VitaliiDeveloper/Screenshot-Studio/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/VitaliiDeveloper/Screenshot-Studio/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/VitaliiDeveloper/Screenshot-Studio/tree/v0.3.0
 [0.2.0]: https://github.com/VitaliiDeveloper/Screenshot-Studio/releases/tag/v0.2.0

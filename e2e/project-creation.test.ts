@@ -266,7 +266,7 @@ describe("managed project creation", () => {
       await dialog.getByRole("radio", { name: /^iPhone\b/ }).check();
       await dialog.getByRole("button", { name: "Create project", exact: true }).click();
       await page.waitForURL(`${server.url}/editor/**`);
-      await page.getByRole("button", { name: /^Show what makes your app/ }).waitFor();
+      await page.getByRole("button", { name: /^Show the benefit/ }).waitFor();
       expect(await page.getByTestId("first-screen-onboarding").count()).toBe(0);
 
       const starterCatalog = JSON.parse(
