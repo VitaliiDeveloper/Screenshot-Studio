@@ -912,7 +912,8 @@ and temp directories, no network).
 `--sandbox` would override the profile, so the adapter does not pass it, and Codex below the version
 floor reports `unsupported-version`, because the profile was only verified from that version on. It ignores `$CODEX_HOME/config.toml`
 and the execpolicy rules, whose `allow` decisions bypass the sandbox. Web search and the connector,
-plugin, browser, computer-use, memory, hook, and sub-agent features are off. The server reads only
+plugin, browser, computer-use, memory, and hook features are off. The editor leaves sub-agent
+availability to the Codex CLI and model defaults in every run mode. The server reads only
 `cli_auth_credentials_store` from that file (`file` when absent) and passes it to both the readiness
 probe and the run; an `ephemeral` store reports `ephemeral-sign-in`, since another `codex login` would not help. Unlike Claude Code's restricted tools,
 Codex has no command allowlist and can read the whole disk except the `store-credentials/` folders of the
