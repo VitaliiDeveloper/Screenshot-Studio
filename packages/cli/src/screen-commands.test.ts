@@ -236,6 +236,12 @@ describe("screen commands", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
       locale: "en",
       name: "Android Hero",
     });
+    const added = JSON.parse(await readFile(projectPath, "utf8")) as Project;
+    expect(added.layouts[0]!.screenSetPolicies).toEqual([
+      { platform: "android", device: "phone", locale: "en", mode: "synchronized" },
+    ]);
+
+    await runScreenCommand(projectPath, specsPath, ["sync-sizes", "android-hero"], { mode: "independent" });
     await runScreenCommand(projectPath, specsPath, ["reorder", "android-hero"], { to: "1" });
     await runScreenCommand(projectPath, specsPath, ["rm", "details"], {});
 
@@ -426,6 +432,7 @@ describe("screen commands", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
       const { run } = await project();
       await run(["add"], { platform: "android", device: "phone", locale: "en", id: "droid" });
       await run(["add"], { platform: "android", device: "phone", locale: "en", id: "droid-two" });
+      await run(["sync-sizes", "droid"], { mode: "independent" });
       await run(["add-size", "droid"], { size: "feature-graphic" });
       await expect(run(["sync-sizes", "droid"], { mode: "synchronized" })).rejects.toThrow(/one image per listing/);
 
