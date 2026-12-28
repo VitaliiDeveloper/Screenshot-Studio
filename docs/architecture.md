@@ -982,10 +982,14 @@ A session request accepts `edit` (default), `illustrate`, `concepts` and `critic
 The concepts run uses Claude Code's read tools or Codex's read-only profile with the same denied
 directories. Neither its file tools nor its shell can write there, so its verdict never reads or
 writes the project document: a change made during the run, such as by the CLI or the user's own
-agent, stays. An MCP server from system or managed configuration runs outside that sandbox, and
-nothing rolls its writes back. The result reports `changed: false`, and the previous undo snapshot
-is left alone. After the run the client reloads from disk when the file no longer holds the revision
-it loaded, so an outside change shows and a missing or invalid file opens the load error. The client
+agent, stays. Claude Code also gets `--strict-mcp-config`. Hooks and MCP servers that an
+administrator configures run outside both limits, so the server refuses the run with
+`managed-config` where it finds them or cannot rule them out: Claude Code's managed settings,
+drop-ins, server-managed cache and macOS profiles are read from disk, and Codex reports its own
+configuration layers through `codex app-server` under the run's overrides. The result reports
+`changed: false`, and the previous undo snapshot is left alone. After the run the client asks for
+the revision it loaded and reloads from disk when the file holds another one, or is missing, invalid
+or in need of migration; a server error keeps the editor's copy and its undo history. The client
 parses two or three titled paragraphs with palette and artwork lines into choices. Selecting one
 prepares an editable draft with the original files. The concept text cannot trigger an edit or a
 paid image request by itself.
