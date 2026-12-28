@@ -1,8 +1,8 @@
 # In CI
 
 The [license](../README.md#license) also applies to the GitHub Action and automated runs.
-An individual can use CI for their own apps for free. Team, company and client projects
-require a paid business license.
+Individuals and companies of up to 3 people can use CI for their own apps for free. Larger
+companies and client projects require a paid business license.
 
 The repository root is a composite GitHub Action. It runs `screenshots check --render`, so a pull
 request fails with the readable issue list in the job log, and only when the check passes runs

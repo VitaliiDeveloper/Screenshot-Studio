@@ -38,7 +38,6 @@ const post = (body: unknown) => new Request("http://localhost:3000/api/agents/co
 });
 
 const claudeCode = AGENT_DEFINITIONS.find(({ id }) => id === "claude-code")!;
-// A stand-in with an adapter: the shipped at-own-risk agent has none, so it takes no grant.
 const risky: AgentDefinition = { ...claudeCode, policy: { ...claudeCode.policy, level: "at-own-risk" } };
 
 describe("agent consent", () => {
@@ -61,7 +60,7 @@ describe("agent consent", () => {
       agents: { id: string; consented: boolean | null }[];
     }).agents.map(({ id, consented: value }) => [id, value]);
 
-    expect(await consented()).toEqual([["claude-code", null], ["codex", null], ["agy", false], ["gemini-cli", null]]);
+    expect(await consented()).toEqual([["claude-code", null], ["codex", false], ["agy", false], ["gemini-cli", null]]);
     await consent.grant(agy);
     expect((await consented())[2]).toEqual(["agy", true]);
     await consent.revoke("agy");

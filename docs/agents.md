@@ -31,7 +31,8 @@ npx skills add VitaliiDeveloper/Screenshot-Studio --skill screenshot-studio -g
 ```
 
 For just one repository, run it there with `-p` in place of `-g`. Review the generated files
-before committing. To target specific agents, append the flags below. Start a fresh session in
+before committing. The [license](../README.md#license) lets you commit an unmodified copy of the
+skill, including to a public repository. To target specific agents, append the flags below. Start a fresh session in
 a trusted workspace after installation.
 
 | Client | Install target | Invoke explicitly | Where to check |
@@ -119,6 +120,8 @@ ss-studio .
 ```
 
 Open **Agent** with a supported, signed-in agent. The panel loads its guides automatically.
+If this is your first time using Codex in the editor, [review the consent prompt](#use-an-agent-in-the-editor)
+before you continue. The standalone skill does not require this step.
 Ask it to change “Your” to “Hold your” on desktop and mobile. Review both changes, then select
 **Keep changes**. On desktop, select **Live pace** and move **Cover crop** to **2×**.
 
@@ -220,6 +223,12 @@ native sandbox passes a check on your computer (Windows 11 24H2 build 26100.9278
 26200.9278, or later); it never starts Claude Code, whose sandbox does not run on native Windows.
 [Agent panel on Windows](agents-windows.md) explains why and how to read each panel state. On
 any system you can still use [your own agent](#work-with-your-own-agent) with the CLI.
+
+Codex runs at your own risk. OpenAI does not say whether a commercial app may run the Codex CLI on
+your ChatGPT plan. Before the first run, pick Codex in the panel, read the warning and choose
+**I understand, enable Codex**. Until then **Illustrate with Codex** stays hidden, and so does
+**Start with agent** if no other agent is ready. Using Codex on its own with the CLI or the skill
+does not need this step.
 
 <img src="images/readme/agent-new-project.png" alt="Screenshot Studio New project dialog with the Start with agent starting point" width="640">
 
@@ -341,7 +350,8 @@ through the [agent skill](#install-the-agent-skill-optional), and an MCP client 
 
 ### Start with just screenshots
 
-Use **Illustrate with Codex** on a pitch that proposes artwork. Even if Claude Code proposed the
+[Enable Codex](#use-an-agent-in-the-editor) once, then use **Illustrate with Codex** on a pitch that
+proposes artwork. Even if Claude Code proposed the
 pitch, this selects Codex for the whole edit. For a direct run, pick Codex, attach the screenshots
 in order, choose **Make it sell**, clear **Compare concepts first** and check **Illustrate with Codex**.
 Press **Send**. This uses the signed-in Codex CLI and its usage limits. No OpenAI API key is needed.

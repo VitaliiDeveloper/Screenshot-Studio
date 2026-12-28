@@ -111,11 +111,11 @@ export const AGENT_DEFINITIONS: readonly AgentDefinition[] = [
     setupUrl: "https://developers.openai.com/codex/quickstart",
     signInCommand: "codex login",
     policy: {
-      level: "supported",
-      reason: "Runs the official Codex CLI that you installed and signed in to with ChatGPT.",
-      consequences: "Runs count toward your ChatGPT plan's Codex usage limits.",
-      sourceUrl: "https://learn.chatgpt.com/codex/app-server",
-      checkedAt: "2026-10-15",
+      level: "at-own-risk",
+      reason: "OpenAI does not say whether a commercial app may run the Codex CLI on your ChatGPT plan.",
+      consequences: "Runs count toward your plan's Codex usage limits. OpenAI may restrict this use.",
+      sourceUrl: "https://learn.chatgpt.com/docs/app-server",
+      checkedAt: "2026-12-28",
     },
   },
   {
