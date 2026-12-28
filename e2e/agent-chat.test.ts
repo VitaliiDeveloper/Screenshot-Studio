@@ -409,6 +409,13 @@ describe("Agent panel", () => {
     await page.waitForSelector("canvas");
     await page.getByRole("button", { name: "Agent panel", exact: true }).click();
     const panel = page.getByRole("complementary", { name: "Agent", exact: true });
+    const picker = panel.getByRole("button", { name: "Agent", exact: true });
+    await picker.click();
+    await page.getByRole("menuitemradio", { name: /^Codex/ }).click();
+    await panel.getByRole("button", { name: "I understand, enable Codex" }).click();
+    await panel.getByRole("button", { name: "Revoke consent" }).waitFor(poll);
+    await picker.click();
+    await page.getByRole("menuitemradio", { name: /^Claude Code/ }).click();
     await panel.getByRole("button", { name: "Make it sell" }).click();
     await panel.getByRole("button", { name: "Compare", exact: true }).click();
     await panel.getByRole("button", { name: "In motion" }).click();
