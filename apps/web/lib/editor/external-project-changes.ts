@@ -36,8 +36,9 @@ export async function projectChangedOnDisk(
 }
 
 /**
- * Asked once after a run whose verdict never read the file. Unlike the poll, a missing or invalid
- * file counts too; only the loaded revision, another project, or no answer keeps the editor's copy.
+ * Asked once after a run whose verdict never read the file. Unlike the poll, a missing file, an
+ * invalid one and one that needs migration count too. A server error or no answer settles nothing,
+ * so the editor keeps its copy and undo history.
  */
 export async function projectFileDiverged(
   fetchProject: ProjectProbeFetch = fetchProjectProbe,
@@ -50,8 +51,9 @@ export async function projectFileDiverged(
       headers: { "if-none-match": identity.revision },
     });
     await response.body?.cancel();
-    if (response.status === 200 && response.headers.get("x-project-id") !== identity.projectId) return false;
-    return response.status !== 304;
+    if (response.status === 200) return response.headers.get("x-project-id") === identity.projectId;
+    // 400: the file's path no longer resolves. 422: invalid or needs migration.
+    return response.status === 400 || response.status === 404 || response.status === 422;
   } catch {
     return false;
   }

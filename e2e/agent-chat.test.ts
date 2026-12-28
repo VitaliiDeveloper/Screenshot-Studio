@@ -432,6 +432,47 @@ describe("Agent panel", () => {
     await page.close();
   });
 
+  it("does not reload for a workspace that was left while the comparison's file check was pending", async () => {
+    writeFileSync(join(binDir, "hold-concepts"), "");
+    const runs = () => (existsSync(join(binDir, "runs.log")) ? readFileSync(join(binDir, "runs.log"), "utf8").trim().split("\n").length : 0);
+    const runsBefore = runs();
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    await page.goto(`${server.url}/editor`, { waitUntil: "load" });
+    await page.waitForSelector("canvas");
+    // Projects and back first, so history can leave the editor without unloading the page. The rail
+    // blocks Projects during a run, but the browser's own navigation does not.
+    await page.getByRole("button", { name: "Projects", exact: true }).click();
+    await page.getByRole("button", { name: "New project" }).waitFor(poll);
+    await page.goBack();
+    await page.waitForSelector("canvas");
+    await page.getByRole("button", { name: "Agent panel", exact: true }).click();
+    const panel = page.getByRole("complementary", { name: "Agent", exact: true });
+    await panel.getByRole("button", { name: "Make it sell" }).click();
+    await panel.getByRole("button", { name: "Compare", exact: true }).click();
+    await expect.poll(runs, poll).toBe(runsBefore + 1);
+
+    // The editor does not poll during a run, so the next conditional read is the check after it.
+    let answer: (() => Promise<void>) | null = null;
+    let reloads = 0;
+    await page.route("**/api/project", async (route) => {
+      if (route.request().method() !== "GET") return route.continue();
+      if (route.request().headers()["if-none-match"] && !answer) {
+        answer = () => route.fulfill({ status: 404, json: { error: "gone" } });
+        return;
+      }
+      reloads += 1;
+      return route.continue();
+    });
+    rmSync(join(binDir, "hold-concepts"));
+    await expect.poll(() => answer !== null, poll).toBe(true);
+    await page.goForward();
+    await page.getByRole("button", { name: "New project" }).waitFor(poll);
+    await answer!();
+    await page.waitForTimeout(1500);
+    expect(reloads).toBe(0);
+    await page.close();
+  });
+
   it("hands a concept to Codex only on Send and resets generation after one edit", async () => {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
     await page.goto(`${server.url}/editor`, { waitUntil: "load" });

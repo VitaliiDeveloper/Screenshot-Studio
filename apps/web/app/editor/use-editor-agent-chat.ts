@@ -260,6 +260,8 @@ export function useEditorAgentChat(
     }
     // A concepts verdict never reads the file, so someone else may have changed or broken it meanwhile.
     const outside = mode === "concepts" && launched && await projectFileDiverged();
+    // The reload and the save queue are shared, so a workspace left meanwhile must not touch them.
+    if (!mounted.current) return true;
     if (outside || result?.status === "rejected" || result?.changed || (launched && !finished)) await reloadFromDisk();
     // Without a result the run may never have launched (an early Stop), so the server can still hold the previous Undo.
     if (launched && (!finished || !result)) await loadOutcome();

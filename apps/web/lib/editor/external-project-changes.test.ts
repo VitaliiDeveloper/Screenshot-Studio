@@ -265,5 +265,8 @@ describe("external project changes", () => {
     });
     expect(await projectFileDiverged(otherProject)).toBe(false);
     expect(await projectFileDiverged(async () => { throw new TypeError("offline"); })).toBe(false);
+    for (const status of [409, 423, 500, 503]) {
+      expect(await projectFileDiverged(async () => new Response(null, { status }))).toBe(false);
+    }
   });
 });
