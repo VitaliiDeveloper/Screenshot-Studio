@@ -14,9 +14,12 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - New distributions use the [Screenshot Studio Community License 1.0](LICENSE).
-  Individual developers can work on their own apps for free, including paid apps.
-  Organizations, teams and client work require a paid business license. Earlier Apache-2.0
+  Individuals and companies of up to 3 people can work on their own apps for free, including paid
+  apps. Larger companies and client work require a paid business license. Earlier Apache-2.0
   grants, including those for the published 0.3.1 packages, remain in effect.
+- Codex in the Agent panel now asks for your consent before its first run, because OpenAI does not say
+  whether a commercial app may run the Codex CLI on a ChatGPT plan. Using Codex on its own with the
+  CLI or the skill is unchanged.
 - **Run critic** now checks which part of the interface stands out first on each thumbnail.
   **Apply findings** asks the agent to bring the evidence for the headline into focus and review
   the new export. [Try three editable examples](docs/agents.md#from-app-screens-to-store-screenshots).

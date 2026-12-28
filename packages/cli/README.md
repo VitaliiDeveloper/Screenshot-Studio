@@ -4,10 +4,10 @@ Create, localize and export product marketing screenshots for the App Store, Goo
 Microsoft Store and the web. Run the CLI directly or connect an agent to the [MCP server](#mcp-server).
 Both edit the same project as the visual editor and use its renderer for exact-size PNGs.
 
-The Screenshot Studio Community License 1.0 in `LICENSE` allows individuals to use the CLI
-for their own projects for free, including paid apps. Organizations, teams and client work
-require a paid business license. For a quote or separate rights to embed or redistribute the
-software, email [lavreniuk.vitalii@gmail.com](mailto:lavreniuk.vitalii@gmail.com).
+The Screenshot Studio Community License 1.0 in `LICENSE` allows individuals and companies of up
+to 3 people to use the CLI for their own projects for free, including paid apps. Larger
+companies and client work require a paid business license. For a quote or separate rights to embed
+or redistribute the software, email [lavreniuk.vitalii@gmail.com](mailto:lavreniuk.vitalii@gmail.com).
 
 For terminal, CI, or [your own agent](#agent-skill), run
 `npm install --global @screenshot-studio/cli` with Node.js 22.13+. The CLI also includes an
