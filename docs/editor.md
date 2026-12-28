@@ -572,12 +572,13 @@ and **Translate** prefill the composer with an editable request and never send i
 **Make it sell** checks **Compare concepts first** by default. **Compare** asks for two or three
 written pitches in a read-only run. On a computer where an administrator gives Claude Code or Codex
 hooks or MCP servers of their own, the comparison is refused because those could write outside that
-limit. Changes that the CLI or your own agent make to the project meanwhile are kept, and the editor
-shows them when the run ends. If the file is then missing or invalid, it shows the load error
-instead, with **Retry workspace resources**. Select a pitch to compare palettes and compositions.
-Choosing an image source prepares an editable brief with the original attachments. **Send** starts
-the edit. Clear the checkbox to edit directly. A reply without recognizable options stays visible as
-text. Once a reload has dropped attachments, start a new comparison with the originals.
+limit; **Retry** then returns the request to the composer, where you can clear the checkbox. Changes
+that the CLI or your own agent make to the project meanwhile are kept, and the editor shows them
+when the run ends. If the file is then missing or invalid, it shows the load error instead, with
+**Retry workspace resources**. Select a pitch to compare palettes and compositions. Choosing an
+image source prepares an editable brief with the original attachments. **Send** starts the edit.
+Clear the checkbox to edit directly. A reply without recognizable options stays visible as text.
+Once a reload has dropped attachments, start a new comparison with the originals.
 
 **Illustrate with Codex** appears on illustrated pitches when Codex is ready. Choosing it switches
 the editor to Codex and checks the option in the composer. To skip the pitches, select Codex,

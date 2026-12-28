@@ -190,9 +190,11 @@ export function AgentPanel({
                       onStop={() => void chat.stop()}
                       onRetry={() => {
                         const files = turn.attachments.map(({ file }) => file);
-                        if (turn.mode !== "illustrate") return void chat.send(turn.message, files, turn.mode);
+                        // A refused comparison would only be refused again; the composer lets it be sent as an edit.
+                        const refused = turn.error?.code === "managed-config";
+                        if (turn.mode !== "illustrate" && !refused) return void chat.send(turn.message, files, turn.mode);
                         setIllustrate(false);
-                        setCompare(null);
+                        setCompare(refused || null);
                         setDraft(turn.message);
                         attachments.replace(files);
                         composer.current?.focus();

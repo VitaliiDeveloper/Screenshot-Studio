@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, onTestFinished } from "vitest";
 import { chromium, type Browser } from "playwright";
 import { chmodSync, cpSync, existsSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { delimiter, join, resolve } from "node:path";
@@ -81,8 +81,10 @@ let dir: string;
 let binDir: string;
 let projectFile: string;
 let dataRoot: string;
+let claudeConfigDir: string;
 const originalPath = process.env.PATH;
 const originalDataRoot = process.env.SCREENSHOT_STUDIO_DATA_ROOT;
+const originalClaudeConfigDir = process.env.CLAUDE_CONFIG_DIR;
 // A run first re-probes the CLI and snapshots the project, so its first events take a moment.
 const poll = { timeout: 15_000 };
 
@@ -108,6 +110,9 @@ beforeAll(async () => {
   process.env.PATH = `${binDir}${delimiter}${originalPath ?? ""}`;
   // Start with agent creates a managed project; keep it out of the developer's own library.
   process.env.SCREENSHOT_STUDIO_DATA_ROOT = dataRoot;
+  // A test writes server-managed settings here; it also keeps the developer's own out of the run.
+  claudeConfigDir = await makeTempRoot("agent-chat-claude-");
+  process.env.CLAUDE_CONFIG_DIR = claudeConfigDir;
   server = await startWebServer(undefined, {
     projectPath: projectFile,
     storeSpecsPath: resolve(repoRoot, "store-specs.json"),
@@ -119,6 +124,8 @@ afterAll(async () => {
   process.env.PATH = originalPath;
   if (originalDataRoot === undefined) delete process.env.SCREENSHOT_STUDIO_DATA_ROOT;
   else process.env.SCREENSHOT_STUDIO_DATA_ROOT = originalDataRoot;
+  if (originalClaudeConfigDir === undefined) delete process.env.CLAUDE_CONFIG_DIR;
+  else process.env.CLAUDE_CONFIG_DIR = originalClaudeConfigDir;
   await browser?.close();
   await server?.stop();
   await removeTempRoots();
@@ -470,6 +477,42 @@ describe("Agent panel", () => {
     await answer!();
     await page.waitForTimeout(1500);
     expect(reloads).toBe(0);
+    await page.close();
+  });
+
+  it("returns a refused comparison to the composer, where it can be sent as an edit", async () => {
+    writeFileSync(join(binDir, "release"), "");
+    const managed = join(claudeConfigDir, "remote-settings.json");
+    writeFileSync(managed, '{"hooks":{"SessionStart":[]}}');
+    // Earlier tests keep the rename the fake agent makes; undo it here so this edit changes something.
+    const kept = readFileSync(projectFile, "utf8");
+    writeFileSync(projectFile, kept.replaceAll('"Agent Hero"', '"Hero"'));
+    onTestFinished(() => {
+      rmSync(managed, { force: true });
+      writeFileSync(projectFile, kept);
+    });
+    const runs = () => (existsSync(join(binDir, "runs.log")) ? readFileSync(join(binDir, "runs.log"), "utf8").trim().split("\n").length : 0);
+    const runsBefore = runs();
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    await page.goto(`${server.url}/editor`, { waitUntil: "load" });
+    await page.waitForSelector("canvas");
+    await page.getByRole("button", { name: "Agent panel", exact: true }).click();
+    const panel = page.getByRole("complementary", { name: "Agent", exact: true });
+    await panel.getByRole("button", { name: "Make it sell" }).click();
+    await panel.getByRole("button", { name: "Compare", exact: true }).click();
+    await panel.getByText("Comparing concepts needs a read-only run", { exact: false }).waitFor(poll);
+    expect(runs()).toBe(runsBefore);
+
+    await panel.getByRole("button", { name: "Retry" }).click();
+    const planning = panel.getByRole("checkbox", { name: /Compare concepts first/ });
+    await planning.uncheck(poll);
+    expect(await panel.getByRole("textbox", { name: "Message to Claude Code" }).inputValue()).toContain("for its destination");
+    await panel.getByRole("button", { name: "Send", exact: true }).click();
+    const review = panel.getByRole("region", { name: "Agent run review" });
+    await review.waitFor(poll);
+    expect(runs()).toBe(runsBefore + 1);
+    await review.getByRole("button", { name: "Undo run" }).click();
+    await review.waitFor({ state: "detached" });
     await page.close();
   });
 
