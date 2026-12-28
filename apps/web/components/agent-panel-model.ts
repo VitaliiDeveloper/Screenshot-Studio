@@ -187,12 +187,6 @@ export function agentCanRun(agent: AgentStatus | undefined): agent is AgentStatu
   return agent !== undefined && agent.state === "ready" && policyAllowsRun(agent);
 }
 
-const POLICY_LEVEL_LABELS = { supported: "Supported", "at-own-risk": "At your own risk", unavailable: "Unavailable" } as const;
-
-export function policyLevelLabel(agent: AgentStatus): string {
-  return POLICY_LEVEL_LABELS[agent.policy.level];
-}
-
 /** Why the selected agent cannot run (mockup 7c); null when it is ready. */
 export function agentNotice(agents: AgentStatus[] | null, selected: AgentStatus | undefined): AgentNotice | null {
   if (agents === null) return { kind: "loading" };
@@ -244,12 +238,11 @@ export function defaultAgentId(agents: AgentStatus[], current: string | null): s
     ?? agents.find((agent) => agent.policy.level === "supported"))?.id ?? null;
 }
 
-/** The agent picker's options: name, an at-own-risk policy, and state; the trigger shows the name. */
+/** The agent picker's options: name and state; the trigger shows the name. */
 export function agentOptions(agents: readonly AgentStatus[]): { value: string; label: string; triggerLabel: string }[] {
   return agents.map((agent) => ({
     value: agent.id,
-    label: [agent.name, agent.policy.level === "at-own-risk" ? policyLevelLabel(agent) : null, agentStateLabel(agent)]
-      .filter(Boolean).join(" · "),
+    label: `${agent.name} · ${agentStateLabel(agent)}`,
     triggerLabel: agent.name,
   }));
 }

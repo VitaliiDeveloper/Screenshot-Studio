@@ -4,7 +4,6 @@
 import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { CRITIQUE } from "@screenshot-studio/core/agent-prompts";
 import type { StoreSpecs } from "@screenshot-studio/core/export";
-import type { AgentStatus } from "@web/lib/agents/agent-registry.server";
 import { MAX_AGENT_MESSAGE_LENGTH } from "@web/lib/agents/agent-attachments";
 import type { IssueCounts } from "@web/lib/editor/editor-issues";
 import type { EditorAgentChat } from "@web/app/editor/use-editor-agent-chat";
@@ -17,7 +16,6 @@ import {
   agentCanRun,
   agentNotice,
   criticFixDraft,
-  policyLevelLabel,
 } from "./agent-panel-model";
 import { agentBox, agentButton, dot, hint } from "./agent-panel/agent-panel-styles";
 import { AgentNoticeView } from "./agent-panel/AgentNoticeView";
@@ -25,23 +23,6 @@ import { AgentReview } from "./agent-panel/AgentReview";
 import { TurnView } from "./agent-panel/TurnView";
 import { conceptDraft } from "./agent-panel/creative-concepts";
 import type { ArtworkRequest } from "@web/lib/editor/editor-workspace";
-
-const BADGE_TONES = {
-  supported: "border-[var(--editor-color-border)] text-[color:var(--editor-color-text-muted)]",
-  "at-own-risk": "border-[var(--editor-color-warning-border-strong)] bg-[var(--editor-color-warning-surface)] text-[color:var(--editor-color-warning-text)]",
-  unavailable: "border-[var(--editor-color-border)] bg-[var(--editor-color-surface-muted)] text-[color:var(--editor-color-text-secondary)]",
-} as const;
-
-function PolicyBadge({ agent }: { agent: AgentStatus }) {
-  return (
-    <span
-      title={agent.policy.reason}
-      className={cx("shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold leading-none", BADGE_TONES[agent.policy.level])}
-    >
-      <span className="sr-only">Policy: </span>{policyLevelLabel(agent)}
-    </span>
-  );
-}
 
 export function AgentPanel({
   chat,
@@ -153,20 +134,15 @@ export function AgentPanel({
             />
           </div>
         ) : null}
-        {selected ? (
-          <div className="flex items-center gap-2">
-            <PolicyBadge agent={selected} />
-            {selected.policy.level === "at-own-risk" && selected.consented === true ? (
-              <button
-                type="button"
-                className={cx(editorUi.buttonGhost, "!min-h-6 !px-1.5 text-xs")}
-                disabled={phase !== "idle"}
-                onClick={() => void chat.setConsent(selected.id, "revoke")}
-              >
-                Revoke consent
-              </button>
-            ) : null}
-          </div>
+        {selected?.policy.level === "at-own-risk" && selected.consented === true ? (
+          <button
+            type="button"
+            className={cx(editorUi.buttonGhost, "self-start !min-h-6 !px-1.5 text-xs")}
+            disabled={phase !== "idle"}
+            onClick={() => void chat.setConsent(selected.id, "revoke")}
+          >
+            Revoke consent
+          </button>
         ) : null}
         {selected?.consented === true && chat.consentError ? <StatusMessage tone="error">{chat.consentError}</StatusMessage> : null}
         <p className={hint}>Your subscription · runs on this computer</p>

@@ -223,10 +223,12 @@ describe("AgentPanel", () => {
     expect(rejected).toContain("Ask agent to fix");
   });
 
-  it("badges each policy level and asks for explicit consent before an at-own-risk agent", () => {
-    expect(render(chat())).toMatch(/Policy: <\/span>Supported/);
-    expect(render(chat({ selected: codex, selectedModel: null }))).not.toContain("Revoke consent");
+  it("omits policy badges for supported agents", () => {
+    expect(render(chat())).not.toContain("Policy:");
+    expect(render(chat({ agents: [claude, codex], selected: codex, selectedModel: null }))).not.toContain("Policy:");
+  });
 
+  it("asks for explicit consent when the agent can run and requires it", () => {
     const risky: AgentStatus = {
       ...claude, id: "risky", name: "Risky", models: [], consented: false,
       policy: { ...policy, level: "at-own-risk", reason: "Terms forbid wrappers.", consequences: "Your account can be banned.", sourceUrl: "https://example.test/terms" },
@@ -238,7 +240,6 @@ describe("AgentPanel", () => {
     expect(warning).toContain('href="https://example.test/terms"');
     expect(warning).toContain("checked 2026-10-15");
     expect(warning).toContain("I understand, enable Risky");
-    expect(warning).toMatch(/Policy: <\/span>At your own risk/);
     expect(warning).not.toContain("Revoke consent");
     expect(warning).toMatch(/<button type="submit"[^>]*disabled=""[^>]*>Send<\/button>/);
 
@@ -251,10 +252,25 @@ describe("AgentPanel", () => {
     const unavailable = { ...risky, state: "unavailable" as const, policy: { ...risky.policy, level: "unavailable" as const } };
     expect(render(chat({ agents: [claude, unavailable], selected: unavailable, selectedModel: null })))
       .not.toContain("I understand, enable");
-    const noAdapter = { ...risky, state: "no-adapter" as const, installed: null, consented: true };
-    const unwired = render(chat({ agents: [claude, noAdapter], selected: noAdapter, selectedModel: null }));
-    expect(unwired).toContain("Not supported in the editor yet");
-    expect(unwired).not.toContain("I understand, enable");
+  });
+
+  it("shows Antigravity's editor availability without provider policy copy", () => {
+    const antigravity: AgentStatus = {
+      ...claude, id: "agy", name: "Antigravity", state: "no-adapter", installed: null, consented: false,
+      policy: { ...policy, level: "at-own-risk", reason: "Terms forbid wrappers.", sourceUrl: "https://example.test/terms" },
+    };
+    const installed = render(chat({ agents: [claude, antigravity], selected: antigravity, selectedModel: null }));
+    expect(installed).toContain("Screenshot Studio cannot start Antigravity from the editor yet.");
+    const missing = { ...claude, installed: false, state: "not-installed" as const };
+    const noneInstalled = render(chat({ agents: [missing, antigravity], selected: antigravity, selectedModel: null }));
+    expect(noneInstalled).toContain("No agent found");
+    expect(noneInstalled).toContain("Not supported in the editor yet");
+    for (const html of [installed, noneInstalled]) {
+      expect(html).not.toContain("At your own risk");
+      expect(html).not.toContain(antigravity.policy.reason);
+      expect(html).not.toContain(antigravity.policy.sourceUrl);
+      expect(html).not.toContain("I understand, enable");
+    }
   });
 
   it("announces a running step, shows the command, and offers Stop", () => {

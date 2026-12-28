@@ -505,11 +505,10 @@ editor works without an agent), **Not signed in** or **Signed in with an API key
 own Terminal sign-in command, **Update needed** below the verified version, **Could not be checked** when
 the CLI did not start or answer in time (**Check again** probes it anew), **Sign-in is not saved** when
 Codex keeps its sign-in only in memory, with the setting to change, and **Unavailable**
-with the policy reason. Every agent carries a policy badge (**Supported**, **At your own risk**,
-**Unavailable**). An agent at your own risk that the editor can run shows a warning card: the policy
-reason and consequences, **Read the terms** with the date the policy was checked, and **I understand,
-enable {agent}**; Send stays off until you consent, and **Revoke consent** under the picker takes it
-back. An agent the editor cannot run yet says **Not supported in the editor yet**. **Check again**
+with the reason. The picker shows each agent's readiness. If an agent can run but requires consent,
+the panel shows the policy reason and consequences, **Read the terms** with the date the policy was
+checked, and **I understand, enable {agent}**. Send stays off until you consent. **Revoke consent**
+under the picker withdraws consent. An agent the editor cannot run yet says **Not supported in the editor yet**. **Check again**
 reads the registry again. Agent purple marks only what a run
 does; manual work keeps the blue accent.
 
