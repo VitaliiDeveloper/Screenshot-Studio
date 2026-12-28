@@ -148,7 +148,7 @@ describe.skipIf(process.platform === "win32")("/api/agents", () => {
     });
     expect(agents.codex).toMatchObject({
       installed: true, version: "0.166.0", minVersion: "0.166.0", state: "ready", authMode: "subscription",
-      policy: { level: "at-own-risk", checkedAt: "2026-12-28" }, models: [], efforts: [], defaultEffort: null,
+      policy: { level: "supported", checkedAt: "2026-10-15" }, models: [], efforts: [], defaultEffort: null,
     });
     expect(agents.agy).toMatchObject({
       installed: null, state: "no-adapter", consented: false,

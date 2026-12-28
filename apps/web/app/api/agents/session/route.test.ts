@@ -130,7 +130,7 @@ describe.skipIf(process.platform === "win32")("/api/agents/session", () => {
     expect(await unavailable.json()).toMatchObject({ code: "unavailable" });
 
     const unknownModel = await handleAgentSessionPost(projectPath, new Request("http://localhost/api/agents/session", {
-      method: "POST", body: JSON.stringify({ agentId: "claude-code", message: "Hi", model: "gpt-5.5" }),
+      method: "POST", body: JSON.stringify({ agentId: "codex", message: "Hi", model: "gpt-5.5" }),
     }));
     expect(unknownModel.status).toBe(400);
     expect(await unknownModel.json()).toMatchObject({ code: "unknown-model" });
@@ -140,7 +140,7 @@ describe.skipIf(process.platform === "win32")("/api/agents/session", () => {
     }));
     expect(effortType.status).toBe(400);
     const unknownEffort = await handleAgentSessionPost(projectPath, new Request("http://localhost/api/agents/session", {
-      method: "POST", body: JSON.stringify({ agentId: "claude-code", message: "Hi", effort: "extreme" }),
+      method: "POST", body: JSON.stringify({ agentId: "codex", message: "Hi", effort: "high" }),
     }));
     expect(unknownEffort.status).toBe(400);
     expect(await unknownEffort.json()).toMatchObject({ code: "unknown-effort" });

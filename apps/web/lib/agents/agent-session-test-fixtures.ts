@@ -4,7 +4,6 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, expect, vi } from "vitest";
 import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
-import type { AgentConsentStore } from "./agent-consent.server.js";
 import { AgentRunError, startAgentRun, type AgentEvent, type AgentRun } from "./agent-session.server.js";
 
 export const PROJECT = {
@@ -107,13 +106,6 @@ export function hang(): string {
   return `/bin/sleep 30 & echo $! > '${sandbox.root}/sleep.pid'; wait`;
 }
 
-const CODEX_CONSENT: AgentConsentStore = {
-  isGranted: async () => true,
-  grant: async () => undefined,
-  revoke: async () => undefined,
-};
-
-/** Starts a run; Codex already has the consent its policy needs. */
 export function start(overrides: Partial<Parameters<typeof startAgentRun>[0]> = {}): Promise<AgentRun> {
   return startAgentRun({
     agentId: "claude-code",
@@ -124,7 +116,6 @@ export function start(overrides: Partial<Parameters<typeof startAgentRun>[0]> = 
       NODE_ENV: "test", PATH: sandbox.binDir, ANTHROPIC_API_KEY: "sk-ant-should-be-stripped", HOME: sandbox.root,
       GOOGLE_PLAY_SERVICE_ACCOUNT_PATH: "/keys/play.json",
     },
-    consent: overrides.agentId === "codex" ? CODEX_CONSENT : undefined,
     ...overrides,
   });
 }
