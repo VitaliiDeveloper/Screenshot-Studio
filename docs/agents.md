@@ -31,7 +31,8 @@ npx skills add VitaliiDeveloper/Screenshot-Studio --skill screenshot-studio -g
 ```
 
 For just one repository, run it there with `-p` in place of `-g`. Review the generated files
-before committing. To target specific agents, append the flags below. Start a fresh session in
+before committing. The [license](../README.md#license) lets you commit an unmodified copy of the
+skill, including to a public repository. To target specific agents, append the flags below. Start a fresh session in
 a trusted workspace after installation.
 
 | Client | Install target | Invoke explicitly | Where to check |

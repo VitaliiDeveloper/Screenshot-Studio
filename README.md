@@ -7,8 +7,8 @@ or the web. It drafts headlines and layouts in Screenshot Studio, a source-avail
 Refine the same project on the canvas and export exact-size PNGs locally. You can also start
 in the editor without an agent.
 
-**Free for individual developers** working on their own apps, including paid apps.
-Companies, teams and client work require a [paid business license](#license).
+**Free for individuals and companies of up to 3 people** working on their own apps, including
+paid apps. Larger companies and client work require a [paid business license](#license).
 
 [Start with your agent](#with-your-own-agent) · [Open the editor](#with-the-editor) · [Automate with the CLI](#cli-only)
 
@@ -359,15 +359,20 @@ The [Screenshot Studio Community License 1.0](LICENSE) covers this version.
 
 | How you use Screenshot Studio | What you need |
 |---|---|
-| You make screenshots for your own projects as an individual or sole proprietor, including apps you sell | Free individual use |
-| You work for a company, a team, an organization or a client, even as a freelancer | A paid business license before use |
+| You make screenshots for your own projects as an individual, a sole proprietor, or a company or team of up to 3 people, including apps you sell | Free use |
+| Your company, team or organization has 4 or more people, or you work for a client, even as a freelancer | A paid business license before use |
 | You want to redistribute, embed or resell the software, reuse its code in another product or offer it as a service | Separate written permission, even with a business license |
 
+Count all current owners, employees, contractors and members of the whole company and its
+affiliates, including people who never open Screenshot Studio. A larger company can ask for a
+free trial by email.
+
 You can publish and sell the images you create under your license. Running the CLI in your
-own CI follows the same rules as working in the editor. A one-person company counts as a business.
+own CI follows the same rules as working in the editor. You may commit an unmodified copy of the
+[agent skill](docs/agents.md) to your project's repository, including a public one.
 
 For a quote, email [lavreniuk.vitalii@gmail.com](mailto:lavreniuk.vitalii@gmail.com)
-with your intended use and number of users. See [CONTRIBUTING.md](CONTRIBUTING.md) to submit changes.
+with your intended use, company size and number of users. See [CONTRIBUTING.md](CONTRIBUTING.md) to submit changes.
 
 Earlier copies distributed under Apache-2.0, including the published
 [v0.3.1 release](https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/v0.3.1/LICENSE),
