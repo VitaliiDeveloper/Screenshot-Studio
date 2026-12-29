@@ -6,13 +6,14 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-## [0.4.0] - 2026-12-28
+## [0.4.0] - 2026-12-29
 
 ### Added
 
-- **Compare concepts first** lets you review two or three creative directions in the Agent
-  panel before choosing a headline, palette and composition. The comparison leaves the project
-  unchanged. [Try it with your screenshots](docs/agents.md#make-screenshots-that-sell).
+- **Compare concepts first** lets you review two or three creative directions before editing.
+  Use Claude Code on macOS, or Claude Code or Codex with working Bubblewrap on Linux.
+  Claude Code also requires the absence of a managed MCP configuration. When comparison
+  is unavailable, **Send** starts a direct edit. [See the setup guide](docs/agents.md#make-screenshots-that-sell).
 - **Illustrate with Codex** can turn a brief and product captures into a set with separate
   artwork, text and screenshot layers. You can also reuse project images or approve an
   [optional paid artwork preview](docs/agents.md#preview-one-image-with-the-openai-api).
@@ -37,6 +38,8 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Finishing or stopping a concept comparison preserves changes saved by another editor,
+  the CLI or an MCP client. The comparison also preserves the previous Undo snapshot.
 - **Upload to store** stays hidden after Web-only layout exports, Web Share exports and
   exports with no files. After an external project change, export a fresh PNG bundle.
   Mixed layouts still offer review for the whole layout, even with only Web files selected.
