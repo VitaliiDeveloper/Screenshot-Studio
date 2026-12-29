@@ -293,7 +293,9 @@ describe("GET /api/project", () => {
     request.headers.set("if-none-match", revision);
     request.headers.set("x-project-id", currentProjectId!);
     const failed = await GET(request);
-    expect(failed.status).toBe(kind === "directory" ? 422 : 404);
+    // A Windows file link cannot lead to a directory: the OS refuses the open, which stays a server error.
+    const directoryStatus = process.platform === "win32" ? 500 : 422;
+    expect(failed.status).toBe(kind === "directory" ? directoryStatus : 404);
     expect(failed.headers.get("x-project-id")).toBe(currentProjectId);
     request.headers.set("x-project-id", "different");
     expect((await GET(request)).status).toBe(409);
