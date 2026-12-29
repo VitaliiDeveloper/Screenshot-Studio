@@ -1,14 +1,18 @@
 // SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { afterAll, beforeAll, describe, expect, it, onTestFinished } from "vitest";
-import { chromium, type Browser } from "playwright";
+import { chromium, type Browser, type Page } from "playwright";
 import { chmodSync, cpSync, existsSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { delimiter, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { startWebServer, type RunningServer } from "@screenshot-studio/cli/server";
+import { comparisonSupported } from "../apps/web/lib/agents/agent-run-test-support.js";
 import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 
 const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const sample = resolve(repoRoot, "fixtures/sample/app-store-screenshots.json");
+
+const PITCHES = "## In motion\nFollow the delivery route.\nPalette: #123456 #326554 #abcdef\nArtwork: A small van\n## In detail\nFill the slide with the delivery window.\nPalette: #abcdef #123456 #326554\nArtwork: none";
+const canCompare = comparisonSupported();
 
 // A stand-in for the Claude Code CLI: the registry probes pass, and a run waits for `release` so
 // the running state can be observed, renames the Hero screen, and reports success in stream-json.
@@ -27,7 +31,7 @@ if (args[0] === "auth") { out({ loggedIn: true, authMethod: "claude.ai" }); proc
 appendFileSync(join(__dirname, "runs.log"), JSON.stringify(args) + "\\n");
 appendFileSync(join(__dirname, "cwd.log"), process.cwd() + "\\n");
 if (args.some((arg) => arg.includes("art director for Screenshot Studio"))) {
-  const concepts = "## In motion\\nFollow the delivery route.\\nPalette: #123456 #326554 #abcdef\\nArtwork: A small van\\n## In detail\\nFill the slide with the delivery window.\\nPalette: #abcdef #123456 #326554\\nArtwork: none";
+  const concepts = ${JSON.stringify(PITCHES)};
   // A test holds the comparison open by creating this file, so it can touch the project meanwhile.
   const finish = () => {
     if (existsSync(join(__dirname, "hold-concepts"))) return setTimeout(finish, 50);
@@ -81,10 +85,10 @@ let dir: string;
 let binDir: string;
 let projectFile: string;
 let dataRoot: string;
-let claudeConfigDir: string;
 const originalPath = process.env.PATH;
 const originalDataRoot = process.env.SCREENSHOT_STUDIO_DATA_ROOT;
 const originalClaudeConfigDir = process.env.CLAUDE_CONFIG_DIR;
+const originalCodexHome = process.env.CODEX_HOME;
 // A run first re-probes the CLI and snapshots the project, so its first events take a moment.
 const poll = { timeout: 15_000 };
 
@@ -94,6 +98,41 @@ const PNG_BASE64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8
 const heroName = () => (JSON.parse(readFileSync(projectFile, "utf8")) as {
   layouts: Array<{ screens: Array<{ id: string; name: string }> }>;
 }).layouts[0]!.screens.find((screen) => screen.id === "hero")!.name;
+
+function screenCount(path: string): number {
+  return JSON.parse(readFileSync(path, "utf8")).layouts[0].screens.length;
+}
+
+async function duplicateScreen(page: Page) {
+  await page.getByRole("button", { name: "Add screen", exact: true }).click(poll);
+  await page.getByRole("menuitem", { name: "Duplicate current", exact: true }).click(poll);
+}
+
+async function offerClaudeComparison(page: Page) {
+  await page.route("**/api/agents", async (route) => {
+    const response = await route.fetch();
+    const { agents } = await response.json();
+    for (const agent of agents) agent.canCompare = agent.id === "claude-code";
+    await route.fulfill({ json: { agents } });
+  });
+}
+
+// Keep the pitch picker and handoff covered on CI hosts without user namespaces.
+async function enablePitchFixture(page: Page) {
+  if (canCompare) return;
+  await offerClaudeComparison(page);
+  await page.route("**/api/agents/session", (route) => {
+    expect(route.request().postDataJSON().mode).toBe("concepts");
+    const events = [
+      { type: "text", text: PITCHES },
+      { type: "done", status: "completed", summary: PITCHES, durationMs: 900 },
+    ];
+    return route.fulfill({
+      contentType: "text/event-stream",
+      body: events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join(""),
+    });
+  }, { times: 1 });
+}
 
 beforeAll(async () => {
   dir = await makeTempRoot("agent-chat-e2e-");
@@ -110,9 +149,9 @@ beforeAll(async () => {
   process.env.PATH = `${binDir}${delimiter}${originalPath ?? ""}`;
   // Start with agent creates a managed project; keep it out of the developer's own library.
   process.env.SCREENSHOT_STUDIO_DATA_ROOT = dataRoot;
-  // A test writes server-managed settings here; it also keeps the developer's own out of the run.
-  claudeConfigDir = await makeTempRoot("agent-chat-claude-");
-  process.env.CLAUDE_CONFIG_DIR = claudeConfigDir;
+  // Both fake CLIs record their calls inside their disposable state directory.
+  process.env.CLAUDE_CONFIG_DIR = binDir;
+  process.env.CODEX_HOME = await makeTempRoot("agent-chat-codex-");
   server = await startWebServer(undefined, {
     projectPath: projectFile,
     storeSpecsPath: resolve(repoRoot, "store-specs.json"),
@@ -126,6 +165,8 @@ afterAll(async () => {
   else process.env.SCREENSHOT_STUDIO_DATA_ROOT = originalDataRoot;
   if (originalClaudeConfigDir === undefined) delete process.env.CLAUDE_CONFIG_DIR;
   else process.env.CLAUDE_CONFIG_DIR = originalClaudeConfigDir;
+  if (originalCodexHome === undefined) delete process.env.CODEX_HOME;
+  else process.env.CODEX_HOME = originalCodexHome;
   await browser?.close();
   await server?.stop();
   await removeTempRoots();
@@ -298,6 +339,7 @@ describe("Agent panel", () => {
 
   it("previews one approved illustration at a time and reuses only a saved reference", async () => {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    await enablePitchFixture(page);
     const requests: string[] = [];
     await page.route("**/api/artwork", async (route) => {
       if (route.request().method() === "GET") return route.fulfill({ json: { available: true } });
@@ -365,9 +407,34 @@ describe("Agent panel", () => {
     await page.close();
   });
 
+  it("offers comparison only for the selected agent and keeps the brief when switching", async () => {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    onTestFinished(() => page.close());
+    await offerClaudeComparison(page);
+    await page.goto(`${server.url}/editor`, { waitUntil: "load" });
+    await page.waitForSelector("canvas");
+    await page.getByRole("button", { name: "Agent panel", exact: true }).click();
+    const panel = page.getByRole("complementary", { name: "Agent", exact: true });
+    const picker = panel.getByRole("button", { name: "Agent", exact: true });
+    const compare = panel.getByRole("checkbox", { name: /Compare concepts first/ });
+    await panel.getByRole("button", { name: "Make it sell" }).click();
+    expect(await compare.isChecked()).toBe(true);
+    await picker.click();
+    await page.getByRole("menuitemradio", { name: /Codex/ }).click();
+    expect(await compare.count()).toBe(0);
+    expect(await panel.getByRole("button", { name: "Send", exact: true }).isEnabled()).toBe(true);
+    expect(await panel.getByRole("textbox", { name: "Message to Codex" }).inputValue()).toContain("for its destination");
+    await panel.getByRole("button", { name: "Make it sell" }).click();
+    expect(await compare.count()).toBe(0);
+    await picker.click();
+    await page.getByRole("menuitemradio", { name: /Claude Code/ }).click();
+    expect(await compare.isChecked()).toBe(true);
+  });
+
   it("offers the critic after Keep changes, keeps the project untouched, and applies its findings through the composer", async () => {
     writeFileSync(join(binDir, "release"), "");
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    await enablePitchFixture(page);
     await page.goto(`${server.url}/editor`, { waitUntil: "load" });
     await page.waitForSelector("canvas");
     await page.getByRole("button", { name: "Agent panel", exact: true }).click();
@@ -415,9 +482,14 @@ describe("Agent panel", () => {
     await page.close();
   });
 
-  it("shows the load error when the project file breaks during a comparison", async () => {
-    writeFileSync(join(binDir, "hold-concepts"), "");
+  it.runIf(canCompare)("shows the load error when the project file breaks during a comparison", async () => {
+    const hold = join(binDir, "hold-concepts");
+    writeFileSync(hold, "");
     const good = readFileSync(projectFile, "utf8");
+    onTestFinished(() => {
+      rmSync(hold, { force: true });
+      writeFileSync(projectFile, good);
+    });
     const runs = () => (existsSync(join(binDir, "runs.log")) ? readFileSync(join(binDir, "runs.log"), "utf8").trim().split("\n").length : 0);
     const runsBefore = runs();
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
@@ -430,7 +502,7 @@ describe("Agent panel", () => {
     await expect.poll(runs, poll).toBe(runsBefore + 1);
 
     writeFileSync(projectFile, "{");
-    rmSync(join(binDir, "hold-concepts"));
+    rmSync(hold);
     await page.getByText("Project file is not valid JSON", { exact: false }).waitFor(poll);
 
     writeFileSync(projectFile, good);
@@ -439,11 +511,69 @@ describe("Agent panel", () => {
     await page.close();
   });
 
-  it("does not reload for a workspace that was left while the comparison's file check was pending", async () => {
-    writeFileSync(join(binDir, "hold-concepts"), "");
-    const runs = () => (existsSync(join(binDir, "runs.log")) ? readFileSync(join(binDir, "runs.log"), "utf8").trim().split("\n").length : 0);
-    const runsBefore = runs();
+  const probes = [304, 500, 404, 200, "timeout", "stalled reload", "failed reload"] as const;
+  it.each(probes)("preserves Undo and releases saves after an interrupted comparison (%s)", async (status) => {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    const saved = readFileSync(projectFile);
+    onTestFinished(async () => {
+      await page.close();
+      writeFileSync(projectFile, saved);
+    });
+    if (!canCompare) await offerClaudeComparison(page);
+    await page.goto(`${server.url}/editor`, { waitUntil: "load" });
+    await page.waitForSelector("canvas");
+    const before = screenCount(projectFile);
+    await duplicateScreen(page);
+    await expect.poll(() => screenCount(projectFile), poll).toBe(before + 1);
+    await page.getByRole("button", { name: "Agent panel", exact: true }).click();
+    const panel = page.getByRole("complementary", { name: "Agent", exact: true });
+    const composer = panel.getByRole("textbox", { name: "Message to Claude Code" });
+    let interrupted = false;
+    let checkedProjectId: string | undefined;
+    let reloads = 0;
+    const changed = status === 200 || status === "stalled reload" || status === "failed reload";
+    await page.route("**/api/project", async (route) => {
+      if (route.request().method() !== "GET") return route.continue();
+      const headers = route.request().headers();
+      // Let one background poll retry the same stalled full load.
+      const retry = status === "stalled reload" && reloads === 1;
+      if (interrupted && headers["if-none-match"] && ((!checkedProjectId && headers["x-project-id"]) || retry)) {
+        checkedProjectId ??= headers["x-project-id"]!;
+        if (status === "timeout") return;
+        // The probe saw a change, but the file is back at the loaded revision by the full GET.
+        if (changed) return route.fulfill({
+          status: 200,
+          headers: { "x-project-id": checkedProjectId, etag: '"temporary"' },
+          json: {},
+        });
+        return route.fulfill({ status });
+      }
+      if (!headers["if-none-match"]) {
+        reloads += 1;
+        if (checkedProjectId && status === "stalled reload") return;
+        if (checkedProjectId && status === "failed reload") return route.fulfill({ status: 503 });
+      }
+      return route.continue();
+    });
+    await page.route("**/api/agents/session", (route) => {
+      interrupted = true;
+      return route.fulfill({ status: 200, contentType: "text/event-stream", body: "" });
+    });
+    await panel.getByRole("button", { name: "Make it sell" }).click();
+    await panel.getByRole("button", { name: "Compare", exact: true }).click();
+
+    await panel.getByText("The connection to the agent run was lost.").waitFor(poll);
+    await expect.poll(async () => checkedProjectId && await composer.isVisible() && await composer.isEnabled(), poll).toBe(true);
+    if (status === "stalled reload") await expect.poll(() => reloads, poll).toBe(2);
+    await page.getByRole("button", { name: "Undo", exact: true }).click(poll);
+    await expect.poll(() => screenCount(projectFile), poll).toBe(before);
+    expect(reloads).toBe(status === "stalled reload" ? 2 : changed ? 1 : 0);
+  });
+
+  it("keeps the new project's pending save when the old comparison check arrives", async () => {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    onTestFinished(() => page.close());
+    if (!canCompare) await offerClaudeComparison(page);
     await page.goto(`${server.url}/editor`, { waitUntil: "load" });
     await page.waitForSelector("canvas");
     // Projects and back first, so history can leave the editor without unloading the page. The rail
@@ -454,59 +584,91 @@ describe("Agent panel", () => {
     await page.waitForSelector("canvas");
     await page.getByRole("button", { name: "Agent panel", exact: true }).click();
     const panel = page.getByRole("complementary", { name: "Agent", exact: true });
-    await panel.getByRole("button", { name: "Make it sell" }).click();
-    await panel.getByRole("button", { name: "Compare", exact: true }).click();
-    await expect.poll(runs, poll).toBe(runsBefore + 1);
-
-    // The editor does not poll during a run, so the next conditional read is the check after it.
+    await page.route("**/api/agents/session", (route) => route.fulfill({
+      status: 200, contentType: "text/event-stream", body: "",
+    }));
     let answer: (() => Promise<void>) | null = null;
     let reloads = 0;
     await page.route("**/api/project", async (route) => {
-      if (route.request().method() !== "GET") return route.continue();
-      if (route.request().headers()["if-none-match"] && !answer) {
-        answer = () => route.fulfill({ status: 404, json: { error: "gone" } });
+      const request = route.request();
+      if (request.method() !== "GET") return route.continue();
+      if (!request.headers()["if-none-match"]) reloads += 1;
+      if (request.headers()["if-none-match"] && request.headers()["x-project-id"] && !answer) {
+        answer = () => route.fulfill({
+          status: 404, headers: { "x-project-id": request.headers()["x-project-id"]! }, json: { error: "gone" },
+        });
         return;
       }
-      reloads += 1;
       return route.continue();
     });
-    rmSync(join(binDir, "hold-concepts"));
+    await panel.getByRole("button", { name: "Make it sell" }).click();
+    await panel.getByRole("button", { name: "Compare", exact: true }).click();
     await expect.poll(() => answer !== null, poll).toBe(true);
     await page.goForward();
-    await page.getByRole("button", { name: "New project" }).waitFor(poll);
+    await page.getByRole("button", { name: "New project" }).click(poll);
+    const dialog = page.getByRole("dialog", { name: "Create a managed project" });
+    await dialog.getByLabel("Project name").fill("After comparison");
+    await dialog.getByRole("button", { name: "Create project", exact: true }).click();
+    await page.waitForURL(/\/editor\/project_[^/?]+$/, poll);
+    await page.waitForSelector("canvas");
+    const id = new URL(page.url()).pathname.split("/").at(-1)!;
+    const project = join(dataRoot, "projects", id, "app-store-screenshots.json");
+    const before = screenCount(project);
+    const initialLoads = reloads;
+    await duplicateScreen(page);
     await answer!();
-    await page.waitForTimeout(1500);
-    expect(reloads).toBe(0);
-    await page.close();
+
+    await expect.poll(() => screenCount(project), poll).toBe(before + 1);
+    expect(reloads).toBe(initialLoads);
+    expect(await page.getByRole("button", { name: "Undo", exact: true }).isEnabled()).toBe(true);
   });
 
   it("returns a refused comparison to the composer, where it can be sent as an edit", async () => {
     writeFileSync(join(binDir, "release"), "");
-    const managed = join(claudeConfigDir, "remote-settings.json");
-    writeFileSync(managed, '{"hooks":{"SessionStart":[]}}');
     // Earlier tests keep the rename the fake agent makes; undo it here so this edit changes something.
     const kept = readFileSync(projectFile, "utf8");
     writeFileSync(projectFile, kept.replaceAll('"Agent Hero"', '"Hero"'));
     onTestFinished(() => {
-      rmSync(managed, { force: true });
       writeFileSync(projectFile, kept);
     });
     const runs = () => (existsSync(join(binDir, "runs.log")) ? readFileSync(join(binDir, "runs.log"), "utf8").trim().split("\n").length : 0);
     const runsBefore = runs();
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    if (!canCompare) await offerClaudeComparison(page);
     await page.goto(`${server.url}/editor`, { waitUntil: "load" });
     await page.waitForSelector("canvas");
     await page.getByRole("button", { name: "Agent panel", exact: true }).click();
     const panel = page.getByRole("complementary", { name: "Agent", exact: true });
+    await page.route("**/api/agents/session", (route) => route.fulfill({
+      status: 409,
+      json: { code: "comparison-unavailable", error: "Comparing concepts needs a read-only run." },
+    }), { times: 1 });
     await panel.getByRole("button", { name: "Make it sell" }).click();
+    const attach = async (name: string) => {
+      await panel.locator('input[type="file"]').setInputFiles({ name, mimeType: "image/png", buffer: Buffer.from(PNG_BASE64, "base64") });
+      await panel.getByRole("button", { name: `Remove ${name}` }).waitFor(poll);
+    };
+    await attach("original.png");
     await panel.getByRole("button", { name: "Compare", exact: true }).click();
     await panel.getByText("Comparing concepts needs a read-only run", { exact: false }).waitFor(poll);
     expect(runs()).toBe(runsBefore);
 
+    const composer = panel.getByRole("textbox", { name: "Message to Claude Code" });
+    await composer.fill("Next request");
+    await attach("next.png");
+    page.once("dialog", (dialog) => void dialog.dismiss());
     await panel.getByRole("button", { name: "Retry" }).click();
+    expect(await composer.inputValue()).toBe("Next request");
+    expect(await panel.getByRole("button", { name: "Remove next.png" }).isVisible()).toBe(true);
+
+    page.once("dialog", (dialog) => void dialog.accept());
+    await panel.getByRole("button", { name: "Retry" }).click();
+    await panel.getByRole("button", { name: "Remove original.png" }).waitFor(poll);
+    expect(await panel.getByRole("button", { name: "Remove next.png" }).count()).toBe(0);
     const planning = panel.getByRole("checkbox", { name: /Compare concepts first/ });
+    expect(await planning.isChecked()).toBe(true);
     await planning.uncheck(poll);
-    expect(await panel.getByRole("textbox", { name: "Message to Claude Code" }).inputValue()).toContain("for its destination");
+    expect(await composer.inputValue()).toContain("for its destination");
     await panel.getByRole("button", { name: "Send", exact: true }).click();
     const review = panel.getByRole("region", { name: "Agent run review" });
     await review.waitFor(poll);
@@ -518,6 +680,7 @@ describe("Agent panel", () => {
 
   it("hands a concept to Codex only on Send and resets generation after one edit", async () => {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    await enablePitchFixture(page);
     await page.goto(`${server.url}/editor`, { waitUntil: "load" });
     await page.waitForSelector("canvas");
     await page.getByRole("button", { name: "Agent panel", exact: true }).click();

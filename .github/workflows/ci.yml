@@ -84,7 +84,13 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
+      - name: Install Bubblewrap for comparison tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap
       - run: pnpm test
+        env:
+          REQUIRE_COMPARISON_SANDBOX: "1"
       - run: node --test evals/run.test.mjs
 
   # The CLI and editor support Windows, where paths, file modes, and directory fsync differ.
@@ -154,6 +160,12 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm test:cli
+      - name: Test macOS comparison isolation
+        run: >-
+          pnpm exec vitest run apps/web/lib/agents/agent-comparison-sandbox.server.test.ts
+          apps/web/lib/agents/agent-session-cancellation.server.test.ts
+          apps/web/lib/agents/agent-session-outcomes.server.test.ts
+          apps/web/app/api/agents/session/route.test.ts
 
   coverage:
     # Coverage is collected at the dev-to-main integration boundary or on demand.
