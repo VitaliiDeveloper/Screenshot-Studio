@@ -49,10 +49,11 @@ export function AgentPanel({
   const composer = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLDivElement>(null);
   const [draft, setDraft] = useState("");
-  const [compare, setCompare] = useState<boolean | null>(null);
+  const [compareChoice, setCompare] = useState<boolean | null>(null);
   const [illustrate, setIllustrate] = useState(false);
   const attachments = useComposerAttachments();
   const { agents, selected, phase, turns } = chat;
+  const compare = selected?.canCompare ? compareChoice : null;
   const canIllustrate = agentCanRun(agents?.find((agent) => agent.id === "codex"));
   const useCodex = selected?.id === "codex" && !compare;
   const notice = agentNotice(agents, selected);
@@ -191,8 +192,9 @@ export function AgentPanel({
                       onRetry={() => {
                         const files = turn.attachments.map(({ file }) => file);
                         // A refused comparison would only be refused again; the composer lets it be sent as an edit.
-                        const refused = turn.error?.code === "managed-config";
+                        const refused = turn.error?.code === "comparison-unavailable" || (turn.mode === "concepts" && !selected?.canCompare);
                         if (turn.mode !== "illustrate" && !refused) return void chat.send(turn.message, files, turn.mode);
+                        if ((draft || attachments.items.length) && !window.confirm("Replace your unsent message and attachments with this request?")) return;
                         setIllustrate(false);
                         setCompare(refused || null);
                         setDraft(turn.message);
@@ -279,6 +281,8 @@ export function AgentPanel({
                   <span className={cx(hint, "block")}>{compare ? "Review 2–3 directions before editing." : "The next run edits the project directly."}</span>
                 </span>
               </label>
+            ) : compareChoice ? (
+              <p className={hint}>Comparison is unavailable for this agent. Send edits the project directly.</p>
             ) : null}
             {useCodex && canCritique ? (
               <label className="flex items-start gap-2 text-xs">
