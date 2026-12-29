@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -63,7 +63,7 @@ describe("ProjectCreationDialog starters", () => {
 
     const web = render("web");
     expect(web).toContain("Web desktop");
-    expect(web).not.toContain("Responsive mobile composition");
+    expect(web).not.toContain("Web mobile");
     expect(web).not.toContain("Play Feature Graphic");
     expect(web).toContain("Feature focus");
   });

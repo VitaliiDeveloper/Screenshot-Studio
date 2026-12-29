@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { existsSync } from "node:fs";
 import { lstat, readdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -31,7 +31,6 @@ const VERDICT_LOCK_TIMEOUT_MS = 45_000;
 const FOLDER_SCAN_LIMIT = 5_000;
 const OTHER_FILES_LIMIT = 50;
 const AGENT_GUIDES = ["AGENTS.md", "CLAUDE.md"];
-const CRITIC_CHANGED_REASON = "The critic changed the project, but a critic run is read-only";
 
 function changedScreenIds(before: Project, after: Project): string[] {
   const serialized = (project: Project) => new Map(project.layouts.flatMap((layout) =>
@@ -114,18 +113,27 @@ async function otherFileChanges(projectDir: string, before: FolderManifest | nul
  * The verdict on the project file after the agent exited: a document the strict schema rejects
  * (or a missing one) is rolled back to the pre-run snapshot; a valid one becomes the pending outcome
  * the chat can keep or undo. A critic run that changed the project is rolled back too, and it never
- * replaces the pending outcome of the run it reviewed. Either way the result lists the other files
- * the run left changed.
+ * replaces the pending outcome of the run it reviewed. A concepts run cannot write, so its verdict
+ * leaves the project file alone. Either way the result lists the other files changed during the run.
  */
 export async function settleRun(
   projectDir: string,
   snapshot: ProjectSnapshot,
   folderBefore: FolderManifest | null,
   status: AgentDoneStatus,
-  mode: AgentRunMode,
+  mode: Exclude<AgentRunMode, "illustrate">,
 ): Promise<SettledRun> {
   const projectFile = join(projectDir, PROJECT_FILE_NAME);
   const otherFiles = await otherFileChanges(projectDir, folderBefore);
+  // A concepts agent's tools and shell cannot write, so what the project holds now is someone else's work.
+  if (mode === "concepts") {
+    return {
+      result: {
+        type: "result", status: "accepted", reason: null, changed: false, changedScreens: [], revision: snapshot.revision, otherFiles,
+      },
+      status,
+    };
+  }
   const rejected = (reason: string, restored: ProjectSnapshot): SettledRun => {
     const pending = pendingOutcomes().get(projectDir);
     if (mode === "edit") pendingOutcomes().delete(projectDir);
@@ -151,7 +159,7 @@ export async function settleRun(
     try {
       const current = await readProjectSnapshot(projectFile);
       if (mode === "critic" && current.revision !== snapshot.revision) {
-        return { valid: false as const, reason: CRITIC_CHANGED_REASON, restored: await writeProjectAtomic(projectFile, snapshot.project) };
+        return { valid: false as const, reason: "The critic changed the project, but a critic run is read-only", restored: await writeProjectAtomic(projectFile, snapshot.project) };
       }
       return { valid: true as const, current };
     } catch (error) {

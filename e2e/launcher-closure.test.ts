@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import AxeBuilder from "@axe-core/playwright";
 import { chromium, type Browser, type Page } from "playwright";
@@ -56,7 +56,7 @@ describe("Projects and Workspace closure journey", () => {
       await page.goto(server.url, { waitUntil: "load" });
 
       await page.getByRole("heading", {
-        name: "Turn product moments into store-ready stories.",
+        name: "From product screenshots to marketing visuals.",
         exact: true,
       }).waitFor();
       await expectNoSeriousOrCriticalViolations(page, "Projects first run");
@@ -83,7 +83,7 @@ describe("Projects and Workspace closure journey", () => {
 
       await page.getByRole("button", { name: /^Export(, \d+ files?)?$/ }).click();
       const exportDialog = page.getByRole("dialog", { name: "Export" });
-      expect(await exportDialog.getByRole("heading", { name: "Store images" }).count()).toBe(1);
+      expect(await exportDialog.getByRole("heading", { name: "Screenshots" }).count()).toBe(1);
       expect(await exportDialog.getByRole("heading", { name: "Editable project" }).count()).toBe(1);
       const exportProject = exportDialog.getByRole("button", { name: "Export project", exact: true });
       await expect.poll(() => exportProject.isEnabled()).toBe(true);

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 
 /** Image types an agent request may carry; Codex's `--image` only takes images. */
 export type AgentAttachmentType = "png" | "jpeg" | "webp";
@@ -9,6 +9,7 @@ export interface AgentAttachment {
 }
 
 export const MAX_AGENT_ATTACHMENTS = 5;
+export const MAX_AGENT_MESSAGE_LENGTH = 20_000;
 export const MAX_AGENT_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 export const AGENT_ATTACHMENT_ACCEPT = "image/png,image/jpeg,image/webp";
 /** The type check reads this many leading bytes. */

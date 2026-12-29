@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Project } from "@screenshot-studio/core/model";
@@ -83,6 +83,7 @@ describe("locale command parsing", () => {
       kind: "direction",
       locale: "ar",
       direction: "ltr",
+      preserveGeometry: false,
     });
     expect(resolveLocaleAction(["rm", "ar"], {})).toEqual({ kind: "rm", locale: "ar" });
   });
@@ -104,6 +105,8 @@ describe("locale command parsing", () => {
       .toThrow("--direction applies only to locale add");
     expect(() => resolveLocaleAction(["rm", "fr"], { from: "en" })).toThrow("--from applies only to locale add");
     expect(() => resolveLocaleAction(["list"], { to: "rtl" })).toThrow("--to applies only to locale direction");
+    expect(() => resolveLocaleAction(["add", "ar"], { from: "en", "preserve-geometry": "true" }))
+      .toThrow("--preserve-geometry applies only to locale direction");
   });
 
   it("keeps --layout valid for every subcommand", () => {

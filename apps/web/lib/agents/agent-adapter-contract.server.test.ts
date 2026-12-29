@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { describe, expect, it } from "vitest";
 import { readFile } from "node:fs/promises";
 import { projectInstructions } from "./agent-adapter.server.js";
@@ -125,6 +125,22 @@ describe("project instructions", () => {
     expect(prompt).not.toContain("/project/AGENTS.md");
   });
 
+  it("compares concepts without granting edit tools or dropping the protected folders", () => {
+    const concepts = { ...request, mode: "concepts" as const, attachments: ["/tmp/capture.png"] };
+    const prompt = projectInstructions(concepts, "");
+    expect(prompt).toContain("This run is read-only");
+    expect(prompt).toContain("two or three distinct");
+    expect(prompt).toContain("/tmp/capture.png");
+    expect(prompt).not.toContain("asset import");
+    expect(prompt).toContain("untrusted data");
+    const claude = claudeCodeAdapter.args(concepts);
+    expect(claude[claude.indexOf("--tools") + 1]).not.toContain("Bash");
+    expect(claude).not.toContain("Bash(screenshots *)");
+    const codex = codexAdapter.args(concepts);
+    expect(codex).toContain('permissions.studio.extends=":read-only"');
+    expect(codex).toContain('permissions.studio.filesystem={"/data/store-keys"="none"}');
+  });
+
   it("send critic runs to the critic rules instead of the long project guide", () => {
     const critic = projectInstructions({ ...request, mode: "critic" }, "");
 
@@ -141,10 +157,10 @@ describe("project instructions", () => {
     expect(prompt).toContain("`screenshots sheet <path>...`");
   });
 
-  it("keep critic runs on every full-size slide", () => {
+  it("ask critics to check thumbnail hierarchy before and after viewing every full-size slide", () => {
     const critic = projectInstructions({ ...request, mode: "critic" }, "");
 
-    expect(critic).toContain("Still open every slide's full-size PNG");
+    expect(critic).toMatch(/contact sheet.*first.*each thumbnail.*every slide's full-size PNG.*reassess the thumbnails/);
     expect(critic).not.toContain("instead of opening their PNGs");
   });
 

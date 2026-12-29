@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { elementLeaves } from "./element-tree.js";
 import type { FontIdentity } from "./font-identity.js";
 import type { Project } from "./schema.js";

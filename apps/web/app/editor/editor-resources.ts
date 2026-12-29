@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -28,6 +28,7 @@ import {
   withFlushedProject,
 } from "@web/lib/editor/debounced-save";
 import {
+  EXTERNAL_CHANGE_TIMEOUT_MS,
   shouldApplyConflictReload,
   shouldApplyExternalReload,
 } from "@web/lib/editor/external-project-changes";
@@ -63,6 +64,7 @@ export interface EditorResourceResult {
 
 export interface EditorResourceDependencies {
   expectedProjectId?: string;
+  signal?: AbortSignal;
   fetchProject?: () => Promise<Response>;
   loadImages?: (project: Project, resolveAsset: ProjectAssetResolver) => Promise<ImageCache>;
   registerFonts?: (
@@ -76,6 +78,7 @@ export type EditorResourceSerializer = <T>(operation: () => Promise<T>) => Promi
 
 export interface EditorResourceReloadOptions {
   serialize: EditorResourceSerializer;
+  signal?: AbortSignal;
   load: () => Promise<EditorResourceResult>;
   apply: (resources: EditorResourceResult) => void;
   isCurrent: () => boolean;
@@ -119,22 +122,37 @@ export async function runEditorResourceReload(
   options: EditorResourceReloadOptions,
 ): Promise<boolean> {
   return options.serialize(async () => {
-    const resources = await options.load();
+    const { signal } = options;
+    signal?.throwIfAborted();
+    // Image decoding and font readiness can outlive a fetch. Release the save queue on abort.
+    const resources = signal ? await Promise.race([
+      options.load(),
+      new Promise<never>((_, reject) => {
+        signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+      }),
+    ]) : await options.load();
+    signal?.throwIfAborted();
     if (!options.isCurrent()) return false;
     options.apply(resources);
     return true;
   });
 }
 
+class ProjectFileError extends Error {}
+
 export async function loadEditorResources(
   dependencies: EditorResourceDependencies = {},
 ): Promise<EditorResourceResult> {
-  const fetchProject = dependencies.fetchProject ?? (() => fetch("/api/project"));
+  const { signal, expectedProjectId } = dependencies;
+  const fetchProject = dependencies.fetchProject ?? (() => fetch("/api/project", {
+    signal,
+    headers: signal && expectedProjectId ? { "x-project-id": expectedProjectId } : undefined,
+  }));
   const loadImages = dependencies.loadImages
     ?? loadAllProjectImages;
   const registerFonts = dependencies.registerFonts
     ?? registerProjectFonts;
-  const fetchStoreSpecs = dependencies.fetchStoreSpecs ?? (() => fetch("/api/store-specs"));
+  const fetchStoreSpecs = dependencies.fetchStoreSpecs ?? (() => fetch("/api/store-specs", { signal }));
 
   const projectResponse = await fetchProject();
   if (!projectResponse.ok) {
@@ -145,7 +163,12 @@ export async function loadEditorResources(
       }
       throw new ProjectMigrationRequired(migration);
     }
-    throw await responseError(projectResponse, `Failed to load project (${projectResponse.status})`);
+    const error = await responseError(projectResponse, `Failed to load project (${projectResponse.status})`);
+    if ((projectResponse.status === 404 || projectResponse.status === 422)
+      && projectResponse.headers.get("x-project-id") === expectedProjectId) {
+      throw new ProjectFileError(error.message);
+    }
+    throw error;
   }
   const revision = requireProjectRevision(projectResponse.headers.get("etag"));
   const projectId = projectResponse.headers.get("x-project-id")?.trim();
@@ -156,6 +179,7 @@ export async function loadEditorResources(
   const project = parseProject(await projectResponse.json());
   const resolveAsset = createProjectAssetResolver({ projectId, revision });
   const images = await loadImages(project, resolveAsset);
+  signal?.throwIfAborted();
 
   const fontWarnings = await loadProjectFontWarnings(
     project.fonts,
@@ -198,10 +222,12 @@ export function useEditorResources(expectedProjectId: string) {
       keepCurrent = false,
       shouldApply = () => true,
       background = false,
+      comparisonSignal,
     }: {
       keepCurrent?: boolean;
       shouldApply?: (resources: EditorResourceResult) => boolean;
       background?: boolean;
+      comparisonSignal?: AbortSignal;
     } = {},
   ) => {
     const generation = ++resourceGeneration.current;
@@ -214,9 +240,11 @@ export function useEditorResources(expectedProjectId: string) {
     }
     setReloading(true);
     try {
+      const signal = background ? AbortSignal.timeout(EXTERNAL_CHANGE_TIMEOUT_MS) : comparisonSignal;
       return await runEditorResourceReload({
         serialize,
-        load: () => loadEditorResources({ expectedProjectId }),
+        signal,
+        load: () => loadEditorResources({ expectedProjectId, signal }),
         isCurrent: () => resourceGeneration.current === generation,
         apply: (resources) => {
           if (!shouldApply(resources)) return;
@@ -231,7 +259,8 @@ export function useEditorResources(expectedProjectId: string) {
         },
       });
     } catch (error: unknown) {
-      if (resourceGeneration.current === generation && !background) {
+      const confirmed = error instanceof ProjectFileError || error instanceof ProjectMigrationRequired;
+      if (resourceGeneration.current === generation && !background && (!comparisonSignal || confirmed)) {
         if (error instanceof ProjectMigrationRequired) setMigration(error.notice);
         else setError((error as Error).message);
       }
@@ -280,13 +309,6 @@ export function useEditorResources(expectedProjectId: string) {
     selectEditorResourceSerializer(editorStore.getState().project !== null),
   ), [startReload]);
 
-  // After another writer (an agent run or its Undo) the client copy is stale: flushing it would
-  // fail its If-Match, so drain without saving and swap in the disk project while the old one stays visible.
-  const reloadFromDisk = useCallback(() => {
-    cancelScheduledSave();
-    return startReload(withDrainedProjectSaves, { keepCurrent: true });
-  }, [startReload]);
-
   // An edit made while the latest version loads keeps its queued save, which If-Match rejects, so the
   // conflict stays for the user to resolve again.
   const loadLatestOverConflict = useCallback(() => {
@@ -300,12 +322,20 @@ export function useEditorResources(expectedProjectId: string) {
 
   // A background pickup must not cancel or overwrite an edit made meanwhile: that edit saves, gets
   // rejected by If-Match, and the user resolves the conflict instead.
-  const reloadExternalChange = useCallback((seen: Project | null) => startReload(withDrainedProjectSaves, {
+  const reloadExternalChange = useCallback((seen: Project | null, comparisonSignal?: AbortSignal) => startReload(withDrainedProjectSaves, {
     keepCurrent: true,
     shouldApply: (resources) => shouldApplyExternalReload(seen, resources.revision),
-    // A file caught mid-write stays on the current project; the next check retries.
-    background: true,
+    // Only the background poll retries invalid files silently.
+    background: !comparisonSignal,
+    comparisonSignal,
   }), [startReload]);
+
+  const reloadFromDisk = useCallback((comparisonSignal?: AbortSignal) => {
+    if (comparisonSignal) return reloadExternalChange(editorStore.getState().project, comparisonSignal);
+    // After an edit or Undo the client copy is stale and flushing it would fail its If-Match.
+    cancelScheduledSave();
+    return startReload(withDrainedProjectSaves, { keepCurrent: true });
+  }, [reloadExternalChange, startReload]);
 
   return {
     error,

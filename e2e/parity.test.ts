@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { describe, it, expect, beforeAll, afterAll, afterEach } from "vitest";
 import { chromium } from "playwright";
 import { cpSync, readFileSync, writeFileSync } from "node:fs";
@@ -154,7 +154,7 @@ describe("render/export parity", () => {
     expect(mismatch).toBeGreaterThan(2000);
   });
 
-  it("renders the built-in display font live and alike headed and headless, Cyrillic included", async () => {
+  it.each(["Display", "Serif", "Condensed", "Rounded"])("renders Studio %s live and alike headed and headless, Cyrillic included", async (style) => {
     if (!harness.interactive) throw new Error("Interactive browser is unavailable");
     const root = await makeTempRoot("parity-display-");
     // Same fixture, built-in fonts only: nothing is registered, so only renderer-owned bytes can draw it.
@@ -173,16 +173,17 @@ describe("render/export parity", () => {
       writeFileSync(path, JSON.stringify(project));
       return path;
     };
-    const displayPath = variant("display", { family: "Screenshot Studio Display", weight: 800 });
+    const family = `Screenshot Studio ${style}`;
+    const displayPath = variant("display", { family, weight: 800 });
     const sansPath = variant("sans", { family: "Screenshot Studio Sans", weight: 400 });
 
     const page = await harness.interactive.newPage();
     try {
       await page.goto(`${harness.server.url}/render?${new URLSearchParams({ project: displayPath, screen: screenId })}`, { waitUntil: "load" });
       await page.waitForFunction(() => window.__stageReady === true || window.__renderError);
-      expect(await page.evaluate(() => Array.from(document.fonts).some(
-        (font) => font.family === "Screenshot Studio Display" && font.weight === "800" && font.status === "loaded",
-      ))).toBe(true);
+      expect(await page.evaluate((name) => Array.from(document.fonts).some(
+        (font) => font.family === name && font.weight === "800" && font.unicodeRange === "U+0-10FFFF" && font.status === "loaded",
+      ), family)).toBe(true);
     } finally {
       await page.close();
     }
@@ -195,7 +196,7 @@ describe("render/export parity", () => {
     const sans = await render(harness.headless, sansPath);
 
     const { mismatch, total } = countMismatch(headed, headless);
-    console.log(`[parity] display font headed vs headless mismatch: ${mismatch}/${total} = ${(mismatch / total * 100).toFixed(4)}%`);
+    console.log(`[parity] Studio ${style} headed vs headless mismatch: ${mismatch}/${total} = ${(mismatch / total * 100).toFixed(4)}%`);
     expect(mismatch / total).toBeLessThan(MAX_MISMATCH_FRACTION);
     expect(countMismatch(headless, sans).mismatch).toBeGreaterThan(2000);
   });

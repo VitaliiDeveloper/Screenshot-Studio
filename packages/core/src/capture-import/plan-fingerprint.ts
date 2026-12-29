@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { Project, type Project as ProjectModel } from "@screenshot-studio/core/model";
 import { digest, jsonDigest } from "./digest.js";
 import { jsonIgnoringGeneratedIds } from "./generated-ids.js";

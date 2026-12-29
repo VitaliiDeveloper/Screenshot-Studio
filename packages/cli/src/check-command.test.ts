@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -316,7 +316,7 @@ describe("screenshots check", { timeout: DURABLE_SCENARIO_TIMEOUT_MS }, () => {
     const result = await runCheckCommand({ project, json: "true" }, storeSpecsPath, noBrowser());
 
     expect(parse(result.output).issues.map((issue) => issue.message)).toEqual([
-      "Font \"Screenshot Studio Sans\" 700 is not registered; add it in the Fonts dialog or with screenshots font add. Built in without font add: \"Screenshot Studio Sans\" 400; \"Screenshot Studio Display\" 400, 600, 800",
+      "Font \"Screenshot Studio Sans\" 700 is not registered; add it in the Fonts dialog or with screenshots font add. Built in without font add: \"Screenshot Studio Sans\" 400; \"Screenshot Studio Display\" 400, 600, 800; \"Screenshot Studio Serif\" 800; \"Screenshot Studio Condensed\" 800; \"Screenshot Studio Rounded\" 800",
       "Font \"Missing Sans\" 400 is not registered; add it in the Fonts dialog or with screenshots font add",
     ]);
   });

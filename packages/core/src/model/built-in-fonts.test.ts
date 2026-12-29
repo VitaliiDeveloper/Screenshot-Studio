@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { describe, expect, it } from "vitest";
 import {
   BUILT_IN_SCRIPT_UNICODE_RANGES,
@@ -42,6 +42,7 @@ describe("built-in script face ranges", () => {
       "cyrillic-ext": "U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F",
       greek: "U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF",
       "greek-ext": "U+1F00-1FFF",
+      "greek-cyrillic": "U+0301, U+0370-052F, U+1C80-1C8A, U+1F00-1FFF, U+20B4, U+2116, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F",
     });
   });
 
@@ -73,6 +74,7 @@ describe("built-in script face ranges", () => {
       "cyrillic-ext": ["0485", "0486"],
       greek: [],
       "greek-ext": [],
+      "greek-cyrillic": ["0301", "0485", "0486"],
       // Studio Sans's primary face has no combining macron, diaeresis, or vertical line below, so the
       // Latin Extended range drops them rather than count an NFD cluster split across two faces.
       "latin-ext": [],

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 export const MIN_ZOOM = 0.05;
 export const MAX_ZOOM = 4;
 export const CANVAS_PADDING = 80;
@@ -21,7 +21,6 @@ export type ResourceDialog =
   | "background-assets"
   | "store-badge-assets"
   | "mockup-screenshot-assets"
-  | "replace-media-asset"
   | "project-images"
   | "stores";
 
@@ -30,6 +29,16 @@ export type MediaAssetTarget = {
   screenId: string;
   elementType: "screenshot" | "image";
 };
+
+export interface ArtworkRequest {
+  prompt: string;
+  onSaved: (path: string) => void;
+}
+
+export type ResourceDialogState =
+  | { kind: ResourceDialog; artwork?: ArtworkRequest }
+  | { kind: "replace-device-frame-asset"; target: { elementId: string; screenId: string } }
+  | { kind: "replace-media-asset"; target: MediaAssetTarget };
 
 export function clampZoom(value: number): number {
   return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Number(value.toFixed(3))));

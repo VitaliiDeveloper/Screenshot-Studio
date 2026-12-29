@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { describe, expect, it } from "vitest";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -55,6 +55,17 @@ describe("Claude Code adapter", () => {
       { type: "tool-use", tool: "Read", command: null, path: "/project/AGENTS.md" },
       { type: "done", status: "completed", summary: "Added DE to 4 screens.", durationMs: 100000 },
     ]);
+  });
+
+  it("skips configured MCP servers and denies MCP tools during comparison", () => {
+    const args = claudeCodeAdapter.args({ ...REQUEST, mode: "concepts" });
+    expect(args).toContain("--strict-mcp-config");
+    expect(args).not.toContain("--mcp-config");
+    for (const mode of ["edit", "critic"] as const) {
+      expect(claudeCodeAdapter.args({ ...REQUEST, mode })).not.toContain("--strict-mcp-config");
+    }
+    expect(args).toContain("--restricted");
+    expect(args.slice(args.indexOf("--disallowedTools") + 1, args.indexOf("--permission-mode"))).toContain("mcp__*");
   });
 
   // Shapes captured from Claude Code 2.1.336, which replaces TodoWrite with the Task tools.

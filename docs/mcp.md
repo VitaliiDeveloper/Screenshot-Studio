@@ -1,9 +1,10 @@
 # MCP server
 
 `screenshots mcp` runs a [Model Context Protocol](https://modelcontextprotocol.io) server on stdio,
-so MCP clients such as Claude Code, Claude Desktop, Cursor, VS Code, and Windsurf can inspect,
-check, export, edit, and localize a Screenshot Studio project. It ships inside `@screenshot-studio/cli`: no
-extra install, account, or network service.
+so MCP clients such as Codex, Claude Code, Claude Desktop, Antigravity, and Grok Build can inspect,
+check, export, edit, and localize an existing screenshot project for app stores or the web.
+The server ships with `@screenshot-studio/cli` and needs no separate account or hosted service.
+You can use it without the editor or an [agent skill](agents.md#install-the-agent-skill-optional).
 
 The server is a thin layer over the CLI. Each tool calls the same function its `screenshots`
 command calls, so:
@@ -18,7 +19,9 @@ command calls, so:
 
 ## Starting it
 
-The client starts the server; you do not run it in a terminal yourself.
+Start with an existing project. To create one, run `screenshots init --dir ./screenshot-studio`
+once in a terminal. The client starts the server after you register it. Starting the bare
+server in a terminal waits for protocol messages and does not connect a client.
 
 ```text
 screenshots mcp [--project <file-or-folder>] [--store-specs <path>] [--read-only]
@@ -43,44 +46,138 @@ browser as well.
 
 ## Client configuration
 
-Replace the project path with your own. With a global install
-(`npm install --global @screenshot-studio/cli`) use `"command": "screenshots", "args": ["mcp", ...]`
-instead of `npx`.
+The examples below enable **editing, translation, and PNG export** for one project by default.
+Replace `/absolute/path/to/project` with the folder containing `app-store-screenshots.json`.
+For review only, see [Optional read-only access](#optional-read-only-access).
+Check your client's server list before adding a connection. If the name already exists,
+inspect that entry before changing its path or permissions. Review the command and approve
+the connection in your client.
+
+- **Installed with npm or Homebrew** — Use `screenshots` as the executable and `mcp` as the first
+  argument. If the client cannot find it, use the absolute path from `command -v screenshots`
+  or see [Windows](#windows).
+- **No global install** — Replace `screenshots mcp` in the commands below with
+  `npx -y @screenshot-studio/cli mcp`. In JSON use `"command": "npx"` and start `args` with
+  `["-y", "@screenshot-studio/cli", "mcp", ...]`. This can download the package at startup.
+- **Several projects** — A user-wide entry with `--project` keeps targeting that project even if
+  you switch workspaces. Use project-scoped settings or omit `--project` and pass an absolute
+  `project` on each tool call. Confirm the path with `inspect_project` before editing.
+
+### Codex Desktop and CLI
+
+For the [same local Codex host](https://developers.openai.com/codex/mcp), register once. The
+desktop app and CLI share the user configuration.
+
+```bash
+codex mcp add screenshot-studio -- screenshots mcp --project "/absolute/path/to/project"
+```
+
+In the desktop app you can instead open **Settings → MCP servers → Add server**, select
+**STDIO**, set the name to `screenshot-studio`, command to `screenshots`, and arguments to
+`mcp`, `--project`, and the absolute path. Save and restart. To scope the
+connection to one trusted repository, use the following entry in its `.codex/config.toml`.
+
+```toml
+[mcp_servers.screenshot-studio]
+command = "screenshots"
+args = ["mcp", "--project", "/absolute/path/to/project"]
+```
 
 ### Claude Code
 
-```sh
-claude mcp add screenshot-studio -- npx -y @screenshot-studio/cli mcp --project ./screenshot-studio
+Run this from the repository where you will use [Claude Code](https://code.claude.com/docs/en/mcp).
+The local scope is private to you in this project.
+
+```bash
+claude mcp add --scope local screenshot-studio -- screenshots mcp --project "/absolute/path/to/project"
 ```
 
-Or commit a project-scoped `.mcp.json` at the repository root:
-
-```json
-{
-  "mcpServers": {
-    "screenshot-studio": {
-      "command": "npx",
-      "args": ["-y", "@screenshot-studio/cli", "mcp", "--project", "./screenshot-studio"]
-    }
-  }
-}
-```
+For a shared project, use `.mcp.json` in the repository root with the JSON below.
+Use a repository-relative path such as `./screenshot-studio` for a team starting Claude Code
+from that root. Keep personal absolute paths out of shared configuration.
 
 ### Claude Desktop
 
-`claude_desktop_config.json` (Settings, Developer, Edit Config). Claude Desktop starts servers from
-an unrelated folder, so give an absolute `--project`:
+Open **Settings → Developer → Edit Config**. Merge this entry into `claude_desktop_config.json`,
+preserving other servers. Use an absolute project path since the desktop app may start in a
+different directory. Restart the app.
 
 ```json
 {
   "mcpServers": {
     "screenshot-studio": {
-      "command": "npx",
-      "args": ["-y", "@screenshot-studio/cli", "mcp", "--project", "/Users/me/my-app/screenshot-studio"]
+      "command": "screenshots",
+      "args": ["mcp", "--project", "/absolute/path/to/project"]
     }
   }
 }
 ```
+
+### Google Antigravity
+
+This [Antigravity CLI](https://antigravity.google/docs/mcp/) command writes a user-wide entry.
+
+```bash
+agy mcp add screenshot-studio -- screenshots mcp --project "/absolute/path/to/project"
+```
+
+For a single workspace, put the JSON above in `.agents/mcp_config.json` in the workspace.
+In the MCP Servers panel, check the selected configuration and restart the server.
+
+### Grok Build
+
+Run this from a trusted project. [Grok Build](https://github.com/xai-org/grok-build/blob/main/crates/codegen/xai-grok-pager/docs/user-guide/07-mcp-servers.md)
+stores it in the project's `.grok/config.toml`. Check the path before sharing that file.
+
+```bash
+grok mcp add --scope project screenshot-studio -- screenshots mcp --project "/absolute/path/to/project"
+```
+
+### Optional read-only access
+
+For review without edits, imports, or exports, append `--read-only` to the server arguments.
+For example, in JSON or TOML the argument list becomes
+`["mcp", "--project", "/absolute/path/to/project", "--read-only"]`.
+To enable editing on an existing read-only connection, remove that flag and restart the server
+in your client.
+
+### Verify or remove a connection
+
+A listed server can still be disabled or fail to start. Test the connection in a new session.
+
+> Use Screenshot Studio to call inspect_project. Show me the project path and the screen count,
+> then call get_guide with guide "critic" and report the first heading.
+
+Expect your project's path and **Screenshot critic**. This works without a browser. To verify
+editing and export without changing the project, look for `set_element_text` and
+`export_screenshots` in the client's tool list. Both are available by default and absent in
+read-only mode.
+
+To try an edit, point the server at a copy of the [editable Web example](agents.md#make-a-landing-page-image)
+and start a new session with editing enabled.
+
+> Inspect the Web desktop screen. Use `set_element_text` to change “Hold your” to “Find your”
+> in the Headline layer. Leave the separate “pace.” layer, the screenshot crop and the mobile
+> layout unchanged. Run a strict rendered check and export the desktop PNG with `export_screenshots`.
+
+The example exports at 1920 × 1080. The tool returns file paths. The client needs access to
+the PNG to review the result.
+
+If you see a different project, check `--project` and the client's working directory. If tools are missing,
+check workspace trust, whether the server is enabled, and whether `--read-only` excludes them.
+If startup fails, check `screenshots --version` in the client environment and its server log.
+
+| Client | Check | Remove the entry added above |
+|---|---|---|
+| Codex | `codex mcp list` or `/mcp` | `codex mcp remove screenshot-studio` for the user entry |
+| Claude Code | `claude mcp list` or `/mcp` | `claude mcp remove --scope local screenshot-studio` |
+| Claude Desktop | Check the tools menu | Remove the `screenshot-studio` entry in Edit Config and restart |
+| Antigravity | `agy mcp list` or `/mcp` | `agy mcp remove screenshot-studio` for the user entry |
+| Grok Build | `grok mcp list-tools screenshot-studio` | `grok mcp remove --scope project screenshot-studio` |
+
+For manually added project settings remove only that entry from the same file. After a CLI
+upgrade restart the server to load the new version. If you switch install methods, check
+the executable path. Removing the CLI leaves client registrations in place.
 
 ### Cursor
 
@@ -167,7 +264,8 @@ naming the layout they change. JSON results are returned as text and as `structu
 
 `get_guide` serves clients that do not have the [agent skill](../skills/screenshot-studio/SKILL.md)
 installed. The server instructions tell the agent to call it, which a client may ignore. The guide is
-the skill's file as shipped, preceded by a note mapping its CLI commands to tools. Exports return
+the skill's file as shipped, preceded by a note mapping its CLI commands to available tools.
+In read-only mode the note limits the review to what the client can inspect. Exports return
 file paths rather than images, so the visual review the guides ask for needs a client that can open
 those files.
 
@@ -189,10 +287,12 @@ attempts. The final result reports how many screenshots were published and where
 | Tool | CLI equivalent | Notes |
 |---|---|---|
 | `set_element_text` | `element text [--all-sizes]` | |
-| `update_element` | `element set --json [--all-sizes]` | |
+| `update_element` | `element set --json [--all-sizes]` | With `allSizes`, only `x`, `y`, `width`, `height`, `rotation` and `opacity` are allowed. |
 | `add_element` | `element add --type [--json]` | Media paths must be project images |
 | `remove_element` | `element rm` | Destructive |
 | `add_bezel` | `element bezel --screenshot [--screen-area --screen-radius --x --y --width]` | `bezel` and `screenshot` are project-relative images; `screenArea` is `{x, y, width, height}` in bezel pixels |
+| `rename_project` | `project rename <name>` | Updates the display name in the project document. |
+| `rename_screen` | `screen rename <id> <name>` | Updates one screen name and preserves its id. |
 | `add_screen` | `screen add` | |
 | `remove_screen` | `screen rm [--cascade]` | Destructive |
 | `reorder_screen` | `screen reorder --to` | |
@@ -209,7 +309,7 @@ attempts. The final result reports how many screenshots were published and where
 | `prefer_layout` | `layout prefer` | |
 | `remove_layout` | `layout rm` | Destructive; the last layout stays |
 | `add_locale` | `locale add --from [--direction]` | |
-| `set_locale_direction` | `locale direction --to` | |
+| `set_locale_direction` | `locale direction --to [--preserve-geometry]` | Switching direction swaps left/right text alignment. Set `preserveGeometry: true` to keep placement, gradients and shadows. By default the design mirrors. |
 | `remove_locale` | `locale rm` | Destructive |
 | `apply_theme` | `theme set [--built-in\|--pack]` | |
 | `add_template` | `template add --locale [--built-in\|--pack]` | |

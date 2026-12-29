@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { isAbsolute, resolve } from "node:path";
 import { runAppStoreUploadCommand } from "./app-store-upload-command.js";
 import { ASSET_USAGE, runAssetCommand } from "./asset-commands.js";
@@ -26,6 +26,7 @@ import { defaultLaunchDependencies, runLaunchCommand, type LaunchDependencies } 
 import { resolveLayoutAction, runLayoutCommand } from "./layout-commands.js";
 import { resolveLocaleAction, runLocaleCommand } from "./locale-commands.js";
 import { runMicrosoftStoreUploadCommand } from "./microsoft-store-upload-command.js";
+import { PROJECT_USAGE, runProjectCommand } from "./project-commands.js";
 import { resolveProjectPath } from "./project-io.js";
 import { PUBLISHING_USAGE, runPublishingCommand } from "./publishing-commands.js";
 import { terminalSavedStoreKeys } from "./saved-store-keys.js";
@@ -93,9 +94,24 @@ async function runEditorRender(command: EditorRenderCommand, flags: Record<strin
 
 const USAGE = [
   "Usage: screenshots [./project-folder] [--port <port>] [--no-open] [--app]",
-  "       screenshots <init|export|check|screen|dev|import|capture|font|theme|locale|asset|layout|setup|template|element|copy|translate|publishing|schema|migrate|mcp|sheet|upload|store-key> [flags]",
+  "       screenshots <init|project|export|check|screen|dev|import|capture|font|theme|locale|asset|layout|setup|template|element|copy|translate|publishing|schema|migrate|mcp|sheet|upload|store-key> [flags]",
   "       screenshots -h, --help | -v, --version",
   "ss-studio is another name for screenshots.",
+].join("\n");
+
+const GENERAL_HELP = [
+  USAGE,
+  "",
+  "Create a project: screenshots init --dir ./screenshot-studio",
+  "Find ids: screenshots screen list (position, id, platform/device, locale, name)",
+  "Inspect layers: screenshots element list [--screen <id>] [--locale <locale>]",
+  'Edit text: screenshots element text <screen-id> <element-id> "New text"',
+  'Edit properties: screenshots element set <screen-id> <element-id> --json \'{"opacity":0.8}\'',
+  'Rename: screenshots project rename "New name" or screenshots screen rename <id> "New name"',
+  "More options: screenshots <command> --help",
+  "Install Chromium for rendering: screenshots setup",
+  "Optional agent skill: npx skills add VitaliiDeveloper/Screenshot-Studio --skill screenshot-studio -g",
+  "Connect an MCP client: screenshots mcp --help",
 ].join("\n");
 
 function isPathArgument(arg: string): boolean {
@@ -144,6 +160,17 @@ function thrownUsage(resolve: () => unknown): string {
 }
 
 const COMMAND_USAGE: Partial<Record<CliCommand, () => string>> = {
+  project: () => PROJECT_USAGE,
+  check: () => [
+    "Usage: screenshots check [--layout <id>] [--render] [--strict] [--json] [--project <path>] [--store-specs <path>]",
+    "  --render measures text overflow. Blockers cause exit 1. --strict also fails on warnings.",
+  ].join("\n"),
+  export: () => [
+    "Usage: screenshots export --screen <id> [--size <target-id>]",
+    "       screenshots export [--platform <platform>] [--device <device>] [--locale <locale>] [--profile <store-bundle|web-share|fastlane>]",
+    "  Both forms accept --project <path>, --layout <id>, --out <folder>, --store-specs <path> and --browser <browser>.",
+    "  Example: screenshots export --screen hero",
+  ].join("\n"),
   screen: () => thrownUsage(() => resolveScreenAction([], {})),
   import: () => thrownUsage(() => resolveImportOptions([], {})),
   capture: () => CAPTURE_USAGE,
@@ -189,7 +216,7 @@ async function runCommand(
   defaults: { storeSpecsPath: string; browserSetup?: BrowserSetupDependencies; launch?: LaunchDependencies },
 ): Promise<void> {
   if (command !== undefined && HELP_FLAGS.has(command)) {
-    console.log(USAGE);
+    console.log(GENERAL_HELP);
     return;
   }
   if (command !== undefined && VERSION_FLAGS.has(command)) {
@@ -207,7 +234,7 @@ async function runCommand(
   if (!isCliCommand(command)) throw unknownCommand(command);
   // schema prints its own help.
   if (command !== "schema" && asksForHelp(argv)) {
-    console.log(COMMAND_USAGE[command]?.() ?? USAGE);
+    console.log(COMMAND_USAGE[command]?.() ?? GENERAL_HELP);
     return;
   }
 
@@ -222,6 +249,9 @@ async function runCommand(
   switch (command) {
     case "init":
       await runInitCommand(flags, defaults.storeSpecsPath);
+      break;
+    case "project":
+      console.log(await runProjectCommand(resolveProjectPath(flags), args));
       break;
     case "export": {
       const browser = await ensureRenderBrowsers("required", defaults.browserSetup, resolveBrowserChoice(flags.browser), {

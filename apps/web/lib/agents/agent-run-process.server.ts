@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import type { ChildProcess } from "node:child_process";
 import { errorText } from "@screenshot-studio/core/storage";
 import {
@@ -6,7 +6,7 @@ import {
   spawnAgentProcess,
   type AgentDefinition,
 } from "./agents.server.js";
-import { AgentCommandError } from "./agent-command.server.js";
+import { AgentCommandError, type AgentCommand } from "./agent-command.server.js";
 import { boundedEvent, readBoundedLines } from "./agent-output-limits.server.js";
 import type { SettledRun } from "./agent-run-verdict.server.js";
 import type {
@@ -28,12 +28,14 @@ export function launchRun(
   request: AgentRunRequest,
   options: {
     projectDir: string;
+    sandbox?: AgentCommand;
     env: NodeJS.ProcessEnv;
     timeoutMs: number;
     settle: (status: AgentDoneStatus) => Promise<SettledRun>;
     release: () => void;
   },
 ): AgentRun {
+  if (request.mode === "concepts" && !options.sandbox) throw new AgentLaunchError("Comparison requires isolation");
   const normalizer = adapter.normalizer();
   let controller!: ReadableStreamDefaultController<AgentEvent>;
   let streamOpen = true;
@@ -52,6 +54,7 @@ export function launchRun(
   let child: ChildProcess;
   try {
     child = spawnAgentProcess(definition.binary, adapter.args(request), {
+      sandbox: options.sandbox,
       cwd: options.projectDir,
       env: options.env,
       input: request.message,
@@ -99,9 +102,7 @@ export function launchRun(
       }
       ended = true;
       clearTimeout(timer);
-      // Also reaps anything the agent left running: no background work outlives a run, and the
-      // verdict below reads a file nothing is still writing. On Windows the kill completes only when
-      // taskkill exits, so the verdict waits for it.
+      // On Windows taskkill completes asynchronously. On POSIX a detached group can outlive Stop.
       void killProcessTree(child).then(() => finish(event));
     }
   }

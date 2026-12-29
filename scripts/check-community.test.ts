@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { afterEach, describe, expect, it } from "vitest";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -158,6 +158,7 @@ describe("markdown links", () => {
     const markdown = [
       "[CLI](packages/cli/README.md#saved-store-keys) and [site](https://example.com) and `[x](no.md)`",
       '<img src="docs/a.png" alt="a"> ![b](docs/b.png) [top](#top)',
+      '<source media="(max-width: 640px)" srcset="docs/mobile.webp">',
       fence,
       "[ignored](missing.md)",
       fence,
@@ -167,6 +168,7 @@ describe("markdown links", () => {
       "docs/b.png",
       "#top",
       "docs/a.png",
+      "docs/mobile.webp",
     ]);
   });
 

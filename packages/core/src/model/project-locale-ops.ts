@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import {
   Screen as ScreenSchema,
   type DesignLayout,
@@ -8,7 +8,7 @@ import {
   type Screen,
   type TextElement,
 } from "./schema.js";
-import { mirrorBackground, mirrorElement } from "./element-tree.js";
+import { mapElementLeaves, mirrorBackground, mirrorElement, mirrorTextAlignment } from "./element-tree.js";
 import { cloneScreenWithFreshIds } from "./project-screen-ops.js";
 import { getLayout, layoutLocales, replaceLayout } from "./project-layout.js";
 import { fitElementsToArtboard } from "./project-artboard-ops.js";
@@ -361,11 +361,18 @@ export function copyScreenToLocale(
   };
 }
 
-/** Materialize a screen's opposite horizontal placement without reflecting media pixels. */
-export function setScreenDirection(screen: Screen, direction: LayoutDirection): Screen {
+type DirectionOptions = { preserveGeometry?: boolean };
+
+export function setScreenDirection(screen: Screen, direction: LayoutDirection, options?: DirectionOptions): Screen {
   const currentDirection = screen.direction ?? "ltr";
   if (currentDirection === direction) return ScreenSchema.parse(screen);
 
+  if (options?.preserveGeometry) {
+    const elements = screen.elements.map((element) => mapElementLeaves(element, (leaf) =>
+      leaf.type === "text" ? { ...leaf, align: mirrorTextAlignment(leaf.align) } : leaf,
+    ));
+    return ScreenSchema.parse({ ...screen, direction, elements });
+  }
   const elements = screen.elements.map((element) => mirrorElement(element, screen.artboard.width));
   return ScreenSchema.parse({ ...screen, direction, background: mirrorBackground(screen.background), elements });
 }
@@ -376,6 +383,7 @@ export function setLocaleDirection(
   layoutId: string,
   locale: string,
   direction: LayoutDirection,
+  options?: DirectionOptions,
 ): ProjectModel {
   const layout = getLayout(project, layoutId);
   if (!layoutLocales(layout).includes(locale)) throw new Error(`Unknown locale "${locale}"`);
@@ -384,7 +392,7 @@ export function setLocaleDirection(
     .every((screen) => screen.direction === direction)) return project;
 
   const screens = layout.screens.map((screen) =>
-    screen.locale === locale ? setScreenDirection(screen, direction) : screen,
+    screen.locale === locale ? setScreenDirection(screen, direction, options) : screen,
   );
   return replaceLayout(project, { ...layout, screens });
 }

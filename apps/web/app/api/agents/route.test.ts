@@ -1,9 +1,10 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { access, chmod, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import { isOptInFlag, type AgentStatus } from "@web/lib/agents/agent-registry.server.js";
+import { comparisonSupported } from "@web/lib/agents/agent-run-test-support.js";
 import { handleAgentsGet } from "./handler.js";
 import { GET } from "./route.js";
 
@@ -130,8 +131,10 @@ describe.skipIf(process.platform === "win32")("/api/agents", () => {
 
     const { agents } = await detect();
 
+    const canCompare = comparisonSupported();
     expect(Object.keys(agents)).toEqual(["claude-code", "codex", "agy", "gemini-cli"]);
     expect(agents["claude-code"]).toEqual({
+      canCompare,
       id: "claude-code", name: "Claude Code", installed: true, version: "2.1.296",
       minVersion: "2.1.268", state: "ready", authMode: "subscription",
       policy: expect.objectContaining({ level: "supported", sourceUrl: expect.stringMatching(/^https:/) }),
@@ -147,6 +150,7 @@ describe.skipIf(process.platform === "win32")("/api/agents", () => {
       setupUrl: "https://code.claude.com/docs/en/setup", signInCommand: "claude", platformReason: null,
     });
     expect(agents.codex).toMatchObject({
+      canCompare: comparisonSupported("codex"),
       installed: true, version: "0.166.0", minVersion: "0.166.0", state: "ready", authMode: "subscription",
       policy: { level: "supported", checkedAt: "2026-10-15" }, models: [], efforts: [], defaultEffort: null,
     });

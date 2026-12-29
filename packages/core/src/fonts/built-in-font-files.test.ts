@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { mkdir, readFile, readdir, stat, writeFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -118,10 +118,13 @@ describe("built-in font files", () => {
     expect(files).toEqual([...files].sort());
     expect(files.filter((name) => /\.(?:ttf|woff2)$/.test(name))).toEqual([...BUILT_IN_FONT_FILES].sort());
     expect(files.filter((name) => !/\.(?:ttf|woff2)$/.test(name))).toEqual([
+      "OFL-BarlowCondensed.txt",
+      "OFL-Fraunces.txt",
       "OFL-Inter.txt",
       "OFL-NotoSans.txt",
       "OFL-NotoSansArabic.txt",
       "OFL-NotoSansHebrew.txt",
+      "OFL-Nunito.txt",
       "OFL.txt",
       "README.md",
     ]);

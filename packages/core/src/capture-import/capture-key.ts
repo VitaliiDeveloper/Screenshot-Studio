@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { posix } from "node:path";
 import { collectImageUrlReferences } from "@screenshot-studio/core/assets";
 import { getLayout, slugify, type Project } from "@screenshot-studio/core/model";

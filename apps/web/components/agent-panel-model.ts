@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { CRITIQUE, MAKE_IT_SELL, TRANSLATE, WRITE_STORE_COPY } from "@screenshot-studio/core/agent-prompts";
 import type { StoreSpecs } from "@screenshot-studio/core/export";
 import type { Project } from "@screenshot-studio/core/model";
@@ -95,6 +95,8 @@ export function createAgentEventParser(): (chunk: string) => AgentEvent[] {
 
 export function turnActivity(turn: AgentTurn): string {
   if (turn.stopped) return "Stopping";
+  if (turn.mode === "concepts") return "Comparing concepts";
+  if (turn.mode === "critic") return "Reviewing";
   return turn.command && /(^|\s)screenshots\s/.test(turn.command) ? "Changing the project" : "Thinking";
 }
 
@@ -111,8 +113,8 @@ export function turnProgressLabel(turn: AgentTurn): string {
 export const CRITIC_REQUEST = CRITIQUE.request;
 
 /** Starting points for the composer. They prefill it and never send, so the user can edit them. */
-export const AGENT_QUICK_ACTIONS: readonly { label: string; prompt: string }[] = [
-  { label: MAKE_IT_SELL.label, prompt: MAKE_IT_SELL.request },
+export const AGENT_QUICK_ACTIONS: readonly { label: string; prompt: string; compare?: boolean }[] = [
+  { label: MAKE_IT_SELL.label, prompt: MAKE_IT_SELL.request, compare: true },
   { label: WRITE_STORE_COPY.label, prompt: WRITE_STORE_COPY.request },
   {
     label: "Match a reference",
@@ -128,7 +130,7 @@ const CRITIC_REPORT_LIMIT = 18_000;
 /** An edit request carrying the critic's report; each run starts fresh, so the report travels with it. */
 export function criticFixDraft(turn: AgentTurn): string {
   const report = (turn.text.at(-1) ?? turn.done?.summary ?? "").slice(0, CRITIC_REPORT_LIMIT);
-  return `Apply these critic findings to the project, following the art-direction guide. Delete any finding you want to skip before sending.\n\n${report}`;
+  return `Apply these critic findings to the project, following the art-direction guide. Recheck every proposed claim against its capture. For hierarchy fixes, keep the supported headline and bring its evidence forward with the surrounding context it needs. Preserve intentional brand artwork. Re-export and check the contact sheet. If a competing detail still reads first, adjust the crop or layout and verify again. Skip unsupported changes and explain why.\n\n${report}`;
 }
 
 export type TurnOutcome =
@@ -138,6 +140,7 @@ export type TurnOutcome =
   | { kind: "error"; message: string }
   | { kind: "changed"; count: number }
   | { kind: "critique" }
+  | { kind: "concepts" }
   | { kind: "unchanged" };
 
 /** How a finished turn ended (mockup 7c); null while it still runs. */
@@ -153,6 +156,7 @@ export function turnOutcome(turn: AgentTurn): TurnOutcome | null {
   if (turn.done?.status === "cancelled") return { kind: "stopped", restored: turn.restored || result?.changed !== true };
   if (error) return { kind: "error", message: error.message };
   if (turn.mode === "critic") return { kind: "critique" };
+  if (turn.mode === "concepts") return { kind: "concepts" };
   if (result?.changed) return { kind: "changed", count: result.changedScreens.length };
   return { kind: "unchanged" };
 }
@@ -180,12 +184,6 @@ export function policyAllowsRun(agent: AgentStatus): boolean {
 /** Whether a message to this agent can be sent; the server enforces the same policy again. */
 export function agentCanRun(agent: AgentStatus | undefined): agent is AgentStatus {
   return agent !== undefined && agent.state === "ready" && policyAllowsRun(agent);
-}
-
-const POLICY_LEVEL_LABELS = { supported: "Supported", "at-own-risk": "At your own risk", unavailable: "Unavailable" } as const;
-
-export function policyLevelLabel(agent: AgentStatus): string {
-  return POLICY_LEVEL_LABELS[agent.policy.level];
 }
 
 /** Why the selected agent cannot run (mockup 7c); null when it is ready. */
@@ -239,12 +237,11 @@ export function defaultAgentId(agents: AgentStatus[], current: string | null): s
     ?? agents.find((agent) => agent.policy.level === "supported"))?.id ?? null;
 }
 
-/** The agent picker's options: name, an at-own-risk policy, and state; the trigger shows the name. */
+/** The agent picker's options: name and state; the trigger shows the name. */
 export function agentOptions(agents: readonly AgentStatus[]): { value: string; label: string; triggerLabel: string }[] {
   return agents.map((agent) => ({
     value: agent.id,
-    label: [agent.name, agent.policy.level === "at-own-risk" ? policyLevelLabel(agent) : null, agentStateLabel(agent)]
-      .filter(Boolean).join(" · "),
+    label: `${agent.name} · ${agentStateLabel(agent)}`,
     triggerLabel: agent.name,
   }));
 }

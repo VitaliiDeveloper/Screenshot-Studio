@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { describe, expect, it } from "vitest";
 import { fragmentPlacementReasons, snapFragmentRange } from "@screenshot-studio/core/validation";
 import { parseProject } from "./index.js";

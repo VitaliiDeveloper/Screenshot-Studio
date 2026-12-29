@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { nativeSourceRect, type MediaCrop, type NativeInsets } from "@screenshot-studio/core/model";
 import type { Box, NodeFilter } from "./node-types.js";
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { BUILT_IN_FONT_IDENTITIES } from "./built-in-fonts.js";
 import { fontIdentityKey, type FontIdentity } from "./font-identity.js";
 import { BUILT_IN_FONT_CMAPS } from "./built-in-font-cmaps.js";

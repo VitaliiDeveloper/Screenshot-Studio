@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { resolve } from "node:path";
 import { captureImportKey } from "@screenshot-studio/core/capture-import";
 import { rejectExtraArguments, rejectFlagsOutsideSubcommand } from "./command-flags.js";

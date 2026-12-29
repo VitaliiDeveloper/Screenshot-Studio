@@ -1,11 +1,12 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import type { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { SCREEN_DEVICES_BY_PLATFORM } from "@screenshot-studio/core/model";
-import { runElementCommand } from "./element-commands.js";
+import { GEOMETRY_FIELDS, runElementCommand } from "./element-commands.js";
 import { runLayoutCommand } from "./layout-commands.js";
 import { runLocaleCommand } from "./locale-commands.js";
 import { cliFlags, elementArg, layoutArg, screenArg, type McpToolContext } from "./mcp-tool-support.js";
+import { runProjectCommand } from "./project-commands.js";
 import { runPublishingCommand } from "./publishing-commands.js";
 import { runScreenCommand } from "./screen-commands.js";
 import { runTemplateCommand } from "./template-commands.js";
@@ -28,11 +29,11 @@ const ADDABLE_ELEMENT_TYPES = ["text", "shape", "screenshot", "image", "icon", "
 const jsonObject = (description: string) => z.record(z.string(), z.unknown()).describe(description);
 const direction = z.enum(["ltr", "rtl"]);
 const allSizes = z.boolean().optional()
-  .describe("Apply to the same element on every exact store size of the screen's slot.");
+  .describe("Apply to the same element on every export size of the screen's slot.");
 const source = z.enum(["project", "built-in", "pack"]).optional()
   .describe("Where the id comes from: a project file (default), a built-in, or a pack.");
 
-const sizeArg = z.string().min(1).describe("Store size id from store-specs.json, such as 6.9 for an iPhone.");
+const sizeArg = z.string().min(1).describe("Export size ID from store-specs.json, such as 6.9 for iPhone or desktop-1920 for Web desktop.");
 const layoutRef = z.string().min(1).describe("Layout id or name, as inspect_project lists it.");
 const layoutMode = z.enum(["isolated", "connected"]);
 
@@ -43,6 +44,14 @@ function sourceFlags(value: "project" | "built-in" | "pack" | undefined): Record
 export function registerMcpEditTools(context: McpToolContext): void {
   const { register, storeSpecsPath } = context;
   const projectPath = (args: { project?: string }) => context.projectPath(args);
+
+  register("rename_project", {
+    title: "Rename project",
+    description: "Change the project display name. The folder and file names stay the same.",
+    annotations: IDEMPOTENT_EDIT,
+  }, { name: z.string().trim().min(1) }, async (args) => (
+    runProjectCommand(projectPath(args), ["rename", args.name])
+  ));
 
   register("set_element_text", {
     title: "Set element text",
@@ -66,7 +75,7 @@ export function registerMcpEditTools(context: McpToolContext): void {
 
   register("update_element", {
     title: "Update element",
-    description: "Merge a patch into one element, like `element set --json`. Only the fields its type allows are accepted (get_element shows them); null removes an optional field. With allSizes, only x, y, width, and height.",
+    description: `Merge a patch into one element. Use get_element to inspect it. Set an optional field to null to remove it. With allSizes, only ${GEOMETRY_FIELDS.join(", ")} are allowed.`,
     annotations: IDEMPOTENT_EDIT,
   }, {
     screen: screenArg,
@@ -105,16 +114,16 @@ export function registerMcpEditTools(context: McpToolContext): void {
 
   register("add_screen", {
     title: "Add screen",
-    description: "Append a screen for a platform, device, and locale at the store's lead size (or `size`), like `screen add`.",
+    description: "Append a screen for a platform, device, and locale at the device's lead size (or `size`), like `screen add`.",
     annotations: EDIT,
   }, {
     platform: z.enum(PLATFORMS),
-    device: z.enum(DEVICES).describe("Must belong to the platform, such as iphone for apple or phone for android."),
+    device: z.enum(DEVICES).describe("Must belong to the platform, such as desktop for web, iphone for apple or phone for android."),
     locale: z.string().min(1),
     id: z.string().min(1).optional(),
     name: z.string().min(1).optional(),
     direction: direction.optional(),
-    size: z.string().min(1).optional().describe("Store size id from store-specs.json; defaults to the lead size."),
+    size: z.string().min(1).optional().describe("Export size ID from store-specs.json. Defaults to the device's lead size."),
     layout: layoutArg,
   }, async (args) => (
     runScreenCommand(projectPath(args), storeSpecsPath, ["add"], cliFlags({
@@ -145,6 +154,14 @@ export function registerMcpEditTools(context: McpToolContext): void {
     layout: layoutArg,
   }, async (args) => (
     runScreenCommand(projectPath(args), storeSpecsPath, ["reorder", args.screen], cliFlags({ to: args.position, layout: args.layout }))
+  ));
+
+  register("rename_screen", {
+    title: "Rename screen",
+    description: "Change one screen's display name by id. Its id and references stay the same.",
+    annotations: IDEMPOTENT_EDIT,
+  }, { screen: screenArg, name: z.string().trim().min(1), layout: layoutArg }, async (args) => (
+    runScreenCommand(projectPath(args), storeSpecsPath, ["rename", args.screen, args.name], cliFlags({ layout: args.layout }))
   ));
 
   register("set_screen_background", {
@@ -184,10 +201,15 @@ export function registerMcpEditTools(context: McpToolContext): void {
 
   register("set_locale_direction", {
     title: "Set locale direction",
-    description: "Set a locale's text direction, like `locale direction --to`.",
+    description: "Change all screens in a locale. Switching direction swaps left/right text alignment and mirrors the design by default. Use preserveGeometry to correct direction in place.",
     annotations: IDEMPOTENT_EDIT,
-  }, { locale: z.string().min(1), direction, layout: layoutArg }, async (args) => (
-    runLocaleCommand(projectPath(args), ["direction", args.locale], cliFlags({ to: args.direction, layout: args.layout }))
+  }, {
+    locale: z.string().min(1), direction, layout: layoutArg,
+    preserveGeometry: z.boolean().optional().describe("Keep positions, rotations, gradients and shadows when changing text direction."),
+  }, async (args) => (
+    runLocaleCommand(projectPath(args), ["direction", args.locale], cliFlags({
+      to: args.direction, layout: args.layout, "preserve-geometry": args.preserveGeometry,
+    }))
   ));
 
   register("remove_locale", {
@@ -250,7 +272,7 @@ export function registerMcpEditTools(context: McpToolContext): void {
 
   register("add_screen_size", {
     title: "Add screen size",
-    description: "Add an exact store size variant to a primary screen, like `screen add-size --size`. store-specs.json lists the size ids per platform and device; the lead size is the primary screen itself.",
+    description: "Add an export size variant to a primary screen, like `screen add-size --size`. store-specs.json lists the size ids per platform and device; the lead size is the primary screen itself.",
     annotations: EDIT,
   }, { screen: screenArg, size: sizeArg, layout: layoutArg }, async (args) => (
     runScreenCommand(projectPath(args), storeSpecsPath, ["add-size", args.screen], cliFlags({ size: args.size, layout: args.layout }))
@@ -258,7 +280,7 @@ export function registerMcpEditTools(context: McpToolContext): void {
 
   register("remove_screen_size", {
     title: "Remove screen size",
-    description: "Remove an exact store size variant from a screen's family, like `screen rm-size --size`. When the family's sizes are independent and other screens carry the size too, cascade removes it from all of them.",
+    description: "Remove an export size variant from a screen's family, like `screen rm-size --size`. When the family's sizes are independent and other screens carry the size too, cascade removes it from all of them.",
     annotations: REMOVAL,
   }, {
     screen: screenArg,

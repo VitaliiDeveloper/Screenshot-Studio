@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -54,10 +54,10 @@ afterAll(removeTempRoots);
 describe("Packaged CLI", () => {
   it("contains the candidate metadata and only the explicit executable/runtime surface", async () => {
     const manifest = JSON.parse(await readFile(join(stagedPackage, "package.json"), "utf8"));
-    expect(packedName).toBe("screenshot-studio-cli-0.3.1.tgz");
+    expect(packedName).toBe("screenshot-studio-cli-0.4.0.tgz");
     expect(manifest).toMatchObject({
       name: "@screenshot-studio/cli",
-      version: "0.3.1",
+      version: "0.4.0",
       repository: {
         url: "git+https://github.com/VitaliiDeveloper/Screenshot-Studio.git",
         directory: "packages/cli",
@@ -74,31 +74,42 @@ describe("Packaged CLI", () => {
       "NOTICE",
       "package.json",
       "README.md",
+      "runtime/fonts/OFL-BarlowCondensed.txt",
+      "runtime/fonts/OFL-Fraunces.txt",
       "runtime/fonts/OFL-Inter.txt",
       "runtime/fonts/OFL-NotoSans.txt",
       "runtime/fonts/OFL-NotoSansArabic.txt",
       "runtime/fonts/OFL-NotoSansHebrew.txt",
+      "runtime/fonts/OFL-Nunito.txt",
       "runtime/fonts/OFL.txt",
       "runtime/fonts/README.md",
       "runtime/fonts/screenshot-studio-arabic-extrabold-v1.woff2",
       "runtime/fonts/screenshot-studio-arabic-regular-v1.woff2",
       "runtime/fonts/screenshot-studio-arabic-semibold-v1.woff2",
+      "runtime/fonts/screenshot-studio-condensed-extrabold-v1.woff2",
+      "runtime/fonts/screenshot-studio-condensed-latin-ext-extrabold-v1.woff2",
       "runtime/fonts/screenshot-studio-display-extrabold-v1.woff2",
       "runtime/fonts/screenshot-studio-display-regular-v1.woff2",
       "runtime/fonts/screenshot-studio-display-semibold-v1.woff2",
       "runtime/fonts/screenshot-studio-hebrew-extrabold-v1.woff2",
       "runtime/fonts/screenshot-studio-hebrew-regular-v1.woff2",
       "runtime/fonts/screenshot-studio-hebrew-semibold-v1.woff2",
+      "runtime/fonts/screenshot-studio-rounded-extrabold-v1.woff2",
+      "runtime/fonts/screenshot-studio-rounded-latin-ext-extrabold-v1.woff2",
       "runtime/fonts/screenshot-studio-sans-cyrillic-ext-regular-v1.woff2",
       "runtime/fonts/screenshot-studio-sans-cyrillic-regular-v1.woff2",
       "runtime/fonts/screenshot-studio-sans-greek-ext-regular-v1.woff2",
       "runtime/fonts/screenshot-studio-sans-greek-regular-v1.woff2",
       "runtime/fonts/screenshot-studio-sans-latin-ext-regular-v1.woff2",
       "runtime/fonts/screenshot-studio-sans-regular-v1.ttf",
+      "runtime/fonts/screenshot-studio-serif-extrabold-v1.woff2",
+      "runtime/fonts/screenshot-studio-serif-latin-ext-extrabold-v1.woff2",
       "runtime/render-page.js",
+      "runtime/skills/screenshot-studio/agents/openai.yaml",
       "runtime/skills/screenshot-studio/references/art-direction.md",
       "runtime/skills/screenshot-studio/references/critic.md",
       "runtime/skills/screenshot-studio/references/translation.md",
+      "runtime/skills/screenshot-studio/scripts/init-project.mjs",
       "runtime/skills/screenshot-studio/SKILL.md",
       "runtime/store-specs.json",
       "THIRD_PARTY_NOTICES.md",
@@ -107,8 +118,8 @@ describe("Packaged CLI", () => {
     expect(packedBytes).toBeLessThan(4 * 1024 * 1024);
 
     const editorManifest = JSON.parse(await readFile(join(stagedEditorPackage, "package.json"), "utf8"));
-    expect(basename(editorTarball)).toBe("screenshot-studio-editor-0.3.1.tgz");
-    expect(editorManifest).toMatchObject({ name: "@screenshot-studio/editor", version: "0.3.1" });
+    expect(basename(editorTarball)).toBe("screenshot-studio-editor-0.4.0.tgz");
+    expect(editorManifest).toMatchObject({ name: "@screenshot-studio/editor", version: "0.4.0" });
     expect(editorManifest.private).toBeUndefined();
     expect(editorManifest.dependencies).toBeUndefined();
     expect(editorManifest.bin).toBeUndefined();
@@ -370,7 +381,7 @@ describe("Packaged CLI", () => {
   it("starts the editor only once the matching editor package is installed", async () => {
     const projectPath = join(projectDirectory, "app-store-screenshots.json");
     await expect(run(bin, ["dev", "--project", projectPath], consumer))
-      .rejects.toThrow("npm install --global @screenshot-studio/editor@0.3.1");
+      .rejects.toThrow("npm install --global @screenshot-studio/editor@0.4.0");
 
     await run("pnpm", ["--store-dir", store, "add", editorTarball, "--prefer-offline", "--ignore-scripts"], consumer);
     const port = await freePort();

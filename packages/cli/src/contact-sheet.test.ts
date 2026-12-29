@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import { composeContactSheet } from "./contact-sheet.js";

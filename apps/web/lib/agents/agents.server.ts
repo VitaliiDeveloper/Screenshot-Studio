@@ -1,8 +1,8 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { spawn, type ChildProcess } from "node:child_process";
 import { win32 } from "node:path";
 import { errorCode } from "@screenshot-studio/core/storage";
-import { AgentCommandError, resolveAgentCommand, windowsEnvValue, type CommandFileSystem } from "./agent-command.server.js";
+import { AgentCommandError, resolveAgentCommand, windowsEnvValue, type AgentCommand, type CommandFileSystem } from "./agent-command.server.js";
 
 /** VTL-51 policy levels: `at-own-risk` needs stored consent, `unavailable` never runs. */
 export type AgentPolicyLevel = "supported" | "at-own-risk" | "unavailable";
@@ -112,7 +112,7 @@ export const AGENT_DEFINITIONS: readonly AgentDefinition[] = [
     signInCommand: "codex login",
     policy: {
       level: "supported",
-      reason: "Runs the official Codex CLI that you installed and signed in to with ChatGPT; local open-source apps may use it.",
+      reason: "Runs the official Codex CLI that you installed and signed in to with ChatGPT.",
       consequences: "Runs count toward your ChatGPT plan's Codex usage limits.",
       sourceUrl: "https://learn.chatgpt.com/codex/app-server",
       checkedAt: "2026-10-15",
@@ -186,6 +186,8 @@ export interface AgentSpawnOptions {
   cwd?: string;
   /** Written to stdin, so user text never becomes an argv token the CLI could parse as a flag. */
   input?: string;
+  /** Mandatory outer process isolation for comparison probes and runs. */
+  sandbox?: AgentCommand;
   /** Defaults to the server's platform; tests pass another one. */
   platform?: NodeJS.Platform;
   /** File access for Windows command resolution; tests model a Windows disk with it. */
@@ -205,7 +207,8 @@ export function spawnAgentProcess(
 ): ChildProcess {
   const platform = options.platform ?? process.platform;
   const { command, args: argv } = resolveAgentCommand(binary, args, { env: options.env, platform, fs: options.fs });
-  const child = spawn(command, argv, {
+  const { sandbox } = options;
+  const child = spawn(sandbox?.command ?? command, sandbox ? [...sandbox.args, command, ...argv] : argv, {
     cwd: options.cwd,
     env: options.env,
     stdio: [options.input === undefined ? "ignore" : "pipe", "pipe", "pipe"],
@@ -215,7 +218,8 @@ export function spawnAgentProcess(
     windowsHide: true,
   });
   // A CLI that exits before reading stdin raises EPIPE here; its exit is reported by the child.
-  child.stdin?.on("error", () => undefined).end(options.input);
+  child.stdin?.on("error", () => undefined);
+  child.stdin?.end(options.input);
   return child;
 }
 
@@ -225,9 +229,8 @@ export function taskkillPath(env: NodeJS.ProcessEnv = process.env): string {
 }
 
 /**
- * Kills the child and everything it started; a tree that already exited is not an error. Resolves
- * once the tree is gone: at once on POSIX, where SIGKILL to the group is final, and when taskkill
- * exits on Windows, so a caller can read files the tree was writing only after it is dead.
+ * Signals the process group on POSIX and waits for taskkill on Windows. A child in another
+ * POSIX group can outlive Stop, so comparison isolation must be inherited independently.
  */
 export function killProcessTree(child: ChildProcess, platform: NodeJS.Platform = process.platform): Promise<void> {
   if (child.pid === undefined) return Promise.resolve();
@@ -270,8 +273,9 @@ const PROBE_OUTPUT_LIMIT = 64 * 1024;
 export function runAgentProbe(
   binary: string,
   args: readonly string[],
-  options: AgentSpawnOptions & { timeoutMs: number },
+  options: AgentSpawnOptions & { timeoutMs: number; signal?: AbortSignal },
 ): Promise<AgentProbeResult> {
+  if (options.signal?.aborted) return Promise.resolve({ kind: "failed" });
   return new Promise((resolve) => {
     let child: ChildProcess;
     try {
@@ -288,17 +292,27 @@ export function runAgentProbe(
     child.stderr?.setEncoding("utf8").on("data", (chunk: string) => {
       stderr = (stderr + chunk).slice(0, PROBE_OUTPUT_LIMIT);
     });
-    const timer = setTimeout(() => {
-      void killProcessTree(child, options.platform);
+    let stopping = false;
+    const stop = () => {
+      if (stopping) return;
+      stopping = true;
+      clearTimeout(timer);
+      options.signal?.removeEventListener("abort", stop);
       child.stdout?.destroy();
       child.stderr?.destroy();
-      resolve({ kind: "timeout" });
-    }, options.timeoutMs);
+      void killProcessTree(child, options.platform).then(() => resolve({ kind: "timeout" }));
+    };
+    const timer = setTimeout(stop, options.timeoutMs);
+    options.signal?.addEventListener("abort", stop, { once: true });
     child.once("error", (error) => {
+      if (stopping) return;
+      options.signal?.removeEventListener("abort", stop);
       clearTimeout(timer);
       resolve(errorCode(error) === "ENOENT" ? { kind: "missing" } : { kind: "failed" });
     });
     child.once("close", (code) => {
+      if (stopping) return;
+      options.signal?.removeEventListener("abort", stop);
       clearTimeout(timer);
       // A null code means a signal killed the CLI, so it gave no answer to read.
       resolve(code === null ? { kind: "failed" } : { kind: "exited", code, stdout, stderr });

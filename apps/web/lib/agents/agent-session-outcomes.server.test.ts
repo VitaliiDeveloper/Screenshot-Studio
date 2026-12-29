@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -11,6 +11,7 @@ import {
   undoAgentOutcome,
   type AgentEvent,
 } from "./agent-session.server.js";
+import { comparisonSupported } from "./agent-run-test-support.js";
 import {
   ACCEPTED,
   CHANGED_PROJECT,
@@ -61,7 +62,7 @@ describe.skipIf(process.platform === "win32")("agent session outcomes", () => {
     expect(JSON.parse(await readFile(join(sandbox.projectDir, "app-store-screenshots.json"), "utf8"))).toEqual(parseProject(PROJECT));
   });
 
-  it("reports the files a run changed outside the project file, guides first, and Undo run leaves them", async () => {
+  it.each(["edit", "illustrate"] as const)("reports files outside the project and leaves them on Undo for %s", async (mode) => {
     await mkdir(join(sandbox.projectDir, "themes"));
     await mkdir(join(sandbox.projectDir, "templates"));
     await writeFile(join(sandbox.projectDir, "themes", "brand.json"), "{}");
@@ -81,7 +82,7 @@ describe.skipIf(process.platform === "win32")("agent session outcomes", () => {
       `/bin/cat '${CODEX_SUCCESS_FIXTURE}'`,
     ].join("; "));
 
-    const events = await collect(await start({ agentId: "codex", model: null }));
+    const events = await collect(await start({ agentId: "codex", model: null, mode }));
 
     const otherFiles = {
       files: [
@@ -211,5 +212,26 @@ describe.skipIf(process.platform === "win32")("agent session outcomes", () => {
 
     expect(await undoAgentOutcome(sandbox.projectDir)).toEqual(kept);
     expect(JSON.parse(await readFile(projectFile, "utf8"))).toEqual(parseProject(PROJECT));
+  });
+
+  it.runIf(comparisonSupported()).each([
+    ["an edit", JSON.stringify({ ...CHANGED_PROJECT, meta: { ...CHANGED_PROJECT.meta, name: "Terminal edit" } })],
+    ["a half-written file", '{"meta":'],
+    ["a removed file", null],
+  ])("keeps %s made by someone else during a concepts run", async (_case, written) => {
+    const projectFile = join(sandbox.projectDir, "app-store-screenshots.json");
+    await fakeClaude(`/bin/cp '${sandbox.root}/changed.json' app-store-screenshots.json; /bin/cat '${SUCCESS_FIXTURE}'`);
+    await collect(await start());
+    const outcome = await pendingAgentOutcome(sandbox.projectDir);
+
+    await fakeClaude(`while [ ! -f '${sandbox.root}/go' ]; do /bin/sleep 0.1; done; /bin/cat '${SUCCESS_FIXTURE}'`);
+    const run = collect(await start({ mode: "concepts" }));
+    await (written === null ? rm(projectFile) : writeFile(projectFile, written));
+    await writeFile(join(sandbox.root, "go"), "");
+
+    expect((await run).at(-2)).toEqual({ ...ACCEPTED, otherFiles: expect.anything() });
+    expect((await run).at(-1)).toMatchObject({ type: "done", status: "completed" });
+    expect(await readFile(projectFile, "utf8").catch(() => null)).toBe(written);
+    expect(await pendingAgentOutcome(sandbox.projectDir)).toEqual(outcome);
   });
 });

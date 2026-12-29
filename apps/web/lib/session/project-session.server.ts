@@ -1,14 +1,17 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { createHash, randomUUID } from "node:crypto";
-import { basename, dirname } from "node:path";
+import { lstat, readlink, realpath } from "node:fs/promises";
+import { basename, dirname, isAbsolute, join, sep } from "node:path";
 import { ProjectValidationError } from "@screenshot-studio/core/model";
 import {
   ProjectPathError,
   ProjectSnapshotValidationError,
+  errorCode,
   readMigratableProjectSnapshot,
   resolveExistingProjectPath,
 } from "@screenshot-studio/core/storage";
 import {
+  ManagedProjectContentError,
   ManagedProjectNotFoundError,
   ManagedProjectRepository,
   type ManagedProjectRecord,
@@ -60,6 +63,49 @@ export interface ProjectSourceAdapter<TRequest, TOpenedSource> {
 
 function localProjectId(projectPath: string): string {
   return createHash("sha256").update(projectPath).digest("hex");
+}
+
+function missingEntry(error: unknown) {
+  if (errorCode(error) === "ENOENT") return null;
+  throw error;
+}
+
+async function missingAliasId(path: string): Promise<string | undefined> {
+  const suffix: string[] = [];
+  let current = path;
+  while (dirname(current) !== current) {
+    const name = basename(current);
+    // A missing component before ".." cannot be traversed to identify another project.
+    if (name === ".." || name === ".") return;
+    suffix.push(name);
+    current = dirname(current);
+    const parent = await realpath(current).catch(missingEntry);
+    if (parent) return localProjectId(join(parent, ...suffix.reverse()));
+  }
+}
+
+async function configuredAliasTarget(path: string) {
+  // Windows can refuse to follow a file symlink once its target becomes a directory.
+  const visited = new Set<string>();
+  let current = path;
+  while (visited.size < 40 && !visited.has(current)) {
+    visited.add(current);
+    const link = await readlink(current);
+    // Let the filesystem resolve ".." after checking the preceding component.
+    current = isAbsolute(link) ? link : `${dirname(current)}${sep}${link}`;
+    const entry = await lstat(current).catch(missingEntry);
+    if (entry?.isSymbolicLink()) continue;
+    const projectId = entry ? localProjectId(await realpath(current)) : await missingAliasId(current);
+    return { projectId, directory: entry?.isDirectory(), missing: !entry };
+  }
+}
+
+class ConfiguredProjectPathError extends ProjectPathError {
+  override name = "ConfiguredProjectPathError";
+
+  constructor(error: ProjectPathError, readonly projectId?: string) {
+    super(error.message, { cause: error.cause });
+  }
 }
 
 export class LocalFileProjectSourceAdapter implements ProjectSourceAdapter<
@@ -116,6 +162,7 @@ export interface ProjectSessionRegistryDependencies {
 }
 
 export class ProjectSessionRegistry {
+  #configured?: { path: string; projectId: string };
   readonly #byId = new Map<string, ProjectSession>();
   readonly #bySourceKey = new Map<string, ProjectSession>();
   readonly #reservedSessionIds = new Set<string>();
@@ -136,6 +183,30 @@ export class ProjectSessionRegistry {
 
   async openLocal(requestedPath: string): Promise<ProjectSession> {
     return this.#open(this.#localSource, requestedPath);
+  }
+
+  async openConfigured(path: string): Promise<ProjectSession> {
+    try {
+      const session = await this.openLocal(path);
+      this.#configured = { path, projectId: session.projectId };
+      return session;
+    } catch (error) {
+      if (!(error instanceof ProjectPathError)) throw error;
+      const target = await realpath(path).catch(() => null);
+      if (target) throw new ConfiguredProjectPathError(error, localProjectId(target));
+      const boundId = this.#configured?.path === path ? this.#configured.projectId : undefined;
+      const alias = await configuredAliasTarget(path).catch(() => undefined);
+      // Only a previously opened alias can distinguish a missing target from a broken link at startup.
+      if (alias && (!alias.missing || boundId)) {
+        const reason = alias.directory
+          ? new ProjectPathError("Project path points to a directory instead of a file")
+          : error;
+        throw new ConfiguredProjectPathError(reason, alias.projectId);
+      }
+      if (boundId) throw new ConfiguredProjectPathError(error, boundId);
+      const parent = await realpath(dirname(path)).catch(() => null);
+      throw new ConfiguredProjectPathError(error, parent ? localProjectId(join(parent, basename(path))) : undefined);
+    }
   }
 
   async openManaged(projectId: string, signal?: AbortSignal): Promise<ProjectSession> {
@@ -238,6 +309,10 @@ export class ProjectSessionRegistry {
     return this.#byId.get(sessionId);
   }
 
+  peekManaged(projectId: string): ProjectSession | undefined {
+    return this.#bySourceKey.get(`managed-project:${projectId}`);
+  }
+
   async revalidateManagedSession(session: ProjectSession, touch = true): Promise<ProjectSession> {
     if (session.descriptor.sourceKind !== "managed-project") return session;
     const assertCurrent = () => {
@@ -249,7 +324,9 @@ export class ProjectSessionRegistry {
       if (opened.projectId !== session.projectId) throw new Error("Managed project identity changed");
     } catch (error) {
       assertCurrent();
-      if (!isStorageLockTimeout(error) && !isInvalidSnapshot(error)) this.invalidateManagedProject(session.projectId);
+      if (!isStorageLockTimeout(error) && !isInvalidSnapshot(error) && !isManagedContentError(error)) {
+        this.invalidateManagedProject(session.projectId);
+      }
       throw error;
     }
     assertCurrent();
@@ -313,6 +390,16 @@ function isManagedProjectNotFoundError(error: unknown): boolean {
 function isInvalidSnapshot(error: unknown): error is ProjectSnapshotValidationError {
   return error instanceof ProjectSnapshotValidationError
     || (error instanceof Error && error.name === "ProjectSnapshotValidationError");
+}
+
+function isManagedContentError(error: unknown): error is ManagedProjectContentError {
+  return error instanceof ManagedProjectContentError
+    || (error instanceof Error && error.name === "ManagedProjectContentError");
+}
+
+function isConfiguredPathError(error: unknown): error is ConfiguredProjectPathError {
+  return error instanceof ConfiguredProjectPathError
+    || (error instanceof Error && error.name === "ConfiguredProjectPathError");
 }
 
 class ManagedProjectRecoveryError extends Error {
@@ -418,7 +505,7 @@ export async function resolveActiveProjectSession(
     }
   }
   const configured = (dependencies.configuredPath ?? resolveConfiguredProjectPath)();
-  if (configured) return registry.openLocal(configured);
+  if (configured) return registry.openConfigured(configured);
   throw new NoActiveProjectError();
 }
 
@@ -467,7 +554,7 @@ export function projectSessionErrorResponse(error: unknown): Response {
   if (lockError) return lockError;
   const status = error instanceof NoActiveProjectError ? 409
     : error instanceof ProjectValidationError || invalidProjectSnapshot(error) ? 422
-      : error instanceof ProjectPathError ? 400
+      : error instanceof ProjectPathError || isConfiguredPathError(error) ? 400
         : 500;
   return Response.json(
     { error: error instanceof Error ? error.message : String(error) },
@@ -479,7 +566,8 @@ export async function withActiveProjectSession(
   request: Pick<Request, "headers"> | undefined,
   operation: (session: ProjectSession) => Promise<Response>,
   dependencies: ActiveProjectResolverDependencies & {
-    onInvalidSnapshot?: (projectId: string, revision: string) => Response | undefined;
+    onInvalidSnapshot?: (projectId: string, revision: string, error: Error) => Response | undefined;
+    onProjectPathError?: (error: Error, projectId?: string) => Response;
   } = {},
 ): Promise<Response> {
   let session: ProjectSession;
@@ -487,8 +575,19 @@ export async function withActiveProjectSession(
     session = await resolveActiveProjectSession(request, dependencies);
   } catch (error) {
     const invalid = invalidProjectSnapshot(error);
-    const response = invalid && dependencies.onInvalidSnapshot?.(invalid.projectId, invalid.revision);
-    return response ?? projectSessionErrorResponse(error);
+    const snapshotError = error instanceof ManagedProjectRecoveryError ? error.cause : error;
+    if (invalid && isInvalidSnapshot(snapshotError)) {
+      const response = dependencies.onInvalidSnapshot?.(invalid.projectId, invalid.revision, snapshotError);
+      if (response) return response;
+    }
+    if (error instanceof ManagedProjectRecoveryError && isManagedContentError(snapshotError)
+      && snapshotError.projectId === error.projectId && dependencies.onProjectPathError) {
+      return dependencies.onProjectPathError(snapshotError, error.projectId);
+    }
+    if (isConfiguredPathError(error) && dependencies.onProjectPathError) {
+      return dependencies.onProjectPathError(error, error.projectId);
+    }
+    return projectSessionErrorResponse(error);
   }
   return answeringLockErrors(() => operation(session));
 }

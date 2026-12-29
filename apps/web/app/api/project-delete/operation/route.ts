@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { handleProjectDeleteOperationPost } from "@web/app/api/project-delete/handler.js";
 
 export const dynamic = "force-dynamic";

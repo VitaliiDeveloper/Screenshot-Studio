@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { clampZoom, MAX_ZOOM, MIN_ZOOM } from "@web/lib/editor/editor-workspace";
 
 // Trackpad pinch arrives as ctrl+wheel with small deltas; a mouse notch reports ~100, so cap it.

@@ -1,9 +1,10 @@
 # How Screenshot Studio compares
 
-Store screenshots can be made in several ways. This page describes where Screenshot Studio fits next
-to the common alternatives so you can pick the right tool, or combine them. It sticks to how each
-approach works rather than feature counts or prices, which change; check each product's own
-documentation for its current details.
+Screenshot Studio turns product captures into marketing screenshots for app stores and the web.
+An agent can draft a set, a designer can refine it on the canvas, and a release script can
+export the next version. All three work on the same local project.
+
+The comparison below focuses on store listings, where upload and localization matter.
 
 ## At a glance
 
@@ -13,7 +14,7 @@ documentation for its current details.
 | Where the project lives | One JSON file in your folder or repository | Config and images in your repository | The design tool's cloud | The vendor's account | Depends on the generator |
 | Needs an account | No | No | Yes | Usually | Usually a model provider |
 | Runs offline | Yes, after the one-time Chromium download or with an installed Chrome or Edge | Yes | No | No | Depends on the generator |
-| Open source | Yes (Apache-2.0) | Yes (MIT) | No | Usually not | Varies |
+| Open source | No. [Source available](../README.md#license), free for individuals and companies of up to 3 people on their own projects, paid for larger companies and client work | Yes (MIT) | No | Usually not | Varies |
 | Screen capture | One screen at a time from a booted iOS Simulator or Android device | `snapshot` and `screengrab` run your UI tests | No | Usually not; you upload images | Depends on the generator |
 | Localized copy | Per-locale job files with fit checks, no service needed | Per-language `.strings` title files | By hand or with plugins | Varies | Depends on the model |
 | Direct store upload | App Store Connect, Google Play, and Microsoft Store | App Store Connect and Google Play (`deliver`, `supply`) | Not built in | Varies | Depends on the generator |

@@ -1,22 +1,119 @@
 # Screenshot Studio
 
-A code-first, open-source editor for creating App Store, Google Play, and Microsoft Store marketing
-screenshots visually, from the CLI, or together with an AI coding agent.
+**From product screenshots to marketing visuals.**
 
-![Import a project, change a headline in the editor, and export five PNGs at exact store sizes](docs/images/readme/demo.gif)
+Ask your AI agent to turn app captures into product marketing screenshots for store listings
+or the web. It drafts headlines and layouts in Screenshot Studio, a source-available editor.
+Refine the same project on the canvas and export exact-size PNGs locally. You can also start
+in the editor without an agent.
 
-**For app developers and small teams** who want store screenshots they can keep in git, re-export at
-exact store sizes after every release, and edit by hand, by script, or with a coding agent.
+**Free for individuals and companies of up to 3 people** working on their own apps, including
+paid apps. Larger companies and client work require a [paid business license](#license).
 
-- Design in a visual editor; the PNG you export is the image you saw in the preview.
-- Keep the whole campaign (layouts, locales, sizes, copy) in one JSON file you can review in a pull
-  request.
-- Export every size and language the project defines in one command, locally or in CI.
-- No account, cloud service, or AI provider required.
+[Start with your agent](#with-your-own-agent) · [Open the editor](#with-the-editor) · [Automate with the CLI](#cli-only)
 
-Ask questions and share ideas in
-[Discussions](https://github.com/VitaliiDeveloper/Screenshot-Studio/discussions); report bugs in
-[Issues](https://github.com/VitaliiDeveloper/Screenshot-Studio/issues/new/choose).
+<a href="site/assets/demo.mp4">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="site/assets/demo-poster.webp">
+    <img src="docs/images/readme/demo.gif" alt="Open the Paceway draft from the CLI, edit both headlines in chat, crop the pace, add German with the Codex skill and export four PNGs.">
+  </picture>
+</a>
+
+**[Watch with sound (40 sec, MP4)](site/assets/demo.mp4)** ·
+[Get the source images](https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/4850ce3e8f3e1c57cda71dc524436adf45a51986/examples/paceway-inputs.zip) ·
+[Open the editable draft](https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/4850ce3e8f3e1c57cda71dc524436adf45a51986/examples/paceway-draft.zip) ·
+[Get the finished project](https://raw.githubusercontent.com/VitaliiDeveloper/Screenshot-Studio/4850ce3e8f3e1c57cda71dc524436adf45a51986/examples/paceway-final.zip)
+
+[Follow the CLI and chat steps](docs/agents.md#follow-the-paceway-demo) ·
+[Install the agent skill](docs/agents.md#install-the-agent-skill-optional)
+
+The demo projects use fonts bundled with Screenshot Studio **0.4.0 or later**.
+[Check your installation or try a source build](docs/agents.md#follow-the-paceway-demo).
+
+## For a web page
+
+Paceway’s run screen shows a timer, distance, heart rate and pace. We cropped the **4:52/km**
+reading and its target range from that screenshot. The desktop layout puts them beside the
+runner. On mobile they sit below the illustration.
+
+<details>
+<summary>Compare the original screenshot with both English layouts</summary>
+
+<picture>
+  <source media="(max-width: 640px)" srcset="docs/images/readme/web-overview-mobile.webp">
+  <img src="docs/images/readme/web-overview.webp" alt="The run screen and two web layouts. Both pair Hold your pace with the original 4:52/km reading and its 4:45–5:00/km target.">
+</picture>
+
+</details>
+
+To follow along without an agent, choose **Import → Project ZIP** and open the editable draft.
+Change **Your** to **Hold your** on both layouts. On desktop, select **Live pace** and set the
+crop zoom to **2×**. Add German in **Locales**, translate the headlines, then export both
+sizes and languages as one PNG bundle.
+
+[Make it with your own capture](docs/agents.md#make-a-landing-page-image) ·
+[Translate a larger set](docs/localization.md)
+
+## For an app store listing
+
+<picture>
+  <source media="(max-width: 640px)" srcset="docs/images/readme/before-after-mobile.webp">
+  <img src="docs/images/readme/before-after.webp" alt="The original sleep, running and planning screens beside their store covers. The covers highlight a bedtime session, a runner's pace and the next task.">
+</picture>
+
+[Try Cove, Paceway, or Folio](docs/agents.md#from-app-screens-to-store-screenshots) ·
+[See why the pace screen changed](#make-screenshots-that-sell)
+
+Use a sequence to show what someone can do with your app. [Explore three editable examples](examples/README.md).
+
+<picture>
+  <source media="(max-width: 640px)" srcset="docs/images/readme/pasta-night-mobile.webp">
+  <img src="docs/images/readme/pasta-night.webp" alt="The same three recipe screens before and after editing. A tomato chef introduces a 20-minute pasta dish, a change from two servings to four, and a sauce timer.">
+</picture>
+
+**“Recipe details” becomes “Pasta in 20 minutes.”** Same three captures, same tomato chef
+from the app’s cooking tips. [Open Pasta Night](examples/README.md#pasta-night) to edit the
+headline, illustration, and phone separately.
+
+<details>
+<summary><strong>Budget planner</strong> · Show what the numbers mean</summary>
+
+<picture>
+  <source media="(max-width: 640px)" srcset="docs/images/readme/budget-planner-mobile.webp">
+  <img src="docs/images/readme/budget-planner.webp" alt="The same three budget screens before and after editing. A wallet, café breakfast, and Lisbon tram illustrate $472 left for June, $63 less spent on dining, and 84% of a trip funded.">
+</picture>
+
+“Savings goals” becomes “Can I afford Lisbon yet?” [Open the budget example](examples/README.md#budget-planner)
+to pair a question with a figure from the screen.
+
+</details>
+
+<details>
+<summary><strong>Parcel tracker</strong> · Zoom in on the delivery window</summary>
+
+<picture>
+  <source media="(max-width: 640px)" srcset="docs/images/readme/parcel-before-after.webp">
+  <img src="docs/images/readme/parcel-showcase.webp" alt="The same three iPhone screens before and after editing. The new slides highlight three stops remaining, a 4:00–4:30 PM delivery window, and shipping rates of $6.40 and $12.80.">
+</picture>
+
+“Package tracking” becomes “Know when to be home.” [Open the parcel tracker](examples/README.md#parcel-tracker)
+to adjust the enlarged alert, delivery window, and prices. Each is a crop of the screen inside the phone.
+
+</details>
+
+<details>
+<summary><strong>Watch us edit and export the parcel tracker in 14 seconds</strong></summary>
+
+![A headline changes from Real-time notifications to Your parcel is 3 stops away. The editor highlights the last three words and exports three iPhone and three Android PNGs.](docs/images/readme/parcel-walkthrough.webp)
+
+[Open the video (MP4)](docs/images/readme/parcel-tracker.mp4)
+
+</details>
+
+**Reuse the project for the [next release](examples/README.md#try-a-release-update).**
+A marketer can brief an agent, a designer can fine-tune the layout, and a developer can export
+every configured size and language in CI. Keep the JSON file and assets together in Git to
+review changes and restore earlier versions. The editor and CLI also work without an AI provider.
 
 ## Quick start
 
@@ -27,13 +124,42 @@ You need Node.js 22.13 or later on macOS, Linux, or Windows. Screenshot Studio i
 - **`@screenshot-studio/editor`** is the visual editor. It runs on your computer and opens in your
   browser. It needs the CLI.
 
-Both work on the same project folder, so start either way and switch whenever you like.
+Choose how to work. All three use the same project folder.
 
-| | With the editor | CLI only |
+| Start here | Install | How you work |
 |---|---|---|
-| Suits | designing by eye | scripts, CI, and coding agents |
-| Install | both packages | `@screenshot-studio/cli` |
-| Your PNGs | a ZIP from the editor's **Export** | the project's `export/` folder |
+| [Your AI agent](#with-your-own-agent) | CLI + optional skill | Use Codex, Claude Code, Antigravity, or Grok Build to design, review, and translate screenshots. |
+| [Visual editor](#with-the-editor) | CLI + Editor | Design on the canvas or use the built-in Agent panel with Codex or Claude Code. |
+| [CLI and automation](#cli-only) | CLI | Run commands locally or in CI. PNGs go to the project's `export/` folder. |
+
+### With your own agent
+
+Install the CLI and add the Screenshot Studio skill to your agent. Skip the first command
+if you already installed the CLI through npm or Homebrew.
+
+```bash
+npm install --global @screenshot-studio/cli
+npx skills add VitaliiDeveloper/Screenshot-Studio --skill screenshot-studio -g
+```
+
+Run `screenshots setup` once for rendered checks and PNGs. Open your agent in the folder with
+your captures. In Codex, use `$screenshot-studio`. In Claude Code, use `/screenshot-studio`.
+The skill uses the CLI directly. The editor’s Agent panel already includes the guides. Neither
+requires an MCP connection.
+
+> Use Screenshot Studio to create a Web desktop image in ./screenshot-studio for our project
+> management landing page. Use the board screenshot to show which tasks are overdue.
+> Keep the headline editable. Export the PNG and check that the due dates are readable.
+
+For a store listing, try [this five-screen brief](docs/agents.md#try-a-first-request).
+
+In the [visual editor](#with-the-editor), **Make it sell** offers a comparison of two or three creative directions
+when the selected agent supports [read-only comparison](docs/agents.md#make-screenshots-that-sell).
+Have only screenshots? Select **Illustrate with Codex** to generate original art and build the set
+in one edit using your signed-in Codex CLI. You can also use captures alone, supply illustrations
+or [preview one image through the optional API](docs/agents.md#optional-artwork).
+
+[Agent setup and examples](docs/agents.md) · [Connect an MCP client instead](docs/mcp.md)
 
 ### With the editor
 
@@ -42,22 +168,20 @@ npm install --global @screenshot-studio/cli @screenshot-studio/editor
 ss-studio
 ```
 
-1. `ss-studio` starts the editor at `http://localhost:4747` and opens it in your browser. Nothing is
-   uploaded anywhere.
+1. `ss-studio` starts the editor at `http://localhost:4747` and opens it in your browser.
 2. Choose **New project** and pick a starter, or **Import** a project you already have.
-3. Put your app's screenshots into the device frames and edit the text on the canvas.
-4. Choose **Export**. You get a ZIP with one PNG per screen, size, and language, at the exact store
-   size.
+3. Drop your captures into the device or browser frames and edit the text on the canvas.
+4. Choose **Export** and select **PNG bundle**. The ZIP contains one PNG per selected screen,
+   size and language. **Web Share** adds a static review gallery to the same images.
 
-PNGs are drawn by a pinned Chromium (about 300 MB, downloaded once), so every machine gets the same
-pixels. `ss-studio` offers the download when it is missing. You can edit without it, but you can't
-export.
+The editor exports PNGs with a pinned Chromium build (about 300 MB). `ss-studio` offers the
+download when needed. You can edit before installing Chromium.
 
 New projects live in the editor's library. To keep a project in your app's repository instead, run
 `ss-studio .` there: it offers to create the project in a `screenshot-studio` folder. Stop the
 editor with Ctrl+C in its terminal.
 
-![Screenshot Studio connected multi-artboard editor](docs/images/readme/editor-overview.png)
+![Three connected iPhone slides in the editor. The enlarged delivery alert is selected, with its source image and crop controls on the right.](docs/images/readme/parcel-editor.webp)
 
 ### CLI only
 
@@ -73,6 +197,8 @@ screenshots check                          # list problems; exits 1 on a blocker
 screenshots export                         # PNGs go to export/
 ```
 
+- **For Web:** replace `iphone-starter` with `web-desktop-starter` or `web-mobile-starter`
+  for a browser frame and an editable headline.
 - **What `init` makes:** `app-store-screenshots.json` holds the whole project as plain JSON you can
   commit. It also writes an `AGENTS.md`, so a coding agent opened in this folder knows how to work
   on the project ([Agents](docs/agents.md), [MCP server](docs/mcp.md)).
@@ -85,20 +211,39 @@ screenshots export                         # PNGs go to export/
   or Edge you already have: `screenshots export --browser chrome` or `--browser msedge`.
 
 Homebrew, `npx`, export-only installs, and what runs on each system are in
-[Install and platforms](docs/install.md). To work on Screenshot Studio itself, see
-[Contributing](CONTRIBUTING.md).
+[Install and platforms](docs/install.md).
+
+## Run from source
+
+With Node.js 22.13+ and pnpm 12.10.1 installed, run the command for your system from the
+repository root. The script installs dependencies and Chromium as needed, then starts the editor.
+
+| Platform and shell | Command |
+|---|---|
+| macOS or Linux | `./run.sh` |
+| Windows (PowerShell 5.1 or 7) | `.\run.ps1` |
+| Windows (WSL, Bash) | `./run.sh` |
+
+If you use WSL, install Node.js and pnpm inside your Linux distribution.
+
+Open [http://localhost:3000](http://localhost:3000). For setup and update instructions, see
+[Contributing](CONTRIBUTING.md#set-up-the-repository).
 
 ## Features
+
+Choose **App Store**, **Google Play**, **Microsoft Store** or **Web** as a destination.
+The visual editor, CLI and MCP tools work on the same local project. No Screenshot Studio
+account or cloud service is required.
 
 | | What you get | Read more |
 |---|---|---|
 | **Visual editor** | Focus and Overview modes, connected panorama canvases, groups, snapping, inline text, undo, and an **Issues** list with Go to and Fix. | [Screens below](#what-it-looks-like) |
-| **One project file** | `app-store-screenshots.json`, a strict schema v1 document, holds layouts, locales, screens, fonts, and the store sizes each screen exports to. | [Project format](docs/project-format.md) |
-| **Exact export** | Editor previews, CLI exports, and store bundles draw through one browser renderer, so each PNG matches the preview at the exact store size. | [CLI reference](packages/cli/README.md) |
+| **One project file** | `app-store-screenshots.json`, a strict schema v1 document, holds layouts, locales, screens, fonts, and the export sizes for each screen. | [Project format](docs/project-format.md) |
+| **Exact export** | The editor and CLI use one browser renderer to produce PNGs at the selected pixel dimensions. | [CLI reference](packages/cli/README.md) |
 | **Device frames** | Brand-neutral phone, tablet, and browser frames, or your own bezel artwork. | [Device frames](docs/device-frames.md) |
 | **Capture** | Screenshots straight from an iOS Simulator (macOS) or an Android device, re-captured in place later. | [Capture](docs/capture.md) |
 | **Languages** | Per-locale screens, right-to-left layouts, and translation jobs that report text that does not fit. | [Localization](docs/localization.md) |
-| **Scripts and fonts** | Built-in fonts for Latin, Cyrillic, Greek, Arabic, and Hebrew; a Chinese, Japanese, or Korean locale registers a Noto font once. | [Typography](docs/typography.md) |
+| **Scripts and fonts** | Five offline families, with serif, condensed and rounded Latin headlines. Bundled Cyrillic, Greek, Arabic and Hebrew coverage. Register a Noto font once for CJK. | [Typography](docs/typography.md) |
 | **Packs** | Design packs that restyle screens and screen packs that add finished ones, including panoramas. | [Design packs and screen packs](docs/packs.md) |
 | **Agents** | Your own coding agent through the CLI, any MCP client, or Claude Code and Codex in the editor's Agent panel. | [Agents](docs/agents.md), [MCP server](docs/mcp.md) |
 | **Store upload** | Human-only uploads to App Store Connect, Google Play, and the Microsoft Store, or a fastlane-ready export. | [Upload to a store](docs/upload.md) |
@@ -109,11 +254,15 @@ generators: [Comparison](docs/comparison.md).
 
 ### What it looks like
 
-The screenshots use the bundled [`connected-launch`](examples/README.md) example: one connected
-campaign across App Store iPhone, Google Play phone, and Web desktop.
+Open the [Paceway Web project](#for-a-web-page) to try a crop, or the
+[parcel tracker](examples/README.md#parcel-tracker) to edit a device frame on a connected canvas.
 
 <details>
-<summary><strong>Project library, recent projects, inspector, sizes, and export</strong></summary>
+<summary><strong>Crop, project library, device frame, sizes, and export</strong></summary>
+
+Select **Live pace** in Paceway. Adjust the crop while keeping the target range visible.
+
+![The live pace crop at 2× in the editor, with its source and zoom control in the inspector.](docs/images/readme/editor-overview.png)
 
 Start with a guided project or import an existing folder, project ZIP, or JSON document.
 
@@ -123,33 +272,37 @@ Return to recent projects without moving or rewriting their source files.
 
 ![Screenshot Studio recent projects](docs/images/readme/recent-projects.png)
 
-Select a device frame to adjust its transform, screenshot content, and frame preset.
+In the parcel tracker, select **Delivery alert** to adjust the phone frame and its screenshot.
 
 ![Screenshot Studio device frame inspector](docs/images/readme/device-frame-inspector.png)
 
-Add exact store sizes from the sizes bar, then select a screen to manage its synchronized structure
-and background.
+In Paceway, switch from Web desktop to mobile in the sizes bar. The portrait layout has its own
+headline position and screenshot crop.
 
-![Screenshot Studio screen and output variants](docs/images/readme/screen-variants.png)
+![Paceway portrait layout selected in the editor at 390 × 844](docs/images/readme/screen-variants.png)
 
-Export the checked destinations, sizes, and locales as one store bundle, with a preview of its paths.
+Export the checked destinations, sizes, and locales as one PNG bundle, with a preview of its paths.
 
-<img src="docs/images/readme/export-dialog.png" alt="Screenshot Studio export dialog" width="560">
+<img src="docs/images/readme/export-dialog.png" alt="The export dialog lists two PNGs, one for desktop and one for mobile." width="560">
 
 </details>
 
 ## Make screenshots that sell
+If a screenshot says **Stay on pace**, can a runner tell at a glance whether they're on target?
+In this draft, the biggest number is the time left in the interval. The review brought the actual
+pace **4:52/km** and its target range **4:45–5:00/km** into focus.
 
-Choose **Make it sell** in the editor's Agent panel, or ask your own agent. The agent writes an art
-brief from your app's icon, captures, and brief, then gives each slide one headline that says what
-changes for the user and shows that promise in a capture, or asks you for the missing one. **Run critic** reviews the set, and nothing
-changes until you choose which findings to apply.
+![Paceway's original screen, a draft dominated by the 1:15 countdown, and a revised cover showing pace and target with the same headline and shoe illustration.](docs/images/readme/critic-paceway.webp)
 
-![A typical self-made iPhone set, the same captures after Make it sell with Claude Code, and the Google Play set from the same run](docs/images/readme/agent-make-it-sell.png)
+“Package tracking” tells shoppers the name of a feature. “Know when to be home” gives them a reason
+to use it. The [parcel tracker example](examples/README.md#parcel-tracker) pairs that headline
+with a close-up of the delivery window.
 
-Top row: a typical self-made iPhone set. Below it: one **Make it sell** run with Claude Code on
-Opus 5.5, two critic passes, and three short follow-ups, for the App Store and Google Play.
-[How it works and what the critic checks](docs/agents.md#make-screenshots-that-sell).
+Choose **Make it sell** in the editor's Agent panel or ask your own agent to match each headline
+to evidence in your captures. **Run critic** checks the exported set. You choose which findings
+to apply.
+
+[See a recorded agent run and the critic's review process](docs/agents.md#make-screenshots-that-sell).
 
 ## How it works
 
@@ -163,11 +316,14 @@ flowchart LR
     R --> O["Exact store PNGs and bundles"]
 ```
 
-One JSON document holds the project, [`store-specs.json`](store-specs.json) holds the store sizes,
+One JSON document holds the project, [`store-specs.json`](store-specs.json) lists the export sizes,
 and the editor and the CLI draw through the same renderer. Destinations, device families, export
 sizes, and frames are separate concepts: [Project format](docs/project-format.md).
 
 ## Documentation
+
+Ask questions and share ideas in [Discussions](https://github.com/VitaliiDeveloper/Screenshot-Studio/discussions)
+or report bugs in [Issues](https://github.com/VitaliiDeveloper/Screenshot-Studio/issues/new/choose).
 
 | I want to… | Read |
 |---|---|
@@ -200,5 +356,27 @@ Working on Screenshot Studio itself:
 
 ## License
 
-Apache-2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE). Contributions are welcome under the same
-terms; see [CONTRIBUTING.md](CONTRIBUTING.md).
+The [Screenshot Studio Community License 1.0](LICENSE) covers this version.
+
+| How you use Screenshot Studio | What you need |
+|---|---|
+| You make screenshots for your own projects as an individual, a sole proprietor, or a company or team of up to 3 people, including apps you sell | Free use |
+| Your company, team or organization has 4 or more people, or you work for a client, even as a freelancer | A paid business license before use |
+| You want to redistribute, embed or resell the software, reuse its code in another product or offer it as a service | Separate written permission, even with a business license |
+
+Count all current owners, employees, contractors and members of the whole company and its
+affiliates, including people who never open Screenshot Studio. A larger company can ask for a
+free trial by email.
+
+You can publish and sell the images you create under your license. Running the CLI in your
+own CI follows the same rules as working in the editor. You may commit an unmodified copy of the
+[agent skill](docs/agents.md) to your project's repository, including a public one.
+
+For a quote, email [lavreniuk.vitalii@gmail.com](mailto:lavreniuk.vitalii@gmail.com)
+with your intended use, company size and number of users. See [CONTRIBUTING.md](CONTRIBUTING.md) to submit changes.
+
+Earlier copies distributed under Apache-2.0, including the published
+[v0.3.1 release](https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/v0.3.1/LICENSE),
+keep their original permissions. Third-party materials retain their own terms. See [NOTICE](NOTICE).
+The demo video includes “Sweet Like Sugar” by Golden Palms (feat. Brandi Rose).
+The project license does not cover the music.

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { claudeCodeAdapter } from "./claude-code-adapter.server.js";
 import { codexAdapter } from "./codex-adapter.server.js";
 import type { AgentAdapter } from "./agent-session.server.js";

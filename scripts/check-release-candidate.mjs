@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { readFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import process from "node:process";
@@ -30,6 +30,7 @@ assert(/^\d+\.\d+\.\d+$/.test(version) && version !== "0.0.0", `Invalid candidat
 for (const [index, manifest] of manifests.entries()) {
   assert(manifest.version === version, `${manifestPaths[index]} version differs from ${version}`);
   assert(manifest.private === true, `${manifestPaths[index]} must remain a private workspace package`);
+  assert(manifest.license === "SEE LICENSE IN LICENSE", `${manifestPaths[index]} license drifted`);
 }
 
 const expectedRepository = "git+https://github.com/VitaliiDeveloper/Screenshot-Studio.git";
@@ -58,7 +59,7 @@ const packedManifest = await readJson("packages/cli/package/package.json");
 assert(packedManifest.name === "@screenshot-studio/cli", "Packed package name drifted");
 assert(packedManifest.version === version, "Packed version differs from workspace candidate");
 assert(packedManifest.private === undefined, "Packed candidate must not inherit workspace private metadata");
-for (const field of ["description", "repository", "homepage", "bugs", "keywords", "publishConfig"]) {
+for (const field of ["description", "repository", "homepage", "bugs", "keywords", "publishConfig", "license"]) {
   assert(JSON.stringify(packedManifest[field]) === JSON.stringify(cliManifest[field]), `Packed ${field} drifted`);
 }
 
@@ -66,11 +67,19 @@ const packedEditorManifest = await readJson("packages/editor/package/package.jso
 assert(packedEditorManifest.name === "@screenshot-studio/editor", "Packed editor name drifted");
 assert(packedEditorManifest.version === version, "Packed editor version differs from workspace candidate");
 assert(packedEditorManifest.private === undefined, "Packed editor must not inherit workspace private metadata");
-for (const field of ["description", "repository", "homepage", "bugs", "keywords", "publishConfig"]) {
+for (const field of ["description", "repository", "homepage", "bugs", "keywords", "publishConfig", "license"]) {
   assert(
     JSON.stringify(packedEditorManifest[field]) === JSON.stringify(editorManifest[field]),
     `Packed editor ${field} drifted`,
   );
+}
+
+for (const filename of ["LICENSE", "NOTICE"]) {
+  const original = await readFile(join(repoRoot, filename), "utf8");
+  for (const directory of ["packages/cli/package", "packages/editor/package"]) {
+    const packaged = await readFile(join(repoRoot, directory, filename), "utf8");
+    assert(packaged === original, `${directory}/${filename} differs from the repository`);
+  }
 }
 
 const archiveName = `screenshot-studio-cli-${version}.tgz`;

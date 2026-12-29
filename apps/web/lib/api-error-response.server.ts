@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 
 /**
  * The one error shape of every `/api/*` route: `{ error, code? }`, never cached. `code` is set only

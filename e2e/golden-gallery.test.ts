@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -13,7 +13,7 @@ import {
   parseStoreSpecs,
   safeStoreSizePathToken,
 } from "@screenshot-studio/core/export";
-import { ensureStoreTargetVariant, getLayout, parseProject, type Project, type Screen } from "@screenshot-studio/core/model";
+import { ensureStoreTargetVariant, getLayout, parseProject, setOutputFamilyScreenSetMode, type Project, type Screen } from "@screenshot-studio/core/model";
 import { createScreensFromTemplatePack, listBuiltInTemplatePacks, type TemplatePack } from "@screenshot-studio/core/templates";
 import { listBuiltInDesignPacks } from "@screenshot-studio/core/themes";
 import { makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
@@ -73,6 +73,8 @@ function writePackProject(pack: TemplatePack, locale: string, direction: Screen[
   const layout = getLayout(project, "default");
   project = { ...project, layouts: [{ ...layout, screens: layout.screens.filter((screen) => screen.id !== "seed") }] };
   const first = getLayout(project, "default").screens[0]!;
+  // The gallery varies only the first screen. A Play feature graphic must stay unique per listing.
+  project = setOutputFamilyScreenSetMode(project, "default", first.id, "independent");
   const lead = leadStoreSizeId(storeSpecs, pack.platform, pack.device);
   const cases = listStoreTargets(storeSpecs, pack.platform, pack.device).map((target) => {
     if (target.id === lead) return { sizeId: target.id, screen: first };

@@ -1,15 +1,16 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 
 import type { StoreKeyId } from "@screenshot-studio/cli/store-credentials";
+import type { Platform } from "@screenshot-studio/core/model";
 
 export type { StoreCredentialStatus, StoreKeyId } from "@screenshot-studio/cli/store-credentials";
 
 /** Stores the editor knows about. `uploads` is true once `screenshots upload --store <id>` exists. */
 export const UPLOAD_STORES = [
-  { id: "google", label: "Google Play", identifierLabel: "Package name", uploads: true },
-  { id: "apple", label: "App Store Connect", identifierLabel: "Apple ID", uploads: true },
-  { id: "microsoft", label: "Microsoft Store", identifierLabel: "Store ID", uploads: true },
-] as const satisfies readonly { id: StoreKeyId; label: string; identifierLabel: string; uploads: boolean }[];
+  { id: "google", platform: "android", label: "Google Play", identifierLabel: "Package name", uploads: true },
+  { id: "apple", platform: "apple", label: "App Store Connect", identifierLabel: "Apple ID", uploads: true },
+  { id: "microsoft", platform: "windows", label: "Microsoft Store", identifierLabel: "Store ID", uploads: true },
+] as const satisfies readonly { id: StoreKeyId; platform: Platform; label: string; identifierLabel: string; uploads: boolean }[];
 
 export type UploadStoreId = Extract<(typeof UPLOAD_STORES)[number], { uploads: true }>["id"];
 

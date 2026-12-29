@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 "use client";
 
 import dynamic from "next/dynamic";
@@ -228,7 +228,7 @@ export function ProjectHome({ expectedProjectId, expectedEntryId }: {
           </section>
 
           <section aria-labelledby="project-outputs" className="rounded-3xl border border-[var(--editor-color-border)] bg-[var(--editor-color-surface)] p-5 shadow-sm sm:p-6">
-            <h2 id="project-outputs" className="text-lg font-semibold text-[color:var(--editor-color-text-strong)]">Store outputs</h2>
+            <h2 id="project-outputs" className="text-lg font-semibold text-[color:var(--editor-color-text-strong)]">Export destinations</h2>
             <div className="mt-4 divide-y divide-[var(--editor-color-border)] overflow-hidden rounded-2xl border border-[var(--editor-color-border)]">
               {summary.outputFamilies.map((family) => (
                 <div key={family.key} className="px-4 py-3.5">

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 
 /** A response's JSON body as a record; an unreadable or non-object body reads as `{}`. */
 export async function readJsonBody(response: Response): Promise<Record<string, unknown>> {

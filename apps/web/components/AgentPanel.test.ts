@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -19,7 +19,7 @@ const sample = JSON.parse(readFileSync(
 const policy = { level: "supported", reason: "", consequences: "", sourceUrl: "https://example.test", checkedAt: "2026-10-15" } as const;
 const claude: AgentStatus = {
   id: "claude-code", name: "Claude Code", installed: true, version: "2.1.296", minVersion: "2.1.268",
-  state: "ready", authMode: "subscription", policy, consented: null,
+  state: "ready", authMode: "subscription", policy, consented: null, canCompare: true,
   models: [{ id: "claude-sonnet-5-5", label: "Sonnet 5.5" }, { id: "claude-haiku-5-5", label: "Haiku 5.5" }],
   efforts: [{ id: "medium", label: "Medium" }, { id: "high", label: "High" }], defaultEffort: "high",
   setupUrl: "https://code.claude.com/docs/en/setup", signInCommand: "claude", platformReason: null,
@@ -70,6 +70,7 @@ const render = (state: EditorAgentChat) => renderToStaticMarkup(createElement(Ag
   onClose: vi.fn(),
   onGoToScreen: vi.fn(),
   onOpenIssues: vi.fn(),
+  onArtwork: vi.fn(),
 }));
 
 describe("AgentPanel", () => {
@@ -113,10 +114,11 @@ describe("AgentPanel", () => {
     const critique = ([
       { type: "text", text: "[major] Slide 1: headline names a feature." },
       { type: "result", status: "accepted", reason: null, changed: false, changedScreens: [], revision: "r", otherFiles: { files: [], count: 0 } },
-      { type: "done", status: "completed", summary: null, durationMs: 10 },
+      { type: "done", status: "completed", summary: "[major] Slide 1: headline", durationMs: 10 },
     ] as AgentEvent[]).reduce(applyAgentEvent, createAgentTurn(2, "Claude Code", "Review", [], "critic"));
     const reviewed = render(chat({ turns: [critique] }));
     expect(reviewed).toContain(">Apply findings</button>");
+    expect(reviewed.match(/\[major\]/g)).toHaveLength(1);
     expect(reviewed).not.toContain("No changes to the project");
   });
 
@@ -137,6 +139,8 @@ describe("AgentPanel", () => {
     const ready = render(chat({ agents: [windowsClaude, readyCodex], selected: readyCodex }));
     expect(ready).not.toContain("Not supported on this system</");
     expect(ready).toContain("runs on this computer");
+    expect(ready).toContain("Illustrate with Codex");
+    expect(html).not.toContain("Illustrate with Codex");
   });
 
   it("lists an agent this system cannot run without a setup link while nothing is installed", () => {
@@ -219,10 +223,12 @@ describe("AgentPanel", () => {
     expect(rejected).toContain("Ask agent to fix");
   });
 
-  it("badges each policy level and asks for explicit consent before an at-own-risk agent", () => {
-    expect(render(chat())).toMatch(/Policy: <\/span>Supported/);
-    expect(render(chat({ selected: codex, selectedModel: null }))).not.toContain("Revoke consent");
+  it("omits policy badges for supported agents", () => {
+    expect(render(chat())).not.toContain("Policy:");
+    expect(render(chat({ agents: [claude, codex], selected: codex, selectedModel: null }))).not.toContain("Policy:");
+  });
 
+  it("asks for explicit consent when the agent can run and requires it", () => {
     const risky: AgentStatus = {
       ...claude, id: "risky", name: "Risky", models: [], consented: false,
       policy: { ...policy, level: "at-own-risk", reason: "Terms forbid wrappers.", consequences: "Your account can be banned.", sourceUrl: "https://example.test/terms" },
@@ -234,7 +240,6 @@ describe("AgentPanel", () => {
     expect(warning).toContain('href="https://example.test/terms"');
     expect(warning).toContain("checked 2026-10-15");
     expect(warning).toContain("I understand, enable Risky");
-    expect(warning).toMatch(/Policy: <\/span>At your own risk/);
     expect(warning).not.toContain("Revoke consent");
     expect(warning).toMatch(/<button type="submit"[^>]*disabled=""[^>]*>Send<\/button>/);
 
@@ -247,10 +252,25 @@ describe("AgentPanel", () => {
     const unavailable = { ...risky, state: "unavailable" as const, policy: { ...risky.policy, level: "unavailable" as const } };
     expect(render(chat({ agents: [claude, unavailable], selected: unavailable, selectedModel: null })))
       .not.toContain("I understand, enable");
-    const noAdapter = { ...risky, state: "no-adapter" as const, installed: null, consented: true };
-    const unwired = render(chat({ agents: [claude, noAdapter], selected: noAdapter, selectedModel: null }));
-    expect(unwired).toContain("Not supported in the editor yet");
-    expect(unwired).not.toContain("I understand, enable");
+  });
+
+  it("shows Antigravity's editor availability without provider policy copy", () => {
+    const antigravity: AgentStatus = {
+      ...claude, id: "agy", name: "Antigravity", state: "no-adapter", installed: null, consented: false,
+      policy: { ...policy, level: "at-own-risk", reason: "Terms forbid wrappers.", sourceUrl: "https://example.test/terms" },
+    };
+    const installed = render(chat({ agents: [claude, antigravity], selected: antigravity, selectedModel: null }));
+    expect(installed).toContain("Screenshot Studio cannot start Antigravity from the editor yet.");
+    const missing = { ...claude, installed: false, state: "not-installed" as const };
+    const noneInstalled = render(chat({ agents: [missing, antigravity], selected: antigravity, selectedModel: null }));
+    expect(noneInstalled).toContain("No agent found");
+    expect(noneInstalled).toContain("Not supported in the editor yet");
+    for (const html of [installed, noneInstalled]) {
+      expect(html).not.toContain("At your own risk");
+      expect(html).not.toContain(antigravity.policy.reason);
+      expect(html).not.toContain(antigravity.policy.sourceUrl);
+      expect(html).not.toContain("I understand, enable");
+    }
   });
 
   it("announces a running step, shows the command, and offers Stop", () => {
@@ -280,6 +300,33 @@ describe("AgentPanel", () => {
     expect(banner).toContain("Claude Code is editing this project");
     expect(banner).toContain("Editing, Export and Undo are paused until it finishes.");
     expect(banner).toContain('aria-label="Stop Claude Code"');
+  });
+
+  it("does not promise a restore when stopping a concepts run", () => {
+    const turns = [createAgentTurn(1, "Claude Code", "Sell it", [], "concepts")];
+    const markup = render(chat({ phase: "running", locked: true, turns }));
+
+    expect(markup).toContain("Stop ends the comparison. It does not edit the project.");
+    expect(markup).not.toContain("Stop restores");
+  });
+
+  it("does not claim a restored or unchanged project after a stopped or limited concepts run", () => {
+    const finish = (status: "cancelled" | "failed", ...before: AgentEvent[]) => {
+      const events: AgentEvent[] = [
+        ...before,
+        { type: "result", status: "accepted", reason: null, changed: false, changedScreens: [], revision: "r1", otherFiles: { files: [], count: 0 } },
+        { type: "done", status, summary: null, durationMs: 10 },
+      ];
+      return render(chat({ turns: [events.reduce(applyAgentEvent, createAgentTurn(1, "Claude Code", "Sell it", [], "concepts"))] }));
+    };
+
+    const stopped = finish("cancelled");
+    expect(stopped).toContain("Stopped. The comparison did not edit the project.");
+    expect(stopped).not.toContain("back to its state");
+
+    const limited = finish("failed", { type: "error", code: "usage-limit", message: "limit", resets: null });
+    expect(limited).toContain("subscription limit is reached. The comparison did not edit the project.");
+    expect(limited).not.toContain("was changed");
   });
 
   it("reviews an accepted run with Go to, checks, and Keep / Undo run (7b)", () => {

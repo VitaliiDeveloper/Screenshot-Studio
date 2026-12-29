@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { existsSync, readFileSync } from "node:fs";
 import { copyFile, cp, lstat, mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -115,8 +115,9 @@ export function resolveEditorHost({
     return { kind: "archive", archivePath };
   }
   throw new EditorNotInstalledError(
-    "The editor is a separate package; export, check, and the other commands work without it. "
-      + `Install it with: ${install}`,
+    "The visual editor is optional. Start a CLI project with screenshots init --dir ./screenshot-studio.\n"
+      + "For agent and MCP setup, run screenshots --help.\n"
+      + `Install the editor with: ${install}`,
   );
 }
 const packageLinksManifest = ".screenshot-studio-links.json";

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { describe, it, expect } from "vitest";
 import { Project } from "./index.js";
 import { setRawFonts, validProject } from "./schema-test-fixtures.js";

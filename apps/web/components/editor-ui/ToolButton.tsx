@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import * as React from "react";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { cx, editorUi } from "./styles.js";

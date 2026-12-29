@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { homedir } from "node:os";
 import { createInterface } from "node:readline";
 import { packagedDataRoot } from "./data-root.js";

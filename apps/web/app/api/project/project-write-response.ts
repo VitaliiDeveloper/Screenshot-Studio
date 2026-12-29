@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { ProjectValidationError } from "@screenshot-studio/core/model";
 import { ProjectPathError, ProjectRevisionConflictError } from "@screenshot-studio/core/storage";
 import { jsonError } from "@web/lib/api-error-response.server.js";

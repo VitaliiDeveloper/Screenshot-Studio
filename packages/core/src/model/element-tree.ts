@@ -1,5 +1,5 @@
-// SPDX-License-Identifier: Apache-2.0
-import type { Background, Element, LeafElement } from "./schema.js";
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
+import type { Background, Element, LeafElement, TextElement } from "./schema.js";
 
 /** Visit existing render-bearing leaves without exposing persistence consumers to tree shape. */
 export function elementLeaves(element: Element): LeafElement[] {
@@ -13,6 +13,21 @@ export function mapElementLeaves(
   return element.type === "group"
     ? { ...element, children: element.children.map(transform) }
     : transform(element);
+}
+
+export function removeElementsById(elements: Element[], ids: ReadonlySet<string>): void {
+  for (let elementIndex = elements.length - 1; elementIndex >= 0; elementIndex -= 1) {
+    const element = elements[elementIndex]!;
+    if (ids.has(element.id)) {
+      elements.splice(elementIndex, 1);
+      continue;
+    }
+    if (element.type !== "group") continue;
+    const children = element.children.filter((child) => !ids.has(child.id));
+    if (children.length === element.children.length) continue;
+    if (children.length === 0) elements.splice(elementIndex, 1);
+    else element.children = children;
+  }
 }
 
 export function cloneElementWithFreshIds(
@@ -50,13 +65,17 @@ function mirrorPlacement<T extends Element>(element: T, width: number): T {
   };
 }
 
+export function mirrorTextAlignment(align: TextElement["align"]): TextElement["align"] {
+  return align === "left" ? "right" : align === "right" ? "left" : "center";
+}
+
 function mirrorLeaf(leaf: LeafElement, width: number): LeafElement {
   const mirrored = mirrorPlacement(leaf, width);
   switch (mirrored.type) {
     case "text":
       return {
         ...mirrored,
-        align: mirrored.align === "left" ? "right" : mirrored.align === "right" ? "left" : "center",
+        align: mirrorTextAlignment(mirrored.align),
         ...(mirrored.shadow
           ? { shadow: { ...mirrored.shadow, offsetX: -mirrored.shadow.offsetX || 0 } }
           : {}),

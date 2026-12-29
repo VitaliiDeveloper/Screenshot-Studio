@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { describe, it, expect } from "vitest";
 import { collectImageUrls } from "./index.js";
 import type { Background, Project, Element, LeafElement } from "@screenshot-studio/core/model";

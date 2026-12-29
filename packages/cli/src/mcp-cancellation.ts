@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import type { CheckCommandDependencies } from "./check-command.js";
 import type { ExportCommandDependencies } from "./export-command.js";
 import { closeSessionOnAbort, exportBundle, exportScreenToPng } from "./export.js";

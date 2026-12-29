@@ -1,10 +1,10 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata = {
   title: "Screenshot Studio",
-  description: "App store screenshot editor and shared render host",
+  description: "Design product marketing screenshots for app stores and the web.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { beforeEach, describe, expect, it } from "vitest";
 import { editorStore } from "./editor-store.js";
 import { loadFixtureProject } from "./editor-store-test-fixtures.js";

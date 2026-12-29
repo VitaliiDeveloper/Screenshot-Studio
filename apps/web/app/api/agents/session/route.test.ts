@@ -1,5 +1,5 @@
-// SPDX-License-Identifier: Apache-2.0
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { access, chmod, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { projectRevision } from "@screenshot-studio/core/storage";
@@ -9,6 +9,10 @@ import {
   projectSessionRegistry,
 } from "@web/lib/session/project-session.server.js";
 import { CHILD_PROCESS_TIMEOUT_MS, SUCCESS_FIXTURE } from "@web/lib/agents/agent-session-test-fixtures.js";
+import { comparisonSupported } from "@web/lib/agents/agent-run-test-support.js";
+import * as processModule from "@web/lib/agents/agent-run-process.server.js";
+import { fixture as managedProjectFixture } from "@web/lib/managed-projects/managed-project-lifecycle-test-fixtures.js";
+import { ManagedProjectRepository } from "@web/lib/managed-projects/managed-project-repository.server.js";
 import { PUT as putProject } from "@web/app/api/project/route.js";
 import { handleAgentSessionPost } from "./handler.js";
 import { DELETE, POST } from "./route.js";
@@ -32,15 +36,18 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
   process.env.PATH = originalPath;
   await removeTempRoots();
 });
 
-async function fakeClaude(scenario: string): Promise<void> {
+async function fakeClaude(scenario: string, beforeVersion = ""): Promise<void> {
   const path = join(binDir, "claude");
   await writeFile(path, `#!/bin/sh
 case "$1" in
-  --version) echo '2.1.296 (Claude Code)' ;;
+  --version) ${beforeVersion}
+    echo '2.1.296 (Claude Code)' ;;
   --help) echo '  --bare    Minimal mode' ;;
   auth) echo '{"loggedIn":true,"authMethod":"claude.ai"}' ;;
   *) echo started > '${dir}/started'; ${scenario} ;;
@@ -144,6 +151,11 @@ describe.skipIf(process.platform === "win32")("/api/agents/session", () => {
     }));
     expect(unknownEffort.status).toBe(400);
     expect(await unknownEffort.json()).toMatchObject({ code: "unknown-effort" });
+    const unsupportedArt = await handleAgentSessionPost(projectPath, new Request("http://localhost/api/agents/session", {
+      method: "POST", body: JSON.stringify({ ...RUN, mode: "illustrate" }),
+    }));
+    expect(unsupportedArt.status).toBe(400);
+    expect(await unsupportedArt.json()).toMatchObject({ code: "unsupported-artwork" });
     const unknownMode = await handleAgentSessionPost(projectPath, new Request("http://localhost/api/agents/session", {
       method: "POST", body: JSON.stringify({ agentId: "claude-code", message: "Hi", mode: "admin" }),
     }));
@@ -151,6 +163,44 @@ describe.skipIf(process.platform === "win32")("/api/agents/session", () => {
     expect(await unknownMode.json()).toMatchObject({ error: expect.stringContaining("mode must be one of edit, critic") });
     expect(await started()).toBe(false);
   });
+
+  it.runIf(comparisonSupported()).each(["Stop", "recovery cookie Stop", "disconnect"])(
+    "cancels managed comparison admission on %s before the CLI run starts", async (action) => {
+      const { project, repository, config } = await managedProjectFixture();
+      vi.stubEnv("SCREENSHOT_STUDIO_DATA_ROOT", config.root);
+      vi.stubEnv("HOME", dir);
+      vi.stubEnv("XDG_DATA_HOME", join(dir, "data"));
+      vi.stubEnv("CLAUDE_CONFIG_DIR", dir);
+      vi.stubEnv("CODEX_HOME", dir);
+      const open = repository.open.bind(repository);
+      vi.spyOn(ManagedProjectRepository.prototype, "open").mockImplementation(open);
+      const launch = vi.spyOn(processModule, "launchRun");
+      const session = await projectSessionRegistry.openManaged(project.id);
+      const cookie = action === "recovery cookie Stop"
+        ? `screenshot_studio_managed_project=${project.id}`
+        : `${PROJECT_SESSION_COOKIE}=${session.descriptor.sessionId}`;
+      const headers = { host: "localhost", cookie, "x-project-id": project.id };
+      const url = "http://localhost/api/agents/session";
+      const abort = new AbortController();
+      const checking = join(dir, "checking");
+      await fakeClaude(`/bin/cat '${SUCCESS_FIXTURE}'`, `echo yes > '${checking}'; /bin/sleep 1`);
+      const pending = POST(new Request(url, {
+        method: "POST", headers, signal: abort.signal, body: JSON.stringify({ ...RUN, mode: "concepts" }),
+      }));
+      await expect.poll(() => access(checking).then(() => true, () => false), { timeout: 5_000 }).toBe(true);
+      if (action === "disconnect") abort.abort();
+      else {
+        const wrong = new Request(url, { method: "DELETE", headers: { ...headers, "x-project-id": "different" } });
+        expect((await DELETE(wrong)).status).toBe(409);
+        expect((await DELETE(new Request(url, { method: "DELETE", headers }))).status).toBe(204);
+      }
+      const result = await (await pending).text();
+      expect(launch.mock.calls).toHaveLength(0);
+      expect(result).toContain('"status":"cancelled"');
+      expect(await started()).toBe(false);
+      expect((await DELETE(new Request(url, { method: "DELETE", headers }))).status).toBe(404);
+    }, CHILD_PROCESS_TIMEOUT_MS,
+  );
 
   it("cancels the run when the request is aborted", async () => {
     await fakeClaude("exec /bin/sleep 30");

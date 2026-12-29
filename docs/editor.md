@@ -81,11 +81,11 @@ The editor has five durable interaction roles even if their placement changes:
 - **Feedback and recovery** show save, validation, import, export, missing-resource, and destructive
   outcomes in place, with a clear next action.
 
-The Workspace Export dialog keeps rendered store images separate from the portable editable-project
+The Workspace Export dialog keeps rendered screenshots separate from the portable editable-project
 archive. Project archive export flushes pending saves first and is available only when the active
 managed project advertises archive-export capability.
 
-**Store images** lists the active layout's exact sizes, each with its destination, its pixel target
+**Screenshots** lists the active layout's exact sizes, each with its destination, its pixel target
 from `store-specs.json`, and its file count, and the layout's locales, all checked by default so the
 dialog's count matches the toolbar's. Checkboxes narrow the export to the checked sizes and locales;
 the request names them and the export route filters the same `buildBundleEntries` list, so the path
@@ -105,8 +105,15 @@ file reports `Stopped: 0 of N files exported` and downloads nothing. While an ex
 Esc, the backdrop, and Close do not dismiss the dialog. The CLI keeps failing the whole export on the
 first file that cannot render.
 
-After a store-bundle export writes at least one file, **Upload to store** replaces the Export dialog
-with the upload review. It flushes pending saves, asks the server for the plan of the active layout,
+**PNG bundle** (`store-bundle`) downloads as `app-store-screenshots-bundle.zip` even for Web.
+For a web page, use the PNGs in the archive's `web/` folder. **Upload to store** appears in the
+**PNG bundle** profile after a PNG bundle exports at least one file and the active layout includes a
+screen for a supported store. In a mixed layout, it also appears when you export just the Web files,
+because the upload review uses the entire layout. If another process edits the project while
+Export is open, export a new PNG bundle before opening the upload review.
+
+For a store listing, **Upload to store** opens the upload review. It flushes pending saves,
+asks the server for the plan of the active layout,
 and shows per store language and image slot which screens are uploaded and that each touched slot is
 replaced as a whole, the slots and languages left as they are, the screens with no store slot, the
 slot limits, and preflight warnings. The plan covers every Android screen of the layout, not only the
@@ -263,9 +270,11 @@ the interface must preserve scope: an action explains which layout, locale, outp
 it affects and must not silently mutate a sibling scope.
 The Layers panel keeps the same `Add screen` action available in every exact-size editing scope. Moving
 between master and variant sizes uses the sizes bar instead of a second navigation
-control in the Screens header. New projects and newly created output families explicitly default to
-**Sync sizes**. Existing documents without a persisted policy retain **Separate** behavior for
-backward compatibility: adding, deleting, or reordering in an exact size changes only that size. A
+control in the Screens header. New projects and new platform/device families normally start in
+**Sync sizes**. When adding or importing the first screen in a new locale for that platform and device,
+it starts in **Sync sizes** if all existing locales use it. If any existing locale uses **Separate**, so
+does the new locale. Existing documents without a persisted policy retain **Separate** behavior:
+adding, deleting, or reordering in an exact size changes only that size. A
 new exact-size screen pairs with the next compatible unoccupied master slot when one exists; after
 those slots are occupied it remains a
 standalone exact-size screen and never creates a hidden master screen. Removing a master screen
@@ -389,7 +398,7 @@ the same screen) stays selected and resets to **Only {size}** on any other selec
 multi-selection keeps editing the selected screen only.
 
 **Stored on this screen** at the top of the Screen tab shows, read-only, the locale and its text
-direction, destination, exact store size with its export pixels, and layout that the screen
+direction, destination, export size in pixels, and layout that the screen
 persists. Another locale or size is another screen, so none of these change in place.
 
 **Text placement** in the Screen tab (**Top**, **Bottom**, **Side**) is a one-time preset: it writes
@@ -498,11 +507,10 @@ editor works without an agent), **Not signed in** or **Signed in with an API key
 own Terminal sign-in command, **Update needed** below the verified version, **Could not be checked** when
 the CLI did not start or answer in time (**Check again** probes it anew), **Sign-in is not saved** when
 Codex keeps its sign-in only in memory, with the setting to change, and **Unavailable**
-with the policy reason. Every agent carries a policy badge (**Supported**, **At your own risk**,
-**Unavailable**). An agent at your own risk that the editor can run shows a warning card: the policy
-reason and consequences, **Read the terms** with the date the policy was checked, and **I understand,
-enable {agent}**; Send stays off until you consent, and **Revoke consent** under the picker takes it
-back. An agent the editor cannot run yet says **Not supported in the editor yet**. **Check again**
+with the reason. The picker shows each agent's readiness. If an agent can run but requires consent,
+the panel shows the policy reason and consequences, **Read the terms** with the date the policy was
+checked, and **I understand, enable {agent}**. Send stays off until you consent. **Revoke consent**
+under the picker withdraws consent. An agent the editor cannot run yet says **Not supported in the editor yet**. **Check again**
 reads the registry again. Agent purple marks only what a run
 does; manual work keeps the blue accent.
 
@@ -522,9 +530,9 @@ the run lasts, its message shows the agent's plan as steps (`Running · step 2 o
 says `{agent} is editing this project`. Editing pauses for the run: the canvas, Layers, and
 Inspector are inert; Undo, Redo, Export, Issues, the layout menu, the resource dialogs, and Projects
 are disabled; only view keys (`[` `]`, `O`, ⌘J) work. The composer still takes the next request, and Send waits for the
-run to end. Esc keeps closing the panel and never stops a run. **Stop** ends the run and, if it had
-changed the project, undoes it, so `app-store-screenshots.json` is back at its pre-run state; other
-files the run changed stay as it left them.
+run to end. Esc closes the panel and leaves the run active. **Stop** ends the run. For an edit, the editor undoes changes to
+`app-store-screenshots.json` and keeps other files the run changed. Stopping a comparison leaves
+outside edits in place.
 
 **Attach images** gives the agent a reference, mockup, or screenshot as context for that one request.
 The paperclip button (keyboard reachable) opens the file picker, dropping files on the panel shows a
@@ -559,10 +567,37 @@ reload. A review survives an editor reload while the server still holds the snap
 An empty chat shows **Suggestions**: **Make it sell**, **Write store copy**, **Match a reference**,
 and **Translate** prefill the composer with an editable request and never send it (Translate leaves a
 `[locale, such as de]` placeholder to replace); **Critique my set** starts a critic run. The
-`screenshots mcp` prompts send the same requests. After **Keep changes**, the chat asks once whether to get a second opinion:
+`screenshots mcp` prompts send the same requests.
+
+**Make it sell** checks **Compare concepts first** when the selected agent supports it.
+**Compare** asks for two or three written pitches. On macOS, comparison requires Claude Code.
+On Linux, Claude Code and Codex require a working Bubblewrap sandbox. Windows does not support
+comparison. Claude Code comparison is also unavailable when the computer has a managed MCP
+file or the editor cannot check for it. When the checkbox is absent, **Send** starts a direct edit. If the project-specific
+isolation check fails, **Retry** returns the brief and attachments to the composer. If you have
+already started another request, the editor asks before replacing your draft or attachments.
+
+The editor keeps outside edits made during the run and reloads when it confirms a change
+afterward. A missing or invalid file shows the load error with **Retry workspace resources**.
+If the check or reload times out or the server returns a temporary error, the editor keeps the
+current copy and its undo history. You can continue editing and saving.
+
+Select a pitch to compare palettes and compositions. Choosing an image source prepares an editable
+brief with the original attachments. **Send** starts the edit.
+Clear the checkbox to edit directly. A reply without recognizable options stays visible as text.
+Once a reload has dropped attachments, start a new comparison with the originals.
+
+**Illustrate with Codex** appears on illustrated pitches when Codex is ready. Choosing it switches
+the editor to Codex and checks the option in the composer. To skip the pitches, select Codex,
+clear **Compare concepts first** if shown and check **Illustrate with Codex**. Review the attachments before
+sending. The image tool uses your Codex allowance for that edit and is off again for the next one.
+[How illustrated edits work](agents.md#optional-artwork).
+
+After **Keep changes**, the chat asks once whether to get a second opinion.
 **Run critic** starts a critic run and **Not now** dismisses the offer; sending anything else, Undo
-run, or New chat drops it. A critic run uses the selected agent under read-only rules: it exports the
-set, reviews the PNGs, and reports findings in its message. Its message ends with **Apply findings**,
+run, or New chat drops it. The selected agent exports the set for a read-only review. It checks
+[what stands out on each thumbnail](agents.md#review-the-set-at-thumbnail-size) against the headline
+and verifies details in the full PNGs. Its message ends with **Apply findings**,
 which prefills the composer with the report as an ordinary edit request, so the user deletes the
 findings to skip before sending. A critic that changed the project is rolled back and its message
 says so with **Retry**.
@@ -766,6 +801,9 @@ an arbitrary local filesystem path.
   copies the file into `assets/` through the same asset route and selects it without changing any
   screen. **Insert as image** adds the selected image as an Image layer on the current screen and
   closes the dialog. Replace… and **+ Add → Image** keep their own target pickers.
+- **Generate artwork…** opens the [optional artwork workflow](agents.md#optional-artwork).
+  Each paid preview needs confirmation. Only saving imports the PNG. From a creative direction,
+  **Back to brief** returns to the agent with the saved paths, leaving the canvas untouched.
 - Do not make UI automation, provider-backed translation, cloud collaboration, or telemetry implicit
   product behavior.
 - New UI patterns should compose the shared primitives and tokens, preserve responsive/accessibility

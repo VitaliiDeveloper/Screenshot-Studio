@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 "use client";
 
 import type { BundleEntry } from "@screenshot-studio/core/export";
@@ -15,7 +15,7 @@ import {
 const listClass = "divide-y divide-[var(--editor-color-surface-muted)] overflow-hidden rounded-[var(--editor-radius-control)] border border-[var(--editor-color-border)] bg-[var(--editor-color-surface)]";
 const checkboxClass = "size-4 shrink-0 rounded border-[var(--editor-color-border)]";
 
-/** Store images scope (Handoff 6i): exact sizes and locales to write, and where each file lands in the ZIP. */
+/** Selected sizes, locales and paths inside the ZIP. */
 export function ExportDialogSelection({
   sizeRows,
   localeRows,
@@ -41,7 +41,7 @@ export function ExportDialogSelection({
   return (
     <>
       <fieldset disabled={disabled} className="flex min-w-0 flex-col gap-1.5">
-        <legend className={cx(editorUi.sectionLabel, "mb-1.5")}>Destinations · exact store sizes</legend>
+        <legend className={cx(editorUi.sectionLabel, "mb-1.5")}>Destinations · export sizes</legend>
         <ul aria-label="Destinations" className={listClass}>
           {sizeRows.map((row) => {
             const on = checks.sizes.has(row.key);

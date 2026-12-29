@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { dirname } from "node:path";
 import { isRecord } from "@web/lib/json-guards.js";
 import {
@@ -121,11 +121,11 @@ export const claudeCodeAdapter: AgentAdapter = {
       "--output-format", "stream-json",
       // Print mode refuses stream-json without it, unless the user's own config sets `verbose`.
       "--verbose",
-      // Never `--bare`: it ignores the subscription login. `--restricted` drops user/project
-      // settings, hooks and MCP, and keeps shell and web tools off unless named in `--tools`.
       "--restricted",
-      "--tools", ["Bash", "Read", "Glob", "Grep", ...PLAN_TOOLS].join(","),
-      "--allowedTools", "Bash(screenshots *)", "Read", "Glob", "Grep", ...PLAN_TOOLS,
+      // Denying MCP tools alone does not prevent configured servers from starting.
+      ...(request.mode === "concepts" ? ["--strict-mcp-config"] : []),
+      "--tools", [...(request.mode === "concepts" ? [] : ["Bash"]), "Read", "Glob", "Grep", ...PLAN_TOOLS].join(","),
+      "--allowedTools", ...(request.mode === "concepts" ? [] : ["Bash(screenshots *)"]), "Read", "Glob", "Grep", ...PLAN_TOOLS,
       "--disallowedTools", "Bash(screenshots dev *)", "WebSearch", "WebFetch", "mcp__*",
       "--permission-mode", "dontAsk",
       "--permission-prompts", "none",

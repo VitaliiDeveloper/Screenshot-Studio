@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -66,7 +66,7 @@ function cmapSource(entries: { identities: [string, number][]; ranges: string }[
     `    ranges: "${entry.ranges}",`,
     "  },",
   ].join("\n")).join("\n");
-  return `// SPDX-License-Identifier: Apache-2.0
+  return `// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 // Generated from packages/core/assets/fonts by packages/cli/src/built-in-font-cmaps.test.ts; do not edit.
 // Regenerate with: UPDATE_BUILT_IN_FONT_CMAPS=1 pnpm vitest run packages/cli/src/built-in-font-cmaps.test.ts
 
@@ -143,7 +143,7 @@ describe("built-in font coverage", () => {
       return { family: font.familyName, unitsPerEm: font.unitsPerEm, ascent: font.ascent, descent: font.descent, lineGap: font.lineGap };
     };
     const primary = await metrics("screenshot-studio-sans-regular-v1.ttf");
-    for (const face of BUILT_IN_FONT_FACES.filter((candidate) => /^(?:latin-ext|cyrillic|greek)/.test(candidate.script ?? ""))) {
+    for (const face of BUILT_IN_FONT_FACES.filter((candidate) => candidate.family === "Screenshot Studio Sans" && /^(?:latin-ext|cyrillic|greek)/.test(candidate.script ?? ""))) {
       expect(await metrics(face.file), face.file).toEqual(primary);
     }
   });
@@ -155,9 +155,7 @@ describe("built-in font coverage", () => {
       expect(parseUnicodeRange(BUILT_IN_SCRIPT_UNICODE_RANGES.arabic).some(([start, end]) => codePoint >= start && codePoint <= end)).toBe(false);
       expect(parseUnicodeRange(BUILT_IN_SCRIPT_UNICODE_RANGES.hebrew).some(([start, end]) => codePoint >= start && codePoint <= end)).toBe(false);
     }
-    // No script face's range meets a character its identity's primary file draws, so every glyph the
-    // primary face painted before (all Latin text) still comes from the primary face. The Arabic
-    // face's zero-width joiners are the documented exception: they paint nothing and shape Arabic.
+    // Joiners paint nothing and must shape with the surrounding Arabic.
     const zeroWidthJoiners = new Set([0x200c, 0x200d]);
     for (const face of BUILT_IN_FONT_FACES.filter((candidate) => candidate.script)) {
       const primary = BUILT_IN_FONT_FACES.find((candidate) => (
@@ -167,12 +165,11 @@ describe("built-in font coverage", () => {
       const overlap = parseUnicodeRange(BUILT_IN_SCRIPT_UNICODE_RANGES[face.script!])
         .flatMap(([start, end]) => Array.from({ length: end - start + 1 }, (_, index) => start + index))
         .filter((codePoint) => drawn.has(codePoint) && !zeroWidthJoiners.has(codePoint));
-      expect(overlap, `${face.file} over ${primary.file}`).toEqual([]);
+      // The headline cuts and Inter share the combining acute used by stressed Cyrillic.
+      expect(overlap, `${face.file} over ${primary.file}`).toEqual(face.script === "greek-cyrillic" ? [0x0301] : []);
     }
-    // Inter Display draws Latin Extended, Cyrillic, and Greek itself, so only Studio Sans takes those faces.
-    expect(BUILT_IN_FONT_FACES.filter((face) => /^(?:latin-ext|cyrillic|greek)/.test(face.script ?? ""))
-      .map((face) => `${face.family} ${face.weight}`))
-      .toEqual(Array(5).fill("Screenshot Studio Sans 400"));
+    expect(BUILT_IN_FONT_FACES.filter((face) => face.family === "Screenshot Studio Display"
+      && /^(?:latin-ext|cyrillic|greek)/.test(face.script ?? ""))).toEqual([]);
   });
 
   it("reports CJK and other uncovered characters once each, ignoring whitespace and format marks", () => {

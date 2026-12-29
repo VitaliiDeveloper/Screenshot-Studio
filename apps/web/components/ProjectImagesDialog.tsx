@@ -1,16 +1,18 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import NextImage from "next/image";
-import { FolderOpen, ImagePlus, Search, Upload } from "lucide-react";
+import { FolderOpen, ImagePlus, Search, Sparkles, Upload } from "lucide-react";
 import { createImageElement } from "@screenshot-studio/core/model";
 import { filterProjectImageAssets, type ProjectImageAsset } from "@web/lib/project-assets";
 import { editorStore } from "@web/lib/editor/editor-store";
+import type { ArtworkRequest } from "@web/lib/editor/editor-workspace";
 import { mutateAndSave } from "@web/lib/editor/mutate-and-save";
 import { projectJsonRequest } from "@web/lib/clients/project-api-client";
 import { resolveActiveProjectAssetUrl } from "@web/lib/clients/save-project";
 import { actionableAssetError } from "./AssetPickerDialog";
+import { ArtworkGenerator } from "./ArtworkGenerator";
 import {
   initialMediaElementSize,
   insertAssetAfterCaching,
@@ -28,13 +30,16 @@ export function withImportedAsset(
 }
 
 export function ProjectImagesDialog({
+  artwork,
   cacheAsset,
   onClose,
 }: {
+  artwork?: ArtworkRequest;
   cacheAsset: (path: string) => Promise<CachedAssetDimensions | null>;
   onClose: () => void;
 }) {
   const [assets, setAssets] = useState<ProjectImageAsset[] | null>(null);
+  const [generating, setGenerating] = useState(Boolean(artwork));
   const [query, setQuery] = useState("");
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -89,6 +94,8 @@ export function ProjectImagesDialog({
       setAssets((current) => withImportedAsset(current ?? [], asset));
       setQuery("");
       setSelectedPath(asset.path);
+      artwork?.onSaved(asset.path);
+      return asset;
     } catch (importError) {
       if (isCurrent()) setError(actionableAssetError((importError as Error).message));
     } finally {
@@ -115,17 +122,33 @@ export function ProjectImagesDialog({
     }
   };
 
+  if (generating) {
+    return (
+      <ArtworkGenerator
+        initialPrompt={artwork?.prompt ?? ""}
+        assets={assets ?? []}
+        saving={busy === "importing"}
+        importError={error}
+        onSave={importImage}
+        onBack={() => { setGenerating(false); setError(null); }}
+        onClose={onClose}
+      />
+    );
+  }
+
   return (
     <DialogShell
       title="Project images"
-      description="Images stored in this project. Import a PNG, JPEG, or WebP, or insert the selected image on the current screen."
+      description={artwork
+        ? "Saved and imported images are added to your brief. You can also choose an existing image."
+        : "Images stored in this project. Import a PNG, JPEG, or WebP, or insert the selected image on the current screen."}
       ariaLabel="Project images"
       closeLabel="Close project images"
       onClose={onClose}
       widthClass="max-w-4xl"
       bodyClassName="flex h-[min(34rem,calc(88vh-8rem))] min-h-0 flex-col"
     >
-      <div className="mb-4 flex items-center gap-2">
+      <div className="mb-4 flex flex-wrap items-center gap-2">
         <label className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[color:var(--editor-color-text-subtle)]" size={15} strokeWidth={1.9} />
           <input
@@ -148,6 +171,15 @@ export function ProjectImagesDialog({
             if (file) void importImage(file);
           }}
         />
+        <button
+          type="button"
+          className={editorUi.buttonSecondary}
+          disabled={busy !== null}
+          onClick={() => { setGenerating(true); setError(null); }}
+        >
+          <Sparkles size={15} aria-hidden="true" />
+          Generate artwork…
+        </button>
         <button
           type="button"
           className={editorUi.buttonSecondary}
@@ -213,17 +245,24 @@ export function ProjectImagesDialog({
 
       <div className="mt-4 flex items-center gap-3 border-t border-[var(--editor-color-border)] pt-4">
         <span className="min-w-0 flex-1 truncate text-xs text-[color:var(--editor-color-text-secondary)]">
-          {selectedPath ?? "Select an image to insert it on the current screen."}
+          {selectedPath ?? (artwork ? "Choose an image to add to your brief." : "Select an image to insert it on the current screen.")}
         </span>
-        <button
-          type="button"
-          className={editorUi.buttonPrimary}
-          disabled={!selectedPath || busy !== null}
-          onClick={() => { void insertSelected(); }}
-        >
-          <ImagePlus size={15} strokeWidth={1.9} />
-          {busy === "inserting" ? "Inserting…" : "Insert as image"}
-        </button>
+        {artwork ? (
+          <button type="button" className={editorUi.buttonPrimary} disabled={busy !== null} onClick={() => {
+            if (selectedPath) artwork.onSaved(selectedPath);
+            onClose();
+          }}>Back to brief</button>
+        ) : (
+          <button
+            type="button"
+            className={editorUi.buttonPrimary}
+            disabled={!selectedPath || busy !== null}
+            onClick={() => { void insertSelected(); }}
+          >
+            <ImagePlus size={15} strokeWidth={1.9} />
+            {busy === "inserting" ? "Inserting…" : "Insert as image"}
+          </button>
+        )}
       </div>
     </DialogShell>
   );

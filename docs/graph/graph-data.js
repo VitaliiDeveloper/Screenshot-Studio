@@ -149,6 +149,7 @@ window.ARCH_GRAPH = {
       "description": "Export, store upload, stores, fonts, themes, templates, locales, issues, and asset dialogs.",
       "paths": [
         "apps/web/components/*Dialog*.tsx",
+        "apps/web/components/ArtworkGenerator.tsx",
         "apps/web/components/ExportProgressStatus.tsx",
         "apps/web/components/LocaleMatrixTable.tsx",
         "apps/web/components/SystemFontImport.tsx",
@@ -166,7 +167,7 @@ window.ARCH_GRAPH = {
       "label": "Agent panel",
       "kind": "area",
       "parent": "web-ui",
-      "description": "Agent picker, chat panel, and attachments.",
+      "description": "Agent picker, chat panel, concept selection and attachments.",
       "paths": [
         "apps/web/components/agent-panel/",
         "apps/web/components/AgentPanel.tsx",
@@ -208,6 +209,7 @@ window.ARCH_GRAPH = {
       "description": "Zustand store, history, selection, debounced save, and client-side view models.",
       "paths": [
         "apps/web/lib/editor/",
+        "apps/web/lib/artwork.ts",
         "apps/web/lib/export-progress.ts",
         "apps/web/lib/export-selection.ts",
         "apps/web/lib/layout-mode-labels.ts",
@@ -264,8 +266,9 @@ window.ARCH_GRAPH = {
       "label": "Resource routes",
       "kind": "area",
       "parent": "web-api",
-      "description": "asset, assets, fonts, system-fonts, templates, themes, capture-import, store-specs.",
+      "description": "artwork, asset, assets, fonts, system-fonts, templates, themes, capture-import, store-specs.",
       "paths": [
+        "apps/web/app/api/artwork/",
         "apps/web/app/api/asset/",
         "apps/web/app/api/assets/",
         "apps/web/app/api/fonts/",
@@ -311,6 +314,7 @@ window.ARCH_GRAPH = {
         "apps/web/proxy.ts",
         "apps/web/lib/api-request-guard.server.ts",
         "apps/web/lib/api-error-response.server.ts",
+        "apps/web/lib/bounded-body.server.ts",
         "apps/web/lib/http-etag.ts",
         "apps/web/lib/json-guards.ts",
         "apps/web/lib/json-response.ts",
@@ -731,6 +735,13 @@ window.ARCH_GRAPH = {
       "description": "Claude Code and Codex, installed and signed in by the user."
     },
     {
+      "id": "ext-openai-images",
+      "label": "OpenAI Images",
+      "kind": "external",
+      "parent": "external",
+      "description": "Optional paid illustration previews with an approved prompt and optional reference."
+    },
+    {
       "id": "ext-google-play",
       "label": "Google Play",
       "kind": "external",
@@ -758,7 +769,7 @@ window.ARCH_GRAPH = {
       "source": "cli-commands",
       "target": "cli-entry",
       "kind": "import",
-      "weight": 10
+      "weight": 11
     },
     {
       "id": "import:cli-commands->cli-export",
@@ -786,7 +797,7 @@ window.ARCH_GRAPH = {
       "source": "cli-commands",
       "target": "cli-services",
       "kind": "import",
-      "weight": 16
+      "weight": 17
     },
     {
       "id": "import:cli-commands->core-export",
@@ -821,7 +832,7 @@ window.ARCH_GRAPH = {
       "source": "cli-commands",
       "target": "core-storage",
       "kind": "import",
-      "weight": 8
+      "weight": 9
     },
     {
       "id": "import:cli-commands->core-templates",
@@ -1552,6 +1563,13 @@ window.ARCH_GRAPH = {
       "weight": 1
     },
     {
+      "id": "import:web-agents->core-agent-prompts",
+      "source": "web-agents",
+      "target": "core-agent-prompts",
+      "kind": "import",
+      "weight": 1
+    },
+    {
       "id": "import:web-agents->core-agent-render",
       "source": "web-agents",
       "target": "core-agent-render",
@@ -1836,7 +1854,7 @@ window.ARCH_GRAPH = {
       "source": "web-api-resources",
       "target": "cli-services",
       "kind": "import",
-      "weight": 5
+      "weight": 6
     },
     {
       "id": "import:web-api-resources->core-capture-import",
@@ -1871,7 +1889,7 @@ window.ARCH_GRAPH = {
       "source": "web-api-resources",
       "target": "core-storage",
       "kind": "import",
-      "weight": 2
+      "weight": 3
     },
     {
       "id": "import:web-api-resources->core-templates",
@@ -1906,7 +1924,7 @@ window.ARCH_GRAPH = {
       "source": "web-api-resources",
       "target": "web-http",
       "kind": "import",
-      "weight": 4
+      "weight": 6
     },
     {
       "id": "import:web-api-resources->web-managed",
@@ -1934,7 +1952,14 @@ window.ARCH_GRAPH = {
       "source": "web-api-resources",
       "target": "web-session",
       "kind": "import",
-      "weight": 14
+      "weight": 15
+    },
+    {
+      "id": "import:web-api-resources->web-state",
+      "source": "web-api-resources",
+      "target": "web-state",
+      "kind": "import",
+      "weight": 1
     },
     {
       "id": "import:web-clients->core-model",
@@ -2452,7 +2477,7 @@ window.ARCH_GRAPH = {
       "source": "web-ui-agent",
       "target": "web-ui-primitives",
       "kind": "import",
-      "weight": 8
+      "weight": 9
     },
     {
       "id": "import:web-ui-agent->web-ui-shell",
@@ -2585,21 +2610,21 @@ window.ARCH_GRAPH = {
       "source": "web-ui-dialogs",
       "target": "web-clients",
       "kind": "import",
-      "weight": 10
+      "weight": 11
     },
     {
       "id": "import:web-ui-dialogs->web-http",
       "source": "web-ui-dialogs",
       "target": "web-http",
       "kind": "import",
-      "weight": 2
+      "weight": 3
     },
     {
       "id": "import:web-ui-dialogs->web-state",
       "source": "web-ui-dialogs",
       "target": "web-state",
       "kind": "import",
-      "weight": 14
+      "weight": 15
     },
     {
       "id": "import:web-ui-dialogs->web-ui-canvas",
@@ -2620,7 +2645,7 @@ window.ARCH_GRAPH = {
       "source": "web-ui-dialogs",
       "target": "web-ui-primitives",
       "kind": "import",
-      "weight": 15
+      "weight": 16
     },
     {
       "id": "import:web-ui-inspector->core-assets",
@@ -2889,6 +2914,14 @@ window.ARCH_GRAPH = {
       "kind": "runtime",
       "label": "spawns agent run",
       "evidence": "apps/web/lib/agents/agent-run-process.server.ts"
+    },
+    {
+      "id": "runtime:web-api-resources->ext-openai-images",
+      "source": "web-api-resources",
+      "target": "ext-openai-images",
+      "kind": "runtime",
+      "label": "HTTPS artwork preview",
+      "evidence": "apps/web/app/api/artwork/handler.ts"
     },
     {
       "id": "runtime:ext-agents->cli-entry",

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import AxeBuilder from "@axe-core/playwright";
 import { chromium, type Browser, type BrowserContext, type Locator, type Page } from "playwright";
@@ -73,7 +73,7 @@ describe("managed project creation", () => {
       const page = await context.newPage();
       await page.goto(server.url, { waitUntil: "load" });
       await page.getByRole("heading", {
-        name: "Turn product moments into store-ready stories.",
+        name: "From product screenshots to marketing visuals.",
       }).waitFor({ timeout: 10_000 }).catch(async (error: unknown) => {
         throw new Error(`App Home did not render at ${page.url()}: ${await page.locator("body").innerText()}`, {
           cause: error,
@@ -266,7 +266,7 @@ describe("managed project creation", () => {
       await dialog.getByRole("radio", { name: /^iPhone\b/ }).check();
       await dialog.getByRole("button", { name: "Create project", exact: true }).click();
       await page.waitForURL(`${server.url}/editor/**`);
-      await page.getByRole("button", { name: /^Show what makes your app/ }).waitFor();
+      await page.getByRole("button", { name: /^Show the benefit/ }).waitFor();
       expect(await page.getByTestId("first-screen-onboarding").count()).toBe(0);
 
       const starterCatalog = JSON.parse(

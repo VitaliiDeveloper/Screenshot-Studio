@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { readJsonBody, readJsonResponse, responseErrorMessage } from "@web/lib/json-response.js";
 import { PROJECT_DELETION_OPERATION_ID_PATTERN } from "@web/lib/project-ids.js";
 

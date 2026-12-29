@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { link, lstat, open, readFile, readdir, rename, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -133,7 +133,8 @@ describe("project-file", () => {
     expect(moves).toBe(0);
     expect(await readFile(projectPath, "utf8")).toBe(beforeBytes);
     expect(await readFile(stage)).toEqual(await readFile(displaced));
-    expect((await lstat(stage)).ino).not.toBe((await lstat(displaced)).ino);
+    // NTFS file ids exceed 2^53, so as numbers two neighbouring ids can round to the same value.
+    expect((await lstat(stage, { bigint: true })).ino).not.toBe((await lstat(displaced, { bigint: true })).ino);
   });
 
   it("rejects a stage binding replaced during the destination revision check", async () => {

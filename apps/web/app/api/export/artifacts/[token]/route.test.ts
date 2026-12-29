@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { access, readdir, writeFile } from "node:fs/promises";
 import { Readable } from "node:stream";
 import { join } from "node:path";

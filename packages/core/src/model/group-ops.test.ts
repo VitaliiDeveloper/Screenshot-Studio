@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { describe, expect, it } from "vitest";
 import type { Screen } from "./schema.js";
 import { duplicateElement, findElementLocation, groupElements, resizeGroupUniform, ungroupElement } from "./group-ops.js";

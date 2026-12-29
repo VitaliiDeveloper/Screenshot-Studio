@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import type { TextFragment } from "@screenshot-studio/core/model";
 
 // The renderer places a fragment by measuring the logical prefix of its line on the canvas. That is

@@ -1,7 +1,8 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import {
   SCREEN_DEVICES_BY_PLATFORM,
   Screen as ScreenSchema,
+  ScreenSetPolicy as ScreenSetPolicySchema,
   type Element,
   type Background,
   type LayoutDirection,
@@ -79,6 +80,7 @@ export function addScreenToProject(
   project: ProjectModel,
   layoutId: string,
   input: CreateScreenInput,
+  options: { synchronizeNewFamily?: boolean } = {},
 ): ProjectModel {
   const layout = getLayout(project, layoutId);
   const baseId = slugify(
@@ -113,7 +115,25 @@ export function addScreenToProject(
   const screens = synchronized
     ? alignSynchronizedScreenSets([...layout.screens, screen, ...variants], screen)
     : [...layout.screens, screen];
-  return replaceLayout(project, { ...layout, screens });
+  const startsSynchronized = options.synchronizeNewFamily !== false
+    && !layout.screens.some((candidate) =>
+      candidate.platform === screen.platform
+      && candidate.device === screen.device
+      && (candidate.locale === screen.locale || screenSetModeFor(layout, candidate) !== "synchronized"),
+    );
+  if (!startsSynchronized) return replaceLayout(project, { ...layout, screens });
+
+  const policy = ScreenSetPolicySchema.parse({
+    platform: screen.platform,
+    device: screen.device,
+    locale: screen.locale,
+    mode: "synchronized",
+  });
+  return replaceLayout(project, {
+    ...layout,
+    screenSetPolicies: [...(layout.screenSetPolicies ?? []), policy],
+    screens,
+  });
 }
 
 export interface RemoveScreenOptions {

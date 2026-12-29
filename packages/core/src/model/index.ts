@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { ZodError } from "zod";
 import { type Project as ProjectType } from "./schema.js";
 import { getLayout } from "./project-layout.js";

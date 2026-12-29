@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { execFile as execFileCallback } from "node:child_process";
 import { createRequire } from "node:module";
 import { mkdtemp, readFile, readdir, realpath, rm, stat, writeFile } from "node:fs/promises";
@@ -30,31 +30,42 @@ export const EXPECTED_PACK_FILES = [
   "NOTICE",
   "package.json",
   "README.md",
+  "runtime/fonts/OFL-BarlowCondensed.txt",
+  "runtime/fonts/OFL-Fraunces.txt",
   "runtime/fonts/OFL-Inter.txt",
   "runtime/fonts/OFL-NotoSans.txt",
   "runtime/fonts/OFL-NotoSansArabic.txt",
   "runtime/fonts/OFL-NotoSansHebrew.txt",
+  "runtime/fonts/OFL-Nunito.txt",
   "runtime/fonts/OFL.txt",
   "runtime/fonts/README.md",
   "runtime/fonts/screenshot-studio-arabic-extrabold-v1.woff2",
   "runtime/fonts/screenshot-studio-arabic-regular-v1.woff2",
   "runtime/fonts/screenshot-studio-arabic-semibold-v1.woff2",
+  "runtime/fonts/screenshot-studio-condensed-extrabold-v1.woff2",
+  "runtime/fonts/screenshot-studio-condensed-latin-ext-extrabold-v1.woff2",
   "runtime/fonts/screenshot-studio-display-extrabold-v1.woff2",
   "runtime/fonts/screenshot-studio-display-regular-v1.woff2",
   "runtime/fonts/screenshot-studio-display-semibold-v1.woff2",
   "runtime/fonts/screenshot-studio-hebrew-extrabold-v1.woff2",
   "runtime/fonts/screenshot-studio-hebrew-regular-v1.woff2",
   "runtime/fonts/screenshot-studio-hebrew-semibold-v1.woff2",
+  "runtime/fonts/screenshot-studio-rounded-extrabold-v1.woff2",
+  "runtime/fonts/screenshot-studio-rounded-latin-ext-extrabold-v1.woff2",
   "runtime/fonts/screenshot-studio-sans-cyrillic-ext-regular-v1.woff2",
   "runtime/fonts/screenshot-studio-sans-cyrillic-regular-v1.woff2",
   "runtime/fonts/screenshot-studio-sans-greek-ext-regular-v1.woff2",
   "runtime/fonts/screenshot-studio-sans-greek-regular-v1.woff2",
   "runtime/fonts/screenshot-studio-sans-latin-ext-regular-v1.woff2",
   "runtime/fonts/screenshot-studio-sans-regular-v1.ttf",
+  "runtime/fonts/screenshot-studio-serif-extrabold-v1.woff2",
+  "runtime/fonts/screenshot-studio-serif-latin-ext-extrabold-v1.woff2",
   "runtime/render-page.js",
+  "runtime/skills/screenshot-studio/agents/openai.yaml",
   "runtime/skills/screenshot-studio/references/art-direction.md",
   "runtime/skills/screenshot-studio/references/critic.md",
   "runtime/skills/screenshot-studio/references/translation.md",
+  "runtime/skills/screenshot-studio/scripts/init-project.mjs",
   "runtime/skills/screenshot-studio/SKILL.md",
   "runtime/store-specs.json",
   "THIRD_PARTY_NOTICES.md",
@@ -185,10 +196,10 @@ export async function licenseTexts(packageRoot, manifest) {
     assert(manifest.author === BROTLI_1_3_3_AUTHOR, "brotli@1.3.3 package author metadata drifted");
     const decoderSource = await readFile(join(packageRoot, "dec", "decode.js"), "utf8");
     assert(decoderSource.startsWith(BROTLI_APACHE_NOTICE), "brotli@1.3.3 Apache source notice drifted");
-    const apacheLicense = await readFile(join(repoRoot, "LICENSE"), "utf8");
+    const apacheLicense = await readFile(join(repoRoot, "LICENSES", "Apache-2.0.txt"), "utf8");
     assert(
       apacheLicense.includes("Apache License") && apacheLicense.includes("Version 2.0, January 2004"),
-      "Repository Apache-2.0 license text drifted",
+      "Apache-2.0 license text for brotli drifted",
     );
     return [
       `${readmeName} license declaration: MIT\n\nMIT License\n\nCopyright (c) ${BROTLI_1_3_3_AUTHOR}\n\n${MIT_PERMISSION_TERMS}`,

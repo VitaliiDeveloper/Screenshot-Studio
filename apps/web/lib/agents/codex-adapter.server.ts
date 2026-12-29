@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
+import { MAKE_IT_SELL } from "@screenshot-studio/core/agent-prompts";
 import { isRecord } from "@web/lib/json-guards.js";
 import {
   failedRun,
@@ -9,7 +10,7 @@ import {
   text,
   type CliFailure,
 } from "./agent-adapter.server.js";
-import type { AgentAdapter, AgentEvent, AgentStep } from "./agent-session.server.js";
+import type { AgentAdapter, AgentEvent, AgentRunRequest, AgentStep } from "./agent-session.server.js";
 import { codexAuthStoreOverride } from "./codex-auth-store.server.js";
 
 // Wording from codex-rs: usage limits in protocol/src/error.rs, sign-in loss in
@@ -31,12 +32,33 @@ const FAILURE: CliFailure = {
 };
 
 // Default-on features whose tools reach past the shell, patch and plan tools: connectors, plugins,
-// browsers, computer use, image generation, memories, sub-agents and tool installs.
+// browsers, computer use, memories and tool installs.
 const DISABLED_FEATURES = [
   "apps", "plugins", "remote_plugin", "browser_use", "browser_use_external", "in_app_browser",
-  "computer_use", "image_generation", "memories", "multi_agent", "tool_suggest", "hooks",
+  "computer_use", "memories", "tool_suggest", "hooks",
   "skill_mcp_dependency_install",
 ];
+const PLANNING = "Plan the work as a short checklist with the update_plan tool and keep each step's status current.";
+const ILLUSTRATION_GUIDE = [
+  "The user authorizes the built-in image_generation tool for original illustrations in this edit only. Choose the illustrated direction yourself unless one was selected or assigned.",
+  "Inspect the captures first. Generate one coherent scene per benefit, up to three images total. Reuse the first image as visual reference for the others. Keep the same subject, palette and texture, varying action and silhouette.",
+  "Generate art only, without type, product UI or devices. Compose it prominently beside the real evidence, allowing space for editable headlines and captures. Plan for the actual image background.",
+  "Use only the built-in tool. Import each returned image path with `screenshots asset import <path> --project ./app-store-screenshots.json` and place it as a separate editable image layer. Use the original captures unchanged for UI.",
+  "If generation fails or is unavailable, report it and stop. Never call an API, another agent, or a substitute generator.",
+].join(" ");
+
+const DIRECTIONS = ["Lived moment", "Object metaphor", "Graphic rhythm", "Editorial close-up", "Miniature world", "First-person view"];
+
+function planningInstructions(request: AgentRunRequest): string {
+  if (request.mode !== "illustrate") return PLANNING;
+  const instructions = `${PLANNING}\n${ILLUSTRATION_GUIDE}`;
+  if (!request.context.skillPath || !request.attachments.length || request.message.trim() !== MAKE_IT_SELL.request) {
+    return instructions;
+  }
+  const direction = DIRECTIONS[Math.floor(Math.random() * DIRECTIONS.length)];
+  return `${instructions}\nUse the assigned art direction: ${direction}. Follow its row in the art-direction guide for the entire set. Keep the shopper's outcome and real evidence fixed. Respect existing brand art and explicit choices.`;
+}
+
 // Item types that start when the agent invokes a tool (exec_events.rs).
 const TOOL_ITEMS = new Set(["command_execution", "mcp_tool_call", "collab_tool_call", "web_search"]);
 const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
@@ -61,11 +83,11 @@ export function windowsSandboxOverride(platform: NodeJS.Platform): string[] {
 
 export const STUDIO_PERMISSION_PROFILE = "studio";
 
-/** The workspace-write profile plus folders the sandbox can neither read nor write. */
-export function storeKeysClosed(directories: readonly string[]): string[] {
+/** Always preserve the denied folders, including in the read-only profile. */
+export function storeKeysClosed(directories: readonly string[], profile: ":workspace" | ":read-only" = ":workspace"): string[] {
   return [
     "-c", `default_permissions="${STUDIO_PERMISSION_PROFILE}"`,
-    "-c", `permissions.${STUDIO_PERMISSION_PROFILE}.extends=":workspace"`,
+    "-c", `permissions.${STUDIO_PERMISSION_PROFILE}.extends="${profile}"`,
     "-c", `permissions.${STUDIO_PERMISSION_PROFILE}.filesystem={${directories.map((directory) => `${tomlString(directory)}="none"`).join(",")}}`,
   ];
 }
@@ -112,7 +134,7 @@ export const codexAdapter: AgentAdapter = {
       // Writes only to the project folder and temp directories, without network. Never
       // `--dangerously-bypass-approvals-and-sandbox`, and no `--add-dir`: it adds writable roots,
       // while the sandbox already reads the skill. No `--sandbox`: it overrides this profile.
-      ...storeKeysClosed(request.context.storeCredentialsDirs),
+      ...storeKeysClosed(request.context.storeCredentialsDirs, request.mode === "concepts" ? ":read-only" : ":workspace"),
       ...windowsSandboxOverride(platform),
       "-c", 'approval_policy="never"',
       "-c", 'web_search="disabled"',
@@ -120,11 +142,9 @@ export const codexAdapter: AgentAdapter = {
       "-c", "project_doc_max_bytes=0",
       ...codexAuthStoreOverride(request.context.codexAuthStore ?? "file"),
       "-c", "tools.update_plan.enabled=true",
+      request.mode === "illustrate" ? "--enable" : "--disable", "image_generation",
       ...DISABLED_FEATURES.flatMap((feature) => ["--disable", feature]),
-      "-c", `developer_instructions=${tomlString(projectInstructions(
-        request,
-        "Plan the work as a short checklist with the update_plan tool and keep each step's status current.",
-      ))}`,
+      "-c", `developer_instructions=${tomlString(projectInstructions(request, planningInstructions(request)))}`,
       "-",
     ];
   },

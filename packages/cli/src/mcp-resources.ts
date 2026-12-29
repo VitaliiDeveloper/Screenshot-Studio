@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { loadProjectSnapshot } from "./project-io.js";
 import { runSchemaCommand } from "./schema-command.js";
@@ -30,7 +30,7 @@ export function registerMcpResources(
 
   server.registerResource("project-document", PROJECT_DOCUMENT_URI, {
     title: "Project document",
-    description: "The current app-store-screenshots.json, validated, as the pinned project (or the server folder's project) holds it now. Read-only: change it with the edit tools. `_meta` carries its path and revision.",
+    description: "Read-only snapshot of the validated app-store-screenshots.json for the pinned project or the server folder's project. `_meta` carries its path and revision.",
     mimeType: "application/json",
   }, async (uri) => {
     let projectPath: string;

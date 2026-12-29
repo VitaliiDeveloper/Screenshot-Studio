@@ -65,8 +65,8 @@ maintaining a second file list.
 | `test:e2e:accessibility` | serious/critical Axe findings at desktop and compact widths | semantics, dialogs, menus, responsive UI |
 | `test:e2e:browsers` | Chromium, Firefox, and WebKit author/persist/reload smoke | browser-sensitive code or release readiness |
 | `test:e2e:package` | packed CLI-only install and exact file surface, CLI management/export, capture and asset import, recovery, editor package start | packaging/runtime host, a bundled CLI module, or release readiness |
-| `test:e2e:skill` | optional skill install as a thin delegate to the packaged CLI, refusal to reinitialize, and failure without fetching when the packaged CLI is missing | skill/package integration |
-| `test:e2e:examples` | current-schema example validation and exact export | examples, schema, renderer, release readiness |
+| `test:e2e:skill` | copy the packaged skill, check the references, initialize with its wrapper, refuse to reinitialize, and fail without fetching if the CLI is missing | skill/package integration |
+| `test:e2e:examples` | current-schema example validation, exact export and walkthrough chapter playback without byte ranges | examples, site player, schema, renderer, release readiness |
 
 ### Exact leaves for recent surfaces
 
@@ -193,6 +193,42 @@ catalog lifecycle filtering, activation-route recording, and lock ordering stay 
 | Managed-only permanent deletion without Trash semantics | Launcher 7 | lifecycle/deletion tests plus `e2e/permanent-project-deletion.test.ts` |
 | Two-state Projects, direct Workspace handoff, durable recents, and closure terminology | Launcher 8 | project-library/client/component tests plus `e2e/launcher-closure.test.ts` |
 
+## Creative directions and artwork
+
+Run `pnpm exec vitest run apps/web/components/agent-panel/creative-concepts.test.ts apps/web/app/api/artwork/route.test.ts`
+for concept parsing, provider boundaries and image validation. The editor journey in
+`e2e/agent-chat.test.ts` uses fake agent replies and intercepts the artwork route. It covers the
+per-agent comparison controls, read-only pitch, selected brief, handoff to Codex, one-edit generation,
+critic, per-request confirmation, preview, discard and reuse. It also checks Retry with a new draft,
+Undo and saving after an interrupted comparison (including a stalled probe, a stalled or failed
+reload and a reverted change), and
+switching projects during a pending revision check.
+Run `pnpm exec vitest run apps/web/lib/agents/agent-comparison-sandbox.server.test.ts`
+for OS isolation with fake CLIs. For a live screenshots-only test, use a blank project and attach
+only the captures. Check the original files against the archive and inspect each image layer.
+These checks use no API credits. In a live comparison, hold captures, existing illustrations, model
+and effort constant. Save the first export separately before applying the critic's findings.
+
+## External agent smoke test
+
+The package and skill tests run without an AI account. For a live check, use a disposable
+workspace with the CLI on PATH, sample captures and a logo. Test each [agent](agents.md)
+with the same inputs. Keep each run in a separate folder.
+
+1. Install the candidate with `npx skills add /path/to/checkout --skill screenshot-studio -p`.
+   Check its name and description in the client. A project skill may need workspace trust.
+2. With no MCP entry, ask for five App Store slides from the captures, English PNGs, a critique
+   and German and Ukrainian versions. Try both a natural request and the client's explicit
+   skill invocation. Check that unrelated requests leave the skill idle.
+3. Check the slide and locale counts, run `screenshots check --render`, and compare exported
+   dimensions with the project's targets. Verify that the critic saw the images and left the
+   project file intact. Record separately any rendering done outside the agent.
+4. In a separate session without the skill, [verify MCP](mcp.md#verify-or-remove-a-connection).
+   Verify project selection, editing and export on a disposable project. Repeat with
+   `--read-only` and confirm that edit and export tools are absent. Remove the test entry.
+5. After release, check the GitHub install, update and removal commands in a disposable profile.
+   Record the client versions and any sign-in, permission or tool limitations.
+
 ## Golden gallery
 
 `e2e/golden-gallery.test.ts` renders the first screen of every built-in screen pack through the real
@@ -257,7 +293,7 @@ shared renderer, or size-variant reflow changes.
 ## CI policy
 
 Feature pull requests into `dev` run only lint, typecheck, and unit tests on Linux and Windows,
-the CLI unit tests on macOS, a parse of the PowerShell entry points, the production dependency audit, plus the golden gallery when they change its own files and the
+the CLI and comparison tests on macOS, a parse of the PowerShell entry points, the production dependency audit, plus the golden gallery when they change its own files and the
 `test:e2e:parity:foundation` leaf group when they change a render path (below). Unit tests that
 depend on POSIX permission bits, `O_NOFOLLOW`, or agent runs skip on Windows; build expected paths
 with `node:path` instead of writing `/` separators. The rest of browser E2E, coverage, and the
@@ -269,7 +305,9 @@ comment-based `.SYNOPSIS` and `.DESCRIPTION` help (what `Get-Help` shows; the sc
 parameters, so that is their only help mode). It reads the syntax tree only: running the scripts
 would install dependencies, start the editor, or delete caches. The `test-cli-macos` job runs
 `pnpm test:cli` on `macos-latest`, because store key folder permissions and file publication take
-branches on darwin that Linux and Windows never reach.
+branches on darwin that Linux and Windows never reach. It also exercises comparison isolation,
+cancellation and outcomes under `sandbox-exec`. The Linux `test` job installs Bubblewrap and
+requires a working PID namespace and read-only mount before running the unit tests.
 
 The `audit` job in `ci.yml` runs `pnpm check:vulnerabilities` (`pnpm audit --prod --audit-level
 high`) on every pull request into `dev` or `main`. It reads only the lockfile, so it needs no
@@ -353,5 +391,8 @@ every pull request from `dev` into `main`, and on pull requests into `dev` that 
 the workflow, or either the size check or visual review script. The export job also renders a changed baseline and verifies the before/after artifact.
 
 The landing page is hosted on Cloudflare Pages, whose Git integration runs `pnpm site:build` on every
-push to `main` and publishes `dist/site`. The build copies `site/`, the display font, and the README's
-Make it sell image into `dist/site`; `scripts/build-site.test.ts` covers that in the unit suite.
+push to `main` and publishes `dist/site`. The build copies `site/`, the display font, and the desktop and
+mobile Make it sell comparisons from `docs/images/readme` into `dist/site`. Cloudflare builds
+pin guide links to `CF_PAGES_COMMIT_SHA` so previews and production use their own instructions.
+Local builds default to `main`. Project downloads stay pinned to their original commits.
+The unit tests in `scripts/build-site.test.ts` check the resulting files and references.

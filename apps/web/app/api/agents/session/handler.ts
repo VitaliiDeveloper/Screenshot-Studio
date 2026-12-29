@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { dirname } from "node:path";
 import { errorText } from "@screenshot-studio/core/storage";
 import { jsonError } from "@web/lib/api-error-response.server.js";
@@ -15,17 +15,18 @@ import {
   attachmentProblem,
   MAX_AGENT_ATTACHMENTS,
   MAX_AGENT_ATTACHMENT_BYTES,
+  MAX_AGENT_MESSAGE_LENGTH,
   SNIFF_BYTES,
   sniffAttachmentType,
   type AgentAttachment,
 } from "@web/lib/agents/agent-attachments.js";
 import { isRecord } from "@web/lib/json-guards.js";
+import { boundedBody } from "@web/lib/bounded-body.server.js";
 
 export type AgentSessionDependencies = Pick<AgentRunOptions, "env" | "timeoutMs" | "definitions" | "consent" | "renderHost"> & {
   heartbeatMs?: number;
 };
 
-const MESSAGE_LIMIT = 20_000;
 const HEARTBEAT_MS = 15_000;
 // Room for the other form fields and the multipart framing around the image parts.
 const BODY_LIMIT = MAX_AGENT_ATTACHMENTS * MAX_AGENT_ATTACHMENT_BYTES + 256 * 1024;
@@ -45,27 +46,12 @@ class InputError extends Error {
   }
 }
 
-// `formData()` buffers the whole body, so the limit is enforced on the stream before parsing.
-async function boundedBody(req: Request): Promise<Uint8Array<ArrayBuffer>> {
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  const reader = req.body?.getReader();
-  for (let next = await reader?.read(); next && !next.done; next = await reader?.read()) {
-    size += next.value.byteLength;
-    if (size > BODY_LIMIT) {
-      await reader?.cancel();
-      throw new InputError(413, "The request is too large");
-    }
-    chunks.push(next.value);
-  }
-  // Buffer.concat allocates a plain ArrayBuffer; its declared type is wider.
-  return Buffer.concat(chunks) as Uint8Array<ArrayBuffer>;
-}
-
 /** JSON for a text-only request; multipart when images are attached. */
 async function readInput(req: Request): Promise<SessionInput | null> {
   if (req.headers.get("content-type")?.toLowerCase().startsWith("multipart/form-data")) {
-    const form = await new Response(await boundedBody(req), { headers: { "content-type": req.headers.get("content-type")! } })
+    const bytes = await boundedBody(req, BODY_LIMIT);
+    if (!bytes) throw new InputError(413, "The request is too large");
+    const form = await new Response(bytes, { headers: { "content-type": req.headers.get("content-type")! } })
       .formData().catch(() => null);
     return form && {
       agentId: form.get("agentId"),
@@ -140,8 +126,8 @@ export async function handleAgentSessionPost(
   if (!input || typeof input.agentId !== "string") {
     return jsonError(400, "request body must be a JSON object or form with an agentId");
   }
-  if (typeof input.message !== "string" || !input.message.trim() || input.message.length > MESSAGE_LIMIT) {
-    return jsonError(400, `message must be non-empty text of at most ${MESSAGE_LIMIT} characters`);
+  if (typeof input.message !== "string" || !input.message.trim() || input.message.length > MAX_AGENT_MESSAGE_LENGTH) {
+    return jsonError(400, `message must be non-empty text of at most ${MAX_AGENT_MESSAGE_LENGTH} characters`);
   }
   if (input.mode != null && !AGENT_RUN_MODES.includes(input.mode as AgentRunMode)) {
     return jsonError(400, `mode must be one of ${AGENT_RUN_MODES.join(", ")}`);
@@ -152,6 +138,7 @@ export async function handleAgentSessionPost(
   try {
     const run = await startAgentRun({
       ...runOptions,
+      signal: req.signal,
       agentId: input.agentId,
       message: input.message,
       mode: (input.mode ?? "edit") as AgentRunMode,

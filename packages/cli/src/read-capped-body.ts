@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 
 /** Reads a response body, failing before buffering more than `limit` bytes. */
 export async function readCappedBody(response: Response, limit: number): Promise<Buffer> {

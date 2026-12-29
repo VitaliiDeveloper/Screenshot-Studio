@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { resolve } from "node:path";
 import type { Readable, Writable } from "node:stream";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
@@ -12,15 +12,16 @@ import { AGENT_MARKER_ENV } from "./upload-command.js";
 export const MCP_USAGE = [
   "Usage: screenshots mcp [--project <file-or-folder>] [--store-specs <path>] [--read-only]",
   "",
-  "Runs a Model Context Protocol server on stdio for MCP clients (Claude Code, Claude Desktop, Cursor,",
-  "VS Code, and others). Its tools inspect, check, export, edit, and localize a project through the same",
-  "validated, locked writes as the CLI. Upload and store keys are not exposed.",
+  "Your MCP client starts this stdio server to inspect, check, export, edit, and localize an existing",
+  "project. It uses the same validated, locked writes as the CLI. Upload and store keys are not exposed.",
   "",
   "  --project    pin every tool to this project; otherwise each tool takes a project argument and",
   "               defaults to the folder the client starts the server in",
   "  --read-only  register only tools that never write (no edits, imports, or exports)",
   "",
-  "The client starts this command; it reads requests on stdin and writes responses on stdout. See docs/mcp.md.",
+  "Register screenshots with the argument mcp in your client. Verify with inspect_project.",
+  "Setup for Codex, Claude, Antigravity, Grok and other clients:",
+  "https://github.com/VitaliiDeveloper/Screenshot-Studio/blob/main/docs/mcp.md",
 ].join("\n");
 
 /**

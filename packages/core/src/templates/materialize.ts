@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import {
   Screen as ScreenSchema,
   addScreenToProject,
@@ -21,6 +21,7 @@ import {
   exportPixelRatio,
   findStoreTarget,
   leadStoreSizeId,
+  type StoreSize,
   type StoreSpecs,
 } from "@screenshot-studio/core/export";
 import { ScreenTemplate, TemplatePack } from "./schemas.js";
@@ -62,8 +63,9 @@ export function createScreenFromTemplate(
     sourceProject: ProjectModel,
     artboard: { width: number; height: number },
     elements: ScreenTemplate["elements"],
-    storeTargetId?: string,
+    target?: StoreSize,
   ): { project: ProjectModel; screen: Screen } => {
+    const storeTargetId = options.exactTargetMode === "standalone" ? target?.id : undefined;
     const common = {
       id: template.id,
       name: template.name,
@@ -77,7 +79,9 @@ export function createScreenFromTemplate(
       ...common,
       platform: template.platform,
       device: template.device,
-    } as CreateScreenInput);
+    } as CreateScreenInput, {
+      synchronizeNewFamily: storeTargetId === undefined && target?.kind !== "promotion",
+    });
     const layout = getLayout(added, layoutId);
     const created = layout.screens.filter((candidate) => !existingIds.has(candidate.id));
     const screen = created.find((candidate) => (
@@ -114,7 +118,7 @@ export function createScreenFromTemplate(
   exportPixelRatio(template.artboard, target);
   if (options.exactTargetMode === "standalone") {
     assertStandaloneSizeAllowed(getLayout(project, layoutId), { platform: template.platform, device: template.device, locale });
-    return append(project, template.artboard, template.elements, target.id);
+    return append(project, template.artboard, template.elements, target);
   }
   const lead = findStoreTarget(
     specs,
@@ -122,7 +126,7 @@ export function createScreenFromTemplate(
     template.device,
     leadStoreSizeId(specs, template.platform, template.device),
   );
-  if (lead.id === target.id) return append(project, template.artboard, template.elements);
+  if (lead.id === target.id) return append(project, template.artboard, template.elements, target);
 
   // Root screens remain the family master. A non-lead starter is the exact target variant,
   // preserving export semantics without widening the persisted project schema.
@@ -131,6 +135,7 @@ export function createScreenFromTemplate(
     project,
     leadArtboard,
     fitElementsToArtboard(template.elements, template.artboard, leadArtboard),
+    target,
   );
   const variantResult = ensureStoreTargetVariant(
     rootResult.project,

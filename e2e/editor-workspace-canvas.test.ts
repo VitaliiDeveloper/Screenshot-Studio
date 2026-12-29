@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 // Canvas views: Overview fit, Focus transitions, adding from the canvas, patterns, zoom, and pan.
 import { describe, it, expect } from "vitest";
 import { readFileSync, writeFileSync } from "node:fs";

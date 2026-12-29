@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { describe, expect, it } from "vitest";
 import { DEFAULT_STORE_SPECS, artboardTargetStatus, findStoreTarget, leadStoreSizeId } from "@screenshot-studio/core/export";
 import { Project, deviceFramePreset, parseProject, type Project as ProjectModel } from "@screenshot-studio/core/model";

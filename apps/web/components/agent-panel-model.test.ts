@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_STORE_SPECS } from "@screenshot-studio/core/export";
@@ -36,7 +36,7 @@ function agentStatus(overrides: Partial<AgentStatus> = {}): AgentStatus {
     state: "ready", authMode: "subscription", policy, consented: null,
     models: [{ id: "claude-sonnet-5-5", label: "Sonnet 5.5" }, { id: "claude-haiku-5-5", label: "Haiku 5.5" }],
     efforts: [{ id: "medium", label: "Medium" }, { id: "high", label: "High" }], defaultEffort: "high",
-    setupUrl: "https://code.claude.com/docs/en/setup", signInCommand: "claude", platformReason: null,
+    setupUrl: "https://code.claude.com/docs/en/setup", signInCommand: "claude", platformReason: null, canCompare: true,
     ...overrides,
   };
 }
@@ -116,8 +116,10 @@ describe("turn outcome (mockup 7c)", () => {
 
     const reviewed = critic({ type: "text", text: "Exporting the set." }, report, accepted([]), done());
     expect(turnOutcome(reviewed)).toEqual({ kind: "critique" });
-    expect(criticFixDraft(reviewed)).toMatch(/^Apply these critic findings[^]*\n\nScore 6\/10\n\[major\] Slide 1/);
-    expect(criticFixDraft(reviewed)).not.toContain("Exporting the set.");
+    const draft = criticFixDraft(reviewed);
+    expect(draft).toMatch(/^Apply these critic findings[^]*supported headline[^]*Re-export and check the contact sheet/);
+    expect(draft.endsWith(`\n\n${report.text}`)).toBe(true);
+    expect(draft).not.toContain("Exporting the set.");
 
     const rejected: AgentEvent = { type: "result", status: "rejected", reason: "read-only", changed: false, changedScreens: [], revision: "r1",
       otherFiles: { files: [], count: 0 } };
@@ -209,10 +211,10 @@ describe("agent policy in the panel", () => {
       .toMatchObject({ kind: "not-signed-in" });
   });
 
-  it("labels picker options with the policy only for agents at your own risk, and names the agent in the trigger", () => {
+  it("labels picker options with the agent name and readiness and names the agent in the trigger", () => {
     expect(agentOptions([agentStatus(), { ...risky, consented: true }])).toEqual([
       { value: "claude-code", label: "Claude Code · Signed in · subscription · v2.1.296", triggerLabel: "Claude Code" },
-      { value: "risky", label: "Risky · At your own risk · Signed in · subscription · v2.1.296", triggerLabel: "Risky" },
+      { value: "risky", label: "Risky · Signed in · subscription · v2.1.296", triggerLabel: "Risky" },
     ]);
   });
 

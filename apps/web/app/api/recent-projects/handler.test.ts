@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { describe, expect, it, vi } from "vitest";
 import type { RecentProjectsStore } from "@web/lib/session/recent-projects.server.js";
 import type { ProjectSession } from "@web/lib/session/project-session.server.js";

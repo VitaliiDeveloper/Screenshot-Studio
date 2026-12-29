@@ -1,9 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { stopAgentRun } from "./agent-run-guard.server.js";
-import { holdAgentRun } from "./agent-run-test-support.js";
+import { comparisonSupported, holdAgentRun } from "./agent-run-test-support.js";
 import { cancelAgentRun } from "./agent-session.server.js";
 import {
   ACCEPTED,
@@ -36,6 +36,20 @@ describe.skipIf(process.platform === "win32")("agent session cancellation", () =
     expect(await cancelAgentRun(sandbox.projectDir)).toBe(false);
     await fakeClaude(`/bin/cat '${SUCCESS_FIXTURE}'`);
     expect((await collect(await start())).at(-1)).toMatchObject({ status: "completed" });
+  }, CHILD_PROCESS_TIMEOUT_MS);
+
+  it.runIf(comparisonSupported())("stops a hanging comparison readiness probe and frees the project", async () => {
+    await fakeClaude("exit 1", undefined, hang());
+    const pending = start({ mode: "concepts" });
+    const pidFile = join(sandbox.root, "sleep.pid");
+    await expect.poll(() => exists(pidFile), { timeout: 5_000 }).toBe(true);
+    expect(await cancelAgentRun(sandbox.projectDir)).toBe(true);
+
+    // A pid recorded inside the Linux namespace is not a host pid.
+    if (process.platform === "darwin") expect(await processGone(pidFile)).toBe(true);
+    expect(await collect(await pending)).toEqual([{ type: "done", status: "cancelled", summary: null, durationMs: null }]);
+    expect(await exists(join(sandbox.root, "argv"))).toBe(false);
+    expect(await cancelAgentRun(sandbox.projectDir)).toBe(false);
   }, CHILD_PROCESS_TIMEOUT_MS);
 
   it("has nothing to cancel in a folder that no longer exists", async () => {

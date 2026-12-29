@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { randomUUID } from "node:crypto";
 import { constants } from "node:fs";
 import {
@@ -16,6 +16,7 @@ import { dirname, join } from "node:path";
 import {
   errorCode,
   noFollowFlags,
+  ProjectPathError,
   syncDirectoryBestEffort,
 } from "@screenshot-studio/core/storage";
 import { ManagedProjectCatalogStore } from "./managed-project-catalog.server.js";
@@ -73,6 +74,15 @@ export class ManagedProjectNotFoundError extends Error {
   constructor() {
     super("Managed project does not exist");
     this.name = "ManagedProjectNotFoundError";
+  }
+}
+
+/** The catalog entry is still active, so reopening a different project would lose the selection. */
+export class ManagedProjectContentError extends ProjectPathError {
+  override name = "ManagedProjectContentError";
+
+  constructor(readonly projectId: string, message: string, cause?: unknown) {
+    super(message, { cause });
   }
 }
 
@@ -397,8 +407,21 @@ export class ManagedProjectRepository {
   async #validatePublishedEntry(entry: ActiveManagedProjectCatalogEntry): Promise<void> {
     if (entry.directoryName !== entry.id) throw new Error(`Managed catalog entry has an invalid directory name: ${entry.id}`);
     const projectDirectory = join(this.config.projectsRoot, entry.id);
-    if (!await exists(projectDirectory)) throw new Error(`Managed catalog entry is missing its project directory: ${entry.id}`);
-    await readManagedProjectTree(projectDirectory, this.config);
+    try {
+      await readManagedProjectTree(projectDirectory, this.config);
+    } catch (error) {
+      const cause = error instanceof Error ? error.cause ?? error : error;
+      if (errorCode(cause) === "ENOENT") {
+        const path = (cause as NodeJS.ErrnoException).path;
+        if (path === projectDirectory || path === join(projectDirectory, PROJECT_FILE)) {
+          const part = path === projectDirectory ? "directory" : "file";
+          throw new ManagedProjectContentError(entry.id, `Managed catalog entry is missing its project ${part}: ${entry.id}`, cause);
+        }
+      } else if (error instanceof ProjectPathError) {
+        throw new ManagedProjectContentError(entry.id, error.message, error.cause);
+      }
+      throw error;
+    }
   }
 
   #record(entry: ActiveManagedProjectCatalogEntry): ManagedProjectRecord {

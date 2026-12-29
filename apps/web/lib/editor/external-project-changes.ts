@@ -1,14 +1,17 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import type { Project } from "@screenshot-studio/core/model";
 import {
   getProjectPersistenceIdentity,
   getProjectRevision,
 } from "@web/lib/clients/save-project.js";
+import { isStrongQuotedETag } from "@web/lib/http-etag.js";
 import { hasPendingProjectSave, withDrainedProjectSaves } from "./debounced-save.js";
 import { editorStore } from "./editor-store.js";
 
 /** How often a visible Workspace asks whether another writer changed the project file. */
 export const EXTERNAL_CHANGE_POLL_MS = 2000;
+/** Both the post-comparison check and background retries share the editor's save queue. */
+export const EXTERNAL_CHANGE_TIMEOUT_MS = 5_000;
 
 export type ExternalProjectChange = "unchanged" | "changed" | "conflict";
 
@@ -27,12 +30,45 @@ export async function projectChangedOnDisk(
   if (!identity) return false;
   const response = await fetchProject({
     cache: "no-store",
+    signal: AbortSignal.timeout(EXTERNAL_CHANGE_TIMEOUT_MS),
     headers: { "if-none-match": identity.revision },
   });
   await response.body?.cancel();
   return response.status === 200
     && response.headers.get("x-project-id") === identity.projectId
     && response.headers.get("etag") !== identity.revision;
+}
+
+/**
+ * Asked once after a run whose verdict never read the file. Unlike the poll, a missing file, an
+ * invalid one and one that needs migration count too. A server error or no answer settles nothing,
+ * so the editor keeps its copy and undo history.
+ */
+export async function projectFileDiverged(
+  fetchProject: ProjectProbeFetch = fetchProjectProbe,
+  signal?: AbortSignal,
+): Promise<boolean> {
+  const identity = getProjectPersistenceIdentity();
+  if (!identity || hasPendingProjectSave()) return false;
+  try {
+    const response = await fetchProject({
+      cache: "no-store",
+      signal,
+      headers: { "if-none-match": identity.revision, "x-project-id": identity.projectId },
+    });
+    await response.body?.cancel();
+    const current = getProjectPersistenceIdentity();
+    const responseProjectId = response.headers.get("x-project-id");
+    if (current?.projectId !== identity.projectId || current.revision !== identity.revision) return false;
+    if (responseProjectId !== identity.projectId || hasPendingProjectSave()) return false;
+    if (response.status === 200) {
+      const revision = response.headers.get("etag");
+      return revision !== null && isStrongQuotedETag(revision) && revision !== identity.revision;
+    }
+    return response.status === 404 || response.status === 422;
+  } catch {
+    return false;
+  }
 }
 
 /**

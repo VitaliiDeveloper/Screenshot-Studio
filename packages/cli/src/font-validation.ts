@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { extname } from "node:path";
 import { create, type Font, type FontCollection } from "fontkit";
 

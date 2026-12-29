@@ -1,9 +1,9 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 "use client";
 
 import { useEffect } from "react";
 import { createShapeElement, createTextElement, preferredAuthoringFont } from "@screenshot-studio/core/model";
-import type { ResourceDialog, WorkspacePanel } from "@web/lib/editor/editor-workspace";
+import type { ResourceDialog, ResourceDialogState, WorkspacePanel } from "@web/lib/editor/editor-workspace";
 import { editorStore } from "@web/lib/editor/editor-store";
 import { mutateAndSave } from "@web/lib/editor/mutate-and-save";
 
@@ -240,7 +240,7 @@ export function useEditorEscapeRouting({
   setPanel,
   closeInspector,
 }: {
-  dialog: ResourceDialog | null;
+  dialog: ResourceDialogState | null;
   localeDialogOpen: boolean;
   panel: WorkspacePanel | null;
   overlay: boolean;

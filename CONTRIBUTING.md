@@ -73,7 +73,7 @@ To build and install local packages from a checkout:
 pnpm build:cli-package
 pnpm --dir packages/cli/package pack
 pnpm --dir packages/editor/package pack
-pnpm add --global ./packages/cli/package/screenshot-studio-cli-0.3.1.tgz ./packages/editor/package/screenshot-studio-editor-0.3.1.tgz
+pnpm add --global ./packages/cli/package/screenshot-studio-cli-0.4.0.tgz ./packages/editor/package/screenshot-studio-editor-0.4.0.tgz
 ```
 
 Building or verifying a local package does not create an npm publication, Git tag, GitHub release,
@@ -97,7 +97,7 @@ it in a browser from a clone. The image below is a snapshot and may lag behind t
 - `packages/editor` — the published package that carries the built editor web host.
 - `apps/web` — Projects, Project details, Workspace, API routes, and the shared `/render` target.
 - `fixtures` — sample and behavior-specific regression projects.
-- `examples` — portable connected and RTL living projects.
+- `examples` — editable before and after sets, a connected panorama, and an RTL project.
 - `skills` — the optional agent skill.
 - `e2e` — focused Playwright/Vitest workflow and render-parity gates.
 - `docs` — user guides, plus durable architecture, interaction, testing, safety, and release
@@ -111,7 +111,7 @@ and CLI pixels on the shared browser renderer.
 
 1. Open an issue for behavior that changes the schema, renderer, export, or documented product contract.
 2. Keep the patch to one concern and add the smallest practical regression test.
-3. Add `SPDX-License-Identifier: Apache-2.0` to new authored `.ts`, `.tsx`, and `.mjs` source files.
+3. Add `SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0` to new authored `.ts`, `.tsx`, and `.mjs` source files.
    Do not add text headers to JSON, media, vendored/generated files, lockfiles, or third-party fonts.
 4. Start with the narrow package test that covers the changed behavior. Add or run an exact E2E
    file only when that behavior requires a real browser, render host, or packed consumer. Do not run
@@ -136,6 +136,11 @@ Commit subjects use `feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `build:`, `c
 
 ## License
 
-The project is licensed under Apache-2.0. Unless you explicitly state otherwise, a contribution
-intentionally submitted for inclusion is provided under that same license, as described in
-`LICENSE`. Preserve applicable notices and keep third-party license texts with their assets.
+Read section 6 of the [Screenshot Studio Community License 1.0](LICENSE) before submitting
+changes. Anyone can build, modify and test the project to contribute, including people at
+companies. That permission only covers contribution work.
+
+You keep ownership of your contribution. By submitting it for inclusion you grant Vitalii
+Lavreniuk the rights to modify, distribute, sublicense and sell it as part of Screenshot Studio
+and its derivatives, including under commercial terms. Make sure you have the right to grant
+these permissions, including any employer approval. Preserve third-party licenses and notices.

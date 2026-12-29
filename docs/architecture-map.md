@@ -70,7 +70,7 @@ flowchart TB
             direction LR
             APROJ["project · project-session<br/>instance · recent-projects<br/>project-library"]
             ALIFE["project-create · -import<br/>-delete · -archive"]
-            ARES["asset(s) · fonts · system-fonts<br/>templates · themes<br/>capture-import · store-specs"]
+            ARES["artwork · asset(s) · fonts · system-fonts<br/>templates · themes<br/>capture-import · store-specs"]
             AOUT["export · upload<br/>store-credentials"]
             AAG["agents/"]
         end
@@ -145,8 +145,8 @@ source: it is the separately published package that carries the built web host, 
 | Pages | `app/home/`, `app/editor/`, `app/render/`, `app/render-page.js/`, `app/fonts/` | Launcher, Workspace route, routes serving the shared render page and the built-in renderer fonts |
 | UI | `components/` | Editor shell, canvas, inspector, dialogs (including `StoresDialog.tsx` for store ids and keys and `StoreUploadDialog.tsx` for the Google Play, App Store Connect, and Microsoft Store upload review), agent panel, project launcher, primitives ([editor.md](editor.md)) |
 | Client state | `lib/editor/`, `lib/clients/` | Zustand store and history, typed API callers |
-| API | `app/api/`, `proxy.ts` | Loopback-only routes for projects, resources, export, store keys (`store-credentials/`), upload (`upload/`, `upload/plan/`), agents |
-| Request guard | `proxy.ts`, `lib/api-request-guard.server.ts`, `lib/api-error-response.server.ts`, `lib/json-*.ts`, `lib/http-etag.ts`, `lib/project-ids.ts` | Loopback and same-origin guard, JSON, ETag, and project id helpers ([§4](architecture.md#4-project-sources-sessions-and-persistence)) |
+| API | `app/api/`, `proxy.ts` | Loopback-only routes for projects, resources, [optional artwork previews](agents.md#optional-artwork), export, store keys (`store-credentials/`), upload (`upload/`, `upload/plan/`), agents |
+| Request guard | `proxy.ts`, `lib/api-request-guard.server.ts`, `lib/api-error-response.server.ts`, `lib/bounded-body.server.ts`, `lib/json-*.ts`, `lib/http-etag.ts`, `lib/project-ids.ts` | Loopback and same-origin guard, bounded streams, JSON, ETag, and project id helpers ([§4](architecture.md#4-project-sources-sessions-and-persistence)) |
 | Sessions | `lib/session/` | Active session, request fence, Project Library, recents ([§4](architecture.md#4-project-sources-sessions-and-persistence)) |
 | Managed projects | `lib/managed-projects/` | Managed catalog, lifecycle, archive, import |
 | Server resources | `lib/project-asset*.server.ts`, `lib/system-fonts.server.ts`, `lib/storage-lock.server.ts`, `lib/private-json-document.server.ts` | Asset serving, system fonts, storage lock, private JSON documents |
@@ -162,4 +162,4 @@ source: it is the separately published package that carries the built web host, 
 | `fixtures/`, `examples/` | Sample and regression projects, usage examples |
 | `e2e/` | Browser, parity, and packed-CLI tests ([testing.md](testing.md)) |
 | `scripts/`, `.github/workflows/` | Build, package, release audit, CI ([releasing.md](releasing.md)) |
-| `site/` | Static landing page; `pnpm site:build` copies it with the display font and the README's Make it sell image into `dist/site` ([testing.md](testing.md#ci-policy)) |
+| `site/` | Static landing page; `pnpm site:build` copies it with the display font and the desktop and mobile agent examples into `dist/site` ([testing.md](testing.md#ci-policy)) |

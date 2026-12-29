@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { describe, expect, it, vi } from "vitest";
 import { runCaptureCommand } from "./capture-command.js";
 import { STORE_SPECS_PATH, context, ok } from "./capture-command-test-support.js";

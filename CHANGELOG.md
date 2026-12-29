@@ -6,6 +6,48 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-29
+
+### Added
+
+- **Compare concepts first** lets you review two or three creative directions before editing.
+  Use Claude Code on macOS, or Claude Code or Codex with working Bubblewrap on Linux.
+  Claude Code also requires the absence of a managed MCP configuration. When comparison
+  is unavailable, **Send** starts a direct edit. [See the setup guide](docs/agents.md#make-screenshots-that-sell).
+- **Illustrate with Codex** can turn a brief and product captures into a set with separate
+  artwork, text and screenshot layers. You can also reuse project images or approve an
+  [optional paid artwork preview](docs/agents.md#preview-one-image-with-the-openai-api).
+- Studio Serif, Condensed and Rounded add three offline headline styles to the editor and CLI.
+- The CLI and MCP can rename projects and screens and change a locale’s direction in place.
+  Keep the original geometry or mirror the layout when switching direction.
+- The [Paceway walkthrough](docs/agents.md#follow-the-paceway-demo) follows a Web campaign
+  from an agent edit through manual cropping, German localization and four PNG exports.
+  [Cove, Folio and Paceway](docs/agents.md#from-app-screens-to-store-screenshots) include
+  editable projects and before-and-after comparisons.
+
+### Changed
+
+- New distributions use the [Screenshot Studio Community License 1.0](LICENSE).
+  Individuals and companies of up to 3 people can work on their own apps for free, including paid
+  apps. Larger companies and client work require a paid business license. Earlier Apache-2.0
+  grants, including those for the published 0.3.1 packages, remain in effect.
+- The Screenshot Studio skill now covers landing pages and product launches alongside store
+  listings. The setup guides explain when to use the skill, the editor’s Agent panel or MCP.
+- **Make it sell** pairs headlines with visible product details. **Run critic** checks what
+  stands out at thumbnail size. Choose which findings to apply and review the new export.
+
+### Fixed
+
+- Finishing or stopping a concept comparison preserves changes saved by another editor,
+  the CLI or an MCP client. The comparison also preserves the previous Undo snapshot.
+- **Upload to store** stays hidden after Web-only layout exports, Web Share exports and
+  exports with no files. After an external project change, export a fresh PNG bundle.
+  Mixed layouts still offer review for the whole layout, even with only Web files selected.
+- The editor clears stale selections when elements are removed.
+- New platform and device families normally start in **Sync sizes**. Adding or importing
+  the first primary screen in a new locale uses **Separate** if any existing locale in that
+  family uses it. Cloning a locale keeps the source locale’s mode.
+
 ## [0.3.1] - 2026-12-24
 
 ### Added
@@ -294,7 +336,8 @@ First public release: the Screenshot Studio editor and CLI in one npm package.
   automatic network calls are the Chromium download you approve and an optional daily update
   check that `SCREENSHOTS_NO_UPDATE_CHECK=1` turns off.
 
-[Unreleased]: https://github.com/VitaliiDeveloper/Screenshot-Studio/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/VitaliiDeveloper/Screenshot-Studio/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/VitaliiDeveloper/Screenshot-Studio/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/VitaliiDeveloper/Screenshot-Studio/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/VitaliiDeveloper/Screenshot-Studio/tree/v0.3.0
 [0.2.0]: https://github.com/VitaliiDeveloper/Screenshot-Studio/releases/tag/v0.2.0

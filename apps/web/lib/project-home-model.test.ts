@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { describe, expect, it } from "vitest";
 import type { Project } from "@screenshot-studio/core/model";
 import { DEFAULT_STORE_SPECS, type StoreSpecs } from "@screenshot-studio/core/export";
@@ -297,7 +297,7 @@ describe("buildProjectHomeSummary", () => {
       specs,
     });
 
-    expect(writable.actions.find((action) => action.id === "store-image-export")).toMatchObject({ enabled: true, label: "Export store images" });
+    expect(writable.actions.find((action) => action.id === "store-image-export")).toMatchObject({ enabled: true, label: "Export screenshots" });
     expect(writable.actions.find((action) => action.id === "project-archive-export")).toMatchObject({ enabled: true, label: "Export project archive" });
     expect(writable.actions.find((action) => action.id === "permanently-delete-project")).toMatchObject({
       enabled: true,

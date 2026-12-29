@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -103,6 +103,8 @@ describe("ExportDialog", () => {
       expect(markup).toContain(label);
       expect(markup).toContain(`${target.width} × ${target.height}`);
     }
+    expect(markup).toContain("Destinations · export sizes");
+    expect(markup).toContain("PNG bundle");
     expect(markup).toContain("1206 × 2622");
     expect(markup).toMatch(/type="checkbox"[^>]*checked=""[^>]*\/><span[^>]*>uk<\/span>/u);
     expect(markup).toContain("apple/iphone/locale-en/size-6.3/01-iphone-6.3.png");

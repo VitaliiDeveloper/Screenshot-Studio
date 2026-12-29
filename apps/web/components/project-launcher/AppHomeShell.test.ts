@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { createElement } from "react";
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -25,7 +25,7 @@ const claude: AgentStatus = {
   state: "ready", authMode: "subscription", policy, consented: null,
   models: [{ id: "claude-sonnet-5-5", label: "Sonnet 5.5" }, { id: "claude-haiku-5-5", label: "Haiku 5.5" }],
   efforts: [{ id: "medium", label: "Medium" }, { id: "high", label: "High" }], defaultEffort: "high",
-  setupUrl: "https://code.claude.com/docs/en/setup", signInCommand: "claude", platformReason: null,
+  setupUrl: "https://code.claude.com/docs/en/setup", signInCommand: "claude", platformReason: null, canCompare: true,
 };
 const signedOut: AgentStatus = {
   ...claude, id: "codex", name: "Codex", state: "not-signed-in", models: [], efforts: [], defaultEffort: null,
@@ -97,7 +97,7 @@ describe("AppHomeShell", () => {
 
     expect(markup.match(/<h1/g)).toHaveLength(1);
     expect(markup).toContain("Screenshot Studio");
-    expect(markup).toContain("Turn product moments into store-ready stories.");
+    expect(markup).toContain("From product screenshots to marketing visuals.");
     expect(markup).toContain('aria-label="Project actions"');
     expect(markup).toContain("New project");
     expect(markup).toContain("Import");

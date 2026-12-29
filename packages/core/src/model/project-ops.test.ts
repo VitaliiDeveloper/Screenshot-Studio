@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { describe, expect, it } from "vitest";
 import { isScreenPlacement as isScreenPlacementFromModel } from "./index.js";
 import { slugify as manifestSlugify } from "./project-manifest.js";
@@ -25,6 +25,7 @@ import {
 } from "./project-ops.js";
 import { createTextElement } from "./factories.js";
 import { sampleProject } from "./project-ops-test-fixtures.js";
+import { missingLocaleScreens } from "./project-locale-ops.js";
 import { setOutputFamilyScreenSetMode } from "./project-output-ops.js";
 import type { GroupElement } from "./schema.js";
 import { slotCounterpart } from "./screen-set-policy.js";
@@ -69,6 +70,9 @@ describe("project-ops", () => {
       artboard: { width: 2048, height: 2732 },
     });
     expect(project.layouts[0]!.mode).toBe("connected");
+    expect(project.layouts[0]!.screenSetPolicies).toEqual([
+      { platform: "apple", device: "ipad", locale: "uk", mode: "synchronized" },
+    ]);
     expect(project.layouts[0]!.screens.at(-1)).toMatchObject({
       id: "ipad-hero",
       platform: "apple",
@@ -112,6 +116,62 @@ describe("project-ops", () => {
 
     expect(sameLocale.layouts[0]!.screens.at(-1)!.direction).toBe("rtl");
     expect(newLocale.layouts[0]!.screens.at(-1)!.direction).toBe("ltr");
+  });
+
+  it("addScreenToProject synchronizes a new locale when all sibling locales are synchronized", () => {
+    const source = setOutputFamilyScreenSetMode(sampleProject(), "default", "hero", "synchronized");
+    const german = addScreenToProject(source, "default", {
+      id: "german-hero", platform: "apple", device: "iphone", locale: "de",
+      artboard: { width: 1320, height: 2868 },
+    });
+    const french = addScreenToProject(german, "default", {
+      platform: "apple", device: "iphone", locale: "fr", artboard: { width: 1320, height: 2868 },
+    });
+
+    expect(french.layouts[0]!.screenSetPolicies).toEqual([
+      { platform: "apple", device: "iphone", locale: "en", mode: "synchronized" },
+      { platform: "apple", device: "iphone", locale: "de", mode: "synchronized" },
+      { platform: "apple", device: "iphone", locale: "fr", mode: "synchronized" },
+    ]);
+  });
+
+  it("addScreenToProject keeps a new locale separate when sibling modes differ", () => {
+    const source = setOutputFamilyScreenSetMode(sampleProject(), "default", "hero", "synchronized");
+    const german = addScreenToProject(source, "default", {
+      id: "german-hero", platform: "apple", device: "iphone", locale: "de",
+      artboard: { width: 1320, height: 2868 },
+    });
+    const mixed = setOutputFamilyScreenSetMode(german, "default", "german-hero", "independent");
+    const french = addScreenToProject(mixed, "default", {
+      platform: "apple", device: "iphone", locale: "fr", artboard: { width: 1320, height: 2868 },
+    });
+    expect(french.layouts[0]!.screenSetPolicies).toEqual(mixed.layouts[0]!.screenSetPolicies);
+  });
+
+  it("addScreenToProject preserves Separate and reports missing sizes for a new locale beside a legacy family", () => {
+    const { project, variant } = ensureStoreTargetVariant(sampleProject(), "default", "hero", {
+      id: "6.5", width: 1284, height: 2778,
+    });
+    const layout = addScreenToProject(project, "default", {
+      platform: "apple", device: "iphone", locale: "de", artboard: { width: 1320, height: 2868 },
+    }).layouts[0]!;
+    expect(layout).not.toHaveProperty("screenSetPolicies");
+    expect(missingLocaleScreens(layout)).toContainEqual(
+      expect.objectContaining({ sourceScreenId: variant.id }),
+    );
+  });
+
+  it("addScreenToProject keeps an existing standalone exact-size family separate", () => {
+    const source = sampleProject();
+    source.layouts[0]!.screens = [{
+      ...source.layouts[0]!.screens[0]!, id: "exact-hero", storeTargetId: "6.5",
+    }];
+    const layout = addScreenToProject(source, "default", {
+      platform: "apple", device: "iphone", locale: "en", artboard: { width: 1320, height: 2868 },
+    }).layouts[0]!;
+
+    expect(layout).not.toHaveProperty("screenSetPolicies");
+    expect(layout.screens[0]).toMatchObject({ id: "exact-hero", storeTargetId: "6.5" });
   });
 
   it("addScreenToProject gives synchronized variants their own layer ids, paired by position", () => {
@@ -378,6 +438,14 @@ describe("project-ops", () => {
     expect(rtl.layouts[0]!.screens[0]!.background).toMatchObject({ angle: 150 });
     expect(setLocaleDirection(rtl, "default", "en", "rtl")).toEqual(rtl);
 
+    const corrected = setLocaleDirection(source, "default", "en", "rtl", { preserveGeometry: true });
+    const original = source.layouts[0]!.screens[0]!;
+    expect(corrected.layouts[0]!.screens[0]).toEqual({
+      ...original,
+      direction: "rtl",
+      elements: [original.elements[0], { ...original.elements[1], align: "right" }],
+    });
+
     const restored = structuredClone(source);
     Object.assign(restored.layouts[0]!.screens[0]!.elements[0]!, {
       x: expect.closeTo(100, 9),
@@ -414,6 +482,14 @@ describe("project-ops", () => {
     expect(grouped.children[0]).toMatchObject({ x: 180, align: "right" });
     expect(grouped.children[1]).toMatchObject({ x: 40, assetUrl: "assets/shot.png", fit: "contain" });
     expect(setLocaleDirection(rtl, "default", "en", "ltr")).toEqual(source);
+
+    const options = { preserveGeometry: true };
+    const corrected = setLocaleDirection(source, "default", "en", "rtl", options);
+    expect(corrected.layouts[0]!.screens[0]!.elements[0]).toMatchObject({
+      x: 100, children: [{ x: 20, align: "right" }, { x: 180 }],
+    });
+    expect(setLocaleDirection(corrected, "default", "en", "rtl", options)).toBe(corrected);
+    expect(setLocaleDirection(corrected, "default", "en", "ltr", options)).toEqual(source);
   });
 
   it("cloneLocaleSet can bake a target direction while preserving the source", () => {

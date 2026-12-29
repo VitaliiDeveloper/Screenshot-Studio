@@ -1,201 +1,124 @@
-                                 Apache License
-                           Version 2.0, January 2004
-                        http://www.apache.org/licenses/
+Screenshot Studio Community License 1.0
 
-   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+Copyright 2026 Vitalii Lavreniuk and Screenshot Studio contributors
+Licensor: Vitalii Lavreniuk
+Business licensing and other permissions: lavreniuk.vitalii@gmail.com
 
-   1. Definitions.
+1. Scope
 
-      "License" shall mean the terms and conditions for use, reproduction,
-      and distribution as defined by Sections 1 through 9 of this document.
+"Software" means the Screenshot Studio source code, builds, editor, CLI,
+server, automation, agent skills, documentation and other project materials
+that accompany these terms, subject to the exclusions in section 7. These
+terms apply to the copy you received with them. Anyone may view and study
+the public source. If you do not accept these terms, do not exercise rights
+under this license. No rights are granted except as expressly stated.
 
-      "Licensor" shall mean the copyright owner or entity authorized by
-      the copyright owner that is granting the License.
+2. Free use
 
-      "Legal Entity" shall mean the union of the acting entity and all
-      other entities that control, are controlled by, or are under common
-      control with that entity. For the purposes of this definition,
-      "control" means (i) the power, direct or indirect, to cause the
-      direction or management of such entity, whether by contract or
-      otherwise, or (ii) ownership of fifty percent (50%) or more of the
-      outstanding shares, or (iii) beneficial ownership of such entity.
+If you are an individual working independently on your own projects, the
+Licensor grants you a free, worldwide, non-exclusive, non-transferable
+license to download, build, install, run and privately modify the Software
+for those projects. You may make the copies needed for these activities.
 
-      "You" (or "Your") shall mean an individual or Legal Entity
-      exercising permissions granted by this License.
+You may sell your own apps, earn advertising or subscription revenue and
+publish the resulting screenshots. You may operate as a sole proprietor in
+your own name. There is no revenue limit. The project must be yours alone,
+and you must be acting for yourself, outside any organization, team,
+employment or client engagement. Having a job does not disqualify you from
+using this license for your independent projects.
 
-      "Source" form shall mean the preferred form for making modifications,
-      including but not limited to software source code, documentation
-      source, and configuration files.
+The same free license covers a company, organization or team of up to 3 people
+for its own projects, with no revenue limit. Its owners, employees and members
+may use the Software for those projects. Count everyone who currently owns,
+works for, contracts for or belongs to it, whether or not they use the
+Software. Include its affiliates, meaning entities that control it, are
+controlled by it or share its control. A team inside a larger organization
+counts as that whole organization. If the count goes above 3, a business
+license is required before any further use.
 
-      "Object" form shall mean any form resulting from mechanical
-      transformation or translation of a Source form, including but
-      not limited to compiled object code, generated documentation,
-      and conversions to other media types.
+3. Paid business use
 
-      "Work" shall mean the work of authorship, whether in Source or
-      Object form, made available under the License, as indicated by a
-      copyright notice that is included in or attached to the work
-      (an example is provided in the Appendix below).
+Use by or for a company, organization or team of more than 3 people, counted
+as in section 2, requires a paid business license in advance. This includes
+internal use. Work for a client also requires one, whatever the size of either
+side, including unpaid work and work by a freelancer or agency. The free
+license cannot cover any of these uses. On request, the Licensor may agree in
+writing to a free trial.
 
-      "Derivative Works" shall mean any work, whether in Source or Object
-      form, that is based on (or derived from) the Work and for which the
-      editorial revisions, annotations, elaborations, or other modifications
-      represent, as a whole, an original work of authorship. For the purposes
-      of this License, Derivative Works shall not include works that remain
-      separable from, or merely link (or bind by name) to the interfaces of,
-      the Work and Derivative Works thereof.
+To obtain a business license, contact the Licensor. A business license takes
+effect only when the Licensor and customer agree in writing on the customer,
+covered versions, authorized users, term and fee, and the agreed fee is paid.
+During that term the Licensor grants the customer a worldwide, non-exclusive,
+non-transferable license for its authorized users to copy, build, install,
+run and privately modify the covered versions for the customer's internal
+projects and to produce outputs for clients. Clients who receive only those
+outputs do not need a license. The other sections of this license still apply
+unless a separate written agreement with the Licensor expressly overrides them.
 
-      "Contribution" shall mean any work of authorship, including
-      the original version of the Work and any modifications or additions
-      to that Work or Derivative Works thereof, that is intentionally
-      submitted to Licensor for inclusion in the Work by the copyright owner
-      or by an individual or Legal Entity authorized to submit on behalf of
-      the copyright owner. For the purposes of this definition, "submitted"
-      means any form of electronic, verbal, or written communication sent
-      to the Licensor or its representatives, including but not limited to
-      communication on electronic mailing lists, source code control systems,
-      and issue tracking systems that are managed by, or on behalf of, the
-      Licensor for the purpose of discussing and improving the Work, but
-      excluding communication that is conspicuously marked or otherwise
-      designated in writing by the copyright owner as "Not a Contribution."
+4. Automation and outputs
 
-      "Contributor" shall mean Licensor and any individual or Legal Entity
-      on behalf of whom a Contribution has been received by Licensor and
-      subsequently incorporated within the Work.
+You may use the CLI, MCP server, agents, scripts and CI on your behalf within
+your permitted use. You may not give others access to the Software this way.
 
-   2. Grant of Copyright License. Subject to the terms and conditions of
-      this License, each Contributor hereby grants to You a perpetual,
-      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
-      copyright license to reproduce, prepare Derivative Works of,
-      publicly display, publicly perform, sublicense, and distribute the
-      Work and such Derivative Works in Source or Object form.
+The Licensor claims no ownership of your inputs or outputs. You may use,
+publish, deliver and sell your own project files, exported images and reports
+from permitted use, including after the license ends. You may share the
+generated guides and supporting files included in those outputs as part of
+the project or report. This does not grant rights to distribute the Software
+itself or to use third-party content without permission.
 
-   3. Grant of Patent License. Subject to the terms and conditions of
-      this License, each Contributor hereby grants to You a perpetual,
-      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
-      (except as stated in this section) patent license to make, have made,
-      use, offer to sell, sell, import, and otherwise transfer the Work,
-      where such license applies only to those patent claims licensable
-      by such Contributor that are necessarily infringed by their
-      Contribution(s) alone or by combination of their Contribution(s)
-      with the Work to which such Contribution(s) was submitted. If You
-      institute patent litigation against any entity (including a
-      cross-claim or counterclaim in a lawsuit) alleging that the Work
-      or a Contribution incorporated within the Work constitutes direct
-      or contributory patent infringement, then any patent licenses
-      granted to You under this License for that Work shall terminate
-      as of the date such litigation is filed.
+As an exception, you may keep an unmodified copy of the Screenshot Studio agent
+skill (skills/screenshot-studio) in the repository of a project covered by your
+permitted use, including a public repository, with its license notices intact.
+Anyone who uses that copy needs their own rights under these terms.
 
-   4. Redistribution. You may reproduce and distribute copies of the
-      Work or Derivative Works thereof in any medium, with or without
-      modifications, and in Source or Object form, provided that You
-      meet the following conditions:
+5. Restrictions
 
-      (a) You must give any other recipients of the Work or
-          Derivative Works a copy of this License; and
+Except as section 4 allows or the Licensor separately authorizes in writing,
+you may not:
 
-      (b) You must cause any modified files to carry prominent notices
-          stating that You changed the files; and
+- sell, rent, sublicense, redistribute or make the Software or a modified
+  version available to others, even for free or under another name
+- copy code or other parts of the Software into another product, embed or
+  bundle the Software, or offer its functionality as a hosted service, API,
+  plugin or white-label product
+- remove or obscure license, copyright or attribution notices in the Software
 
-      (c) You must retain, in the Source form of any Derivative Works
-          that You distribute, all copyright, patent, trademark, and
-          attribution notices from the Source form of the Work,
-          excluding those notices that do not pertain to any part of
-          the Derivative Works; and
+Buying a business license alone does not grant any of these rights. No rights
+to trademarks, branding or endorsement are granted.
 
-      (d) If the Work includes a "NOTICE" text file as part of its
-          distribution, then any Derivative Works that You distribute must
-          include a readable copy of the attribution notices contained
-          within such NOTICE file, excluding those notices that do not
-          pertain to any part of the Derivative Works, in at least one
-          of the following places: within a NOTICE text file distributed
-          as part of the Derivative Works; within the Source form or
-          documentation, if provided along with the Derivative Works; or,
-          within a display generated by the Derivative Works, if and
-          wherever such third-party notices normally appear. The contents
-          of the NOTICE file are for informational purposes only and
-          do not modify the License. You may add Your own attribution
-          notices within Derivative Works that You distribute, alongside
-          or as an addendum to the NOTICE text from the Work, provided
-          that such additional attribution notices cannot be construed
-          as modifying the License.
+6. Contributions
 
-      You may add Your own copyright statement to Your modifications and
-      may provide additional or different license terms and conditions
-      for use, reproduction, or distribution of Your modifications, or
-      for any such Derivative Works as a whole, provided Your use,
-      reproduction, and distribution of the Work otherwise complies with
-      the conditions stated in this License.
+Anyone may copy, modify and test the Software solely to prepare and submit
+a contribution to the official Screenshot Studio repository. You may share
+the changes there for review. This exception does not cover production use.
 
-   5. Submission of Contributions. Unless You explicitly state otherwise,
-      any Contribution intentionally submitted for inclusion in the Work
-      by You to the Licensor shall be under the terms and conditions of
-      this License, without any additional terms or conditions.
-      Notwithstanding the above, nothing herein shall supersede or modify
-      the terms of any separate license agreement you may have executed
-      with Licensor regarding such Contributions.
+You retain ownership of your contributions. By intentionally submitting a
+contribution for inclusion under these terms, you confirm that you have the
+right to do so and grant the Licensor a perpetual, worldwide, irrevocable,
+non-exclusive, royalty-free right to use, reproduce, modify, display,
+distribute, sublicense and sell that contribution as part of Screenshot
+Studio and its derivatives under these or other terms, including commercial
+terms. A separate written contribution agreement controls if it differs.
 
-   6. Trademarks. This License does not grant permission to use the trade
-      names, trademarks, service marks, or product names of the Licensor,
-      except as required for reasonable and customary use in describing the
-      origin of the Work and reproducing the content of the NOTICE file.
+7. Other rights and earlier versions
 
-   7. Disclaimer of Warranty. Unless required by applicable law or
-      agreed to in writing, Licensor provides the Work (and each
-      Contributor provides its Contributions) on an "AS IS" BASIS,
-      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
-      implied, including, without limitation, any warranties or conditions
-      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
-      PARTICULAR PURPOSE. You are solely responsible for determining the
-      appropriateness of using or redistributing the Work and assume any
-      risks associated with Your exercise of permissions under this License.
+These terms do not limit rights granted independently by applicable law,
+the hosting platform's terms (including public forks on GitHub), or another
+license. They do not revoke or narrow any Apache License 2.0 grant for
+previously distributed code, including the published v0.3.1 release.
+Third-party components, fonts, media and other separately licensed material
+remain under their own terms. See NOTICE and the accompanying notices.
 
-   8. Limitation of Liability. In no event and under no legal theory,
-      whether in tort (including negligence), contract, or otherwise,
-      unless required by applicable law (such as deliberate and grossly
-      negligent acts) or agreed to in writing, shall any Contributor be
-      liable to You for damages, including any direct, indirect, special,
-      incidental, or consequential damages of any character arising as a
-      result of this License or out of the use or inability to use the
-      Work (including but not limited to damages for loss of goodwill,
-      work stoppage, computer failure or malfunction, or any and all
-      other commercial damages or losses), even if such Contributor
-      has been advised of the possibility of such damages.
+8. Termination and liability
 
-   9. Accepting Warranty or Additional Liability. While redistributing
-      the Work or Derivative Works thereof, You may choose to offer,
-      and charge a fee for, acceptance of support, warranty, indemnity,
-      or other liability obligations and/or rights consistent with this
-      License. However, in accepting such obligations, You may act only
-      on Your own behalf and on Your sole responsibility, not on behalf
-      of any other Contributor, and only if You agree to indemnify,
-      defend, and hold each Contributor harmless for any liability
-      incurred by, or claims asserted against, such Contributor by reason
-      of your accepting any such warranty or additional liability.
+Your rights under this license end if you breach its terms or, for a business
+license, when its agreed term ends. Stop using the Software under those rights
+and delete copies held solely under them. Sections 4 (rights in outputs),
+5, 6 (rights in contributions), 7 and 8 survive termination.
 
-   END OF TERMS AND CONDITIONS
-
-   APPENDIX: How to apply the Apache License to your work.
-
-      To apply the Apache License to your work, attach the following
-      boilerplate notice, with the fields enclosed by brackets "[]"
-      replaced with your own identifying information. (Don't include
-      the brackets!)  The text should be enclosed in the appropriate
-      comment syntax for the file format. We also recommend that a
-      file or class name and description of purpose be included on the
-      same "printed page" as the copyright notice for easier
-      identification within third-party archives.
-
-   Copyright [yyyy] [name of copyright owner]
-
-   Licensed under the Apache License, Version 2.0 (the "License");
-   you may not use this file except in compliance with the License.
-   You may obtain a copy of the License at
-
-       http://www.apache.org/licenses/LICENSE-2.0
-
-   Unless required by applicable law or agreed to in writing, software
-   distributed under the License is distributed on an "AS IS" BASIS,
-   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   See the License for the specific language governing permissions and
-   limitations under the License.
+To the extent permitted by applicable law, the Software is provided as is,
+without warranties of any kind, including merchantability, fitness for a
+particular purpose and non-infringement. To that extent the Licensor and
+contributors are not liable for damages arising from the Software or its use.
+Nothing here excludes liability or rights that cannot lawfully be excluded.

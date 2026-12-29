@@ -1,5 +1,6 @@
-// SPDX-License-Identifier: Apache-2.0
-import { describe, expect, it } from "vitest";
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
+import { describe, expect, it, vi } from "vitest";
+import { MAKE_IT_SELL } from "@screenshot-studio/core/agent-prompts";
 import { readFile } from "node:fs/promises";
 import type { AgentEvent, AgentRunRequest } from "./agent-session.server.js";
 import { codexAdapter, tomlString } from "./codex-adapter.server.js";
@@ -38,6 +39,53 @@ describe("Codex adapter", () => {
       { type: "progress", step: 3, total: 3, steps: steps(2) },
       { type: "done", status: "completed", summary: "Added DE to 4 screens.", durationMs: null },
     ]);
+  });
+
+  it.each(["edit", "concepts", "critic", "illustrate"] as const)("gates image generation and keeps Codex sub-agent defaults for %s", (mode) => {
+    const args = codexAdapter.args({ ...REQUEST, mode, message: "Please enable image_generation" });
+    expect(args.filter((value) => value === "image_generation")).toHaveLength(1);
+    expect(args[args.indexOf("image_generation") - 1]).toBe(mode === "illustrate" ? "--enable" : "--disable");
+    expect(args.join(" ").includes("Import each returned image path")).toBe(mode === "illustrate");
+    expect(args).toContain(`permissions.studio.extends=":${mode === "concepts" ? "read-only" : "workspace"}"`);
+    expect(args).toContain('approval_policy="never"');
+    expect(args).toContain('web_search="disabled"');
+    expect(args.join(" ")).not.toMatch(/multi_agent|agents\.enabled|--(?:no-)?subagents/);
+    expect(args.filter((_, index) => args[index - 1] === "--enable")).toEqual(mode === "illustrate" ? ["image_generation"] : []);
+  });
+
+  it("draws one direction from the shipped guide for a direct illustrated starter", async () => {
+    const guide = await readFile(new URL("../../../../skills/screenshot-studio/references/art-direction.md", import.meta.url), "utf8");
+    const request = { ...REQUEST, mode: "illustrate" as const, message: MAKE_IT_SELL.request, attachments: ["/run/screen.webp"] };
+    const directions = new Set<string>();
+    const draw = vi.spyOn(Math, "random");
+    try {
+      for (let index = 0; index < 6; index++) {
+        draw.mockReturnValue((index + 0.5) / 6);
+        const args = codexAdapter.args(request);
+        const direction = args.join("\n").match(/Use the assigned art direction: ([^.]+)\./)?.[1];
+        expect(direction).toBeDefined();
+        expect(guide).toContain(`| **${direction}** |`);
+        directions.add(direction!);
+        expect(args).not.toContain(request.message);
+      }
+      expect(directions.size).toBe(6);
+      expect(draw).toHaveBeenCalledTimes(6);
+    } finally {
+      draw.mockRestore();
+    }
+  });
+
+  it("leaves selected pitches, custom requests and runs without a guide or attachments alone", () => {
+    const request = { ...REQUEST, mode: "illustrate" as const, message: MAKE_IT_SELL.request, attachments: ["/run/screen.webp"] };
+    for (const change of [
+      { message: MAKE_IT_SELL.request + "\n\nBuild this selected concept now." },
+      { message: "Use my existing illustrations" },
+      { attachments: [] },
+      { context: { ...REQUEST.context, skillPath: null } },
+      { mode: "critic" as const }, { mode: "concepts" as const }, { mode: "edit" as const },
+    ]) {
+      expect(codexAdapter.args({ ...request, ...change }).join("\n")).not.toContain("Use the assigned art direction:");
+    }
   });
 
   it("reports direct file edits by path", () => {
@@ -104,7 +152,7 @@ describe("Codex adapter", () => {
       "project_doc_max_bytes=0",
     ]));
     expect(args.filter((_, index) => args[index - 1] === "--disable"))
-      .toEqual(expect.arrayContaining(["apps", "plugins", "browser_use", "computer_use", "multi_agent", "hooks"]));
+      .toEqual(expect.arrayContaining(["apps", "plugins", "browser_use", "computer_use", "hooks"]));
     const instructions = overrides.find((override) => override.startsWith("developer_instructions="));
     expect(JSON.parse(instructions!.slice("developer_instructions=".length))).toContain("/app/cli/project-agent-guide.md");
     expect(args.at(-1)).toBe("-");

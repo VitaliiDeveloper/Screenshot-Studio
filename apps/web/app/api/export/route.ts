@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { handleExportPost } from "./handler.js";
 import { withProjectMutationRequest } from "@web/lib/session/project-request-fence.server.js";
 

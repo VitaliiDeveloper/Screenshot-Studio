@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { makeTempRoot } from "@screenshot-studio/core/test-support";
 import type { ActiveManagedProjectCatalogEntry } from "./managed-project-catalog-document.server.js";
 import {

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { chromium, type Browser, type Page } from "playwright";
 import { cpSync, readFileSync, writeFileSync } from "node:fs";
@@ -132,11 +132,11 @@ describe("editor round-trip", () => {
     const page = await browser.newPage({ viewport: { width: 1400, height: 1600 } });
     await page.goto(`${server.url}/editor`, { waitUntil: "load" });
 
+    const canvas = await activeHeroCanvas(page);
     const overview = page.getByTestId("overview-artboards");
     await expect.poll(() => overview.locator("[data-artboard-screen-id]").count())
       .toBe(project().layouts[0].screens.length);
     await page.getByRole("list", { name: "Layers for Hero" }).waitFor({ state: "visible" });
-    const canvas = await activeHeroCanvas(page);
     const box = (await canvas.boundingBox())!;
     const scale = box.width / heroScreen().artboard.width;
 

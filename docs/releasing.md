@@ -1,6 +1,6 @@
 # Release and publication
 
-The `0.3.1` candidate includes two packages at the same version: `@screenshot-studio/cli`
+The `0.4.0` candidate includes two packages at the same version: `@screenshot-studio/cli`
 (commands, render host, render page, fonts) and `@screenshot-studio/editor` (the prebuilt editor web
 host the CLI starts for `screenshots` without a command and for `dev`). Versions up to `0.1.1` were
 the CLI package alone.
@@ -17,15 +17,15 @@ pnpm check:release-candidate
 mkdir -p artifacts
 pnpm --dir packages/cli/package pack --pack-destination ../../../artifacts
 pnpm --dir packages/editor/package pack --pack-destination ../../../artifacts
-npm publish ./artifacts/screenshot-studio-cli-0.3.1.tgz --access public --dry-run --json
-npm publish ./artifacts/screenshot-studio-editor-0.3.1.tgz --access public --dry-run --json
+npm publish ./artifacts/screenshot-studio-cli-0.4.0.tgz --access public --dry-run --json
+npm publish ./artifacts/screenshot-studio-editor-0.4.0.tgz --access public --dry-run --json
 ```
 
 `check:release-candidate` builds the shared standalone host, generates each package's third-party
 notices, packs temporary tarballs of both packages, and audits their files, runtime dependencies,
 licenses, sizes (the CLI under 4 MiB packed, the editor under 64 MiB with its host under 96 MiB),
 portability, shared version, and public documentation. The retained artifacts are
-`artifacts/screenshot-studio-cli-0.3.1.tgz` and `artifacts/screenshot-studio-editor-0.3.1.tgz`. The
+`artifacts/screenshot-studio-cli-0.4.0.tgz` and `artifacts/screenshot-studio-editor-0.4.0.tgz`. The
 final commands are inspection-only: their JSON reports each retained tarball’s npm SHA-512 SRI and
 packed size without publishing it.
 
@@ -37,7 +37,7 @@ Treat a failure as a release blocker; resolving it (upgrade or override) is an o
 ## Verify a clean local installation
 
 ```bash
-pnpm add --global ./artifacts/screenshot-studio-cli-0.3.1.tgz ./artifacts/screenshot-studio-editor-0.3.1.tgz
+pnpm add --global ./artifacts/screenshot-studio-cli-0.4.0.tgz ./artifacts/screenshot-studio-editor-0.4.0.tgz
 screenshots setup
 screenshots init --dir ./my-app-screenshots
 screenshots dev --project ./my-app-screenshots/app-store-screenshots.json
@@ -90,7 +90,10 @@ For the exact commit and artifact proposed for publication:
    launch, and exact-export smoke. After publication, compare it with `npm view … dist.integrity`; do not treat
    a separate SHA-256 checksum as equivalent.
 6. Review `THIRD_PARTY_NOTICES.md`, runtime dependency licenses, current Apple, Google, and
-   Microsoft Store rules, `SECURITY.md`, and the limitations below.
+   Microsoft Store rules, `SECURITY.md`, and the limitations below. Confirm the rights to
+   distribute contributions under both the [community and paid terms](../LICENSE). Use a new
+   version for the first Community License release. The published 0.3.1 packages remain Apache-2.0.
+   Keep the Homebrew tap's license metadata in sync when updating its package pin.
 7. Confirm control of the `@screenshot-studio` npm scope, registry authentication, public access,
    release notes, rollback ownership, and announcement timing.
 
@@ -210,6 +213,17 @@ smoke. If the digest, manifest, or smoke differs, stop promotion and record the 
 overwrite or silently rebuild a published version; use the registry's deprecation mechanism and a
 new reviewed patch version when remediation is required.
 
+### Verify the public walkthrough
+
+After both npm packages are available, follow the [Paceway demo](agents.md#follow-the-paceway-demo)
+from a clean directory. Confirm the editor and CLI are the intended version. Use the public
+GitHub skill installer in a fresh Codex session, check the German edit and compare the four
+exported PNGs with the finished project. The editor chat and the skill must work without MCP.
+
+Once the production site serves the matching demo, verify its video, downloads and agent setup
+links. Use [the production URL](https://screenshot-studio-b1v.pages.dev/) for the GitHub About
+website field when the owner approves the public update. Keep preview URLs out of that field.
+
 ## Homebrew tap
 
 `brew install vitaliideveloper/tap/screenshot-studio` installs the npm tarballs through
@@ -231,6 +245,17 @@ Before pushing, run `brew install --build-from-source`, `brew test`, and `brew a
 for `vitaliideveloper/tap/screenshot-studio`. The formula pins `node@24` and sets
 `SCREENSHOTS_NO_UPDATE_CHECK=1` because the update notice names the npm command. Move the pin to the
 next Node.js LTS before Homebrew deprecates `node@24`.
+
+Keep the formula description consistent with the product, for example
+`Create product marketing screenshots for app stores and the web`.
+Include this optional step in the formula's `caveats` alongside the
+Chromium setup command. Keep agent configuration under the user's control.
+
+```text
+Optional Screenshot Studio skill for external coding agents
+  npx skills add VitaliiDeveloper/Screenshot-Studio --skill screenshot-studio -g
+For MCP client setup, run screenshots mcp --help.
+```
 
 ## Upgrade or uninstall
 

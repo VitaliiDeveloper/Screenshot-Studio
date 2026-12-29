@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { DEFAULT_STORE_SPECS, type StoreSpecs } from "@screenshot-studio/core/export";
 import { Project, getLayout, type Project as ProjectModel } from "@screenshot-studio/core/model";
 import { issue } from "./diagnostics.js";

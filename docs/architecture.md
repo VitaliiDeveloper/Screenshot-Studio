@@ -193,8 +193,11 @@ box's top-left at exactly its source size, clipped to the box and never resample
 centre but keeps its box and insets.
 
 Screen-slot behavior is a layout-local output-family policy keyed by persisted platform, device, and locale.
-New project scaffolds and newly created output families persist `synchronized`; an omitted policy
-still means `independent` for backward compatibility with existing v1 documents. A primary-size screen has no
+New project scaffolds and the first primary screen for a platform/device normally persist `synchronized`.
+When adding or importing the first primary screen for a new locale, it inherits `synchronized` only if all
+existing locales for that platform/device use it. Standalone exact-size templates and promotion targets
+keep their separate policy. An omitted policy means `independent` for backward compatibility with existing
+v1 documents. A primary-size screen has no
 `storeTargetId`; an exact-size screen has one. In independent mode an exact-size screen may use
 `variantOf` to pair with a compatible primary slot, or remain standalone when that size has more
 screens. Removing a primary slot in independent mode preserves its exact-size composition by
@@ -297,9 +300,9 @@ flowchart LR
     UIX["Editor export<br/>POST /api/export"] -->|"pinned Chromium"| RR
     CX["screenshots export / check --render"] -->|"Playwright"| RR
     RR -->|"Stage.toDataURL(pixelRatio)"| PNG["Opaque PNG per target"]
-    PNG --> BUNDLE["Store bundle"]
+    PNG --> BUNDLE["PNG bundle"]
     BUNDLE --> WS["web-share profile"]
-    BUNDLE --> FL["fastlane profile (CLI only)"]
+    BUNDLE --> FL["fastlane profile (CLI and MCP)"]
     BUNDLE --> UP["screenshots upload<br/>Google Play · App Store Connect · Microsoft Store"]
 ```
 
@@ -363,10 +366,10 @@ runs right to left in project order, so a direction change, which mirrors each s
 artboard, mirrors the whole strip and keeps seams continuous without reordering exported or uploaded
 screens: the first screen sits at the strip's right end.
 
-Export profiles are separate from platforms. The default store bundle and optional `web-share`
-profile consume PNGs produced by the shared browser renderer; Web Share only packages those outputs
-with local HTML, CSS, metadata, and an Open Graph image, and is not another pixel renderer. The
-CLI-only `fastlane` profile renames the same store-bundle PNGs into the `fastlane deliver`/`supply`
+Export profiles are separate from platforms. The default `store-bundle` profile (PNG bundle in the editor)
+and `web-share` use PNGs from the shared browser renderer. Web Share packages those outputs
+with local HTML, CSS, metadata, and an Open Graph image. The
+`fastlane` profile, available through the CLI and MCP, renames the same PNGs into the `fastlane deliver`/`supply`
 tree and skips sizes fastlane cannot upload. An unfiltered fastlane export then removes generated
 images the new set no longer contains, inside the same publication guard
 (`packages/cli/src/fastlane-prune.ts`).
@@ -625,10 +628,12 @@ Built-in identities resolve to local renderer-owned bytes in both editor and CLI
 system fallbacks remain rejected because they make output depend on a machine. Google-font requests
 may occur only at add time; later editor rendering and CLI export use local bytes.
 
-The catalog holds two families. Studio Sans (Noto Sans, Latin and Latin-1, weight 400) stays the
+The catalog holds five families. Studio Sans (Noto Sans, Latin and Latin-1, weight 400) stays the
 default text font, so existing documents and new text keep their metrics. Studio Display (static
 Inter Display 4.1 at 400, 600, and 800, covering Latin Extended-A, Cyrillic, and Greek) gives built-in
-Design Packs and screen packs headline weights and those scripts. Built-in packs and templates cannot
+Design Packs and screen packs headline weights and those scripts. Studio Serif (Fraunces),
+Studio Condensed (Barlow Condensed) and Studio Rounded (Nunito) each ship Latin and Latin Extended
+cuts at 800 and reuse Inter Display 800 for Cyrillic and Greek. Built-in packs and templates cannot
 carry font files, and registering a font at apply time would need the network and copy files into the
 project, so the renderer ships these bytes instead. Each built-in identity is a composite family:
 `built-in-fonts.css` adds Noto Sans Arabic and Noto Sans Hebrew faces of the same weight under the
@@ -792,7 +797,9 @@ to the project document. User workflow: [Localization](localization.md).
 `screenshots init` creates the standard directories and a self-contained project-local `AGENTS.md`.
 That guide teaches literal layout, copy, localization, local asset processing, a list-pick-edit
 "choose a style" flow over built-in packs, and schema guardrails without adding provider state or an
-AI dependency. The optional repository skill only discovers or initializes such a project, then defers to its generated guide.
+AI dependency. The optional agent skill discovers or initializes such a project, then uses its
+generated guide for trusted projects or the CLI schema and command help for imported files.
+The CLI package ships the same skill, metadata, bootstrap script, and references as the repository.
 Its `references/` hold the art-direction guide (slide story, copy rules, and a pattern catalog limited
 to existing schema fields, with an export-and-look loop), the read-only critic rubric, and the
 translation workflow over `screenshots translate` (see [localization.md](localization.md)); all are
@@ -871,8 +878,12 @@ read paths; once it is otherwise ready, detection runs the run's permission-prof
 `codex sandbox` twice (a fixed `echo`, and reading a canary in a folder set to `none`) and reports
 `sandbox-unavailable` unless the echo works and the canary stays unread. See
 [agents-windows.md](agents-windows.md). A run in the project folder, at most one per project, receives the user
-message on stdin, and streams normalized events. Completion, cancel, timeout, a SIGTERM or SIGINT to
-the server, or server exit kills its whole process tree. Permanently deleting a managed project stops
+message on stdin, and streams normalized events. Completion, Stop, timeout and server shutdown
+terminate the run's process group on POSIX or use `taskkill /T` on Windows. A process that detached
+into another POSIX group may outlive Stop. On macOS it still inherits the comparison sandbox.
+Linux comparisons run in their own PID namespace. Stop and a dropped request also cancel the
+readiness check before launch, including while a managed project holds its lifecycle lock.
+Permanently deleting a managed project stops
 its run and waits for the verdict before the folder moves, and a run whose folder is gone never writes
 it back. Its instructions name the guide bundled with
 the CLI as the workflow contract and call every project file, `AGENTS.md` and `CLAUDE.md` included,
@@ -899,12 +910,14 @@ flowchart LR
 Dashed arrows are refused paths. The marker is an accident guard, not a security boundary, and the
 key store never sits inside the project folder or its archive.
 
-Codex runs as `codex exec --json` in a permission profile that extends the built-in `:workspace` one
-(writes only to the project folder and temp directories, no network) with approvals set to `never`.
+Codex runs as `codex exec --json` with approvals set to `never`. Its permission profile extends
+`:read-only` for concepts or `:workspace` for edits and reviews (writes only to the project folder
+and temp directories, no network).
 `--sandbox` would override the profile, so the adapter does not pass it, and Codex below the version
 floor reports `unsupported-version`, because the profile was only verified from that version on. It ignores `$CODEX_HOME/config.toml`
 and the execpolicy rules, whose `allow` decisions bypass the sandbox. Web search and the connector,
-plugin, browser, computer-use, memory, hook, and sub-agent features are off. The server reads only
+plugin, browser, computer-use, memory, and hook features are off. The editor leaves sub-agent
+availability to the Codex CLI and model defaults in every run mode. The server reads only
 `cli_auth_credentials_store` from that file (`file` when absent) and passes it to both the readiness
 probe and the run; an `ephemeral` store reports `ephemeral-sign-in`, since another `codex login` would not help. Unlike Claude Code's restricted tools,
 Codex has no command allowlist and can read the whole disk except the `store-credentials/` folders of the
@@ -922,17 +935,18 @@ They travel in the same `POST /api/agents/session` as a multipart body (`agentId
 `effort`, and `image` parts), so the upload has exactly the run's guards: loopback Host, the cookie session's
 `X-Project-Id`, and no client-supplied paths. The body is read through a size cap before it is parsed,
 and each image's type is decided from its leading bytes, never its file name or declared type (`413`
-for size, `400` for type and count; text-only requests stay JSON). Nothing is written until the run
-passes the policy, consent, and readiness gate and has its project slot: then the images are saved as
+for size, `400` for type and count; text-only requests stay JSON). After policy and consent checks,
+the server reserves the project slot. It saves images as
 `1.png`, `2.jpg`, ... (names chosen by the server) in a private folder under
 `<os tmpdir>/screenshot-studio-agent-attachments-<uid>/<server pid>/run-*`, outside every project (the
 root and pid folders must be real directories owned by the user and closed to others, which on
 Windows, where Node cannot read ACLs, means resolving inside the user's profile folder, or the run
 fails instead of writing into a folder another user could have prepared), and that
 folder is deleted when the run ends with any outcome (accepted, rejected, failed, timeout, or Stop),
-after its process tree is dead. Another run never learns that folder's path. A server exit removes its
+including a refusal during the sandbox or readiness check. A server exit removes its
 own folders, and server start (`instrumentation.ts`) removes the numbered folders of servers that no
-longer exist, never a live server's. A text-only request never touches this folder. Codex receives one `--image <file>` per image; Claude Code receives
+longer exist, never a live server's. A comparison also uses this folder for disposable sandbox
+checks, even without attachments. Codex receives one `--image <file>` per image. Claude Code receives
 `--add-dir <run folder>`, since its restricted file tools read only added directories. Both get the
 file paths in their instructions, which name `screenshots asset import <file>` as the only way to
 place an image in the project, and only when the user asks for it. That command reads one regular
@@ -951,7 +965,7 @@ waits for editor writes already in flight to finish (`409 project-busy` after 30
 export), and only then snapshots `app-store-screenshots.json` under the mutation lock; so no editor
 write lands between the snapshot and the verdict. This fence is in-process: a terminal `screenshots`
 CLI writing during a run is not refused, and Undo run drops it like any change after the snapshot.
-After the process tree is dead the server reads the file back through the strict schema, under the
+After an edit or illustrated edit ends, the server reads the file back through the strict schema, under the
 same lock. An invalid or deleted document is written back from the snapshot and the stream carries
 `result: rejected` with the reason and the restored revision before `done: failed`; a valid one
 carries `result: accepted` with the changed screen ids and the new revision, and the snapshot stays
@@ -961,7 +975,7 @@ accepted or rejected, also carries `otherFiles`: the files outside `app-store-sc
 were added, changed, or removed in the project folder during the run, as relative paths (the first 50,
 `AGENTS.md` and `CLAUDE.md` first, since agents started outside the editor read them) with a total count. The server compares
 an `lstat` fingerprint (mode, size, mtime, ctime) of every entry taken right after the snapshot with
-one taken once the process tree is dead; symlinks are recorded, never followed, and the project
+one taken at the end of the run; symlinks are recorded, never followed, and the project
 file's own temp and lock files and `.DS_Store` are skipped. A folder of more than 5,000 entries, or
 one that cannot be read, gives `otherFiles: null`, never a partial list. Changes by the CLI's own
 commands (imported images, fonts, themes, templates, exports) are listed the same way. Neither a
@@ -969,17 +983,75 @@ rejected verdict, Undo run, nor Stop restores these files; the pending outcome k
 review. A run cancelled before launch never touched the project and ends with `done: cancelled` alone. Undo is per run, not
 per change; snapshots live in server memory, so a restart drops a pending undo.
 
-A session request may set `mode: "critic"` (default `edit`; any other value is `400`). The critic
-gets the same agent, sandbox, and tool restrictions, but its instructions point at the skill's
+A session request accepts `edit` (default), `illustrate`, `concepts` and `critic`. Other modes return `400`.
+`GET /api/agents` reports `canCompare` for each ready agent based on the platform and a short
+launcher check. This controls the picker. Each comparison still requires a project-specific check.
+Before a comparison, the server checks that an OS sandbox can read a disposable sample, denies
+write access to it and hides a second sample. The same sandbox wraps the CLI readiness probes and
+the run, including child processes started after a policy change. The server refuses the request
+with `409 comparison-unavailable` if isolation is unavailable. It never falls back to an
+unrestricted launch.
+
+- On macOS, `sandbox-exec` denies writes to the project and its ancestors' directory entries and
+  denies reads and writes to the store key folders. Codex comparison is
+  unavailable because its own sandbox cannot reliably nest inside that profile.
+- On Linux, `/usr/bin/bwrap` creates a PID namespace with a read-only root and project, a writable
+  CLI state directory, private `TMPDIR` and empty read-only mounts over the key folders.
+  A CLI that requires writes elsewhere, such as directly in `/tmp` or the home directory, may fail.
+  Codex keeps its read-only profile and `--ignore-user-config`. No app-server probe is needed.
+- Comparison is unavailable on Windows.
+
+Claude Code runs with `--restricted` and denies MCP tools. Comparisons omit Bash and pass
+`--strict-mcp-config` without `--mcp-config` to skip project, user and plugin MCP servers.
+Claude Code rejects this flag with a system `managed-mcp.json`. The picker and the server
+disable Claude comparison if that file exists or its absence cannot be confirmed. The flag
+stays on even if the policy changes after the check. The adapter retains
+`sandbox.failIfUnavailable`. The outer OS profile applies to the CLI and its descendants,
+including managed hooks.
+
+This protects against accidental filesystem changes by the CLI and its descendants. It assumes
+trusted local software. Network access remains open, and separate services such as system daemons
+operate under their own permissions. On macOS, a pre-existing hard link outside a protected
+directory can still refer to the same data. Project snapshots require a single-link document.
+
+The verdict reports `changed: false`, leaves the previous Undo snapshot alone, and never reads or
+restores the project after the run. The editor reloads after a comparison when the current
+workspace's project file has a different revision, is missing or invalid, or requires migration.
+The probe and follow-up reload share a five-second deadline. Only a matching project ID can
+confirm a missing or invalid file. Background retries also time out to release the save queue
+even while assets are loading. A timeout, temporary server error or change reverted before
+reload keeps the editor's copy and undo history,
+even if the run lost its connection. The client parses two or three titled paragraphs with
+palette and artwork lines into choices. Selecting one
+prepares an editable draft with the original files. The concept text cannot trigger an edit or a
+paid image request by itself.
+
+The critic uses the same agent, sandbox and tool restrictions as an edit. Its instructions point at the skill's
 read-only `references/critic.md` instead of `references/art-direction.md`, and the run is refused
 with `409 critic-unavailable` when that file is missing. The server looks for the skill beside the
-store specs, so the packed CLI ships `SKILL.md` and the three references under `runtime/skills/` (a
+store specs, so the packed CLI ships the skill under `runtime/skills/screenshot-studio/` (a
 custom `--store-specs` path leaves them out). The MCP server's `get_guide` reads the same references
 from the CLI package, whatever the store specs path. Read-only is enforced by the verdict, not by
 the sandbox, because the critic must export to see the set: a critic run that changed or broke
 `app-store-screenshots.json` is restored from its snapshot as `result: rejected`. A critic run never
 drops or replaces the pending outcome of the run it reviews; after such a restore that outcome's
 revision follows the rewritten file, so Undo run still works. Its exports are listed in `otherFiles`.
+
+Only a Codex `illustrate` run enables `image_generation`. Other adapters reject this mode.
+The same sandbox, credential exclusions, rendering broker, validation and undo apply as for
+an ordinary edit. The agent imports its own generated files through the CLI. The server never
+opens a local file named by a model response. Image count and art direction are prompt instructions.
+Choosing a pitch only prepares a draft. Sending the draft authorizes generation for one run.
+
+The optional OpenAI Images API preview is separate from agents. `GET /api/artwork` reports a boolean for
+the current editor server's `SCREENSHOT_STUDIO_OPENAI_API_KEY`. The key stays out of project files,
+agent environments and client responses. `POST /api/artwork` checks origin, project, revision and
+agent activity before releasing the mutation gate. It accepts a bounded, explicitly approved prompt,
+quality and at most one reference. The server decodes the reference into a new PNG without its
+original metadata or filename. It makes one OpenAI Images request with fixed model, size, format
+and count, with redirects and retries disabled. The response is a validated, non-cacheable PNG
+preview. Saving uses the existing conditional `POST /api/assets` import. No provider settings,
+prompts or reference relationships are added to the project schema or renderer.
 
 Agent sandboxes cannot render: `listen` is denied, and with local binding allowed Chromium still dies on a
 denied Mach port. So the editor renders for its run, outside the sandbox, through one inbox folder per

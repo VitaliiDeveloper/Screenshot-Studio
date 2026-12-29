@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 
 /**
  * Ready-made requests that start an agent from an empty chat. The editor's Agent panel suggestions
@@ -11,7 +11,7 @@ export interface StarterRequest {
 
 export const MAKE_IT_SELL: StarterRequest = {
   label: "Make it sell",
-  request: "Redesign this screenshot set so it sells in the store, following the art-direction guide: an art direction drawn from this app, an outcome-first story where each capture proves its headline, and short benefit headlines. Keep my captures and app facts. If my captures cannot prove a slide, build the slides they do prove and tell me which captures to add.",
+  request: "Redesign this screenshot set for its destination. Follow the art-direction guide and draw the style from my product. For Web, show one benefit at the intended page width. For a store listing, lead with the strongest reason to install. Keep my captures and product facts. Write short headlines the captures prove. Build only supported slides and tell me which captures to add.",
 };
 
 export const WRITE_STORE_COPY: StarterRequest = {
