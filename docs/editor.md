@@ -530,9 +530,9 @@ the run lasts, its message shows the agent's plan as steps (`Running · step 2 o
 says `{agent} is editing this project`. Editing pauses for the run: the canvas, Layers, and
 Inspector are inert; Undo, Redo, Export, Issues, the layout menu, the resource dialogs, and Projects
 are disabled; only view keys (`[` `]`, `O`, ⌘J) work. The composer still takes the next request, and Send waits for the
-run to end. Esc keeps closing the panel and never stops a run. **Stop** ends the run and, if it had
-changed the project, undoes it, so `app-store-screenshots.json` is back at its pre-run state; other
-files the run changed stay as it left them.
+run to end. Esc closes the panel and leaves the run active. **Stop** ends the run. For an edit, the editor undoes changes to
+`app-store-screenshots.json` and keeps other files the run changed. Stopping a comparison leaves
+outside edits in place.
 
 **Attach images** gives the agent a reference, mockup, or screenshot as context for that one request.
 The paperclip button (keyboard reachable) opens the file picker, dropping files on the panel shows a
@@ -569,20 +569,27 @@ and **Translate** prefill the composer with an editable request and never send i
 `[locale, such as de]` placeholder to replace); **Critique my set** starts a critic run. The
 `screenshots mcp` prompts send the same requests.
 
-**Make it sell** checks **Compare concepts first** by default. **Compare** asks for two or three
-written pitches in a read-only run. On a computer where an administrator gives Claude Code or Codex
-hooks or MCP servers of their own, the comparison is refused because those could write outside that
-limit; **Retry** then returns the request to the composer, where you can clear the checkbox. Changes
-that the CLI or your own agent make to the project meanwhile are kept, and the editor shows them
-when the run ends. If the file is then missing or invalid, it shows the load error instead, with
-**Retry workspace resources**. Select a pitch to compare palettes and compositions. Choosing an
-image source prepares an editable brief with the original attachments. **Send** starts the edit.
+**Make it sell** checks **Compare concepts first** when the selected agent supports it.
+**Compare** asks for two or three written pitches. On macOS, comparison requires Claude Code.
+On Linux, Claude Code and Codex require a working Bubblewrap sandbox. Windows does not support
+comparison. Claude Code comparison is also unavailable when the computer has a managed MCP
+file or the editor cannot check for it. When the checkbox is absent, **Send** starts a direct edit. If the project-specific
+isolation check fails, **Retry** returns the brief and attachments to the composer. If you have
+already started another request, the editor asks before replacing your draft or attachments.
+
+The editor keeps outside edits made during the run and reloads when it confirms a change
+afterward. A missing or invalid file shows the load error with **Retry workspace resources**.
+If the check or reload times out or the server returns a temporary error, the editor keeps the
+current copy and its undo history. You can continue editing and saving.
+
+Select a pitch to compare palettes and compositions. Choosing an image source prepares an editable
+brief with the original attachments. **Send** starts the edit.
 Clear the checkbox to edit directly. A reply without recognizable options stays visible as text.
 Once a reload has dropped attachments, start a new comparison with the originals.
 
 **Illustrate with Codex** appears on illustrated pitches when Codex is ready. Choosing it switches
 the editor to Codex and checks the option in the composer. To skip the pitches, select Codex,
-clear **Compare concepts first** and check **Illustrate with Codex**. Review the attachments before
+clear **Compare concepts first** if shown and check **Illustrate with Codex**. Review the attachments before
 sending. The image tool uses your Codex allowance for that edit and is off again for the next one.
 [How illustrated edits work](agents.md#optional-artwork).
 

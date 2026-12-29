@@ -198,9 +198,13 @@ catalog lifecycle filtering, activation-route recording, and lock ordering stay 
 Run `pnpm exec vitest run apps/web/components/agent-panel/creative-concepts.test.ts apps/web/app/api/artwork/route.test.ts`
 for concept parsing, provider boundaries and image validation. The editor journey in
 `e2e/agent-chat.test.ts` uses fake agent replies and intercepts the artwork route. It covers the
-read-only pitch, selected brief, handoff to Codex, one-edit generation, critic, per-request
-confirmation, preview, discard and reuse. Run the Codex adapter and agent session outcome tests
-for mode isolation and Undo. For a live screenshots-only test, use a blank project and attach
+per-agent comparison controls, read-only pitch, selected brief, handoff to Codex, one-edit generation,
+critic, per-request confirmation, preview, discard and reuse. It also checks Retry with a new draft,
+Undo and saving after an interrupted comparison (including a stalled probe, a stalled or failed
+reload and a reverted change), and
+switching projects during a pending revision check.
+Run `pnpm exec vitest run apps/web/lib/agents/agent-comparison-sandbox.server.test.ts`
+for OS isolation with fake CLIs. For a live screenshots-only test, use a blank project and attach
 only the captures. Check the original files against the archive and inspect each image layer.
 These checks use no API credits. In a live comparison, hold captures, existing illustrations, model
 and effort constant. Save the first export separately before applying the critic's findings.
@@ -289,7 +293,7 @@ shared renderer, or size-variant reflow changes.
 ## CI policy
 
 Feature pull requests into `dev` run only lint, typecheck, and unit tests on Linux and Windows,
-the CLI unit tests on macOS, a parse of the PowerShell entry points, the production dependency audit, plus the golden gallery when they change its own files and the
+the CLI and comparison tests on macOS, a parse of the PowerShell entry points, the production dependency audit, plus the golden gallery when they change its own files and the
 `test:e2e:parity:foundation` leaf group when they change a render path (below). Unit tests that
 depend on POSIX permission bits, `O_NOFOLLOW`, or agent runs skip on Windows; build expected paths
 with `node:path` instead of writing `/` separators. The rest of browser E2E, coverage, and the
@@ -301,7 +305,9 @@ comment-based `.SYNOPSIS` and `.DESCRIPTION` help (what `Get-Help` shows; the sc
 parameters, so that is their only help mode). It reads the syntax tree only: running the scripts
 would install dependencies, start the editor, or delete caches. The `test-cli-macos` job runs
 `pnpm test:cli` on `macos-latest`, because store key folder permissions and file publication take
-branches on darwin that Linux and Windows never reach.
+branches on darwin that Linux and Windows never reach. It also exercises comparison isolation,
+cancellation and outcomes under `sandbox-exec`. The Linux `test` job installs Bubblewrap and
+requires a working PID namespace and read-only mount before running the unit tests.
 
 The `audit` job in `ci.yml` runs `pnpm check:vulnerabilities` (`pnpm audit --prod --audit-level
 high`) on every pull request into `dev` or `main`. It reads only the lockfile, so it needs no

@@ -153,7 +153,8 @@ requires an MCP connection.
 
 For a store listing, try [this five-screen brief](docs/agents.md#try-a-first-request).
 
-In the [visual editor](#with-the-editor), **Make it sell** lets you compare two or three creative directions before editing.
+In the [visual editor](#with-the-editor), **Make it sell** offers a comparison of two or three creative directions
+when the selected agent supports [read-only comparison](docs/agents.md#make-screenshots-that-sell).
 Have only screenshots? Select **Illustrate with Codex** to generate original art and build the set
 in one edit using your signed-in Codex CLI. You can also use captures alone, supply illustrations
 or [preview one image through the optional API](docs/agents.md#optional-artwork).

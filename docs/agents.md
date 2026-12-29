@@ -238,10 +238,13 @@ validation checks. **Undo run** restores the project file from the snapshot take
 
 1. Open a new chat in the Agent panel. Choose **Make it sell**, attach real captures in order and
    explain who the app helps. If you have illustrations, import them in **Images** and mention them.
-2. Leave **Compare concepts first** checked and choose **Compare**. The selected agent uses a
+2. If **Compare concepts first** appears, leave it checked and choose **Compare**. The selected agent uses a
    read-only run to propose two or three directions. Open one to compare their opening headlines,
    visual emphasis and palettes. These are written pitches. No image generation runs here.
-   Clear the checkbox before sending to skip the extra agent run.
+   Comparison requires Claude Code on macOS, or Claude Code or Codex with working Bubblewrap
+   on Linux. Claude Code comparison is also unavailable when the computer has a managed
+   MCP configuration (`managed-mcp.json`).
+   If the checkbox is absent, **Send** starts a direct edit. Skip to step 4.
 3. Choose **Captures only**, **Use project images**, [**Illustrate with Codex** or **Generate artwork…**](#optional-artwork).
    Review the resulting brief and attachments, then **Send** to build the set. Reattach the
    originals in a new comparison if you reload the editor before choosing.
@@ -344,7 +347,7 @@ through the [agent skill](#install-the-agent-skill-optional), and an MCP client 
 
 Use **Illustrate with Codex** on a pitch that proposes artwork. Even if Claude Code proposed the
 pitch, this selects Codex for the whole edit. For a direct run, pick Codex, attach the screenshots
-in order, choose **Make it sell**, clear **Compare concepts first** and check **Illustrate with Codex**.
+in order, choose **Make it sell**, clear **Compare concepts first** if shown and check **Illustrate with Codex**.
 Press **Send**. This uses the signed-in Codex CLI and its usage limits. No OpenAI API key is needed.
 
 With the unchanged **Make it sell** request and attached screenshots, the editor randomly picks

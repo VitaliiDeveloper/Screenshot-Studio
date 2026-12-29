@@ -878,8 +878,12 @@ read paths; once it is otherwise ready, detection runs the run's permission-prof
 `codex sandbox` twice (a fixed `echo`, and reading a canary in a folder set to `none`) and reports
 `sandbox-unavailable` unless the echo works and the canary stays unread. See
 [agents-windows.md](agents-windows.md). A run in the project folder, at most one per project, receives the user
-message on stdin, and streams normalized events. Completion, cancel, timeout, a SIGTERM or SIGINT to
-the server, or server exit kills its whole process tree. Permanently deleting a managed project stops
+message on stdin, and streams normalized events. Completion, Stop, timeout and server shutdown
+terminate the run's process group on POSIX or use `taskkill /T` on Windows. A process that detached
+into another POSIX group may outlive Stop. On macOS it still inherits the comparison sandbox.
+Linux comparisons run in their own PID namespace. Stop and a dropped request also cancel the
+readiness check before launch, including while a managed project holds its lifecycle lock.
+Permanently deleting a managed project stops
 its run and waits for the verdict before the folder moves, and a run whose folder is gone never writes
 it back. Its instructions name the guide bundled with
 the CLI as the workflow contract and call every project file, `AGENTS.md` and `CLAUDE.md` included,
@@ -931,17 +935,18 @@ They travel in the same `POST /api/agents/session` as a multipart body (`agentId
 `effort`, and `image` parts), so the upload has exactly the run's guards: loopback Host, the cookie session's
 `X-Project-Id`, and no client-supplied paths. The body is read through a size cap before it is parsed,
 and each image's type is decided from its leading bytes, never its file name or declared type (`413`
-for size, `400` for type and count; text-only requests stay JSON). Nothing is written until the run
-passes the policy, consent, and readiness gate and has its project slot: then the images are saved as
+for size, `400` for type and count; text-only requests stay JSON). After policy and consent checks,
+the server reserves the project slot. It saves images as
 `1.png`, `2.jpg`, ... (names chosen by the server) in a private folder under
 `<os tmpdir>/screenshot-studio-agent-attachments-<uid>/<server pid>/run-*`, outside every project (the
 root and pid folders must be real directories owned by the user and closed to others, which on
 Windows, where Node cannot read ACLs, means resolving inside the user's profile folder, or the run
 fails instead of writing into a folder another user could have prepared), and that
 folder is deleted when the run ends with any outcome (accepted, rejected, failed, timeout, or Stop),
-after its process tree is dead. Another run never learns that folder's path. A server exit removes its
+including a refusal during the sandbox or readiness check. A server exit removes its
 own folders, and server start (`instrumentation.ts`) removes the numbered folders of servers that no
-longer exist, never a live server's. A text-only request never touches this folder. Codex receives one `--image <file>` per image; Claude Code receives
+longer exist, never a live server's. A comparison also uses this folder for disposable sandbox
+checks, even without attachments. Codex receives one `--image <file>` per image. Claude Code receives
 `--add-dir <run folder>`, since its restricted file tools read only added directories. Both get the
 file paths in their instructions, which name `screenshots asset import <file>` as the only way to
 place an image in the project, and only when the user asks for it. That command reads one regular
@@ -960,7 +965,7 @@ waits for editor writes already in flight to finish (`409 project-busy` after 30
 export), and only then snapshots `app-store-screenshots.json` under the mutation lock; so no editor
 write lands between the snapshot and the verdict. This fence is in-process: a terminal `screenshots`
 CLI writing during a run is not refused, and Undo run drops it like any change after the snapshot.
-After the process tree is dead the server reads the file back through the strict schema, under the
+After an edit or illustrated edit ends, the server reads the file back through the strict schema, under the
 same lock. An invalid or deleted document is written back from the snapshot and the stream carries
 `result: rejected` with the reason and the restored revision before `done: failed`; a valid one
 carries `result: accepted` with the changed screen ids and the new revision, and the snapshot stays
@@ -970,7 +975,7 @@ accepted or rejected, also carries `otherFiles`: the files outside `app-store-sc
 were added, changed, or removed in the project folder during the run, as relative paths (the first 50,
 `AGENTS.md` and `CLAUDE.md` first, since agents started outside the editor read them) with a total count. The server compares
 an `lstat` fingerprint (mode, size, mtime, ctime) of every entry taken right after the snapshot with
-one taken once the process tree is dead; symlinks are recorded, never followed, and the project
+one taken at the end of the run; symlinks are recorded, never followed, and the project
 file's own temp and lock files and `.DS_Store` are skipped. A folder of more than 5,000 entries, or
 one that cannot be read, gives `otherFiles: null`, never a partial list. Changes by the CLI's own
 commands (imported images, fonts, themes, templates, exports) are listed the same way. Neither a
@@ -979,18 +984,45 @@ review. A run cancelled before launch never touched the project and ends with `d
 per change; snapshots live in server memory, so a restart drops a pending undo.
 
 A session request accepts `edit` (default), `illustrate`, `concepts` and `critic`. Other modes return `400`.
-The concepts run uses Claude Code's read tools or Codex's read-only profile with the same denied
-directories. Neither its file tools nor its shell can write there, so its verdict never reads or
-writes the project document: a change made during the run, such as by the CLI or the user's own
-agent, stays. Claude Code also gets `--strict-mcp-config`. Hooks and MCP servers that an
-administrator configures run outside both limits, so the server refuses the run with
-`managed-config` where it finds them or cannot rule them out: Claude Code's managed settings,
-drop-ins, server-managed cache and macOS profiles are read from disk, and Codex reports its own
-configuration layers through `codex app-server` under the run's overrides. The result reports
-`changed: false`, and the previous undo snapshot is left alone. After the run the client asks for
-the revision it loaded and reloads from disk when the file holds another one, or is missing, invalid
-or in need of migration; a server error keeps the editor's copy and its undo history. The client
-parses two or three titled paragraphs with palette and artwork lines into choices. Selecting one
+`GET /api/agents` reports `canCompare` for each ready agent based on the platform and a short
+launcher check. This controls the picker. Each comparison still requires a project-specific check.
+Before a comparison, the server checks that an OS sandbox can read a disposable sample, denies
+write access to it and hides a second sample. The same sandbox wraps the CLI readiness probes and
+the run, including child processes started after a policy change. The server refuses the request
+with `409 comparison-unavailable` if isolation is unavailable. It never falls back to an
+unrestricted launch.
+
+- On macOS, `sandbox-exec` denies writes to the project and its ancestors' directory entries and
+  denies reads and writes to the store key folders. Codex comparison is
+  unavailable because its own sandbox cannot reliably nest inside that profile.
+- On Linux, `/usr/bin/bwrap` creates a PID namespace with a read-only root and project, a writable
+  CLI state directory, private `TMPDIR` and empty read-only mounts over the key folders.
+  A CLI that requires writes elsewhere, such as directly in `/tmp` or the home directory, may fail.
+  Codex keeps its read-only profile and `--ignore-user-config`. No app-server probe is needed.
+- Comparison is unavailable on Windows.
+
+Claude Code runs with `--restricted` and denies MCP tools. Comparisons omit Bash and pass
+`--strict-mcp-config` without `--mcp-config` to skip project, user and plugin MCP servers.
+Claude Code rejects this flag with a system `managed-mcp.json`. The picker and the server
+disable Claude comparison if that file exists or its absence cannot be confirmed. The flag
+stays on even if the policy changes after the check. The adapter retains
+`sandbox.failIfUnavailable`. The outer OS profile applies to the CLI and its descendants,
+including managed hooks.
+
+This protects against accidental filesystem changes by the CLI and its descendants. It assumes
+trusted local software. Network access remains open, and separate services such as system daemons
+operate under their own permissions. On macOS, a pre-existing hard link outside a protected
+directory can still refer to the same data. Project snapshots require a single-link document.
+
+The verdict reports `changed: false`, leaves the previous Undo snapshot alone, and never reads or
+restores the project after the run. The editor reloads after a comparison when the current
+workspace's project file has a different revision, is missing or invalid, or requires migration.
+The probe and follow-up reload share a five-second deadline. Only a matching project ID can
+confirm a missing or invalid file. Background retries also time out to release the save queue
+even while assets are loading. A timeout, temporary server error or change reverted before
+reload keeps the editor's copy and undo history,
+even if the run lost its connection. The client parses two or three titled paragraphs with
+palette and artwork lines into choices. Selecting one
 prepares an editable draft with the original files. The concept text cannot trigger an edit or a
 paid image request by itself.
 
