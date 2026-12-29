@@ -44,8 +44,9 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   exports with no files. After an external project change, export a fresh PNG bundle.
   Mixed layouts still offer review for the whole layout, even with only Web files selected.
 - The editor clears stale selections when elements are removed.
-- New platform and device families now default to **Sync sizes**. When adding a locale,
-  the new screens use **Separate** if any existing locale in that family uses it.
+- New platform and device families normally start in **Sync sizes**. Adding or importing
+  the first primary screen in a new locale uses **Separate** if any existing locale in that
+  family uses it. Cloning a locale keeps the source locale’s mode.
 
 ## [0.3.1] - 2026-12-24
 
