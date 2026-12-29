@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { parseProject, ProjectValidationError } from "@screenshot-studio/core/model";
 import {
+  errorCode,
+  ProjectPathError,
   readIdentifiedProjectSnapshot,
   readMigratableProjectSnapshot,
   withProjectMutation,
@@ -26,14 +28,29 @@ import { projectWriteErrorResponse, quotedRevision, revisionConflictResponse } f
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request): Promise<Response> {
+  const expectedProjectId = req.headers.get("x-project-id");
+  function readError(status: number, error: Error, projectId?: string) {
+    if (projectId && expectedProjectId !== null && expectedProjectId !== projectId) {
+      return jsonError(409, "Active project changed; reload it before reading again");
+    }
+    const response = jsonError(status, error.message);
+    if (projectId) response.headers.set("x-project-id", projectId);
+    return response;
+  }
+  function pathError(error: Error, projectId?: string) {
+    const code = errorCode(error.cause ?? error);
+    const invalid = error.cause === undefined || ["ELOOP", "EMLINK", "ENOTDIR", "EISDIR"].includes(code ?? "");
+    return readError(code === "ENOENT" ? 404 : invalid ? 422 : 500, error, projectId);
+  }
   return withActiveProjectSession(req, async (session) => {
+    if (expectedProjectId !== null && expectedProjectId !== session.projectId) {
+      return jsonError(409, "Active project changed; reload it before reading again");
+    }
+    const identity = { "x-project-id": session.projectId };
     return withManagedProjectReadGuard(session, async () => {
       try {
         const snapshot = await readMigratableProjectSnapshot(session.projectPath);
-        const headers = {
-          etag: quotedRevision(snapshot.revision),
-          "x-project-id": session.projectId,
-        };
+        const headers = { ...identity, etag: quotedRevision(snapshot.revision) };
         // The migrated document stays on the server: the editor asks first, then POSTs /api/project/migrate.
         if (snapshot.migration) {
           const { fromVersion, toVersion } = snapshot.migration;
@@ -49,10 +66,18 @@ export async function GET(req: Request): Promise<Response> {
         }
         return Response.json(snapshot.project, { headers });
       } catch (err) {
-        const status = err instanceof ProjectValidationError ? 422 : 404;
-        return jsonError(status, (err as Error).message);
+        const error = err as Error;
+        if (error instanceof ProjectPathError) return pathError(error, session.projectId);
+        const status = error instanceof ProjectValidationError ? 422
+          : errorCode(error.cause ?? error) === "ENOENT" ? 404 : 500;
+        return readError(status, error, session.projectId);
       }
     });
+  }, {
+    onInvalidSnapshot(projectId, _revision, error) {
+      return readError(422, error, projectId);
+    },
+    onProjectPathError: pathError,
   });
 }
 
