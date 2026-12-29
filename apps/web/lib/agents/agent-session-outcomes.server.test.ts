@@ -11,6 +11,7 @@ import {
   undoAgentOutcome,
   type AgentEvent,
 } from "./agent-session.server.js";
+import { comparisonSupported } from "./agent-run-test-support.js";
 import {
   ACCEPTED,
   CHANGED_PROJECT,
@@ -213,7 +214,7 @@ describe.skipIf(process.platform === "win32")("agent session outcomes", () => {
     expect(JSON.parse(await readFile(projectFile, "utf8"))).toEqual(parseProject(PROJECT));
   });
 
-  it.each([
+  it.runIf(comparisonSupported()).each([
     ["an edit", JSON.stringify({ ...CHANGED_PROJECT, meta: { ...CHANGED_PROJECT.meta, name: "Terminal edit" } })],
     ["a half-written file", '{"meta":'],
     ["a removed file", null],

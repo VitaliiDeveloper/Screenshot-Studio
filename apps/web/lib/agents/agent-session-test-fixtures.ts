@@ -48,9 +48,8 @@ export function setUpAgentSessionSandbox(): void {
     vi.stubEnv("XDG_DATA_HOME", join(sandbox.root, "home", "data"));
     vi.stubEnv("SCREENSHOT_STUDIO_DATA_ROOT", join(sandbox.root, "app-data"));
     sandbox.binDir = join(sandbox.root, "bin");
-    sandbox.projectDir = join(sandbox.root, "project");
+    sandbox.projectDir = await makeTempRoot("agent-project-");
     await mkdir(sandbox.binDir);
-    await mkdir(sandbox.projectDir);
     await writeFile(join(sandbox.projectDir, "AGENTS.md"), "# Project guide\n");
     await writeFile(join(sandbox.projectDir, "app-store-screenshots.json"), JSON.stringify(PROJECT));
     await writeFile(join(sandbox.root, "changed.json"), JSON.stringify(CHANGED_PROJECT));
@@ -86,18 +85,9 @@ export function fakeClaude(
 esac`);
 }
 
-/** `layers` are the config layers the fake app server reports beside the run's own overrides. */
-export function fakeCodex(scenario: string, layers: unknown[] = []): Promise<void> {
-  const config = JSON.stringify({ id: 2, result: {
-    config: { default_permissions: "studio", approval_policy: "never", features: { hooks: false, plugins: false, apps: false } },
-    layers,
-  } });
+export function fakeCodex(scenario: string): Promise<void> {
   return writeFake("codex", `case "$1" in
   --version) echo 'codex-cli 0.166.0' ;;
-  app-server)
-    echo '${config}'
-    echo '{"id":3,"result":{"requirements":null}}'
-    exec /bin/sleep 5 ;;
   login)
     printf '%s\\n' "$@" > '${sandbox.root}/login-argv'
     echo 'Logged in using ChatGPT' >&2 ;;
@@ -115,20 +105,15 @@ export function hang(): string {
   return `/bin/sleep 30 & echo $! > '${sandbox.root}/sleep.pid'; wait`;
 }
 
-export function claudeManagedSandbox(): { managedDir: string; preferencesDir: string } {
-  return { managedDir: join(sandbox.root, "managed"), preferencesDir: join(sandbox.root, "preferences") };
-}
-
 export function start(overrides: Partial<Parameters<typeof startAgentRun>[0]> = {}): Promise<AgentRun> {
   return startAgentRun({
     agentId: "claude-code",
     projectDir: sandbox.projectDir,
     message: "--bare Add German",
     model: "claude-sonnet-5-5",
-    // Empty by default, so the machine's own administrator settings never reach a test.
-    claudeManagedPaths: claudeManagedSandbox(),
     env: {
       NODE_ENV: "test", PATH: sandbox.binDir, ANTHROPIC_API_KEY: "sk-ant-should-be-stripped", HOME: sandbox.root,
+      CLAUDE_CONFIG_DIR: sandbox.root, CODEX_HOME: sandbox.root,
       GOOGLE_PLAY_SERVICE_ACCOUNT_PATH: "/keys/play.json",
     },
     ...overrides,

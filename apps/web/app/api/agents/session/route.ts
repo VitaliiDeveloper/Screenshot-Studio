@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { rejectNonLoopbackRequest } from "@web/lib/agents/loopback-request.server.js";
 import { withManagedProjectReadGuard } from "@web/lib/managed-projects/managed-project-mutation-guard.server.js";
-import { withProjectReadRequest } from "@web/lib/session/project-request-fence.server.js";
+import { projectIdentityResponse, withProjectReadRequest } from "@web/lib/session/project-request-fence.server.js";
+import { managedProjectIdFromRequest, projectSessionRegistry, sessionIdFromRequest } from "@web/lib/session/project-session.server.js";
 import { handleAgentSessionDelete, handleAgentSessionPost } from "./handler.js";
 
 /**
@@ -23,6 +24,13 @@ export async function POST(req: Request): Promise<Response> {
 }
 
 export async function DELETE(req: Request): Promise<Response> {
-  return rejectNonLoopbackRequest(req)
-    ?? withProjectReadRequest(req, ({ projectPath }) => handleAgentSessionDelete(projectPath));
+  const rejected = rejectNonLoopbackRequest(req);
+  if (rejected) return rejected;
+  // POST holds the lifecycle lock during admission. Stop only signals an existing in-memory run.
+  const sessionId = sessionIdFromRequest(req);
+  const recoveryId = managedProjectIdFromRequest(req);
+  const session = (sessionId && projectSessionRegistry.peek(sessionId))
+    || (recoveryId && projectSessionRegistry.peekManaged(recoveryId));
+  if (session) return projectIdentityResponse(req, session) ?? handleAgentSessionDelete(session.projectPath);
+  return withProjectReadRequest(req, ({ projectPath }) => handleAgentSessionDelete(projectPath));
 }

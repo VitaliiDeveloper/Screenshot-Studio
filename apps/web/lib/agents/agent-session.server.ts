@@ -22,10 +22,11 @@ import {
   type AgentDefinition,
 } from "./agents.server.js";
 import { skillReference } from "./agent-adapter.server.js";
-import { claudeManagedComponent, codexManagedComponent, type ClaudeManagedPaths } from "./agent-managed-config.server.js";
+import { comparisonSandbox, supportsComparison } from "./agent-comparison-sandbox.server.js";
+import type { AgentCommand } from "./agent-command.server.js";
 import { agentAdapter } from "./agent-adapters.server.js";
 import type { AgentAttachment } from "./agent-attachments.js";
-import { createRunFolder, removeRunFolder } from "./agent-attachment-store.server.js";
+import { createRunFolder, removeRunFolder, type AgentRunFolder } from "./agent-attachment-store.server.js";
 import { RENDER_INBOX_ENV } from "@screenshot-studio/core/agent-render";
 import { startRenderBroker, type RenderBroker } from "./agent-render-broker.server.js";
 import type { RenderHost } from "./agent-render-job.server.js";
@@ -130,6 +131,7 @@ export class AgentRunError extends Error {
 }
 
 export interface AgentRunOptions {
+  signal?: AbortSignal;
   agentId: string;
   projectDir: string;
   message: string;
@@ -147,8 +149,6 @@ export interface AgentRunOptions {
   definitions?: readonly AgentDefinition[];
   /** Where `at-own-risk` consent is stored; the app's own store when omitted. */
   consent?: AgentConsentStore;
-  /** Where Claude Code's administrator settings are read; the system locations when omitted. */
-  claudeManagedPaths?: ClaudeManagedPaths;
   /** Lets `screenshots export` and `check --render` render through this editor from inside the sandbox. */
   renderHost?: RenderHost;
 }
@@ -322,43 +322,55 @@ export async function startAgentRun(options: AgentRunOptions): Promise<AgentRun>
   if (runs.has(projectDir)) {
     throw new AgentRunError(409, "agent-busy", "An agent is already running in this project");
   }
-  let cancelledBeforeLaunch = false;
-  let runFolder: string | null = null;
+  const admission = new AbortController();
+  const signal = options.signal ? AbortSignal.any([options.signal, admission.signal]) : admission.signal;
+  let folder: AgentRunFolder | undefined;
   let broker: RenderBroker | null = null;
-  runs.set(projectDir, () => {
-    cancelledBeforeLaunch = true;
-  });
+  runs.set(projectDir, () => admission.abort());
+  async function cancelled() {
+    runs.delete(projectDir);
+    if (folder) await removeRunFolder(folder.dir);
+    await broker?.stop();
+    return finishedRun({ type: "done", status: "cancelled", summary: null, durationMs: null });
+  }
   try {
-    // Read once, so the readiness probe and the run use the same store.
-    const codexAuthStore = definition.id === "codex" ? await readCodexAuthStore(agentEnv(options.env)) : null;
-    const status = await detectAgent(definition, { env: options.env, codexAuthStore });
-    if (!cancelledBeforeLaunch && status.state !== "ready") {
+    if (signal.aborted) return cancelled();
+    const env = agentEnv(options.env);
+    const comparing = mode === "concepts";
+    const isolationError = () => new AgentRunError(409, "comparison-unavailable",
+      `Comparing concepts needs a read-only run. This computer cannot isolate ${definition.name} for comparison. Press Retry, then clear "Compare concepts first" to send the edit directly.`);
+    if (comparing && !supportsComparison(definition.id, process.platform)) {
+      throw isolationError();
+    }
+    const codexAuthStore = definition.id === "codex" ? await readCodexAuthStore(env) : null;
+    let sandbox: AgentCommand | undefined;
+    let context: AgentRunContext | undefined;
+    if (comparing) {
+      try {
+        context = await runContext(codexAuthStore);
+        folder = await createRunFolder(options.attachments ?? []);
+        sandbox = await comparisonSandbox(
+          definition.id, projectDir, context.storeCredentialsDirs, folder.dir, env, signal,
+        ) ?? undefined;
+      } catch {
+        if (signal.aborted) return cancelled();
+        throw isolationError();
+      }
+      if (signal.aborted) return cancelled();
+      if (!sandbox) throw isolationError();
+    }
+    const status = await detectAgent(definition, { env, codexAuthStore, sandbox, signal });
+    if (!signal.aborted && status.state !== "ready") {
       throw new AgentRunError(409, status.state, `${definition.name} is not ready (${status.state})`);
     }
-    if (!cancelledBeforeLaunch && mode === "concepts") {
-      const env = agentEnv(options.env);
-      const found = definition.id === "claude-code"
-        ? await claudeManagedComponent(env, options.claudeManagedPaths)
-        : await codexManagedComponent(
-          adapter.args({ message: "", mode, model: null, effort: null, context: await runContext(codexAuthStore), attachments: [] }),
-          { binary: definition.binary, env, cwd: projectDir },
-        );
-      // Stop can arrive while the check runs; then the run ends as cancelled below instead.
-      if (found && !cancelledBeforeLaunch) {
-        throw new AgentRunError(409, "managed-config", `Comparing concepts needs a read-only run, and ${definition.name} on this computer has ${found}. Press Retry, then clear "Compare concepts first" to send the edit directly.`);
-      }
-    }
     const drainDeadline = Date.now() + (options.drainTimeoutMs ?? DEFAULT_DRAIN_TIMEOUT_MS);
-    while (!cancelledBeforeLaunch && (editorWrites().get(projectDir) ?? 0) > 0) {
+    while (!signal.aborted && (editorWrites().get(projectDir) ?? 0) > 0) {
       if (Date.now() >= drainDeadline) {
         throw new AgentRunError(409, "project-busy", "The editor is still saving or exporting this project; try again when it finishes");
       }
       await new Promise((resolve) => setTimeout(resolve, DRAIN_POLL_MS));
     }
-    if (cancelledBeforeLaunch) {
-      runs.delete(projectDir);
-      return finishedRun({ type: "done", status: "cancelled", summary: null, durationMs: null });
-    }
+    if (signal.aborted) return cancelled();
     // The readiness probe and the drain wait can take a while; a consent revoked meanwhile still wins.
     await requireConsent(definition, options);
     let snapshot: ProjectSnapshot;
@@ -369,41 +381,33 @@ export async function startAgentRun(options: AgentRunOptions): Promise<AgentRun>
       throw new AgentRunError(409, "project-invalid", `The project cannot be snapshotted before the run: ${errorText(error)}`);
     }
     const folderBefore = await folderManifest(projectDir);
-    // Only an admitted run with images touches the file system, so a refused or text-only request
-    // never leaves a file behind or fails on the temp directory.
-    const folder = options.attachments?.length ? await createRunFolder(options.attachments) : { dir: null, files: [] };
-    runFolder = folder.dir;
+    if (!folder && options.attachments?.length) folder = await createRunFolder(options.attachments);
     // Rendering is one part of a run, so a temp folder that cannot be used costs only that: the CLI
     // then fails to render exactly as it does without a broker.
-    if (options.renderHost) broker = await startRenderBroker({ projectDir, host: options.renderHost }).catch(() => null);
+    if (options.renderHost && mode !== "concepts") broker = await startRenderBroker({ projectDir, host: options.renderHost }).catch(() => null);
     const request: AgentRunRequest = {
       message: options.message,
       mode,
       model: options.model ?? null,
       effort: options.effort ?? null,
-      context: await runContext(codexAuthStore),
-      attachments: folder.files,
+      context: context ?? await runContext(codexAuthStore),
+      attachments: folder?.files ?? [],
     };
-    // Stop can arrive during any await above; DELETE already answered it, so the run must not launch.
-    // Nothing may await between this check and the launch.
-    if (cancelledBeforeLaunch) {
-      runs.delete(projectDir);
-      if (folder.dir) await removeRunFolder(folder.dir);
-      await broker?.stop();
-      return finishedRun({ type: "done", status: "cancelled", summary: null, durationMs: null });
-    }
+    if (broker) env[RENDER_INBOX_ENV] = broker.inboxDir;
+    // Nothing may await between the final cancellation check and the launch.
+    if (signal.aborted) return cancelled();
     const run = launchRun(definition, adapter, request, {
       projectDir,
-      env: broker ? { ...agentEnv(options.env), [RENDER_INBOX_ENV]: broker.inboxDir } : agentEnv(options.env),
+      sandbox,
+      env,
       timeoutMs: options.timeoutMs ?? DEFAULT_RUN_TIMEOUT_MS,
       settle: async (doneStatus) => {
         await broker?.stop();
         return settleRun(projectDir, snapshot, folderBefore, doneStatus, verdictMode);
       },
-      // The process tree is dead by now, so nothing still reads the images.
       release: () => {
         runs.delete(projectDir);
-        if (folder.dir) void removeRunFolder(folder.dir);
+        if (folder) void removeRunFolder(folder.dir);
       },
     });
     runs.set(projectDir, run.cancel);
@@ -413,7 +417,7 @@ export async function startAgentRun(options: AgentRunOptions): Promise<AgentRun>
     return run;
   } catch (error) {
     runs.delete(projectDir);
-    if (runFolder) await removeRunFolder(runFolder);
+    if (folder) await removeRunFolder(folder.dir);
     await broker?.stop();
     throw error instanceof AgentLaunchError ? new AgentRunError(409, "check-failed", error.message) : error;
   }

@@ -138,6 +138,7 @@ export async function handleAgentSessionPost(
   try {
     const run = await startAgentRun({
       ...runOptions,
+      signal: req.signal,
       agentId: input.agentId,
       message: input.message,
       mode: (input.mode ?? "edit") as AgentRunMode,

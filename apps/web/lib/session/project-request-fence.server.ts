@@ -39,7 +39,7 @@ function quotedRevision(revision: string): string {
   return `"${revision}"`;
 }
 
-function projectIdentityResponse(
+export function projectIdentityResponse(
   req: Request,
   session: LocalProjectSession,
 ): Response | undefined {

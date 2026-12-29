@@ -31,7 +31,7 @@ describe("agent detection per platform", () => {
   it("reports Claude Code as unsupported on Windows, with the reason, without starting it", async () => {
     const status = await detectAgent(claude, { env: env(), codexAuthStore: null, platform: "win32" });
 
-    expect(status).toMatchObject({ id: "claude-code", installed: null, version: null, state: "unsupported-platform" });
+    expect(status).toMatchObject({ id: "claude-code", installed: null, version: null, state: "unsupported-platform", canCompare: false });
     expect(status.platformReason).toMatch(/sandbox does not run on native Windows/);
     expect(spawn).not.toHaveBeenCalled();
   });
@@ -109,7 +109,7 @@ describe("Codex readiness on Windows", () => {
 
   it("is ready only after its pinned sandbox passes the check", async () => {
     const check = vi.fn<NonNullable<AgentRegistryOptions["codexSandboxCheck"]>>(async () => "ok");
-    expect(await detect(check)).toMatchObject({ installed: true, version: "0.166.0", state: "ready", platformReason: null });
+    expect(await detect(check)).toMatchObject({ installed: true, version: "0.166.0", state: "ready", platformReason: null, canCompare: false });
     expect(check).toHaveBeenCalledWith("codex", expect.objectContaining({
       env: expect.objectContaining({ SCREENSHOT_STUDIO_AGENT: "1" }),
       cacheKey: JSON.stringify(["0.166.0", windowsEnv.Path]),
