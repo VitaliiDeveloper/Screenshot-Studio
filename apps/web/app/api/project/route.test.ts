@@ -9,10 +9,11 @@ import {
   renameSync,
   rmSync,
   symlinkSync,
+  unlinkSync,
   writeFileSync,
 } from "node:fs";
 import { createHash } from "node:crypto";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { ProjectPathError } from "@screenshot-studio/core/storage";
 import { captureImportIntentPath } from "@screenshot-studio/cli/capture-import-recovery";
 import { DURABLE_SCENARIO_TIMEOUT_MS, makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
@@ -25,9 +26,23 @@ import { ManagedProjectRepository } from "@web/lib/managed-projects/managed-proj
 import { GET, PUT } from "./route.js";
 
 const storageHooks = vi.hoisted(() => ({
+  unreadableAliases: new Set<string>(),
   beforeDestinationRevalidation: undefined as undefined | ((projectPath: string) => Promise<void>),
   beforeSnapshotOpen: undefined as undefined | ((projectPath: string) => Promise<void>),
 }));
+
+vi.mock("node:fs/promises", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("node:fs/promises")>();
+  return {
+    ...actual,
+    realpath: async (...args: Parameters<typeof actual.realpath>) => {
+      if (storageHooks.unreadableAliases.has(String(args[0]))) {
+        throw Object.assign(new Error("Cannot resolve alias"), { code: "EIO" });
+      }
+      return actual.realpath(...args);
+    },
+  };
+});
 
 vi.mock("@screenshot-studio/core/storage", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@screenshot-studio/core/storage")>();
@@ -117,6 +132,7 @@ beforeEach(async () => {
 afterEach(async () => {
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
+  storageHooks.unreadableAliases.clear();
   storageHooks.beforeDestinationRevalidation = undefined;
   storageHooks.beforeSnapshotOpen = undefined;
   delete process.env.PROJECT_PATH;
@@ -293,12 +309,76 @@ describe("GET /api/project", () => {
     request.headers.set("if-none-match", revision);
     request.headers.set("x-project-id", currentProjectId!);
     const failed = await GET(request);
-    // A Windows file link cannot lead to a directory: the OS refuses the open, which stays a server error.
-    const directoryStatus = process.platform === "win32" ? 500 : 422;
-    expect(failed.status).toBe(kind === "directory" ? directoryStatus : 404);
+    expect(failed.status).toBe(kind === "directory" ? 422 : 404);
     expect(failed.headers.get("x-project-id")).toBe(currentProjectId);
     request.headers.set("x-project-id", "different");
     expect((await GET(request)).status).toBe(409);
+  });
+
+  it("checks a file link chain for a directory when the OS cannot follow it", async () => {
+    const alias = join(dir, "alias.json");
+    const middle = join(dir, "middle.json");
+    symlinkSync(basename(file), middle, "file");
+    symlinkSync(basename(middle), alias, "file");
+    process.env.PROJECT_PATH = alias;
+    const request = getRequest();
+    request.headers.set("if-none-match", await currentRevision());
+    request.headers.set("x-project-id", currentProjectId!);
+    storageHooks.unreadableAliases.add(alias).add(middle);
+
+    const unavailable = await GET(request);
+    expect(unavailable.status).toBe(500);
+    expect(unavailable.headers.get("x-project-id")).toBe(currentProjectId);
+    rmSync(file);
+    mkdirSync(file);
+    const invalid = await GET(request);
+    expect(invalid.status).toBe(422);
+    expect(invalid.headers.get("x-project-id")).toBe(currentProjectId);
+  });
+
+  it.each([
+    ["file", 500], ["directory", 422], ["missing", 404], ["missing folder", 404],
+  ] as const)("fences an alias retargeted to a different path (%s)", async (kind, status) => {
+    const alias = join(dir, "alias.json");
+    symlinkSync(file, alias);
+    process.env.PROJECT_PATH = alias;
+    const request = getRequest();
+    request.headers.set("if-none-match", await currentRevision());
+    request.headers.set("x-project-id", currentProjectId!);
+    const folder = join(dir, "other");
+    mkdirSync(folder);
+    const other = join(folder, "project.json");
+    writeFileSync(other, JSON.stringify(validProject));
+    const { projectId } = await projectSessionRegistry.openLocal(other);
+    unlinkSync(alias);
+    symlinkSync(other, alias, "file");
+    if (kind !== "file") rmSync(other);
+    if (kind === "directory") mkdirSync(other);
+    if (kind === "missing folder") renameSync(folder, folder + ".moved");
+    if (kind === "file" || kind === "directory") storageHooks.unreadableAliases.add(alias);
+
+    expect((await GET(request)).status).toBe(409);
+    request.headers.set("x-project-id", projectId);
+    const current = await GET(request);
+    expect(current.status).toBe(status);
+    expect(current.headers.get("x-project-id")).toBe(projectId);
+  });
+
+  it.skipIf(process.platform === "win32")("does not attribute a broken parent traversal to an existing file", async () => {
+    const alias = join(dir, "alias.json");
+    symlinkSync(file, alias);
+    process.env.PROJECT_PATH = alias;
+    await currentRevision();
+    const other = join(dir, "other.json");
+    writeFileSync(other, JSON.stringify(validProject));
+    const { projectId } = await projectSessionRegistry.openLocal(other);
+    unlinkSync(alias);
+    symlinkSync("missing/../other.json", alias);
+    const request = getRequest();
+    request.headers.set("x-project-id", projectId);
+    const response = await GET(request);
+    expect(response.status).toBe(404);
+    expect(response.headers.has("x-project-id")).toBe(false);
   });
 
   it("identifies a removed configured folder without assigning its ID to another path", async () => {

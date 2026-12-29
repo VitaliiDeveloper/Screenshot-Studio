@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { createHash, randomUUID } from "node:crypto";
-import { realpath } from "node:fs/promises";
-import { basename, dirname, join } from "node:path";
+import { lstat, readlink, realpath } from "node:fs/promises";
+import { basename, dirname, isAbsolute, join, sep } from "node:path";
 import { ProjectValidationError } from "@screenshot-studio/core/model";
 import {
   ProjectPathError,
   ProjectSnapshotValidationError,
+  errorCode,
   readMigratableProjectSnapshot,
   resolveExistingProjectPath,
 } from "@screenshot-studio/core/storage";
@@ -62,6 +63,41 @@ export interface ProjectSourceAdapter<TRequest, TOpenedSource> {
 
 function localProjectId(projectPath: string): string {
   return createHash("sha256").update(projectPath).digest("hex");
+}
+
+function missingEntry(error: unknown) {
+  if (errorCode(error) === "ENOENT") return null;
+  throw error;
+}
+
+async function missingAliasId(path: string): Promise<string | undefined> {
+  const suffix: string[] = [];
+  let current = path;
+  while (dirname(current) !== current) {
+    const name = basename(current);
+    // A missing component before ".." cannot be traversed to identify another project.
+    if (name === ".." || name === ".") return;
+    suffix.push(name);
+    current = dirname(current);
+    const parent = await realpath(current).catch(missingEntry);
+    if (parent) return localProjectId(join(parent, ...suffix.reverse()));
+  }
+}
+
+async function configuredAliasTarget(path: string) {
+  // Windows can refuse to follow a file symlink once its target becomes a directory.
+  const visited = new Set<string>();
+  let current = path;
+  while (visited.size < 40 && !visited.has(current)) {
+    visited.add(current);
+    const link = await readlink(current);
+    // Let the filesystem resolve ".." after checking the preceding component.
+    current = isAbsolute(link) ? link : `${dirname(current)}${sep}${link}`;
+    const entry = await lstat(current).catch(missingEntry);
+    if (entry?.isSymbolicLink()) continue;
+    const projectId = entry ? localProjectId(await realpath(current)) : await missingAliasId(current);
+    return { projectId, directory: entry?.isDirectory(), missing: !entry };
+  }
 }
 
 class ConfiguredProjectPathError extends ProjectPathError {
@@ -156,10 +192,18 @@ export class ProjectSessionRegistry {
       return session;
     } catch (error) {
       if (!(error instanceof ProjectPathError)) throw error;
-      // A dangling alias or removed folder can only be identified by its last successful binding.
       const target = await realpath(path).catch(() => null);
       if (target) throw new ConfiguredProjectPathError(error, localProjectId(target));
-      if (this.#configured?.path === path) throw new ConfiguredProjectPathError(error, this.#configured.projectId);
+      const boundId = this.#configured?.path === path ? this.#configured.projectId : undefined;
+      const alias = await configuredAliasTarget(path).catch(() => undefined);
+      // Only a previously opened alias can distinguish a missing target from a broken link at startup.
+      if (alias && (!alias.missing || boundId)) {
+        const reason = alias.directory
+          ? new ProjectPathError("Project path points to a directory instead of a file")
+          : error;
+        throw new ConfiguredProjectPathError(reason, alias.projectId);
+      }
+      if (boundId) throw new ConfiguredProjectPathError(error, boundId);
       const parent = await realpath(dirname(path)).catch(() => null);
       throw new ConfiguredProjectPathError(error, parent ? localProjectId(join(parent, basename(path))) : undefined);
     }

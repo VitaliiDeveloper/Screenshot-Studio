@@ -289,6 +289,7 @@ describe("external project changes", () => {
     expect(await probe(422, "another-project")).toBe(false);
     expect(await probe(404, projectId)).toBe(true);
     expect(await probe(404, "another-project")).toBe(false);
+    expect(await probe(500, projectId)).toBe(false);
   });
 
   it("aborts the comparison probe when its workspace is closed", async () => {
