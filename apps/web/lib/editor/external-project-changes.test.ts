@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DEFAULT_STORE_SPECS } from "@screenshot-studio/core/export";
 import { parseProject, type Project } from "@screenshot-studio/core/model";
@@ -16,7 +16,11 @@ import {
   applyCaptureImport,
   type CaptureImportTransport,
 } from "@web/lib/clients/capture-import-client";
-import { clearProjectPersistenceIdentity } from "@web/lib/clients/save-project";
+import {
+  clearProjectPersistenceIdentity,
+  getProjectPersistenceIdentity,
+  setProjectPersistenceIdentity,
+} from "@web/lib/clients/save-project";
 import {
   cancelScheduledSave,
   saveLatestProject,
@@ -30,6 +34,7 @@ import { editorStore } from "./editor-store";
 import {
   checkExternalProjectChange,
   projectChangedOnDisk,
+  projectFileDiverged,
   shouldApplyExternalReload,
 } from "./external-project-changes";
 
@@ -209,9 +214,12 @@ describe("external project changes", () => {
 
   it("leaves a buffered edit alone so it saves or conflicts instead of being dropped", async () => {
     await writeProjectAtomic(file, projectNamed("Agent rename"));
+    const pending = projectFileDiverged();
     editProjectName("Typing");
     scheduleSave(editorStore.getState().project!);
 
+    expect(await pending).toBe(false);
+    expect(await projectFileDiverged()).toBe(false);
     expect(await checkExternalProjectChange()).toBe("unchanged");
     expect(editorStore.getState().project?.meta.name).toBe("Typing");
 
@@ -248,5 +256,62 @@ describe("external project changes", () => {
     });
     expect(await projectChangedOnDisk(otherProject)).toBe(false);
     expect(await projectChangedOnDisk()).toBe(true);
+  });
+
+  it("counts a changed, invalid or removed file after a run, but not another project or no answer", async () => {
+    expect(await projectFileDiverged()).toBe(false);
+    await writeProjectAtomic(file, projectNamed("Agent rename"));
+    expect(await projectFileDiverged()).toBe(true);
+    writeFileSync(file, "{\"meta\":");
+    expect(await projectFileDiverged()).toBe(true);
+    rmSync(file);
+    expect(await projectFileDiverged()).toBe(true);
+    const otherProject = async () => new Response(null, {
+      status: 200,
+      headers: { etag: "\"other\"", "x-project-id": "other-project" },
+    });
+    expect(await projectFileDiverged(otherProject)).toBe(false);
+    expect(await projectFileDiverged(async () => { throw new TypeError("offline"); })).toBe(false);
+    for (const status of [404, 409, 422, 423, 500, 503]) {
+      expect(await projectFileDiverged(async () => new Response(null, { status }))).toBe(false);
+    }
+  });
+
+  it("only reloads a project response with a confirmed change", async () => {
+    const { projectId, revision } = getProjectPersistenceIdentity()!;
+    const probe = (status: number, responseProjectId: string, etag = revision) => projectFileDiverged(
+      async () => new Response(null, { status, headers: { etag, "x-project-id": responseProjectId } }),
+    );
+
+    expect(await probe(200, projectId)).toBe(false);
+    expect(await probe(200, projectId, 'W/"weak"')).toBe(false);
+    expect(await probe(422, projectId)).toBe(true);
+    expect(await probe(422, "another-project")).toBe(false);
+    expect(await probe(404, projectId)).toBe(true);
+    expect(await probe(404, "another-project")).toBe(false);
+    expect(await probe(500, projectId)).toBe(false);
+  });
+
+  it("aborts the comparison probe when its workspace is closed", async () => {
+    const controller = new AbortController();
+    const received = vi.fn();
+    const pending = projectFileDiverged(async ({ signal }) => {
+      signal?.addEventListener("abort", received);
+      return new Response(null, { status: 304 });
+    }, controller.signal);
+    controller.abort();
+    expect(await pending).toBe(false);
+    expect(received).toHaveBeenCalledOnce();
+  });
+
+  it("discards a comparison response after switching the loaded project", async () => {
+    const { projectId, revision } = getProjectPersistenceIdentity()!;
+    const pending = projectFileDiverged(async () => new Response(null, {
+      status: 422,
+      headers: { "x-project-id": projectId },
+    }));
+    setProjectPersistenceIdentity("another-project", revision);
+
+    expect(await pending).toBe(false);
   });
 });

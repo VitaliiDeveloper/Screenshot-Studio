@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-Screenshot-Studio-Community-1.0
 import { lstat, readdir } from "node:fs/promises";
 import { join } from "node:path";
-import { errorCode, readMigratableProjectSnapshot, type MigratableProjectSnapshot } from "@screenshot-studio/core/storage";
+import { errorCode, ProjectPathError, readMigratableProjectSnapshot, type MigratableProjectSnapshot } from "@screenshot-studio/core/storage";
 import type { ManagedProjectStorageConfig } from "./managed-project-config.server.js";
 
 const PROJECT_FILE = "app-store-screenshots.json";
@@ -12,11 +12,12 @@ export async function readManagedProjectTree(
 ): Promise<MigratableProjectSnapshot> {
   const directoryInfo = await lstat(directory);
   if (!directoryInfo.isDirectory() || directoryInfo.isSymbolicLink()) {
-    throw new Error("Managed project must be a real directory");
+    throw new ProjectPathError("Managed project must be a real directory");
   }
   const projectPath = join(directory, PROJECT_FILE);
   const rootFile = await lstat(projectPath);
-  if (!rootFile.isFile()) throw new Error(`Managed project requires a root ${PROJECT_FILE}`);
+  if (!rootFile.isFile()) throw new ProjectPathError(`Managed project requires a root ${PROJECT_FILE}`);
+  if (rootFile.nlink !== 1) throw new ProjectPathError(`Managed project cannot contain a hard link to ${PROJECT_FILE}`);
   let entries = 0;
   let bytes = 0;
   const walk = async (current: string): Promise<void> => {

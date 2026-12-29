@@ -3,14 +3,18 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
   linkSync,
   lstatSync,
+  mkdirSync,
   readFileSync,
   realpathSync,
   renameSync,
+  rmSync,
   symlinkSync,
+  unlinkSync,
   writeFileSync,
 } from "node:fs";
 import { createHash } from "node:crypto";
-import { join } from "node:path";
+import { basename, join } from "node:path";
+import { ProjectPathError } from "@screenshot-studio/core/storage";
 import { captureImportIntentPath } from "@screenshot-studio/cli/capture-import-recovery";
 import { DURABLE_SCENARIO_TIMEOUT_MS, makeTempRoot, removeTempRoots } from "@screenshot-studio/core/test-support";
 import {
@@ -22,13 +26,30 @@ import { ManagedProjectRepository } from "@web/lib/managed-projects/managed-proj
 import { GET, PUT } from "./route.js";
 
 const storageHooks = vi.hoisted(() => ({
+  unreadableAliases: new Set<string>(),
   beforeDestinationRevalidation: undefined as undefined | ((projectPath: string) => Promise<void>),
+  beforeSnapshotOpen: undefined as undefined | ((projectPath: string) => Promise<void>),
 }));
+
+vi.mock("node:fs/promises", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("node:fs/promises")>();
+  return {
+    ...actual,
+    realpath: async (...args: Parameters<typeof actual.realpath>) => {
+      if (storageHooks.unreadableAliases.has(String(args[0]))) {
+        throw Object.assign(new Error("Cannot resolve alias"), { code: "EIO" });
+      }
+      return actual.realpath(...args);
+    },
+  };
+});
 
 vi.mock("@screenshot-studio/core/storage", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@screenshot-studio/core/storage")>();
   return {
     ...actual,
+    readMigratableProjectSnapshot: (projectPath: string, options = {}) =>
+      actual.readMigratableProjectSnapshot(projectPath, { ...options, beforeSnapshotOpen: storageHooks.beforeSnapshotOpen }),
     writeProjectConditionalAtomic: async (
       ...args: Parameters<typeof actual.writeProjectConditionalAtomic>
     ): ReturnType<typeof actual.writeProjectConditionalAtomic> => {
@@ -100,6 +121,7 @@ function putRequest(project: unknown, revision?: string, projectId = currentProj
 
 beforeEach(async () => {
   storageHooks.beforeDestinationRevalidation = undefined;
+  storageHooks.beforeSnapshotOpen = undefined;
   currentProjectId = undefined;
   dir = await makeTempRoot("proj-");
   file = join(dir, "app-store-screenshots.json");
@@ -110,7 +132,9 @@ beforeEach(async () => {
 afterEach(async () => {
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
+  storageHooks.unreadableAliases.clear();
   storageHooks.beforeDestinationRevalidation = undefined;
+  storageHooks.beforeSnapshotOpen = undefined;
   delete process.env.PROJECT_PATH;
   await removeTempRoots();
 });
@@ -187,6 +211,192 @@ describe("GET /api/project", () => {
     expect(await unchanged.text()).toBe("");
     expect(changed.status).toBe(200);
     expect(changed.headers.get("etag")).not.toBe(revision);
+  });
+
+  it("rejects a conditional read from a different project", async () => {
+    const revision = await currentRevision();
+    const response = await GET(new Request("http://x/api/project", {
+      headers: { "if-none-match": revision, "x-project-id": "different-project" },
+    }));
+
+    expect(response.status).toBe(409);
+  });
+
+  it.each(["directory", "dangling link", "non-directory parent"])("identifies a local project with a %s", async (kind) => {
+    const folder = join(dir, "local");
+    const path = join(folder, "app-store-screenshots.json");
+    mkdirSync(folder);
+    writeFileSync(path, JSON.stringify(validProject));
+    const session = await projectSessionRegistry.openLocal(path);
+    process.env.PROJECT_PATH = path;
+    if (kind === "non-directory parent") {
+      renameSync(folder, folder + ".moved");
+      writeFileSync(folder, "not a directory");
+    } else {
+      rmSync(path);
+      if (kind === "directory") mkdirSync(path);
+      else symlinkSync(join(dir, "absent"), path);
+    }
+
+    for (const cookie of [cookieFor(session.descriptor.sessionId), undefined]) {
+      const request = getRequest(cookie);
+      request.headers.set("x-project-id", session.projectId);
+      const response = await GET(request);
+      // Without O_NOFOLLOW the OS can report a missing target instead of a bad link.
+      if (process.platform === "win32" && kind !== "directory") expect([404, 422]).toContain(response.status);
+      else expect(response.status).toBe(!cookie && kind === "dangling link" ? 404 : 422);
+      expect(response.headers.get("x-project-id")).toBe(session.projectId);
+    }
+  });
+
+  it.each([
+    ["file", "missing", 404], ["directory", "missing", 404],
+    ["file", "invalid", 422], ["directory", "invalid", 422],
+    ["file", "hard-linked", 422],
+  ] as const)("identifies a managed project with its %s %s without falling back to local", async (kind, state, status) => {
+    const { project, repository, config } = await managedProjectFixture();
+    vi.stubEnv("SCREENSHOT_STUDIO_DATA_ROOT", config.root);
+    const open = repository.open.bind(repository);
+    vi.spyOn(ManagedProjectRepository.prototype, "open").mockImplementation(open);
+    const session = await projectSessionRegistry.openManaged(project.id);
+    const cookie = cookieFor(session.descriptor.sessionId);
+    const revision = (await GET(getRequest(cookie))).headers.get("etag")!;
+    const path = kind === "file" ? project.projectPath : project.projectDirectory;
+    renameSync(path, path + ".moved");
+    if (state === "hard-linked") linkSync(path + ".moved", path);
+    if (state === "invalid") {
+      if (kind === "file") mkdirSync(path);
+      else writeFileSync(path, "not a directory");
+    }
+
+    for (const source of [cookie, `screenshot_studio_managed_project=${project.id}`]) {
+      const request = getRequest(source);
+      request.headers.set("if-none-match", revision);
+      request.headers.set("x-project-id", project.id);
+      const response = await GET(request);
+      expect(response.status).toBe(status);
+      expect(response.headers.get("x-project-id")).toBe(project.id);
+      request.headers.set("x-project-id", "other-project");
+      expect((await GET(request)).status).toBe(409);
+    }
+
+    if (state !== "missing") rmSync(path, { recursive: true });
+    renameSync(path + ".moved", path);
+    expect((await GET(getRequest(cookie))).headers.get("x-project-id")).toBe(project.id);
+  });
+
+  it.each(["raw", "wrapped"])("reports a temporary %s read failure as a server error", async (kind) => {
+    const session = await projectSessionRegistry.openLocal(file);
+    storageHooks.beforeSnapshotOpen = async () => {
+      const cause = Object.assign(new Error("Temporary read failure"), { code: "EIO" });
+      throw kind === "raw" ? cause : new ProjectPathError("Snapshot unavailable", { cause });
+    };
+
+    const response = await GET(getRequest(cookieFor(session.descriptor.sessionId)));
+
+    expect(response.status).toBe(500);
+    expect(response.headers.get("x-project-id")).toBe(session.projectId);
+  });
+
+  it.each(["directory", "missing"])("keeps the configured alias bound to its %s target on a failed read", async (kind) => {
+    const alias = join(dir, "alias.json");
+    symlinkSync(file, alias);
+    process.env.PROJECT_PATH = alias;
+    const revision = await currentRevision();
+    rmSync(file);
+    if (kind === "directory") mkdirSync(file);
+    const request = getRequest();
+    request.headers.set("if-none-match", revision);
+    request.headers.set("x-project-id", currentProjectId!);
+    const failed = await GET(request);
+    expect(failed.status).toBe(kind === "directory" ? 422 : 404);
+    expect(failed.headers.get("x-project-id")).toBe(currentProjectId);
+    request.headers.set("x-project-id", "different");
+    expect((await GET(request)).status).toBe(409);
+  });
+
+  it("checks a file link chain for a directory when the OS cannot follow it", async () => {
+    const alias = join(dir, "alias.json");
+    const middle = join(dir, "middle.json");
+    symlinkSync(basename(file), middle, "file");
+    symlinkSync(basename(middle), alias, "file");
+    process.env.PROJECT_PATH = alias;
+    const request = getRequest();
+    request.headers.set("if-none-match", await currentRevision());
+    request.headers.set("x-project-id", currentProjectId!);
+    storageHooks.unreadableAliases.add(alias).add(middle);
+
+    const unavailable = await GET(request);
+    expect(unavailable.status).toBe(500);
+    expect(unavailable.headers.get("x-project-id")).toBe(currentProjectId);
+    rmSync(file);
+    mkdirSync(file);
+    const invalid = await GET(request);
+    expect(invalid.status).toBe(422);
+    expect(invalid.headers.get("x-project-id")).toBe(currentProjectId);
+  });
+
+  it.each([
+    ["file", 500], ["directory", 422], ["missing", 404], ["missing folder", 404],
+  ] as const)("fences an alias retargeted to a different path (%s)", async (kind, status) => {
+    const alias = join(dir, "alias.json");
+    symlinkSync(file, alias);
+    process.env.PROJECT_PATH = alias;
+    const request = getRequest();
+    request.headers.set("if-none-match", await currentRevision());
+    request.headers.set("x-project-id", currentProjectId!);
+    const folder = join(dir, "other");
+    mkdirSync(folder);
+    const other = join(folder, "project.json");
+    writeFileSync(other, JSON.stringify(validProject));
+    const { projectId } = await projectSessionRegistry.openLocal(other);
+    unlinkSync(alias);
+    symlinkSync(other, alias, "file");
+    if (kind !== "file") rmSync(other);
+    if (kind === "directory") mkdirSync(other);
+    if (kind === "missing folder") renameSync(folder, folder + ".moved");
+    if (kind === "file" || kind === "directory") storageHooks.unreadableAliases.add(alias);
+
+    expect((await GET(request)).status).toBe(409);
+    request.headers.set("x-project-id", projectId);
+    const current = await GET(request);
+    expect(current.status).toBe(status);
+    expect(current.headers.get("x-project-id")).toBe(projectId);
+  });
+
+  it.skipIf(process.platform === "win32")("does not attribute a broken parent traversal to an existing file", async () => {
+    const alias = join(dir, "alias.json");
+    symlinkSync(file, alias);
+    process.env.PROJECT_PATH = alias;
+    await currentRevision();
+    const other = join(dir, "other.json");
+    writeFileSync(other, JSON.stringify(validProject));
+    const { projectId } = await projectSessionRegistry.openLocal(other);
+    unlinkSync(alias);
+    symlinkSync("missing/../other.json", alias);
+    const request = getRequest();
+    request.headers.set("x-project-id", projectId);
+    const response = await GET(request);
+    expect(response.status).toBe(404);
+    expect(response.headers.has("x-project-id")).toBe(false);
+  });
+
+  it("identifies a removed configured folder without assigning its ID to another path", async () => {
+    const folder = join(dir, "nested");
+    mkdirSync(folder);
+    const path = join(folder, "app-store-screenshots.json");
+    renameSync(file, path);
+    process.env.PROJECT_PATH = path;
+    const revision = await currentRevision();
+    renameSync(folder, folder + ".moved");
+    const request = getRequest();
+    request.headers.set("if-none-match", revision);
+    request.headers.set("x-project-id", currentProjectId!);
+    const missing = await GET(request);
+    expect(missing.status).toBe(404);
+    expect(missing.headers.get("x-project-id")).toBe(currentProjectId);
+    process.env.PROJECT_PATH = join(dir, "other", "app-store-screenshots.json");
+    expect((await GET(request)).headers.get("x-project-id")).not.toBe(currentProjectId);
   });
 
   it("returns the ETag for canonical target bytes through a symlink project path", async () => {

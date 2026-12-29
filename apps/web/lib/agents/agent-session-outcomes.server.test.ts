@@ -11,6 +11,7 @@ import {
   undoAgentOutcome,
   type AgentEvent,
 } from "./agent-session.server.js";
+import { comparisonSupported } from "./agent-run-test-support.js";
 import {
   ACCEPTED,
   CHANGED_PROJECT,
@@ -188,7 +189,7 @@ describe.skipIf(process.platform === "win32")("agent session outcomes", () => {
     expect(JSON.parse(await readFile(projectFile, "utf8"))).toEqual(CHANGED_PROJECT);
   });
 
-  it.each(["critic", "concepts"] as const)("rolls back a %s run that changed the project and keeps the reviewed run's undo", async (mode) => {
+  it("rolls back a critic run that changed the project and keeps the reviewed run's undo", async () => {
     const projectFile = join(sandbox.projectDir, "app-store-screenshots.json");
     await fakeClaude(`/bin/cp '${sandbox.root}/changed.json' app-store-screenshots.json; /bin/cat '${SUCCESS_FIXTURE}'`);
     await collect(await start());
@@ -196,13 +197,13 @@ describe.skipIf(process.platform === "win32")("agent session outcomes", () => {
     expect(outcome).not.toBeNull();
 
     await fakeClaude(`/bin/cat '${SUCCESS_FIXTURE}'`);
-    const unchanged = await collect(await start({ mode }));
+    const unchanged = await collect(await start({ mode: "critic" }));
     expect(unchanged.at(-2)).toEqual(ACCEPTED);
     expect(await pendingAgentOutcome(sandbox.projectDir)).toEqual(outcome);
 
     await writeFile(join(sandbox.root, "critic.json"), JSON.stringify({ ...CHANGED_PROJECT, meta: { ...CHANGED_PROJECT.meta, name: "Critic" } }));
     await fakeClaude(`/bin/cp '${sandbox.root}/critic.json' app-store-screenshots.json; /bin/cat '${SUCCESS_FIXTURE}'`);
-    const changed = await collect(await start({ mode }));
+    const changed = await collect(await start({ mode: "critic" }));
     expect(changed.at(-2)).toMatchObject({ type: "result", status: "rejected", changed: false, reason: expect.stringContaining("read-only") });
     expect(changed.at(-1)).toMatchObject({ type: "done", status: "failed" });
     expect(JSON.parse(await readFile(projectFile, "utf8"))).toEqual(parseProject(CHANGED_PROJECT));
@@ -211,5 +212,26 @@ describe.skipIf(process.platform === "win32")("agent session outcomes", () => {
 
     expect(await undoAgentOutcome(sandbox.projectDir)).toEqual(kept);
     expect(JSON.parse(await readFile(projectFile, "utf8"))).toEqual(parseProject(PROJECT));
+  });
+
+  it.runIf(comparisonSupported()).each([
+    ["an edit", JSON.stringify({ ...CHANGED_PROJECT, meta: { ...CHANGED_PROJECT.meta, name: "Terminal edit" } })],
+    ["a half-written file", '{"meta":'],
+    ["a removed file", null],
+  ])("keeps %s made by someone else during a concepts run", async (_case, written) => {
+    const projectFile = join(sandbox.projectDir, "app-store-screenshots.json");
+    await fakeClaude(`/bin/cp '${sandbox.root}/changed.json' app-store-screenshots.json; /bin/cat '${SUCCESS_FIXTURE}'`);
+    await collect(await start());
+    const outcome = await pendingAgentOutcome(sandbox.projectDir);
+
+    await fakeClaude(`while [ ! -f '${sandbox.root}/go' ]; do /bin/sleep 0.1; done; /bin/cat '${SUCCESS_FIXTURE}'`);
+    const run = collect(await start({ mode: "concepts" }));
+    await (written === null ? rm(projectFile) : writeFile(projectFile, written));
+    await writeFile(join(sandbox.root, "go"), "");
+
+    expect((await run).at(-2)).toEqual({ ...ACCEPTED, otherFiles: expect.anything() });
+    expect((await run).at(-1)).toMatchObject({ type: "done", status: "completed" });
+    expect(await readFile(projectFile, "utf8").catch(() => null)).toBe(written);
+    expect(await pendingAgentOutcome(sandbox.projectDir)).toEqual(outcome);
   });
 });

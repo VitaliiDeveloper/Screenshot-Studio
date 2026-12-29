@@ -19,7 +19,7 @@ const sample = JSON.parse(readFileSync(
 const policy = { level: "supported", reason: "", consequences: "", sourceUrl: "https://example.test", checkedAt: "2026-10-15" } as const;
 const claude: AgentStatus = {
   id: "claude-code", name: "Claude Code", installed: true, version: "2.1.296", minVersion: "2.1.268",
-  state: "ready", authMode: "subscription", policy, consented: null,
+  state: "ready", authMode: "subscription", policy, consented: null, canCompare: true,
   models: [{ id: "claude-sonnet-5-5", label: "Sonnet 5.5" }, { id: "claude-haiku-5-5", label: "Haiku 5.5" }],
   efforts: [{ id: "medium", label: "Medium" }, { id: "high", label: "High" }], defaultEffort: "high",
   setupUrl: "https://code.claude.com/docs/en/setup", signInCommand: "claude", platformReason: null,
@@ -300,6 +300,33 @@ describe("AgentPanel", () => {
     expect(banner).toContain("Claude Code is editing this project");
     expect(banner).toContain("Editing, Export and Undo are paused until it finishes.");
     expect(banner).toContain('aria-label="Stop Claude Code"');
+  });
+
+  it("does not promise a restore when stopping a concepts run", () => {
+    const turns = [createAgentTurn(1, "Claude Code", "Sell it", [], "concepts")];
+    const markup = render(chat({ phase: "running", locked: true, turns }));
+
+    expect(markup).toContain("Stop ends the comparison. It does not edit the project.");
+    expect(markup).not.toContain("Stop restores");
+  });
+
+  it("does not claim a restored or unchanged project after a stopped or limited concepts run", () => {
+    const finish = (status: "cancelled" | "failed", ...before: AgentEvent[]) => {
+      const events: AgentEvent[] = [
+        ...before,
+        { type: "result", status: "accepted", reason: null, changed: false, changedScreens: [], revision: "r1", otherFiles: { files: [], count: 0 } },
+        { type: "done", status, summary: null, durationMs: 10 },
+      ];
+      return render(chat({ turns: [events.reduce(applyAgentEvent, createAgentTurn(1, "Claude Code", "Sell it", [], "concepts"))] }));
+    };
+
+    const stopped = finish("cancelled");
+    expect(stopped).toContain("Stopped. The comparison did not edit the project.");
+    expect(stopped).not.toContain("back to its state");
+
+    const limited = finish("failed", { type: "error", code: "usage-limit", message: "limit", resets: null });
+    expect(limited).toContain("subscription limit is reached. The comparison did not edit the project.");
+    expect(limited).not.toContain("was changed");
   });
 
   it("reviews an accepted run with Go to, checks, and Keep / Undo run (7b)", () => {

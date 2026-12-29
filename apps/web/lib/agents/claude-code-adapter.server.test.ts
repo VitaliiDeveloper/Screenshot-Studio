@@ -57,6 +57,17 @@ describe("Claude Code adapter", () => {
     ]);
   });
 
+  it("skips configured MCP servers and denies MCP tools during comparison", () => {
+    const args = claudeCodeAdapter.args({ ...REQUEST, mode: "concepts" });
+    expect(args).toContain("--strict-mcp-config");
+    expect(args).not.toContain("--mcp-config");
+    for (const mode of ["edit", "critic"] as const) {
+      expect(claudeCodeAdapter.args({ ...REQUEST, mode })).not.toContain("--strict-mcp-config");
+    }
+    expect(args).toContain("--restricted");
+    expect(args.slice(args.indexOf("--disallowedTools") + 1, args.indexOf("--permission-mode"))).toContain("mcp__*");
+  });
+
   // Shapes captured from Claude Code 2.1.336, which replaces TodoWrite with the Task tools.
   it("builds step progress from TaskCreate and TaskUpdate results", async () => {
     const events = await normalize("claude-stream-tasks.ndjson");

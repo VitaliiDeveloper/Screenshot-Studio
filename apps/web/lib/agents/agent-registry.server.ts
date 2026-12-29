@@ -10,9 +10,10 @@ import {
   type AgentProbeResult,
 } from "./agents.server.js";
 import { agentAdapter } from "./agent-adapters.server.js";
+import { comparisonLauncherAvailable, supportsComparison } from "./agent-comparison-sandbox.server.js";
 import { codexAuthStoreOverride, readCodexAuthStore, type CodexAuthStore } from "./codex-auth-store.server.js";
 import { checkCodexWindowsSandbox } from "./codex-windows-sandbox.server.js";
-import { windowsEnvValue, type CommandFileSystem } from "./agent-command.server.js";
+import { windowsEnvValue, type AgentCommand, type CommandFileSystem } from "./agent-command.server.js";
 
 /** Usage limits are not a registry state: only a real run can observe them (VTL-31). */
 export type AgentState =
@@ -54,9 +55,12 @@ export interface AgentStatus {
   signInCommand: string | null;
   /** Why the agent cannot run on this OS or computer; set for `unsupported-platform` and `sandbox-unavailable`. */
   platformReason: string | null;
+  canCompare: boolean;
 }
 
 export interface AgentRegistryOptions {
+  sandbox?: AgentCommand;
+  signal?: AbortSignal;
   /** Source environment; it is always reduced by `agentEnv` before a probe runs. */
   env?: NodeJS.ProcessEnv;
   timeoutMs?: number;
@@ -185,6 +189,7 @@ export async function detectAgent(
     setupUrl: definition.setupUrl ?? null,
     signInCommand: definition.signInCommand ?? null,
     platformReason: null,
+    canCompare: false,
   };
   if (definition.policy.level === "unavailable") return status;
   if (!agentAdapter(definition.id)) return { ...status, state: "no-adapter" };
@@ -193,6 +198,7 @@ export async function detectAgent(
   if (platformReason !== undefined) return { ...status, state: "unsupported-platform", platformReason };
 
   const probe = {
+    sandbox: options.sandbox, signal: options.signal,
     env: agentEnv(options.env), timeoutMs: options.timeoutMs ?? DEFAULT_PROBE_TIMEOUT_MS, platform, fs: options.commandFs,
   };
   const versionResult = await runAgentProbe(definition.binary, ["--version"], probe);
@@ -246,7 +252,14 @@ export function listAgentStatuses(options: AgentRegistryOptions = {}): Promise<A
   if (statusCache?.key === key && Date.now() < statusCache.expiresAt) return statusCache.promise;
   const entry = {
     key,
-    promise: Promise.all(AGENT_DEFINITIONS.map((definition) => detectAgent(definition, options))),
+    promise: Promise.all(AGENT_DEFINITIONS.map((definition) => detectAgent(definition, options))).then(async (statuses) => {
+      const platform = options.platform ?? process.platform;
+      const candidates = statuses.filter(({ id, state }) => state === "ready" && supportsComparison(id, platform));
+      if (candidates.length && await comparisonLauncherAvailable(platform, agentEnv(options.env))) {
+        for (const agent of candidates) agent.canCompare = true;
+      }
+      return statuses;
+    }),
     expiresAt: Number.POSITIVE_INFINITY,
   };
   const expire = (statuses: AgentStatus[] = []) => {

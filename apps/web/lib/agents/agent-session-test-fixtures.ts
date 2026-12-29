@@ -48,9 +48,8 @@ export function setUpAgentSessionSandbox(): void {
     vi.stubEnv("XDG_DATA_HOME", join(sandbox.root, "home", "data"));
     vi.stubEnv("SCREENSHOT_STUDIO_DATA_ROOT", join(sandbox.root, "app-data"));
     sandbox.binDir = join(sandbox.root, "bin");
-    sandbox.projectDir = join(sandbox.root, "project");
+    sandbox.projectDir = await makeTempRoot("agent-project-");
     await mkdir(sandbox.binDir);
-    await mkdir(sandbox.projectDir);
     await writeFile(join(sandbox.projectDir, "AGENTS.md"), "# Project guide\n");
     await writeFile(join(sandbox.projectDir, "app-store-screenshots.json"), JSON.stringify(PROJECT));
     await writeFile(join(sandbox.root, "changed.json"), JSON.stringify(CHANGED_PROJECT));
@@ -114,6 +113,7 @@ export function start(overrides: Partial<Parameters<typeof startAgentRun>[0]> = 
     model: "claude-sonnet-5-5",
     env: {
       NODE_ENV: "test", PATH: sandbox.binDir, ANTHROPIC_API_KEY: "sk-ant-should-be-stripped", HOME: sandbox.root,
+      CLAUDE_CONFIG_DIR: sandbox.root, CODEX_HOME: sandbox.root,
       GOOGLE_PLAY_SERVICE_ACCOUNT_PATH: "/keys/play.json",
     },
     ...overrides,
