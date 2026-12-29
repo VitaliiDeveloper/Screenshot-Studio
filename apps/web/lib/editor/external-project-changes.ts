@@ -4,11 +4,14 @@ import {
   getProjectPersistenceIdentity,
   getProjectRevision,
 } from "@web/lib/clients/save-project.js";
+import { isStrongQuotedETag } from "@web/lib/http-etag.js";
 import { hasPendingProjectSave, withDrainedProjectSaves } from "./debounced-save.js";
 import { editorStore } from "./editor-store.js";
 
 /** How often a visible Workspace asks whether another writer changed the project file. */
 export const EXTERNAL_CHANGE_POLL_MS = 2000;
+/** Both the post-comparison check and background retries share the editor's save queue. */
+export const EXTERNAL_CHANGE_TIMEOUT_MS = 5_000;
 
 export type ExternalProjectChange = "unchanged" | "changed" | "conflict";
 
@@ -27,6 +30,7 @@ export async function projectChangedOnDisk(
   if (!identity) return false;
   const response = await fetchProject({
     cache: "no-store",
+    signal: AbortSignal.timeout(EXTERNAL_CHANGE_TIMEOUT_MS),
     headers: { "if-none-match": identity.revision },
   });
   await response.body?.cancel();
@@ -42,18 +46,26 @@ export async function projectChangedOnDisk(
  */
 export async function projectFileDiverged(
   fetchProject: ProjectProbeFetch = fetchProjectProbe,
+  signal?: AbortSignal,
 ): Promise<boolean> {
   const identity = getProjectPersistenceIdentity();
-  if (!identity) return false;
+  if (!identity || hasPendingProjectSave()) return false;
   try {
     const response = await fetchProject({
       cache: "no-store",
-      headers: { "if-none-match": identity.revision },
+      signal,
+      headers: { "if-none-match": identity.revision, "x-project-id": identity.projectId },
     });
     await response.body?.cancel();
-    if (response.status === 200) return response.headers.get("x-project-id") === identity.projectId;
-    // 400: the file's path no longer resolves. 422: invalid or needs migration.
-    return response.status === 400 || response.status === 404 || response.status === 422;
+    const current = getProjectPersistenceIdentity();
+    const responseProjectId = response.headers.get("x-project-id");
+    if (current?.projectId !== identity.projectId || current.revision !== identity.revision) return false;
+    if (responseProjectId !== identity.projectId || hasPendingProjectSave()) return false;
+    if (response.status === 200) {
+      const revision = response.headers.get("etag");
+      return revision !== null && isStrongQuotedETag(revision) && revision !== identity.revision;
+    }
+    return response.status === 404 || response.status === 422;
   } catch {
     return false;
   }

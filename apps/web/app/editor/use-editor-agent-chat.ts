@@ -17,10 +17,10 @@ import {
   type AgentTurn,
 } from "@web/components/agent-panel-model";
 import { readAgentChat, readAgentChoice, writeAgentChat, writeAgentChoice } from "@web/components/agent-chat-memory";
-import { projectRequestHeaders } from "@web/lib/clients/save-project";
+import { getProjectPersistenceIdentity, projectRequestHeaders } from "@web/lib/clients/save-project";
 import type { AgentStartRequest } from "@web/lib/editor/agent-start-request";
 import { saveProjectNow } from "@web/lib/editor/debounced-save";
-import { projectFileDiverged } from "@web/lib/editor/external-project-changes";
+import { EXTERNAL_CHANGE_TIMEOUT_MS, projectFileDiverged } from "@web/lib/editor/external-project-changes";
 import { readJsonBody, responseErrorMessage } from "@web/lib/json-response";
 
 /** `running` and `syncing` (verdict reload, Undo run) own the project, so the editor pauses writes. */
@@ -60,7 +60,7 @@ async function postOutcome(action: "keep" | "undo"): Promise<void> {
  */
 export function useEditorAgentChat(
   open: boolean,
-  reloadFromDisk: () => Promise<boolean>,
+  reloadFromDisk: (comparisonSignal?: AbortSignal) => Promise<boolean>,
   projectId: string | null = null,
 ) {
   const [agents, setAgents] = useState<AgentStatus[] | null>(null);
@@ -120,9 +120,9 @@ export function useEditorAgentChat(
     }
   }, []);
 
-  const loadOutcome = useCallback(async () => {
+  const loadOutcome = useCallback(async (signal?: AbortSignal) => {
     try {
-      const response = await fetch("/api/agents/outcome", { headers: projectRequestHeaders(), cache: "no-store" });
+      const response = await fetch("/api/agents/outcome", { headers: projectRequestHeaders(), cache: "no-store", signal });
       if (!response.ok) return;
       const body = await readJsonBody(response);
       setOutcome((body.outcome as AgentRunOutcome | null | undefined) ?? null);
@@ -235,7 +235,7 @@ export function useEditorAgentChat(
         ? "The run stopped before its result reached the editor."
         : (error as Error).message);
     } finally {
-      abort.current = null;
+      if (!launched) abort.current = null;
     }
     if (!mounted.current) return true;
 
@@ -258,16 +258,27 @@ export function useEditorAgentChat(
     } catch (error) {
       setOutcomeError((error as Error).message);
     }
-    // A concepts verdict never reads the file, so someone else may have changed or broken it meanwhile.
-    const outside = mode === "concepts" && launched && await projectFileDiverged();
-    // The reload and the save queue are shared, so a workspace left meanwhile must not touch them.
-    if (!mounted.current) return true;
-    if (outside || result?.status === "rejected" || result?.changed || (launched && !finished)) await reloadFromDisk();
-    // Without a result the run may never have launched (an early Stop), so the server can still hold the previous Undo.
-    if (launched && (!finished || !result)) await loadOutcome();
-    setPhase("idle");
-    return true;
-  }, [loadOutcome, phase, refreshAgents, reloadFromDisk, selected, selectedEffort, selectedModel]);
+    try {
+      if (!mounted.current) return true;
+      let comparisonSignal: AbortSignal | undefined;
+      if (mode === "concepts") {
+        // The verdict never reads the file. Check for outside changes before touching the shared save queue.
+        if (!launched || getProjectPersistenceIdentity()?.projectId !== projectId) return true;
+        comparisonSignal = AbortSignal.any([controller.signal, AbortSignal.timeout(EXTERNAL_CHANGE_TIMEOUT_MS)]);
+        const changed = await projectFileDiverged(undefined, comparisonSignal);
+        if (!mounted.current || getProjectPersistenceIdentity()?.projectId !== projectId) return true;
+        if (changed) await reloadFromDisk(comparisonSignal);
+      } else if (result?.status === "rejected" || result?.changed || (launched && !finished)) {
+        await reloadFromDisk();
+      }
+      // An interrupted stream can leave the previous Undo on the server.
+      if (mounted.current && launched && (!finished || !result)) await loadOutcome(comparisonSignal);
+      return true;
+    } finally {
+      abort.current = null;
+      if (mounted.current) setPhase("idle");
+    }
+  }, [loadOutcome, phase, projectId, refreshAgents, reloadFromDisk, selected, selectedEffort, selectedModel]);
 
   const queueStart = useCallback((request: AgentStartRequest) => {
     queued.current = request;

@@ -418,6 +418,43 @@ describe("editor resources", () => {
     expect(apply).not.toHaveBeenCalled();
   });
 
+  it("passes the comparison deadline to both network requests and fences the project read", async () => {
+    const { loadImages, registerFonts, fetchProject, fetchStoreSpecs } = successfulDependencies();
+    const request = vi.fn().mockImplementationOnce(fetchProject).mockImplementationOnce(fetchStoreSpecs);
+    vi.stubGlobal("fetch", request);
+    const { signal } = new AbortController();
+    try {
+      await loadEditorResources({ signal, expectedProjectId: "project-1", loadImages, registerFonts });
+      expect(request).toHaveBeenCalledWith("/api/project", { signal, headers: { "x-project-id": "project-1" } });
+      expect(request).toHaveBeenCalledWith("/api/store-specs", { signal });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("releases queued saves on abort and ignores resources that finish after the deadline", async () => {
+    const controller = new AbortController();
+    const coordinator = createProjectSaveCoordinator(async () => undefined, () => project);
+    const apply = vi.fn();
+    let finish!: () => void;
+    const loading = new Promise<void>((resolve) => { finish = resolve; });
+    const load = vi.fn(async () => {
+      await loading;
+      return { project, projectId: "project-1", revision: '"late"', images: new Map(), specs, fontWarnings: [] };
+    });
+    const reload = runEditorResourceReload({
+      serialize: coordinator.runExclusive, signal: controller.signal, load, apply, isCurrent: () => true,
+    });
+    await vi.waitFor(() => expect(load).toHaveBeenCalledOnce());
+    const saved = coordinator.runExclusive(async () => "saved");
+    controller.abort();
+    await expect(reload).rejects.toMatchObject({ name: "AbortError" });
+    await expect(saved).resolves.toBe("saved");
+    finish();
+    await load.mock.results[0]!.value;
+    expect(apply).not.toHaveBeenCalled();
+  });
+
   it("skips a conflict reload over an edit made while it loaded and still saves that edit", async () => {
     const previous = editorStore.getState().project;
     const shown = structuredClone(project);

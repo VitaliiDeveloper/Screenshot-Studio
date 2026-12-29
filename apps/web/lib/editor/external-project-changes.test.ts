@@ -16,7 +16,11 @@ import {
   applyCaptureImport,
   type CaptureImportTransport,
 } from "@web/lib/clients/capture-import-client";
-import { clearProjectPersistenceIdentity } from "@web/lib/clients/save-project";
+import {
+  clearProjectPersistenceIdentity,
+  getProjectPersistenceIdentity,
+  setProjectPersistenceIdentity,
+} from "@web/lib/clients/save-project";
 import {
   cancelScheduledSave,
   saveLatestProject,
@@ -210,9 +214,12 @@ describe("external project changes", () => {
 
   it("leaves a buffered edit alone so it saves or conflicts instead of being dropped", async () => {
     await writeProjectAtomic(file, projectNamed("Agent rename"));
+    const pending = projectFileDiverged();
     editProjectName("Typing");
     scheduleSave(editorStore.getState().project!);
 
+    expect(await pending).toBe(false);
+    expect(await projectFileDiverged()).toBe(false);
     expect(await checkExternalProjectChange()).toBe("unchanged");
     expect(editorStore.getState().project?.meta.name).toBe("Typing");
 
@@ -265,8 +272,45 @@ describe("external project changes", () => {
     });
     expect(await projectFileDiverged(otherProject)).toBe(false);
     expect(await projectFileDiverged(async () => { throw new TypeError("offline"); })).toBe(false);
-    for (const status of [409, 423, 500, 503]) {
+    for (const status of [404, 409, 422, 423, 500, 503]) {
       expect(await projectFileDiverged(async () => new Response(null, { status }))).toBe(false);
     }
+  });
+
+  it("only reloads a project response with a confirmed change", async () => {
+    const { projectId, revision } = getProjectPersistenceIdentity()!;
+    const probe = (status: number, responseProjectId: string, etag = revision) => projectFileDiverged(
+      async () => new Response(null, { status, headers: { etag, "x-project-id": responseProjectId } }),
+    );
+
+    expect(await probe(200, projectId)).toBe(false);
+    expect(await probe(200, projectId, 'W/"weak"')).toBe(false);
+    expect(await probe(422, projectId)).toBe(true);
+    expect(await probe(422, "another-project")).toBe(false);
+    expect(await probe(404, projectId)).toBe(true);
+    expect(await probe(404, "another-project")).toBe(false);
+  });
+
+  it("aborts the comparison probe when its workspace is closed", async () => {
+    const controller = new AbortController();
+    const received = vi.fn();
+    const pending = projectFileDiverged(async ({ signal }) => {
+      signal?.addEventListener("abort", received);
+      return new Response(null, { status: 304 });
+    }, controller.signal);
+    controller.abort();
+    expect(await pending).toBe(false);
+    expect(received).toHaveBeenCalledOnce();
+  });
+
+  it("discards a comparison response after switching the loaded project", async () => {
+    const { projectId, revision } = getProjectPersistenceIdentity()!;
+    const pending = projectFileDiverged(async () => new Response(null, {
+      status: 422,
+      headers: { "x-project-id": projectId },
+    }));
+    setProjectPersistenceIdentity("another-project", revision);
+
+    expect(await pending).toBe(false);
   });
 });
